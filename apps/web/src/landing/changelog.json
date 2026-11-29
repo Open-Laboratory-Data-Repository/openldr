@@ -3,8 +3,14 @@
   "days": [
     {
       "date": "2026-11-29",
-      "version": "v0.1.14-rc.1",
+      "version": "v0.1.14",
       "entries": [
+        {
+          "hash": "68a8a0306",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "Four rough edges the 0.1.14 Windows check found"
+        },
         {
           "hash": "6caf0d622",
           "type": "fix",
@@ -15,7 +21,7 @@
     },
     {
       "date": "2026-11-27",
-      "version": "v0.1.14-rc.1",
+      "version": "v0.1.14",
       "entries": [
         {
           "hash": "720b5874a",
