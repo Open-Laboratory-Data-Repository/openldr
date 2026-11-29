@@ -6,6 +6,12 @@
       "version": "v0.1.14",
       "entries": [
         {
+          "hash": "0ad994df4",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Add section navigation to the lab test catalog"
+        },
+        {
           "hash": "68a8a0306",
           "type": "fix",
           "scope": "desktop",
