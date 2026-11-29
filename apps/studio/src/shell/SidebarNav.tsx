@@ -54,7 +54,7 @@ function SidebarNavItem({
       className={cn(
         'flex h-9 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-medium no-underline transition-colors',
         collapsed && 'md:justify-center md:px-0',
-        active ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        active ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
       )}
     >
       <Icon className="h-4 w-4 shrink-0" />
@@ -104,7 +104,7 @@ export function SidebarNav({
         className={cn(
           'flex h-9 w-full shrink-0 items-center justify-start gap-3 rounded-md px-3 text-sm font-medium',
           collapsed && 'md:justify-center md:px-0',
-          hiddenActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+          hiddenActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
         )}
       >
         <MoreHorizontal className="h-4 w-4 shrink-0" />

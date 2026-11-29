@@ -47,7 +47,10 @@ describe('startMode', () => {
     expect(exists).not.toHaveBeenCalled();
   });
 
-  it('asks when the launcher cannot be asked for its data folder', async () => {
-    expect(await startMode({ saved: undefined, envServer: undefined, dataDir: async () => { throw new Error('status failed'); }, exists: () => true })).toBe('ask');
+  it('does not ask, and starts the launcher, when the launcher cannot answer', async () => {
+    // 0.1.14-rc.1: the launcher crashed on start, so it could not name its data folder, and an
+    // install that held a lab's data was asked how this PC uses OpenLDR. Starting it instead shows
+    // the launcher's own error, and nothing is saved, so the next start asks the launcher again.
+    expect(await startMode({ saved: undefined, envServer: undefined, dataDir: async () => { throw new Error('status failed'); }, exists: () => true })).toBe('unknown');
   });
 });

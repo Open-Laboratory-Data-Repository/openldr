@@ -1061,11 +1061,20 @@ describe('desktop.ps1 (unproven: nothing here runs PowerShell)', () => {
     expect(code).toContain("'The download does not match its checksum. Nothing was installed.'");
     // The running refusal names the installed command. The & runs a quoted path in PowerShell.
     expect(fns.get('Get-OpenLdrRunningMessage') ?? '').toContain(
-      '"OpenLDR is running. Quit it from its tray icon, then run this again. Or stop it with: & `"$Target\\openldr-standalone.cmd`" stop"',
+      '"OpenLDR is running. Quit it from its tray icon, then run this again. If it does not quit, end OpenLDR in Task Manager. Or stop it with: & `"$Target\\openldr-standalone.cmd`" stop"',
     );
     expect(code).not.toContain('Then run this again.');
     expect(count(code, /throw \(Get-OpenLdrRunningMessage \$\w+\)/g)).toBe(3);
     expect(fns.get('Write-OpenLdrFail') ?? '').toContain('Write-Host "X $Message"');
+  });
+
+  it('runs the old copy\'s status through cmd.exe, so a crash prints nothing', () => {
+    // 0.1.14-rc.2 over a broken rc.1: `& $Command status *> $null` still printed the launcher's
+    // stack trace twice under a PowerShell transcript. cmd.exe's own >nul 2>&1 drops it. Checked on
+    // Windows PowerShell 5.1 with a transcript, 2026-11-29.
+    const fn = fns.get('Test-OpenLdrStatus') ?? '';
+    expect(fn).toContain('cmd.exe /d /c "`"$Command`" status >nul 2>&1"');
+    expect(fn).not.toContain('*> $null');
   });
 
   it('ends the "is running" message with the stop command, so a copied line runs', () => {

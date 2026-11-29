@@ -144,14 +144,16 @@ function Test-OpenLdrStatus([string]$Command) {
   # In 5.1 a native command that writes to standard error under 'Stop' can throw. So this one call
   # runs under 'Continue', with all of its output dropped, and its exit code decides.
   $ErrorActionPreference = 'Continue'
-  & $Command status *> $null
+  # cmd.exe drops the output itself. `& $Command status *> $null` still printed a crashed
+  # launcher's stack trace under a PowerShell transcript (0.1.14-rc.1, 2026-11-29).
+  $null = cmd.exe /d /c "`"$Command`" status >nul 2>&1"
   return ($LASTEXITCODE -eq 0)
 }
 
 # The refusal while OpenLDR runs. It names the installed command, for a person whose app was
 # killed or whose taskbar shows no tray icon. The & runs a quoted path in PowerShell.
 function Get-OpenLdrRunningMessage([string]$Target) {
-  return "OpenLDR is running. Quit it from its tray icon, then run this again. Or stop it with: & `"$Target\openldr-standalone.cmd`" stop"
+  return "OpenLDR is running. Quit it from its tray icon, then run this again. If it does not quit, end OpenLDR in Task Manager. Or stop it with: & `"$Target\openldr-standalone.cmd`" stop"
 }
 
 # True when OpenLDR runs from the installed copy: its own status says so, or a process runs from
