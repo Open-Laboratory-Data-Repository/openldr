@@ -1910,6 +1910,7 @@ export const en = {
     hintPanel_other: 'This LOINC code is a panel of {{count}} tests. Fill from panel adds them.',
     hintResult: "LOINC's result field: {{name}}{{unit}}.",
     sectionLoinc: 'LOINC',
+    jumpSection: 'Jump to section',
     sectionBasic: 'Basic information',
     sectionRanges: 'Reference ranges',
     noRangeFields: 'Tick a numeric result field to give it reference ranges.',

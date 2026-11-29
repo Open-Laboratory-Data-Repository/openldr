@@ -1898,6 +1898,7 @@ export const fr: EnShape = {
     hintPanel_other: 'Ce code LOINC est un panel de {{count}} tests. Remplir depuis le panel les ajoute.',
     hintResult: 'Champ de résultat de LOINC : {{name}}{{unit}}.',
     sectionLoinc: 'LOINC',
+    jumpSection: 'Aller à une section',
     sectionBasic: 'Informations de base',
     sectionRanges: 'Valeurs de référence',
     noRangeFields: 'Cochez un champ de résultat numérique pour lui donner des valeurs de référence.',

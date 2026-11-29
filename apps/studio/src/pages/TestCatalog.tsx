@@ -88,7 +88,7 @@ export function TestCatalog() {
       id: 'name', labelKey: 'testCatalog.col.name', type: 'text', defaultVisible: true, filterable: false, sortable: false,
       accessor: (r) => (
         <div className="flex flex-col">
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2 font-medium">
             {r.display}
             {!r.active && <Badge variant="outline">{t('testCatalog.retired')}</Badge>}
           </span>
@@ -131,7 +131,7 @@ export function TestCatalog() {
       id: 'enabled', labelKey: 'testCatalog.col.enabled', type: 'enum', defaultVisible: true, sortable: false,
       operators: ['eq'],
       enumOptions: [{ value: 'on', labelKey: 'testCatalog.on' }, { value: 'off', labelKey: 'testCatalog.off' }],
-      accessor: (r) => (r.lab.enabled ? t('testCatalog.on') : t('testCatalog.off')),
+      accessor: (r) => <Badge variant={r.lab.enabled ? 'secondary' : 'outline'}>{t(r.lab.enabled ? 'testCatalog.on' : 'testCatalog.off')}</Badge>,
     },
     {
       id: 'status', labelKey: 'testCatalog.col.status', type: 'enum', defaultVisible: false, sortable: false,
@@ -192,13 +192,13 @@ export function TestCatalog() {
     <AppShell title={t('testCatalog.title')} fullBleed>
       <Tabs defaultValue="tests" className="flex min-h-0 flex-1 flex-col">
         <div className="border-b border-border px-4">
-          <TabsList className="border-b-0">
+          <TabsList className="max-w-full overflow-x-auto border-b-0">
             <TabsTrigger value="tests" data-testid="test-catalog-tab-tests">{t('testCatalog.tabs.tests')}</TabsTrigger>
             <TabsTrigger value="result-fields" data-testid="test-catalog-tab-result-fields">{t('testCatalog.tabs.resultFields')}</TabsTrigger>
             <TabsTrigger value="observed" data-testid="test-catalog-tab-observed">{t('testCatalog.tabs.observed')}</TabsTrigger>
           </TabsList>
         </div>
-        <TabsContent value="tests" className="flex min-h-0 flex-1 flex-col">
+        <TabsContent value="tests" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <div className="flex min-h-0 flex-1 flex-col" data-testid="test-catalog-page">
             <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:gap-2 sm:py-2">
               <DataTableToolbar
@@ -353,10 +353,10 @@ export function TestCatalog() {
             />
           </div>
         </TabsContent>
-        <TabsContent value="result-fields" className="flex min-h-0 flex-1 flex-col">
+        <TabsContent value="result-fields" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <ResultFieldsTab canManage={canManage} loinc={options.loinc} />
         </TabsContent>
-        <TabsContent value="observed" className="flex min-h-0 flex-1 flex-col">
+        <TabsContent value="observed" className="flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <ObservedCodesTab canManage={canManage} />
         </TabsContent>
       </Tabs>

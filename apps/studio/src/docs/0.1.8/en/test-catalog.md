@@ -36,6 +36,8 @@ Select **Add test**. The test sheet opens.
 
 The sheet runs from top to bottom in this order: **LOINC**, **Additional codings**, **Basic information**, **Specimen types**, **Result parameters**, **Reference ranges** and **This lab**. Basic information holds the Test code, name, short name, category, the two turnaround times and review. When LOINC is loaded, pick the LOINC code first. It fills the empty fields below it. [Fill a test from LOINC](#fill-a-test-from-loinc) explains what it fills. The steps below fill the same fields by hand.
 
+Use **Jump to section** to go straight to reference ranges or local settings.
+
 ### 4. Enter the Test code
 
 Type the code from your national test list in **Test code**. It is required. Save stays off until it is filled. The fictional example uses `EXAMPLE-ALPHA`.

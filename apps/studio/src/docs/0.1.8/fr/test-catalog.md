@@ -36,6 +36,8 @@ Sélectionnez **Add test**. Le panneau du test s'ouvre.
 
 Le panneau se lit de haut en bas dans cet ordre : **LOINC**, **Codages supplémentaires**, **Informations de base**, **Types de prélèvement**, **Paramètres de résultat**, **Valeurs de référence** et **Ce laboratoire**. Informations de base contient le code du test, le nom, le nom court, la catégorie, les deux délais de rendu et la vérification. Lorsque LOINC est chargé, choisissez d'abord le code LOINC. Il remplit les champs vides en dessous. [Remplir un examen depuis LOINC](#remplir-un-examen-depuis-loinc) explique ce qu'il remplit. Les étapes ci-dessous remplissent les mêmes champs à la main.
 
+Utilisez **Aller à une section** pour accéder aux valeurs de référence ou aux réglages du laboratoire.
+
 ### 4. Saisir le code du test
 
 Saisissez le code de votre liste nationale des tests dans **Code du test**. Il est obligatoire. Enregistrer reste inactif tant qu'il est vide. L'exemple fictif utilise `EXAMPLE-ALPHA`.

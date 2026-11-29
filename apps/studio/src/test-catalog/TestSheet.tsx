@@ -224,6 +224,8 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
   const settingsReturn = useRef<HTMLButtonElement | null>(null);
   // The Add coding sheet (plan B, Task 5): closed, adding (index null), or editing the coding at index.
   const [codingSheet, setCodingSheet] = useState<{ index: number | null } | null>(null);
+  const chosenSection = useRef<string | null>(null);
+  const sectionRoot = useRef<HTMLElement>(null);
   const codingsMenuButton = useRef<HTMLButtonElement>(null);
   const codingMenuButtons = useRef(new Map<number, HTMLButtonElement>());
   const codingReturn = useRef<HTMLButtonElement | null>(null);
@@ -497,11 +499,13 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
   const hours = (value: number | null | undefined) => text(value == null ? null : t('testCatalog.sheet.hours', { count: value }));
   /** A section's title with its edge-to-edge rule above it, and an optional ⋯ menu at its right. The
    *  rule is a direct child of the px-6 grid, so -mx-6 lands on the sheet's edges (AGENTS.md section 5). */
+
+  const sectionKeys = ['sectionCodings', 'sectionBasic', 'specimens', ...(ownedHere ? ['resultParams', 'sectionRanges'] : []), 'thisLab'] as const;
   const section = (title: string, menu: ReactNode = null) => (
     <>
       <Divider className="col-span-2 -mx-6" />
-      <div className="col-span-2 flex min-h-8 items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+      <div className="col-span-2 -mx-6 flex min-h-9 items-center justify-between gap-2 bg-muted/50 px-6">
+        <h3 tabIndex={-1} data-section={title} className="scroll-mt-3 text-sm font-semibold text-foreground">{title}</h3>
         {menu}
       </div>
     </>
@@ -596,11 +600,14 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
           <SheetDescription>{t('testCatalog.sheet.description')}</SheetDescription>
         </SheetHeader>
 
-        <section>
+        <section ref={sectionRoot}>
           {/* Save and Cancel sit on the first section's title row, as in FieldEditorSheet.tsx, clear of
               the sheet's own close button. */}
           <div className="flex items-center justify-between px-6 py-3">
-            <div className="text-sm font-medium text-foreground">{t('testCatalog.sheet.catalog')}</div>
+            <div className="min-w-0">
+              <div className="font-medium [overflow-wrap:anywhere]">{ownedHere && saved ? saved.display : t('testCatalog.sheet.catalog')}</div>
+              {ownedHere && saved && <span className="break-all font-mono text-xs text-muted-foreground">{saved.testCode}</span>}
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -623,6 +630,26 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
             </DropdownMenu>
           </div>
           <div className="border-t border-border" />
+          <div className="px-6 pb-3">
+            <Select value="" onValueChange={value => { chosenSection.current = value; }}>
+              <SelectTrigger aria-label={t('testCatalog.sheet.jumpSection')}><SelectValue placeholder={t('testCatalog.sheet.jumpSection')} /></SelectTrigger>
+              <SelectContent onCloseAutoFocus={event => {
+                if (chosenSection.current === null) return;
+                const target = Array.from(sectionRoot.current?.querySelectorAll<HTMLElement>('[data-section]') ?? [])
+                  .find((heading) => heading.dataset.section === chosenSection.current);
+                chosenSection.current = null;
+                if (!target) return;
+                event.preventDefault();
+                target.scrollIntoView?.({ block: 'start' });
+                target.focus({ preventScroll: true });
+              }}>
+                {sectionKeys.map((key) => {
+                  const title = t(`testCatalog.sheet.${key}`);
+                  return <SelectItem key={key} value={title}>{title}</SelectItem>;
+                })}
+              </SelectContent>
+            </Select>
+          </div>
           {/* Corlix's order, top to bottom (spec section 2): LOINC code, additional codings, basic
               information, specimen types, result parameters, reference ranges. "This lab" stays last.
               The sections share this one grid, so every label sits in one column and lines up. LOINC is

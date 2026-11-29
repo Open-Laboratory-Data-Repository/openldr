@@ -36,6 +36,8 @@ Selecione **Add test**. Abre o painel do teste.
 
 O painel lê-se de cima para baixo nesta ordem: **LOINC**, **Codificações adicionais**, **Informações básicas**, **Tipos de amostra**, **Parâmetros de resultado**, **Valores de referência** e **Este laboratório**. Informações básicas tem o código do teste, o nome, o nome curto, a categoria, os dois tempos de resposta e a verificação. Quando LOINC está carregado, escolha primeiro o código LOINC. Ele preenche os campos vazios abaixo. [Preencher um exame a partir do LOINC](#preencher-um-exame-a-partir-do-loinc) explica o que preenche. Os passos abaixo preenchem os mesmos campos à mão.
 
+Use **Ir para uma secção** para abrir os valores de referência ou as definições do laboratório.
+
 ### 4. Introduzir o código do teste
 
 Introduza o código da sua lista nacional de testes em **Código do teste**. É obrigatório. Guardar fica inativo enquanto estiver vazio. O exemplo fictício usa `EXAMPLE-ALPHA`.
