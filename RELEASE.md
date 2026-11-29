@@ -43,7 +43,10 @@ pushed, and reports every problem at once:
 
 Then it builds Studio, the launcher and the desktop app, and packs the three desktop archives
 with their `SHA256SUMS` into `dist/desktop/vX.Y.Z/` (`pnpm pack:desktop all`). The pack checks
-what is inside each archive. A failure here stops the release before anything is pushed, so the
+what is inside each archive. It also refuses when the built launcher imports a package at the top of a file that
+the archive does not carry. Add such a package to `LAUNCHER_PACKAGES` in
+`scripts/pack-desktop.ts`. 0.1.14-rc.1 shipped without `selfsigned`, and the desktop app stopped
+at start with `ERR_MODULE_NOT_FOUND`. A failure here stops the release before anything is pushed, so the
 same version can be run again. Then it pushes the five images, checks that every package is
 public (it cannot make them public, see below), verifies by installing the published tag into a
 clean directory, and only then creates the git tag, pushes it, and cuts the GitHub release with

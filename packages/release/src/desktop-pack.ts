@@ -413,3 +413,29 @@ export function staysInside(relativePath: string): boolean {
   const normal = posix.normalize(relativePath.replace(/\\/g, '/'));
   return normal !== '.' && normal !== '..' && !normal.startsWith('../');
 }
+
+/** The packages the built launcher imports at the top of a file that are not in `carried`, sorted.
+ *
+ *  tsup keeps every direct dependency of apps/standalone out of the bundle, so the bundle imports
+ *  it from node_modules. The pack copies only the packages it is told about. A dependency added to
+ *  the launcher without telling the pack built an archive that stopped at start: 0.1.14-rc.1 lacked
+ *  `selfsigned`.
+ *
+ *  Only top-level `import ... from "x"`, `import "x"` and `export ... from "x"` lines count: one
+ *  missing package there stops the launcher before it does anything. A `require("x")` or
+ *  `import("x")` inside the bundle is left out on purpose. Bundled libraries try many optional
+ *  packages that way inside a try block (mongodb, kysely dialects), so counting them refuses every
+ *  pack. A subpath counts as its package. Node built-ins and relative paths are dropped. */
+export function launcherImportsMissing(code: string, carried: readonly string[], builtins: readonly string[]): string[] {
+  const found = new Set<string>();
+  const re = /^[ \t]*(?:import[ \t][^;]*?from|import|export[ \t][^;]*?from)[ \t]*["']([^"']+)["']/gm;
+  for (const m of code.matchAll(re)) {
+    const spec = m[1];
+    if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('node:')) continue;
+    const parts = spec.split('/');
+    const name = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+    if (builtins.includes(name)) continue;
+    found.add(name);
+  }
+  return [...found].filter((n) => !carried.includes(n)).sort();
+}

@@ -10,6 +10,7 @@ import {
   icnsFromPng256,
   icoFromPng,
   LEFT_OUT,
+  launcherImportsMissing,
   lockfileIntegrity,
   matchesIntegrity,
   npmTarballUrl,
@@ -606,5 +607,47 @@ describe('staysInside', () => {
 
   it.each(['../x', '/abs', 'a/../../x', '..', '.', '', 'native/../..', 'C:\\x', '..\\x', 'native\\..\\..\\x'])('%s leaves the folder', (rel) => {
     expect(staysInside(rel)).toBe(false);
+  });
+});
+
+describe('launcherImportsMissing', () => {
+  const builtins = ['fs', 'path', 'crypto'];
+
+  it('names a package the launcher imports that the archive does not carry', () => {
+    // 0.1.14-rc.1: dist/index.js imported selfsigned, the pack carried five other packages, and
+    // the Windows app stopped at start with ERR_MODULE_NOT_FOUND.
+    const code = 'import { generate } from "selfsigned";\nimport pg from "pg";\n';
+    expect(launcherImportsMissing(code, ['pg', 'ssh2'], builtins)).toEqual(['selfsigned']);
+  });
+
+  it('reads each top-level import form, and reduces a subpath to its package', () => {
+    const code = [
+      'import "side-effect";',
+      'import { a, b } from "@scope/pkg/lib";',
+      'import * as ns from \'quoted\';',
+      'export { x } from "re-export";',
+    ].join('\n');
+    expect(launcherImportsMissing(code, [], builtins)).toEqual(['@scope/pkg', 'quoted', 're-export', 'side-effect']);
+  });
+
+  it('leaves out loads inside the code, which bundled libraries try and may skip', () => {
+    // The first run of this check on the real bundle counted every optional require inside
+    // mongodb and kysely, and Buffer.from("\\t"), and refused the pack over 26 names.
+    const code = [
+      'try { m = require("snappy"); } catch {}',
+      'const a = await import("dyn");',
+      'const t = Buffer.from("\\t");',
+      '  const s = "import x from \\"in-a-string\\"";',
+    ].join('\n');
+    expect(launcherImportsMissing(code, [], builtins)).toEqual([]);
+  });
+
+  it('ignores Node built-ins, with or without node:, relative paths, and carried packages', () => {
+    const code = 'import fs from "node:fs";\nimport p from "path";\nimport x from "./x.js";\nimport s from "node:sqlite";\nimport q from "pg/lib/client";';
+    expect(launcherImportsMissing(code, ['pg'], builtins)).toEqual([]);
+  });
+
+  it('is empty when everything is carried', () => {
+    expect(launcherImportsMissing('import { generate } from "selfsigned";', ['selfsigned'], builtins)).toEqual([]);
   });
 });

@@ -21,6 +21,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   readlinkSync,
   realpathSync,
   renameSync,
@@ -28,7 +29,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
+import { builtinModules, createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,6 +45,7 @@ import {
   icnsFromPng256,
   icoFromPng,
   LEFT_OUT,
+  launcherImportsMissing,
   lockfileIntegrity,
   matchesIntegrity,
   npmTarballUrl,
@@ -64,7 +66,7 @@ import {
 const REPO = fileURLToPath(new URL('../', import.meta.url));
 
 /** The launcher's run-time packages, as apps/standalone/tsup.config.ts leaves them external. */
-const LAUNCHER_PACKAGES = ['ssh2', 'pdfkit', 'quickjs-emscripten', 'embedded-postgres', 'pg'];
+const LAUNCHER_PACKAGES = ['ssh2', 'pdfkit', 'quickjs-emscripten', 'embedded-postgres', 'pg', 'selfsigned'];
 
 /** Build outputs the archive is made from. */
 const BUILT = [
@@ -301,6 +303,22 @@ async function layPostgres(system: DesktopSystem, nodeModules: string, closure: 
   console.log(`  ${name}: ${links.length} links from pg-symlinks.json`);
 }
 
+/** Every package the built launcher loads at run time is in the archive's node_modules. A
+ *  dependency the pack was not told about otherwise builds an archive that stops at start. */
+function checkLauncherImports(appDir: string, placed: { name: string }[]): void {
+  const dist = join(appDir, 'apps', 'standalone', 'dist');
+  const carried = [...new Set(placed.map((p) => p.name))];
+  const missing = new Set<string>();
+  for (const f of readdirSync(dist, { recursive: true, encoding: 'utf8' })) {
+    if (!f.endsWith('.js')) continue;
+    for (const name of launcherImportsMissing(readFileSync(join(dist, f), 'utf8'), carried, builtinModules)) missing.add(name);
+  }
+  if (missing.size > 0) {
+    fail(`The launcher loads packages the archive does not carry: ${[...missing].sort().join(', ')}. Add them to LAUNCHER_PACKAGES.`);
+  }
+  console.log(`  every package the launcher loads is in the archive`);
+}
+
 /** Every placed package's recorded dependencies resolve, from its copy, to the version recorded. */
 function checkPlacement(appDir: string, nodeModules: string, closure: Closure, placed: { name: string; version: string; path: string }[], system: DesktopSystem): void {
   const byId = new Map(closure.packages.map((p) => [`${p.name}@${p.version}`, p]));
@@ -352,6 +370,7 @@ async function packOne(system: DesktopSystem, version: string, outDir: string, c
     }
     await layPostgres(system, nodeModules, closure);
     checkPlacement(appDir, nodeModules, closure, placed, system);
+    checkLauncherImports(appDir, placed);
 
     const command = join(staging, layout.command);
     writeFileSync(command, commandScript(system), { mode: 0o755 });
