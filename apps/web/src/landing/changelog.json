@@ -1,9 +1,21 @@
 {
-  "generatedAt": "2026-11-28",
+  "generatedAt": "2026-11-29",
   "days": [
     {
+      "date": "2026-11-29",
+      "version": "v0.1.14-rc.1",
+      "entries": [
+        {
+          "hash": "6caf0d622",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "The pack carries selfsigned, and refuses a launcher import it does not carry"
+        }
+      ]
+    },
+    {
       "date": "2026-11-27",
-      "version": null,
+      "version": "v0.1.14-rc.1",
       "entries": [
         {
           "hash": "720b5874a",
