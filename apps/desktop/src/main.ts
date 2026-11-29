@@ -879,7 +879,13 @@ function main(): void {
       saved: settings.mode,
       envServer: envParsed?.ok ? env.OPENLDR_DESKTOP_SERVER : undefined,
       // Asked only when no mode is saved, so connect mode never runs the launcher.
-      dataDir: async () => (existsSync(target.entry) ? ((await launcher.readStatus(target)).dataDir ?? target.dataDir) : target.dataDir),
+      // A built launcher that names no folder did not answer: it crashed or could not run.
+      dataDir: async () => {
+        if (!existsSync(target.entry)) return target.dataDir;
+        const dir = (await launcher.readStatus(target)).dataDir ?? target.dataDir;
+        if (dir === undefined) throw new Error('The launcher did not name its data folder.');
+        return dir;
+      },
       exists: existsSync,
     }).then((mode) => {
       if (exiting) return;
@@ -890,6 +896,8 @@ function main(): void {
         if (settings.mode === undefined) save({ ...loadSettings(settingsFile), mode: 'local' });
         return startLocal();
       }
+      // The launcher did not answer. Start it so its error shows, and save nothing.
+      if (mode === 'unknown') return startLocal();
       show({ screen: 'choose' });
     });
   });

@@ -83,6 +83,18 @@ describe('SidebarNav at a short window', () => {
     expect(screen.getByRole('button', { name: 'More' }).className).toMatch(/text-primary/);
   });
 
+  it('a link under the mouse does not look like the page you are on', () => {
+    // On 0.1.14-rc.2 a link left under the mouse after the ⋯ menu closed looked selected: hover
+    // and the current page used the same background.
+    stubHeight(319);
+    renderNav('/p0');
+    const current = screen.getByRole('link', { name: 'Page 0' }).className;
+    const other = screen.getByRole('link', { name: 'Page 1' }).className;
+    expect(current).toMatch(/(^| )bg-accent( |$)/);
+    expect(other).not.toMatch(/hover:bg-accent( |$)/);
+    expect(other).toMatch(/hover:bg-accent\/50/);
+  });
+
   it('shows no ⋯ button when everything fits', () => {
     stubHeight(800);
     renderNav();

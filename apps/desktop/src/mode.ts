@@ -10,6 +10,9 @@ import type { RemoteController } from './remote-controller';
  *   2. OPENLDR_DESKTOP_SERVER set: 'connect'. For development and tests.
  *   3. Only now is the launcher asked for its data folder. If that folder already holds an install
  *      (its standalone.json exists): 'local'. Otherwise 'ask'.
+ *   4. The launcher cannot answer (`dataDir` throws): 'unknown'. The caller starts the launcher
+ *      without saving a mode, so the person sees its error and not a question it cannot answer.
+ *      0.1.14-rc.1's launcher crashed on start, and a PC holding a lab's data was asked.
  * `dataDir` is called only in step 3, so connect mode never runs the launcher. An install that
  * already holds data never sees the question.
  */
@@ -18,14 +21,14 @@ export async function startMode(input: {
   envServer: string | undefined;
   dataDir(): Promise<string | undefined>;
   exists(path: string): boolean;
-}): Promise<'local' | 'connect' | 'ask'> {
+}): Promise<'local' | 'connect' | 'ask' | 'unknown'> {
   if (input.saved !== undefined) return input.saved;
   if (input.envServer !== undefined && input.envServer.trim() !== '') return 'connect';
   let dir: string | undefined;
   try {
     dir = await input.dataDir();
   } catch {
-    dir = undefined;
+    return 'unknown';
   }
   return dir !== undefined && input.exists(join(dir, 'standalone.json')) ? 'local' : 'ask';
 }
