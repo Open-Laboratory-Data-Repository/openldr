@@ -208,6 +208,14 @@ COMPOSE_PROFILES=keycloak
 
 Without it Keycloak does not start, and nobody can sign in. If `.env` already has a `COMPOSE_PROFILES` line, add `keycloak` to it after a comma. Re-running the one-line installer adds the line for you. An install that uses local sign-in has nothing to do here.
 
+## Installs made before Settings > Network
+
+From 0.1.14 the compose file adds a `config/trust` folder for the certificates this OpenLDR trusts, and a `trust-init` service that prepares it. That service runs once before the API and ends. An exited `trust-init` is expected.
+
+You have nothing to do before you start the new compose file. An older `.env` still names the old certificate file, and the API keeps reading it. Settings > Network then shows the trusted certificates and does not let you change them.
+
+To manage them on that page, run the installer again in the install folder. [Environment variables](/docs/environment) says what it moves and what it leaves.
+
 ## Check before resuming traffic
 
 Start the new API only after migration and any storage copy pass. Reconcile deliveries and external effects before restoring an older snapshot if traffic was already reopened.
