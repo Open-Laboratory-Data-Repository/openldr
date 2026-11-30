@@ -159,3 +159,37 @@ describe('SyncRuntime report worker', () => {
     expect(push.started).toBe(1);
   });
 });
+
+// Central management slice 2: the site plan worker runs whenever sync is on, like the report worker.
+describe('SyncRuntime plan worker', () => {
+  for (const mode of ['push', 'pull', 'bidirectional'] as const) {
+    it(`starts the plan worker in ${mode} mode and asks once at once`, async () => {
+      const planWorker = { ...fakeWorker(), triggered: 0, trigger() { this.triggered++; } };
+      const { rt } = makeRuntime({
+        readConfig: vi.fn(async () => ({ mode, intervalMinutes: 1, centralUrl: 'u', siteId: 's' } as any)),
+        buildPlan: vi.fn(async () => ({ worker: planWorker })),
+      } as any);
+      await rt.reconcile();
+      expect(planWorker.started).toBe(1);
+      expect(planWorker.triggered).toBe(1);
+    });
+  }
+
+  it('stops it on a reconcile to disabled, and a failing buildPlan never stops sync', async () => {
+    const planWorker = fakeWorker();
+    let cfg: any = { mode: 'bidirectional', intervalMinutes: 1, centralUrl: 'u', siteId: 's' };
+    const { rt } = makeRuntime({ readConfig: vi.fn(async () => cfg), buildPlan: vi.fn(async () => ({ worker: planWorker })) } as any);
+    await rt.reconcile();
+    cfg = null;
+    await rt.reconcile();
+    expect(planWorker.stopped).toBe(1);
+
+    const failing = makeRuntime({
+      readConfig: vi.fn(async () => ({ mode: 'bidirectional', intervalMinutes: 1, centralUrl: 'u', siteId: 's' } as any)),
+      buildPlan: vi.fn(async () => { throw new Error('boom'); }),
+    } as any);
+    await failing.rt.reconcile();
+    expect(failing.rt.isEnabled()).toBe(true);
+    expect(failing.push.started).toBe(1);
+  });
+});

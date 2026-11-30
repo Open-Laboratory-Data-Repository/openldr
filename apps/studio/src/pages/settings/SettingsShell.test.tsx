@@ -73,6 +73,17 @@ describe('SettingsShell', () => {
     expect(screen.getByRole('link', { name: 'Sites' })).toHaveAttribute('href', '/settings/sites');
   });
 
+  // Central management slice 2: a site admin with central.approve reviews central's changes.
+  it('shows Central changes only to a user with central.approve', () => {
+    hasCapability.mockImplementation((c: string) => c === 'central.approve');
+    const { unmount } = renderAt('/settings/connectors');
+    expect(screen.getByRole('link', { name: 'Central changes' })).toHaveAttribute('href', '/settings/central-changes');
+    unmount();
+    hasCapability.mockImplementation((c: string) => c === 'central.manage');
+    renderAt('/settings/connectors');
+    expect(screen.queryByRole('link', { name: 'Central changes' })).toBeNull();
+  });
+
   it('renders the Connectors sub-nav link and the active child for a user with connectors.manage', () => {
     hasCapability.mockImplementation((c: string) => c === 'connectors.manage');
     renderAt('/settings/connectors');

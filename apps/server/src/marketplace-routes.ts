@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '@openldr/bootstrap';
-import { CE_VERSION, createMarketplaceRegistries, readPluginSites, updatePluginSite, PluginSitesError, PluginStillStopping, ActiveVersionRemoval, PackRemovalError, REMOVE_NEEDS_ROLES_MANAGE, REMOVE_KEEPS, type RemoveKeep } from '@openldr/bootstrap';
+import { CE_VERSION, createMarketplaceRegistries, installMarketplaceBundle, readPluginSites, updatePluginSite, PluginSitesError, PluginStillStopping, ActiveVersionRemoval, PackRemovalError, REMOVE_NEEDS_ROLES_MANAGE, REMOVE_KEEPS, type RemoveKeep } from '@openldr/bootstrap';
 import {
   verifyBundle, readGrant, isCompatible, readBundle, UnreadableManifestError, requiredNewerCe,
   type RegistrySource, type Capability,
@@ -240,23 +240,20 @@ export function registerMarketplaceRoutes(app: FastifyInstance<any, any, any, an
       const b = await (await sourceFor(reg)).getBundle(ref);
       const a = actor(req);
       const acknowledgedCapabilities = (body.acknowledgedCapabilities as Capability[] | undefined) ?? b.manifest.capabilities;
-      if (b.manifest.type === 'content-pack') {
-        // The caller's capabilities, as requireCapability reads them. A pack cannot grant more than
-        // its installer holds (profile packs design 5.1a). Never 'all' from a request.
-        return await ctx.marketplacePacks.install(b, { actor: { ...a, capabilities: req.user?.capabilities ?? [] }, sourceRef: ref });
-      }
-      if (b.manifest.type === 'form-template') {
-        const installed = await ctx.marketplaceForms.install(b, {
-          actor: a, sourceRef: ref,
-          approval: { approvedBy: a.id ?? a.name, acknowledgedCapabilities },
-        });
-        return { id: installed.id, version: installed.version };
-      }
-      const installed = await ctx.plugins.install(b.wasm, b.raw, {
-        publicKeyDer: b.publicKeyDer, actor: a, ui: b.ui,
+      // One install call for the route, the CLI and a site plan (central management slice 2).
+      // A pack gets the caller's capabilities, as requireCapability reads them: it cannot grant
+      // more than its installer holds (profile packs design 5.1a). Never 'all' from a request.
+      const result = await installMarketplaceBundle(ctx, b, {
+        actor: a,
+        installerCapabilities: req.user?.capabilities ?? [],
         approval: { approvedBy: a.id ?? a.name, acknowledgedCapabilities },
+        sourceRef: ref,
       });
-      return { id: installed.id, version: installed.version };
+      if (result.kind === 'content-pack') {
+        const { kind: _kind, ...pack } = result;
+        return pack;
+      }
+      return { id: result.id, version: result.version };
     } catch (err) {
       reply.code(400);
       return { error: err instanceof Error ? err.message : String(err) };

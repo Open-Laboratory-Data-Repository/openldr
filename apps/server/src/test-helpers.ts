@@ -503,6 +503,8 @@ export function ctxWith(status: 'up' | 'down'): AppContext {
     syncSites: {} as never,
     syncSiteCursors: {} as never,
     syncSiteReports: {} as never,
+    sitePlans: {} as never,
+    receivedPlan: {} as never,
     accessKeys: {} as never,
     blob: {} as never,
     eventing: {} as never,

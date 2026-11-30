@@ -9,7 +9,8 @@ export type NotificationType =
   | 'sync_diverged' | 'sync_failed' | 'sync_quarantined'
   | 'plugin_crashed' | 'system_crashed' | 'auth_failed' | 'site_revoked'
   | 'terminology_import_done' | 'terminology_import_failed'
-  | 'update_available';
+  | 'update_available'
+  | 'central_changes_waiting';
 
 export interface Notification {
   id: string;
@@ -146,6 +147,24 @@ export function updateStateToNotification(state: UpdateState): Notification | nu
   };
 }
 
+/** Central management slice 2: a plan revision from central waits for a site administrator. Built
+ *  from the received plan's state, like the update notice; the route passes it only to holders of
+ *  central.approve, and only while the revision waits. */
+export function centralChangesToNotification(waiting: { revision: number; receivedAt: string } | null): Notification | null {
+  if (!waiting) return null;
+  return {
+    id: `central-changes:${waiting.revision}`,
+    type: 'central_changes_waiting',
+    priority: 'warning',
+    title: 'Changes from central wait for approval',
+    body: `Revision ${waiting.revision} waits for a site administrator.`,
+    linkTo: '/settings/central-changes',
+    createdAt: waiting.receivedAt,
+    readAt: null,
+    metadata: { revision: waiting.revision },
+  };
+}
+
 export function passesPrefs(n: Notification, disabled: Set<string>, minPriority: NotificationPriority): boolean {
   if (disabled.has(n.type)) return false;
   if (PRIORITY_RANK[n.priority] < PRIORITY_RANK[minPriority]) return false;
@@ -160,6 +179,8 @@ export interface NotificationCtx {
   /** Optional so every existing caller and test that builds this ctx keeps compiling. Absent
    *  means the bell simply has no update entry. */
   updateState?: UpdateState;
+  /** A waiting plan revision, set only for a user who may approve it. Absent means no entry. */
+  centralChanges?: { revision: number; receivedAt: string } | null;
 }
 
 const AUDIT_ACTIONS = ['auth.failed', 'plugin.crash', 'system.crash', 'system.crash_loop', 'settings.sync.revoke', 'terminology.import.completed', 'terminology.import.failed'];
@@ -235,8 +256,10 @@ export async function listNotifications(
   // Appended AFTER gather()'s window filter on purpose — see updateStateToNotification. Prefs
   // still apply, so an operator can switch this type off like any other.
   const update = ctx.updateState ? updateStateToNotification(ctx.updateState) : null;
-  if (update && passesPrefs(update, disabled, prefs.minPriority)) {
-    visible.push(update);
+  const central = centralChangesToNotification(ctx.centralChanges ?? null);
+  const synthesised = [update, central].filter((n): n is Notification => n !== null && passesPrefs(n, disabled, prefs.minPriority));
+  if (synthesised.length > 0) {
+    visible.push(...synthesised);
     // Re-sort newest-first: `visible` was already sorted by gather(), but the update entry can
     // land anywhere in real chronological order, not just at the end. Without this, an install
     // with more than `limit` notifications can push the entry past the page boundary and hide it

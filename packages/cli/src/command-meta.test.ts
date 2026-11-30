@@ -213,6 +213,10 @@ const SETTING = 'a setting name or value, stored as text';
 const WHEN = 'a date, time, year or sync cursor';
 const PERSON = 'a name written into a record as is; refusing it through the app is a later task';
 const REASON: Record<string, string> = {
+  // Central management slice 2.
+  '--pack': 'a content pack id with @version, looked up in the enabled registries',
+  '--sync-interval': 'a number of minutes', '--update-check': CHOICE,
+  fromSiteId: ID, toSiteId: ID, revision: 'a plan revision number', '--seen': 'a short fingerprint compared with the changes worked out now',
   '--seconds': 'a number of seconds',
   spec: 'a bundle id with an optional @version, looked up in the enabled registries',
   '--registry': 'the name of a marketplace registry',
@@ -357,6 +361,11 @@ const NOT_A_PATH: Record<string, string[]> = {
   'sync rotate': ['siteId'],
   'sync revoke': ['siteId'],
   'sync site': ['siteId'],
+  'sync plan show': ['siteId'],
+  'sync plan set': ['siteId', '--plugin', '--pack', '--sync-interval', '--update-check'],
+  'sync plan copy': ['fromSiteId', 'toSiteId'],
+  'central approve': ['revision', '--seen'],
+  'central decline': ['revision'],
   'sync amend': ['--resource-type', '--id', '--status', '--reason', '--patch', '--agent', '--activity'],
   'sync merge-patient': ['--survivor', '--duplicate', '--reason', '--agent'],
   'sync export': ['--kind', '--site', '--from'],
@@ -548,6 +557,7 @@ const READ_NAMES = new Set(['list', 'show', 'status', 'inspect', 'export']);
 const READ_NAME_WRITE_KEY: Record<string, string> = {
   'connectors inspect': 'prints a connector\'s settings and which secrets are set; GET /api/connectors/:id/config needs connectors.manage (connectors-routes.ts:85)',
   'connectors list': 'lists connectors; GET /api/connectors needs connectors.manage and the area has no view key (connectors-routes.ts:83)',
+  'sync plan show': "shows a site's plan; GET /api/settings/sync/sites/:siteId/plan needs central.manage and the area has no view key (settings-routes.ts)",
   'trust list': 'lists trusted certificates; GET /api/network/trust needs network.manage and the area has no view key (network-routes.ts)',
   'workflows hosts list': 'lists the hosts a workflow may call; GET /api/network/workflow-hosts needs network.manage and the area has no view key (network-routes.ts)',
   'data-exposure list': 'lists hidden columns; GET /api/dashboards/column-policy needs data_exposure.manage (dashboards-routes.ts:143)',

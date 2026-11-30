@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, type AppContext } from '@openldr/bootstrap';
+import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, servePlan, takePlanResult, type AppContext } from '@openldr/bootstrap';
 import { parseSiteReport, SITE_REPORT_MAX_BYTES, type PushBatch, type PushResponse, type SyncRecord } from '@openldr/sync';
 
 // Site principal derived from a machine client's bearer token. The user-auth onRequest hook
@@ -230,6 +230,27 @@ export function registerSyncRoutes(app: FastifyInstance<any, any, any, any>, ctx
     const report = parseSiteReport(req.body);
     if (!report) return reply.code(400).send({ error: 'invalid report' });
     await ctx.syncSiteReports.put(principal.siteId, report);
+    return reply.code(204).send();
+  });
+
+  // POST /api/sync/plan — central management slice 2. The site sends the plan revision it last saw;
+  // central answers with its plan when it has a newer one, else unchanged. Site-scoped by the token.
+  app.post('/api/sync/plan', async (req, reply) => {
+    const principal = await sitePrincipal(req, reply, ctx);
+    if (!principal) return; // reply already sent (401/403)
+    const raw = (req.body as { haveRevision?: unknown } | undefined)?.haveRevision;
+    const haveRevision = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+    return reply.code(200).send(await servePlan(ctx, principal.siteId, haveRevision));
+  });
+
+  // POST /api/sync/plan-result — what the site did with one revision. The site id comes from the
+  // token. A late result for an older revision is accepted and ignored (204), so the site stops
+  // resending it.
+  app.post('/api/sync/plan-result', async (req, reply) => {
+    const principal = await sitePrincipal(req, reply, ctx);
+    if (!principal) return;
+    const outcome = await takePlanResult(ctx, principal.siteId, req.body);
+    if (outcome === 'invalid') return reply.code(400).send({ error: 'invalid result' });
     return reply.code(204).send();
   });
 

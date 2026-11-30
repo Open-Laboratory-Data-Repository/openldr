@@ -21,3 +21,6 @@ export { sanitizeSyncError } from './activity';
 export type { SyncActivityEntry, SyncActivityRecorder } from './activity';
 export { parseSiteReport, SITE_REPORT_MAX_BUNDLES, SITE_REPORT_MAX_BYTES } from './site-report';
 export type { SiteReport, SiteReportBundle, SiteReportDirection, InstallKind } from './site-report';
+export { parseSitePlan, parsePlanResult, SITE_PLAN_MAX_BUNDLES } from './site-plan';
+export type { SitePlan, PlanBundle, PlanResult, PlanStepResult, PlanOutcome } from './site-plan';
+export { isIsoTime } from './iso-time';

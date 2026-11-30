@@ -38,7 +38,8 @@ import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, r
 import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
-import { runSyncStatus, runSyncNow, runSyncEnroll, runSyncList, runSyncHealth, runSyncSite, runSyncRotate, runSyncRevoke, runSyncAmend, runSyncMergePatient, runSyncExport, runSyncImport, runSyncQuarantineList, runSyncQuarantineRetry, runSyncDivergenceList, runSyncDivergenceShow, runSyncDivergenceClear } from './sync';
+import { runCentralChanges, runCentralApprove, runCentralDecline } from './central';
+import { runSyncStatus, runSyncNow, runSyncEnroll, runSyncList, runSyncHealth, runSyncSite, runSyncPlanShow, runSyncPlanSet, runSyncPlanCopy, runSyncRotate, runSyncRevoke, runSyncAmend, runSyncMergePatient, runSyncExport, runSyncImport, runSyncQuarantineList, runSyncQuarantineRetry, runSyncDivergenceList, runSyncDivergenceShow, runSyncDivergenceClear } from './sync';
 import { runErrorsList } from './errors';
 import { runUpdateCheck, UPDATE_ERROR_EXIT } from './update';
 import {
@@ -1225,6 +1226,42 @@ export function buildProgram(): Command {
   syncGroup.command('site <siteId>').description("Central: one site's latest report (version, kind, sync state, plugins)").option('--json', 'emit JSON', false)
     .action(async (siteId: string, opts: { json: boolean }) => {
       try { process.exitCode = await runSyncSite(siteId, opts); } catch (err) { process.stderr.write(`sync site failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  // Central management slice 2: the plan IT keeps for each site.
+  const planGroup = syncGroup.command('plan').description("Central: a site's plan (plugins, packs, settings), applied there only after its admin approves");
+  const collect = (v: string, prev: string[]) => [...prev, v];
+  planGroup.command('show <siteId>').description("Show a site's plan and what the site last said about it").option('--json', 'emit JSON', false)
+    .action(async (siteId: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runSyncPlanShow(siteId, opts); } catch (err) { process.stderr.write(`sync plan show failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  planGroup.command('set <siteId>').description("Replace a site's whole plan")
+    .option('--plugin <id@version>', 'a plugin the site should run (repeat)', collect, [])
+    .option('--pack <id@version>', 'a content pack the site should have (repeat)', collect, [])
+    .option('--sync-interval <minutes>', 'the sync interval, 1 to 1440 minutes')
+    .option('--update-check <on|off>', 'whether the site checks for new OpenLDR versions')
+    .option('--json', 'emit JSON', false)
+    .action(async (siteId: string, opts: { plugin: string[]; pack: string[]; syncInterval?: string; updateCheck?: string; json: boolean }) => {
+      try { process.exitCode = await runSyncPlanSet(siteId, opts); } catch (err) { process.stderr.write(`sync plan set failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  planGroup.command('copy <fromSiteId> <toSiteId>').description("Give a site a copy of another site's plan").option('--json', 'emit JSON', false)
+    .action(async (fromSiteId: string, toSiteId: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runSyncPlanCopy(fromSiteId, toSiteId, opts); } catch (err) { process.stderr.write(`sync plan copy failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  // Central management slice 2, at a site: the changes central plans for this site.
+  const centralGroup = program.command('central').description("This site's changes from central: see, approve or decline them");
+  centralGroup.command('changes').description('Show what central plans to change on this site').option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runCentralChanges(opts); } catch (err) { process.stderr.write(`central changes failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  centralGroup.command('approve <revision>').description("Apply central's changes for this revision")
+    .option('--seen <fingerprint>', 'the fingerprint openldr central changes printed for what you saw')
+    .option('--json', 'emit JSON', false)
+    .action(async (revision: string, opts: { json: boolean; seen?: string }) => {
+      try { process.exitCode = await runCentralApprove(revision, opts); } catch (err) { process.stderr.write(`central approve failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  centralGroup.command('decline <revision>').description("Decline central's changes for this revision").option('--json', 'emit JSON', false)
+    .action(async (revision: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runCentralDecline(revision, opts); } catch (err) { process.stderr.write(`central decline failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   syncGroup.command('rotate <siteId>').description('Rotate a site client secret (prints the new secret once)').option('--json', 'emit JSON', false)
     .action(async (siteId: string, opts: { json: boolean }) => {

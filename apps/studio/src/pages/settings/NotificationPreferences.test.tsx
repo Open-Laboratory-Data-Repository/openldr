@@ -59,6 +59,7 @@ describe('NotificationPreferences page', () => {
         { type: 'terminology_import_done', enabled: true },
         { type: 'terminology_import_failed', enabled: true },
         { type: 'update_available', enabled: true },
+        { type: 'central_changes_waiting', enabled: true },
       ],
       'info',
     ));

@@ -424,7 +424,12 @@ export function Sites() {
       />
 
       {canCentral && (
-        <SiteReportSheet siteId={reportSite} open={reportSite !== null} onOpenChange={(o) => { if (!o) setReportSite(null); }} />
+        <SiteReportSheet
+          siteId={reportSite}
+          open={reportSite !== null}
+          onOpenChange={(o) => { if (!o) setReportSite(null); }}
+          otherSites={[...health.values()].map((h) => ({ siteId: h.siteId, name: h.name }))}
+        />
       )}
     </>
   );

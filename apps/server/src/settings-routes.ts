@@ -1,12 +1,12 @@
 import { stampEarlierRecords } from '@openldr/db';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import type { AppContext } from '@openldr/bootstrap';
-import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth } from '@openldr/bootstrap';
+import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth, getSitePlan, saveSitePlan, copySitePlan } from '@openldr/bootstrap';
 import { LAB_IDENTITY_FIELDS, LAB_LOGO_MAX_BYTES, LAB_LOGO_MIME } from '@openldr/config';
 import { requireCapability } from './rbac';
-import { recordAudit } from './audit-helper';
+import { recordAudit, actorFromRequest } from './audit-helper';
 import { readAppVersion } from './version';
 
 // Sync routes: only status/activity/quarantine (read) map to sync.view per the mapping table;
@@ -345,6 +345,26 @@ export function registerSettingsRoutes(app: FastifyInstance<any, any, any, any>,
     const row = await getSiteHealth(ctx, siteId);
     if (!row) return reply.code(404).send({ error: `site not found: ${siteId}` });
     return row;
+  });
+
+  // Central management slice 2: the plan IT keeps for each site.
+  const planError = (e: unknown, reply: FastifyReply) => {
+    const name = e instanceof Error ? e.name : '';
+    if (name === 'InvalidPlanError') return reply.code(400).send({ error: 'invalid plan' });
+    if (name === 'SiteNotFoundError' || name === 'NoPlanError') return reply.code(404).send({ error: (e as Error).message });
+    throw e;
+  };
+  app.get('/api/settings/sync/sites/:siteId/plan', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId } = req.params as { siteId: string };
+    try { return await getSitePlan(ctx, siteId); } catch (e) { return planError(e, reply); }
+  });
+  app.put('/api/settings/sync/sites/:siteId/plan', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId } = req.params as { siteId: string };
+    try { return await saveSitePlan(ctx, siteId, req.body, actorFromRequest(req)); } catch (e) { return planError(e, reply); }
+  });
+  app.post('/api/settings/sync/sites/:siteId/plan/copy-from/:fromSiteId', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId, fromSiteId } = req.params as { siteId: string; fromSiteId: string };
+    try { return await copySitePlan(ctx, fromSiteId, siteId, actorFromRequest(req)); } catch (e) { return planError(e, reply); }
   });
 
   // Serve this server's public TLS cert (PEM) so a remote lab can trust a self-signed central. The

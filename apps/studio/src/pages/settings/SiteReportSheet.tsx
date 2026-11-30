@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MoreHorizontal } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TablePagination } from '@/components/ui/table-pagination';
@@ -9,9 +13,11 @@ import { LoadFailed } from '@/components/ui/load-failed';
 import { fetchSiteHealthOne, type DirectionOutcome, type SiteHealthRow, type SiteReportDirection } from '@/api';
 import { SiteHealthBadge } from './SiteHealthBadge';
 import { useSiteTime } from './useSiteTime';
+import { SitePlanMenuItems, SitePlanTab, useSitePlanEditor, type OtherSite } from './SitePlanTab';
 
-// Central management slice 1: one site's latest report, read-only. Opened from the row menu on
-// Settings > Sites by a user with central.manage. Fetched fresh on open, not taken from the list.
+// Central management: one site at central. The Report tab (slice 1) is read-only. The Plan tab
+// (slice 2) edits what central plans for the site. Opened from the row menu on Settings > Sites by a
+// user with central.manage, the capability both tabs need. Fetched fresh on open.
 
 function when(iso: string | null): string {
   if (!iso) return '-';
@@ -26,9 +32,11 @@ export interface SiteReportSheetProps {
   siteId: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The other sites a plan can be copied from. */
+  otherSites?: OtherSite[];
 }
 
-export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetProps) {
+export function SiteReportSheet({ siteId, open, onOpenChange, otherSites = [] }: SiteReportSheetProps) {
   const { t } = useTranslation();
   const time = useSiteTime();
   const [row, setRow] = useState<SiteHealthRow | null>(null);
@@ -36,6 +44,10 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
+  const [tab, setTab] = useState<'report' | 'plan'>('report');
+  const plan = useSitePlanEditor(siteId, open);
+  useEffect(() => { if (open) setTab('report'); }, [open, siteId]);
+  const copyFrom = otherSites.filter((s) => s.siteId !== siteId);
 
   useEffect(() => {
     if (!open || !siteId) return;
@@ -76,6 +88,28 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
           <SheetDescription>{t('sites.report.description', { siteId: row?.name ? `${row.name} (${siteId})` : siteId })}</SheetDescription>
         </SheetHeader>
 
+        <Tabs value={tab} onValueChange={(v) => setTab(v as 'report' | 'plan')} className="flex min-h-0 flex-1 flex-col">
+        {/* The rule lives on this row, so it runs under both the tabs and the ⋯ menu. */}
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4">
+          <TabsList className="border-b-0">
+            <TabsTrigger value="report">{t('sites.plan.tabReport')}</TabsTrigger>
+            <TabsTrigger value="plan">{t('sites.plan.tabPlan')}</TabsTrigger>
+          </TabsList>
+          {tab === 'plan' && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={t('sites.plan.actions')}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <SitePlanMenuItems editor={plan} canCopy={copyFrom.length > 0} />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+
+        <TabsContent value="report" className="mt-0 data-[state=inactive]:hidden">
         {loading ? (
           <LoadingState className="min-h-[16rem]" label={t('sites.report.loading')} />
         ) : failed ? (
@@ -162,6 +196,11 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
             )}
           </>
         ) : null}
+        </TabsContent>
+        <TabsContent value="plan" className="mt-0 data-[state=inactive]:hidden">
+          <SitePlanTab editor={plan} otherSites={copyFrom} />
+        </TabsContent>
+        </Tabs>
       </SheetContent>
     </Sheet>
   );

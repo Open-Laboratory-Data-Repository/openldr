@@ -1,0 +1,122 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import '@/i18n';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, Toaster: () => null }));
+vi.mock('@/api', async (orig) => {
+  const actual = await orig<typeof import('@/api')>();
+  return { ...actual, fetchCentralChanges: vi.fn(), approveCentralChanges: vi.fn(), declineCentralChanges: vi.fn() };
+});
+import { toast } from 'sonner';
+import * as api from '@/api';
+import { CentralChanges } from './CentralChanges';
+
+const steps: api.CentralChangeStep[] = [
+  { kind: 'plugin', id: 'lab-bench', from: '0.6.2', to: '0.6.7', capabilities: ['fhir:read'], problem: null },
+  { kind: 'setting', id: 'syncIntervalMinutes', from: '15', to: '30', problem: null },
+];
+const view = (over: Partial<api.CentralChangesView> = {}): api.CentralChangesView => ({
+  revision: 3, receivedAt: '2026-11-30T11:00:00.000Z', state: 'waiting', steps, result: null, ...over,
+});
+const applied: api.PlanResult = { revision: 3, outcome: 'applied', by: 'site-admin', at: '2026-11-30T12:00:00.000Z', steps: [] };
+
+const click = (el: Element) => fireEvent.pointerDown(el, { button: 0, ctrlKey: false });
+const renderPage = () => render(<MemoryRouter><CentralChanges /></MemoryRouter>);
+async function rowMenu(): Promise<string[]> {
+  click(await screen.findByRole('button', { name: 'Actions for revision 3' }));
+  return (await screen.findAllByRole('menuitem')).map((m) => m.textContent ?? '');
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('CentralChanges', () => {
+  it('says so when central has sent nothing', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue({ revision: null });
+    renderPage();
+    expect(await screen.findByText('Central has not sent changes.')).toBeTruthy();
+  });
+
+  it('shows the revision row: received, state and the number of changes', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view());
+    renderPage();
+    expect(await screen.findByText('3')).toBeTruthy();
+    expect(screen.getByText('Waiting for approval')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeTruthy();
+  });
+
+  it('the row menu offers View, Approve and Decline while waiting; View and Approve after a failure; View only after applied', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view());
+    const first = renderPage();
+    expect(await rowMenu()).toEqual(['View changes', 'Approve', 'Decline']);
+    first.unmount();
+
+    (api.fetchCentralChanges as any).mockResolvedValue(view({ state: 'failed' }));
+    const second = renderPage();
+    expect(await rowMenu()).toEqual(['View changes', 'Approve']);
+    second.unmount();
+
+    (api.fetchCentralChanges as any).mockResolvedValue(view({ state: 'applied', steps: [], result: applied }));
+    renderPage();
+    expect(await rowMenu()).toEqual(['View changes']);
+  });
+
+  it('approve confirms, sends the permissions shown, toasts the result and reloads', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValueOnce(view()).mockResolvedValue(view({ state: 'applied', steps: [], result: applied }));
+    (api.approveCentralChanges as any).mockResolvedValue(applied);
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    expect(await screen.findByText(/lab-bench: fhir:read/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(api.approveCentralChanges).toHaveBeenCalledWith(3, { 'lab-bench': ['fhir:read'] }));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Revision 3 applied'));
+    await waitFor(() => expect(api.fetchCentralChanges).toHaveBeenCalledTimes(2));
+  });
+
+  it('a failed apply toasts the failing step', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view());
+    (api.approveCentralChanges as any).mockResolvedValue({ ...applied, outcome: 'failed', steps: [{ kind: 'plugin', id: 'lab-bench', to: '0.6.7', ok: false, error: 'not found' }] });
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('plugin lab-bench 0.6.7: not found')));
+  });
+
+  it('a 409 stale reloads the page and says a newer revision arrived', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValueOnce(view()).mockResolvedValue(view({ revision: 4 }));
+    (api.declineCentralChanges as any).mockRejectedValue(Object.assign(new Error('stale'), { status: 409, conflict: 'stale' }));
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Decline' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    await waitFor(() => expect(api.declineCentralChanges).toHaveBeenCalledWith(3));
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith(expect.stringMatching(/newer revision/)));
+    await waitFor(() => expect(api.fetchCentralChanges).toHaveBeenCalledTimes(2));
+  });
+
+  it('View changes opens the sheet with the plain-word steps', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view());
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View changes' }));
+    expect(await screen.findByText('Update lab-bench 0.6.2 to 0.6.7')).toBeTruthy();
+  });
+});
+
+// Codex #648: a long permission list scrolls inside the confirm, so its buttons stay reachable.
+describe('CentralChanges approve confirm with many permissions', () => {
+  it('puts the permissions in a bounded, scrolling block', async () => {
+    const caps = Array.from({ length: 40 }, (_, i) => `emit-fhir (resourceTypes: Type${i})`);
+    (api.fetchCentralChanges as any).mockResolvedValue(view({ steps: [{ ...steps[0], capabilities: caps }] }));
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    const block = await screen.findByTestId('confirm-permissions');
+    expect(block.className).toContain('max-h-[40dvh]');
+    expect(block.className).toContain('overflow-y-auto');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+  });
+});

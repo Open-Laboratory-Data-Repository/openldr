@@ -1055,3 +1055,58 @@ describe('sync routes — POST /api/sync/report', () => {
     expect(puts[0].report).not.toHaveProperty('siteId');
   });
 });
+
+// Central management slice 2: a site asks for its plan and sends back what happened.
+function fakePlanCtx(opts: { site?: any } = {}) {
+  const { ctx } = fakeCtx({ site: opts.site });
+  const plans: Record<string, { revision: number; plan: unknown }> = {};
+  const results: { siteId: string; revision: number }[] = [];
+  ctx.sitePlans = {
+    get: async (id: string) => (plans[id] ? { siteId: id, ...plans[id], savedAt: new Date(), savedBy: null } : undefined),
+    putResult: async (id: string, revision: number) => { results.push({ siteId: id, revision }); return true; },
+  };
+  ctx.audit = { record: async () => undefined };
+  return { ctx, plans, results };
+}
+const planBody = { plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [], settings: {} };
+
+describe('sync routes — POST /api/sync/plan and /api/sync/plan-result', () => {
+  it("serves the token's site its plan when it is newer, and unchanged otherwise", async () => {
+    const { ctx, plans } = fakePlanCtx();
+    plans[SITE] = { revision: 2, plan: planBody };
+    plans['lab-B'] = { revision: 9, plan: planBody };
+    const app = appWith(ctx);
+    const newer = await app.inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 1 } });
+    expect(newer.statusCode).toBe(200);
+    expect(newer.json()).toEqual({ revision: 2, plan: planBody });
+    const same = await app.inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 2 } });
+    expect(same.json()).toEqual({ revision: 2, unchanged: true });
+  });
+
+  it('a non-finite haveRevision reads as 0', async () => {
+    const { ctx, plans } = fakePlanCtx();
+    plans[SITE] = { revision: 1, plan: planBody };
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 'x' } });
+    expect(res.json()).toEqual({ revision: 1, plan: planBody });
+  });
+
+  it('both refuse no token with 401 and a revoked site with 403', async () => {
+    for (const url of ['/api/sync/plan', '/api/sync/plan-result']) {
+      const { ctx } = fakePlanCtx();
+      expect((await appWith(ctx).inject({ method: 'POST', url, payload: {} })).statusCode).toBe(401);
+      const revoked = fakePlanCtx({ site: { siteId: SITE, clientId: `sync-${SITE}`, status: 'revoked' } });
+      expect((await appWith(revoked.ctx).inject({ method: 'POST', url, headers: AUTH, payload: {} })).statusCode).toBe(403);
+    }
+  });
+
+  it("keeps a result for the token's site, ignoring any site in the body; 400 for a bad one", async () => {
+    const { ctx, results, plans } = fakePlanCtx();
+    plans[SITE] = { revision: 2, plan: planBody }; // central issued revision 2 to this site
+    const app = appWith(ctx);
+    const ok = await app.inject({ method: 'POST', url: '/api/sync/plan-result', headers: AUTH, payload: { revision: 2, outcome: 'applied', by: 'site-admin', at: '2026-11-30T12:00:00.000Z', steps: [], siteId: 'lab-B' } });
+    expect(ok.statusCode).toBe(204);
+    expect(results).toEqual([{ siteId: SITE, revision: 2 }]);
+    const bad = await app.inject({ method: 'POST', url: '/api/sync/plan-result', headers: AUTH, payload: { revision: 'x' } });
+    expect(bad.statusCode).toBe(400);
+  });
+});

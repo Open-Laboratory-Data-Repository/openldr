@@ -19,9 +19,14 @@ describe('capabilities under a data limit', () => {
     expect(LIMITED_SCOPE_DROPS).toContain('central.manage');
   });
 
+  // Approving central's changes installs plugins for the whole site.
+  it('drops central.approve for a facility-limited user', () => {
+    expect(LIMITED_SCOPE_DROPS).toContain('central.approve');
+  });
+
   it('drops exactly the planned list for a limited user', () => {
     expect([...LIMITED_SCOPE_DROPS].sort()).toEqual([
-      'activity.view', 'audit.view', 'central.manage', 'connectors.manage', 'dashboards.create', 'dashboards.edit', 'data.export',
+      'activity.view', 'audit.view', 'central.approve', 'central.manage', 'connectors.manage', 'dashboards.create', 'dashboards.edit', 'data.export',
       'facilities.view', 'imports.correct_held', 'patients.manage', 'patients.view', 'patients.view_identifiers',
       'query.manage', 'query.run', 'reports.edit_templates', 'reports.export', 'reports.run', 'reports.view', 'reports.view_issued',
       'sync.manage', 'sync.view', 'workflows.edit', 'workflows.run', 'workflows.view',

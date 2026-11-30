@@ -13,6 +13,8 @@ export const SUB_NAV: SubNavItem[] = [
   { labelKey: 'settings.subNav.notifications', to: '/settings/notifications', caps: ['notifications.view'] },
   // central.manage alone opens a read-only Sites page with each site's health (central management).
   { labelKey: 'settings.subNav.sites', to: '/settings/sites', caps: ['sync.manage', 'central.manage'] },
+  // A site administrator approves or declines what central plans for this site.
+  { labelKey: 'settings.subNav.centralChanges', to: '/settings/central-changes', caps: ['central.approve'] },
   { labelKey: 'settings.subNav.sync', to: '/settings/sync', caps: ['sync.view'] },
   { labelKey: 'settings.subNav.connectors', to: '/settings/connectors', caps: ['connectors.manage'] },
   { labelKey: 'settings.subNav.network', to: '/settings/network', caps: ['network.manage'] },

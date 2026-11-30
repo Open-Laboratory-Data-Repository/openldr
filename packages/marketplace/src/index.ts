@@ -1,4 +1,5 @@
 export * from './capabilities';
+export * from './capability-label';
 export * from './artifact-manifest';
 export * from './bundle';
 export * from './signing';

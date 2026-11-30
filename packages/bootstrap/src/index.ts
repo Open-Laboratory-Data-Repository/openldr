@@ -56,7 +56,7 @@ import { linkMatchingFacilityCodes } from './facility-link-matching';
 import { canRunOffThread, createPluginStore, type PluginHost, type PluginRuntime } from '@openldr/plugins';
 import { createPluginHost } from './plugin-host';
 import { loadPluginPatientRefKey } from './plugin-patient-ref';
-import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
+import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
 import type { ReportDesign } from '@openldr/report-designer/pure';
 import { createBatchStore } from '@openldr/ingest';
 import { createSyncPushRunner, createSyncPullRunner, createAmendmentPullRunner, createSyncTokenProvider, createTerminologyBulkSync, readSyncConfig, combineCycleResults, type PushBatch, type PushResponse, type SyncConfig } from '@openldr/sync';
@@ -66,6 +66,8 @@ import { createSyncHandle, type SyncHandle } from './sync-handle';
 import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, type RuntimeWorker } from './sync-runtime';
 import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
+import { createSitePlanRunner } from './site-plan-runner';
+import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
@@ -583,6 +585,10 @@ export interface AppContext {
   syncSiteCursors: SyncSiteCursorStore;
   /** Central management slice 1: the latest report each enrolled site sent (migration 147). */
   syncSiteReports: SyncSiteReportStore;
+  /** Central management slice 2, central side: the plan per site and its last result (migration 148). */
+  sitePlans: SitePlanStore;
+  /** Central management slice 2, site side: the plan this site last received (migration 148). */
+  receivedPlan: ReceivedPlanStore;
   workflows: {
     store: WorkflowStore;
     runs: WorkflowRunStore;
@@ -1763,6 +1769,8 @@ const reporting: ReportingApi = {
   // any node. Nothing trims against them yet — this slice only records.
   const syncSiteCursors = createSyncSiteCursorStore(internal.db);
   const syncSiteReports = createSyncSiteReportStore(internal.db);
+  const sitePlans = createSitePlanStore(internal.db);
+  const receivedPlan = createReceivedPlanStore(internal.db);
   const QUARANTINE_THRESHOLD = 3; // Sync S7-A: consecutive bulk-apply failures before quarantine
   const syncDecrypt = (blob: string): string => open(blob, parseSecretKey(cfg.SECRETS_ENCRYPTION_KEY ?? ''));
   // Symmetric seal/open pair exposed on AppContext so the sync settings route + CLI can write-encrypt
@@ -2032,6 +2040,35 @@ const reporting: ReportingApi = {
     return { worker };
   };
 
+  // Central management slice 2: each site sends central the plan result it is owed, then asks for a
+  // newer plan, on the sync timer. A plan only waits here for a site admin; nothing is applied.
+  const postSync = async (url: string, body: unknown, token: string): Promise<Response> => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
+    return res;
+  };
+  const buildPlan = async (syncCfg: SyncConfig): Promise<{ worker: RuntimeWorker }> => {
+    const { tokenProvider } = makeShared(syncCfg);
+    const runner = createSitePlanRunner({
+      getToken: () => tokenProvider.getToken(),
+      fetchPlan: async (haveRevision, token) =>
+        (await (await postSync(`${syncCfg.centralUrl}/api/sync/plan`, { haveRevision }, token)).json()) as
+          { revision: number; plan: unknown } | { unchanged: true },
+      sendResult: async (result, token) => { await postSync(`${syncCfg.centralUrl}/api/sync/plan-result`, result, token); },
+      store: receivedPlan,
+      onNewPlan: (revision) => recordAuditEvent({ audit, logger }, { actorType: 'system', actorId: null, actorName: 'central' }, {
+        action: 'central.plan.received', entityType: 'central_plan', entityId: String(revision), metadata: { revision },
+      }),
+      logger,
+    });
+    const worker = createDrainWorker({ runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
+    return { worker };
+  };
+
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every
   // reconcile(). readConfig degrades a transient app_settings read failure to "sync disabled" rather
   // than aborting boot (preserving the pre-refactor try/catch); buildPush/buildPull do the mode-gated
@@ -2051,6 +2088,8 @@ const reporting: ReportingApi = {
     buildPull,
     // Only the long-running server reports. See siteReportBuilderFor.
     buildReport: siteReportBuilderFor(opts.startSyncWorkers, buildReport),
+    // The same rule for the plan worker: only the long-running server asks for plans.
+    buildPlan: siteReportBuilderFor(opts.startSyncWorkers, buildPlan),
   });
   // The first start of sync, run at most once in this process. The server runs it here, so its
   // workers are up before it listens. Any other process (an `openldr` command) leaves it to the sync
@@ -2070,6 +2109,13 @@ const reporting: ReportingApi = {
     activity: syncActivityTracker,
     ensureStarted: opts.startSyncWorkers ? undefined : ensureSyncStarted,
   });
+  // Central management slice 2: a plan still marked applying while no process holds the apply lock
+  // was cut short by a stop. It becomes failed, to be approved again. A CLI apply holds the lock.
+  if (opts.startSyncWorkers) {
+    await recoverInterruptedApply(receivedPlan, new Date(), planApplyLock(internal.db)).catch((err: unknown) => {
+      logger.warn({ err }, 'central plan: could not recover an interrupted apply');
+    });
+  }
   if (opts.startSyncWorkers) await ensureSyncStarted();
 
 
@@ -2457,6 +2503,8 @@ const reporting: ReportingApi = {
     syncSites,
     syncSiteCursors,
     syncSiteReports,
+    sitePlans,
+    receivedPlan,
     workflows,
     plugins,
     pluginData,
@@ -2672,6 +2720,16 @@ export {
   MissingCentralUrlError,
 } from './enrollment';
 export type { EnrollResult } from './enrollment';
+export { installMarketplaceBundle } from './marketplace-install';
+export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
+export type { SitePlanView } from './site-plans';
+export { planDifference, planDifferenceDeps } from './plan-difference';
+export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
+export type { ReviewedCapabilities } from './apply-site-plan';
+export type { ApplyDeps, Approver } from './apply-site-plan';
+export { createSitePlanRunner } from './site-plan-runner';
+export type { PlanStep, PlanDifferenceDeps } from './plan-difference';
+export type { InstallStores, InstallBundleOptions, InstallBundleResult } from './marketplace-install';
 export { siteHealth, listSiteHealth, getSiteHealth, directionOutcome, NOT_HEARD_FROM_INTERVALS } from './site-health';
 export type { SiteHealth, SiteHealthRow, DirectionOutcome } from './site-health';
 export { CE_VERSION } from './plugin-registry';
@@ -2740,7 +2798,7 @@ export type { StorageCopyReport } from './storage-copy';
 export {
   listNotifications, markNotificationsRead, markAllNotificationsRead,
   getNotificationPrefs, saveNotificationPrefs,
-  syncRowToNotification, auditRowToNotification, passesPrefs, PRIORITY_RANK,
+  syncRowToNotification, auditRowToNotification, centralChangesToNotification, passesPrefs, PRIORITY_RANK,
 } from './notifications';
 export type { Notification, NotificationType, NotificationPriority, NotificationPreference, NotificationCtx } from './notifications';
 

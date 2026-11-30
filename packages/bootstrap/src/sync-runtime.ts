@@ -27,6 +27,9 @@ export interface SyncRuntimeDeps {
   /** Central management slice 1: build the site report worker. Runs in every mode while sync is on.
    *  Optional, and best-effort: a failure here is logged and never stops sync. */
   buildReport?: (cfg: SyncConfig) => Promise<{ worker: RuntimeWorker }>;
+  /** Central management slice 2: build the site plan worker (fetch the plan, send results). Runs in
+   *  every mode while sync is on. Optional and best-effort, like buildReport. */
+  buildPlan?: (cfg: SyncConfig) => Promise<{ worker: RuntimeWorker }>;
 }
 
 // Which directions run for a given mode. Push runs for 'push' + 'bidirectional'; pull runs for
@@ -52,6 +55,7 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
   let push: BuiltPush | undefined;
   let pull: BuiltPull | undefined;
   let report: { worker: RuntimeWorker } | undefined;
+  let plan: { worker: RuntimeWorker } | undefined;
   let enabled = false;
   let mode: SyncMode = 'bidirectional';
   let centralUrl = '';
@@ -63,6 +67,8 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
     pull?.worker.stop();
     report?.worker.stop();
     report = undefined;
+    plan?.worker.stop();
+    plan = undefined;
     if (push?.listenClient) await push.listenClient.end().catch((err) => deps.logger.warn({ err }, 'sync: listen client end failed'));
     push = undefined;
     pull = undefined;
@@ -90,6 +96,17 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
       } catch (err) {
         report = undefined;
         deps.logger.warn({ err }, 'sync: site report worker could not start; sync runs without it');
+      }
+    }
+    if (deps.buildPlan) {
+      try {
+        plan = await deps.buildPlan(cfg);
+        plan.worker.start();
+        // Ask once now, so a site picks up a waiting plan soon after it starts.
+        plan.worker.trigger();
+      } catch (err) {
+        plan = undefined;
+        deps.logger.warn({ err }, 'sync: site plan worker could not start; sync runs without it');
       }
     }
     mode = cfg.mode; centralUrl = cfg.centralUrl; siteId = cfg.siteId; enabled = true;

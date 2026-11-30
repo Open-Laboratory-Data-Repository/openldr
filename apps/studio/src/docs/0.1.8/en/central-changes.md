@@ -1,0 +1,72 @@
+# Central changes
+
+Central can plan which plugins, content packs and sync settings your site should have. Nothing changes on your site until a site administrator approves it here. You need **Approve changes from central**. The Administrator role has it.
+
+## See what central plans
+
+When central sends a new plan, you get a notification that changes wait for approval.
+
+1. Open **Settings**, then **Central changes**.
+2. Read the row: **Revision**, **Received**, **State** and **Changes**.
+3. Open the row's dots menu and choose **View changes**.
+4. Read each change, such as `Update lab-bench 0.6.2 to 0.6.7` or `Set sync interval to 30 minutes`.
+5. Read **Permissions** under a plugin. Approving gives the plugin these permissions.
+6. Read any problem in red under a change. That change will fail until it is fixed.
+
+**Expected result:** The sheet lists every change in the order it would run.
+
+## Approve the changes
+
+1. Open the row's dots menu and choose **Approve**.
+2. Read the permissions the plugins get.
+3. Select **Approve**.
+
+**Expected result:** A message says the revision was applied, and **State** shows **Applied**. Central sees the result at the next sync.
+
+Changes run in order: plugins, then content packs, then settings. The first failure stops the rest.
+
+## Decline the changes
+
+1. Open the row's dots menu and choose **Decline**.
+2. Select **Decline**.
+
+**Expected result:** **State** shows **Declined**. Nothing changes on your site. Central sees that you declined.
+
+## Approve again after a failure
+
+1. Open the row's dots menu and choose **View changes**.
+2. Read the failed step and its error at the bottom of the sheet.
+3. Fix the cause, such as a missing registry or a missing plugin.
+4. Open the dots menu and choose **Approve** again.
+
+**Expected result:** Steps that already worked show no change. The rest run.
+
+If a plugin now asks for more permissions than you were shown, the step fails and asks you to look at the changes again. Open **View changes** and approve again.
+
+## Use the CLI
+
+Follow [Start here](/docs/start-here) for CLI setup. `central changes` prints the changes and the exact command to approve them. The `--seen` value proves you approve what you saw. If the changes differ, the command refuses.
+
+```shell
+pnpm openldr central changes
+pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
+pnpm openldr central decline 3
+```
+
+## Limits
+
+- A plan cannot change the OpenLDR version.
+- A plan cannot remove a plugin or a pack. Taking one out of the plan leaves it installed.
+- A plan sets only the sync interval and the update check.
+
+## Troubleshooting
+
+**A message says a newer revision arrived.** Central sent another plan while you looked. The page reloads with the new one. Read it again before you approve.
+
+**A message says an apply is already running.** Another administrator, or the CLI, is applying. Wait, then reload the page.
+
+**A revision stays Applying.** An approval made with the CLI may still be running. Wait for it to finish. If OpenLDR was stopped during an apply, it marks the revision Failed when it starts again, unless a CLI apply is still running. Then approve it again.
+
+## Related guides
+
+[Distributed Sync](/docs/sync), [Marketplace](/docs/marketplace) and [Roles](/docs/roles).

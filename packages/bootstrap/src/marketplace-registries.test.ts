@@ -32,6 +32,11 @@ beforeAll(async () => {
   await bundle(join(root, 'a'), 'lab-2', 'lab', '2.0.0');
   await bundle(join(root, 'a'), 'later-1', 'later', '1.0.0', '>=999.0.0');
   await bundle(join(root, 'b'), 'lab-3', 'lab', '3.0.0');
+  // Codex slice 2 Task 5 finding 2: compatibility belongs to the version asked for.
+  await bundle(join(root, 'a'), 'mixed-1', 'mixed', '1.0.0', '*');
+  await bundle(join(root, 'a'), 'mixed-2', 'mixed', '2.0.0', '>=999.0.0');
+  await bundle(join(root, 'a'), 'old-1', 'old', '1.0.0', '>=999.0.0');
+  await bundle(join(root, 'a'), 'old-2', 'old', '2.0.0', '*');
 });
 afterAll(async () => { await rm(root, { recursive: true, force: true }); });
 
@@ -64,6 +69,18 @@ describe('createMarketplaceRegistries.findBundle', () => {
   it('refuses a bundle this CE cannot run before downloading it', async () => {
     const r = await regs(['a']);
     await expect(r.findBundle({ id: 'later' }, '0.1.13')).rejects.toThrow('later 1.0.0 needs CE >=999.0.0; this CE is 0.1.13');
+  });
+
+  it('an incompatible newest version does not hide a compatible one asked for', async () => {
+    const r = await regs(['a']);
+    expect((await r.findBundle({ id: 'mixed', version: '1.0.0' }, '0.1.13')).bundle.manifest.version).toBe('1.0.0');
+    await expect(r.findBundle({ id: 'mixed' }, '0.1.13')).rejects.toThrow('mixed 2.0.0 needs CE >=999.0.0; this CE is 0.1.13');
+  });
+
+  it('refuses an older version asked for whose own range rules this CE out', async () => {
+    const r = await regs(['a']);
+    await expect(r.findBundle({ id: 'old', version: '1.0.0' }, '0.1.13')).rejects.toThrow('old 1.0.0 needs CE >=999.0.0; this CE is 0.1.13');
+    expect((await r.findBundle({ id: 'old' }, '0.1.13')).bundle.manifest.version).toBe('2.0.0');
   });
 
   it('lists each bundle with whether this CE can run it', async () => {

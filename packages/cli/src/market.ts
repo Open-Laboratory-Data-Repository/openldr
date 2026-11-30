@@ -1,4 +1,4 @@
-import { CE_VERSION, createMarketplaceRegistries, createAppContext, createIngestContext, PackRemovalError, type AppContext, type InstallerCapabilities } from '@openldr/bootstrap';
+import { CE_VERSION, createMarketplaceRegistries, createAppContext, createIngestContext, installMarketplaceBundle, PackRemovalError, type AppContext, type InstallerCapabilities } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { createInternalDb, createMarketplaceInstallStore } from '@openldr/db';
 import { readBundle, verifyBundle, requiredNewerCe, UnreadableManifestError, type Bundle } from '@openldr/marketplace';
@@ -114,12 +114,7 @@ async function installBundle(bundle: Bundle, opts: InstallOpts, mode: Mode): Pro
       emit(opts.json, { id, version, dryRun: true }, `dry run: would install ${id}@${version}`);
       return 0;
     }
-    const installed = await ctx.plugins.install(bundle.wasm, bundle.raw, {
-      publicKeyDer: bundle.publicKeyDer,
-      actor: actor(),
-      ui: bundle.ui,
-      approval,
-    });
+    const installed = await installMarketplaceBundle({ plugins: ctx.plugins }, bundle, { actor: actor(), approval });
     emit(
       opts.json,
       { id: installed.id, version: installed.version },
@@ -147,10 +142,7 @@ async function installForm(
       emit(opts.json, { id, version, dryRun: true }, `dry run: would install ${id}@${version}`);
       return 0;
     }
-    const installed = await ctx.marketplaceForms.install(bundle, {
-      actor: actor(),
-      approval,
-    });
+    const installed = await installMarketplaceBundle({ marketplaceForms: ctx.marketplaceForms }, bundle, { actor: actor(), approval });
     emit(opts.json, { id: installed.id, version: installed.version }, `installed ${installed.id}@${installed.version}`);
     return 0;
   } catch (err) {
@@ -207,10 +199,14 @@ async function installPack(
         return 1;
       }
     }
-    const result = await ctx.marketplacePacks.install(bundle, {
-      actor: { ...(servedCaller() ?? { id: null, name: 'cli' }), capabilities: await installerCapabilities(ctx) },
+    const installed = await installMarketplaceBundle({ marketplacePacks: ctx.marketplacePacks }, bundle, {
+      actor: servedCaller() ?? { id: null, name: 'cli' },
+      installerCapabilities: await installerCapabilities(ctx),
       auditActor: cliActor(),
     });
+    if (installed.kind !== 'content-pack') throw new Error(`${id} is not a content pack`);
+    // The same JSON as before: the pack result without the shared call's `kind`.
+    const { kind: _kind, ...result } = installed;
     if (result.status === 'failed') {
       if (opts.json) emit(true, result, '');
       else process.stderr.write(`failed at step ${result.failedStep}: ${redactError(result.error)}\n`);
