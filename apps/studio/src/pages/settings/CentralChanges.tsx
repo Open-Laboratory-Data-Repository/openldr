@@ -101,7 +101,8 @@ export function CentralChanges() {
                 <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
                     <TableHead className="px-4">{t('centralChanges.revision')}</TableHead>
-                    <TableHead>{t('centralChanges.received')}</TableHead>
+                    {/* Hidden on a phone, so the row's ⋯ stays on screen without scrolling sideways. */}
+                    <TableHead className="hidden sm:table-cell">{t('centralChanges.received')}</TableHead>
                     <TableHead>{t('centralChanges.stateHead')}</TableHead>
                     <TableHead>{t('centralChanges.count')}</TableHead>
                     <TableHead className="w-16" />
@@ -111,7 +112,7 @@ export function CentralChanges() {
                   {page === 0 && (
                     <TableRow>
                       <TableCell className="px-4 font-mono">{revision}</TableCell>
-                      <TableCell>{view?.receivedAt ? <span title={time.exact(view.receivedAt)}>{time.ago(view.receivedAt)}</span> : '-'}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{view?.receivedAt ? <span title={time.exact(view.receivedAt)}>{time.ago(view.receivedAt)}</span> : '-'}</TableCell>
                       <TableCell>{stateLabel}</TableCell>
                       <TableCell>{changeCount}</TableCell>
                       <TableCell>

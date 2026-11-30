@@ -57,7 +57,7 @@ export function CentralChangesSheet({ view, open, onOpenChange }: CentralChanges
             {steps.length === 0 ? (
               <p className="px-6 py-4 text-sm text-muted-foreground">{t('centralChanges.noDifference')}</p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="m-0 list-none divide-y divide-border p-0">
                 {steps.map((s) => (
                   <li key={`${s.kind}|${s.id}`} className="px-6 py-3 text-sm">
                     <div className="break-words">{stepWords(t, s)}</div>
@@ -82,7 +82,7 @@ export function CentralChangesSheet({ view, open, onOpenChange }: CentralChanges
               </h3>
             </div>
             {result.steps.length > 0 && (
-              <ul className="divide-y divide-border border-t border-border">
+              <ul className="m-0 list-none divide-y divide-border border-t border-border p-0">
                 {result.steps.map((r, i) => (
                   <li key={i} className={`break-words px-6 py-3 text-sm ${r.ok ? '' : 'text-destructive'}`}>{resultWords(t, r)}</li>
                 ))}
