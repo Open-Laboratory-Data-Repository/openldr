@@ -214,8 +214,13 @@ key and its fingerprint. It refuses to overwrite a key file that is already ther
    a server, or use it as a marketplace publisher key.
 3. Before `pnpm release`, set `OPENLDR_RELEASE_KEY_FILE` to the private file's path.
 
-A lost key cannot sign for installs that trust only it. To change keys, add the new public key
-beside the old one, release, and remove the old one only after installs have that release.
+A lost key cannot sign for installs that trust only it. To change keys:
+
+1. Add the new public key beside the old one in `release-keys.ts`.
+2. Sign that release with the **old** private key. Installs in the field trust only the old key,
+   so they cannot check a release signed with the new key alone.
+3. Sign later releases with the new key. Remove the old public key only once installs run a
+   release that trusts the new one.
 
 ### First release
 

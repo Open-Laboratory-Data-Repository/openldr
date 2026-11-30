@@ -54,7 +54,7 @@ Un plan peut demander à ce site de passer à une version plus récente d'OpenLD
 
 **Résultat attendu :** un message dit qu'OpenLDR se met à jour. **État** affiche **Mise à jour vers 0.1.16**. OpenLDR s'arrête, l'application de bureau affiche **Mise à jour d’OpenLDR vers 0.1.16**, puis OpenLDR redémarre sur la nouvelle version. Reconnectez-vous. **État** affiche ensuite **Appliquée**. Le central voit la nouvelle version à la synchronisation suivante.
 
-Avant de s'arrêter, OpenLDR fait une copie de sa base de données. Gardez assez d'espace disque libre pour une copie de plus.
+OpenLDR s'arrête d'abord. Il télécharge ensuite la version, vérifie sa signature et copie sa base de données. Les connexions sont interrompues pendant tout ce temps, donc une liaison lente allonge l'arrêt. La copie demande un espace disque libre de 1,2 fois la taille de la base de données.
 
 ## Si une mise à jour échoue
 
@@ -65,7 +65,7 @@ Si la nouvelle version ne démarre pas en 3 minutes, OpenLDR remet l'ancienne ve
 3. Corrigez la cause, ou demandez au central une version plus récente.
 4. Ouvrez le menu à points et choisissez de nouveau **Approuver**.
 
-Un téléchargement qui échoue, ou une version dont la signature n'est pas reconnue par cette installation, échoue avant l'arrêt d'OpenLDR.
+Un téléchargement qui échoue, une version dont la signature n'est pas reconnue par cette installation, ou un espace disque insuffisant, fait échouer la mise à jour. OpenLDR redémarre alors sur l'ancienne version, et **État** affiche **En échec** avec la raison.
 
 Si la copie de la base de données ne peut pas être remise, OpenLDR reste arrêté et l'erreur le dit. Remettez la copie à la main avant de démarrer l'ancienne version. Elle se trouve dans le dossier `update` du dossier de données.
 

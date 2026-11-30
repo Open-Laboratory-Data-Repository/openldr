@@ -265,9 +265,12 @@ If the installer still refuses, a database from an OpenLDR that was killed may s
 
 With sync on, central can plan a newer OpenLDR for this site. When a site administrator approves it under **Settings**, **Central changes**, the app does the update by itself:
 
-1. It downloads the release and checks its signature. A release this install does not trust is not used.
-2. It stops OpenLDR and makes a copy of the database. Keep enough free disk space for one more copy.
-3. It puts the new version in place and starts it. The window shows **Updating OpenLDR to 0.1.16**.
+1. It stops OpenLDR. Sign-ins end from here until the new version starts.
+2. It downloads the release and checks its signature. A release this install does not trust is not used. On a slow link this is the longest part of the stop.
+3. It makes a copy of the database. This needs free disk space of 1.2 times the size of the database.
+4. It puts the new version in place and starts it. The window shows **Updating OpenLDR to 0.1.16**.
+
+If the download, the signature check or the copy fails, OpenLDR starts again on the old version, and the site sees the reason under **Central changes**.
 
 The old version stays beside the new one, in a folder whose name ends in `.old`, until the next update.
 
@@ -370,7 +373,7 @@ Still unreported:
 
 - This computer only, unless **Share on the lab network** is ticked. The app starts OpenLDR on `127.0.0.1`. Sharing opens a second, encrypted port for other PCs on the lab network.
 - The app updates itself only for an update approved from central, or from the tray in connect mode. Otherwise run the install line again.
-- Updates from central are proven on Linux only. On Windows and macOS they are not proven yet.
+- Updates from central are not yet proven end to end on a packaged install. On Windows and macOS the update helper has not run at all.
 - The app carries no publisher's signature on macOS or Windows.
 - On macOS, the window may open when the app starts at sign-in. That is not proven.
 - `desktop.log` grows without limit, like `server.log` and `postgres.log`. Delete it after you select **Quit**.

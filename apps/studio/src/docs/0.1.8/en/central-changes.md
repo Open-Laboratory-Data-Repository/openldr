@@ -54,7 +54,7 @@ A plan can ask this site to run a newer OpenLDR. The site downloads it, checks i
 
 **Expected result:** A message says OpenLDR is updating. **State** shows **Updating to 0.1.16**. OpenLDR stops, the desktop app shows **Updating OpenLDR to 0.1.16**, and OpenLDR starts again on the new version. Sign in again. **State** then shows **Applied**. Central sees the new version at the next sync.
 
-Before it stops, OpenLDR makes a copy of its database. Keep enough free disk space for one more copy.
+OpenLDR stops first. Then it downloads the release, checks its signature, and copies its database. Sign-ins end for that whole time, so a slow link means a longer stop. The copy needs free disk space of 1.2 times the size of the database.
 
 ## If an update fails
 
@@ -65,7 +65,7 @@ If the new version does not start within 3 minutes, OpenLDR puts back the old ve
 3. Fix the cause, or ask central for a newer release.
 4. Open the dots menu and choose **Approve** again.
 
-A download that fails, or a release whose signature this install does not trust, fails before OpenLDR stops.
+A download that fails, a release whose signature this install does not trust, or too little free disk space, fails the update. OpenLDR then starts again on the old version, and **State** shows **Failed** with the reason.
 
 If the copy of the database cannot be put back, OpenLDR stays stopped and the error says so. Put the copy back by hand before you start the old version. It is in the `update` folder inside the data folder.
 

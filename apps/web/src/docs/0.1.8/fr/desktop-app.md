@@ -265,9 +265,12 @@ Si l'installateur refuse encore, une base de données laissée par un OpenLDR ar
 
 Avec la synchronisation active, le central peut prévoir une version plus récente d'OpenLDR pour ce site. Quand un administrateur du site l'approuve sous **Paramètres**, **Changements du central**, l'application fait la mise à jour d'elle-même :
 
-1. Elle télécharge la version et vérifie sa signature. Une version que cette installation ne reconnaît pas n'est pas utilisée.
-2. Elle arrête OpenLDR et fait une copie de la base de données. Gardez assez d'espace disque libre pour une copie de plus.
-3. Elle met la nouvelle version en place et la démarre. La fenêtre affiche **Mise à jour d’OpenLDR vers 0.1.16**.
+1. Elle arrête OpenLDR. Les connexions sont interrompues jusqu'au démarrage de la nouvelle version.
+2. Elle télécharge la version et vérifie sa signature. Une version que cette installation ne reconnaît pas n'est pas utilisée. Sur une liaison lente, c'est la partie la plus longue de l'arrêt.
+3. Elle fait une copie de la base de données. Il faut un espace disque libre de 1,2 fois la taille de la base de données.
+4. Elle met la nouvelle version en place et la démarre. La fenêtre affiche **Mise à jour d’OpenLDR vers 0.1.16**.
+
+Si le téléchargement, la vérification de la signature ou la copie échoue, OpenLDR redémarre sur l'ancienne version, et le site voit la raison sous **Changements du central**.
 
 L'ancienne version reste à côté de la nouvelle, dans un dossier dont le nom finit par `.old`, jusqu'à la mise à jour suivante.
 
@@ -370,7 +373,7 @@ Pas encore signalé :
 
 - Cet ordinateur seulement, sauf si **Partager sur le réseau du laboratoire** est coché. L'application démarre OpenLDR sur `127.0.0.1`. Le partage ouvre un second port, chiffré, pour les autres PC du réseau du laboratoire.
 - L'application se met à jour d'elle-même seulement pour une mise à jour approuvée depuis le central, ou depuis la zone de notification en mode connexion. Sinon, relancez la ligne d'installation.
-- Les mises à jour depuis le central sont prouvées sur Linux seulement. Sur Windows et macOS, elles ne le sont pas encore.
+- Les mises à jour depuis le central ne sont pas encore prouvées de bout en bout sur une installation empaquetée. Sur Windows et macOS, l'assistant de mise à jour n'a jamais tourné.
 - L'application ne porte la signature d'aucun éditeur sous macOS ni sous Windows.
 - Sous macOS, la fenêtre peut s'ouvrir quand l'application démarre à la connexion. Ce n'est pas prouvé.
 - `desktop.log` grossit sans limite, comme `server.log` et `postgres.log`. Supprimez-le après avoir sélectionné **Quitter**.

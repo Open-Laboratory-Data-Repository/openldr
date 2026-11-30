@@ -54,7 +54,7 @@ Um plano pode pedir a este site que passe para uma versão mais recente do OpenL
 
 **Resultado esperado:** uma mensagem diz que o OpenLDR está a atualizar. **Estado** mostra **A atualizar para 0.1.16**. O OpenLDR para, a aplicação de ambiente de trabalho mostra **A atualizar o OpenLDR para 0.1.16**, e o OpenLDR arranca de novo na nova versão. Inicie sessão de novo. **Estado** mostra depois **Aplicada**. O central vê a nova versão na sincronização seguinte.
 
-Antes de parar, o OpenLDR faz uma cópia da base de dados. Mantenha espaço livre em disco para mais uma cópia.
+O OpenLDR para primeiro. Depois descarrega a versão, verifica a assinatura e copia a base de dados. As sessões ficam interrompidas durante todo esse tempo, por isso uma ligação lenta torna a paragem mais longa. A cópia precisa de espaço livre em disco de 1,2 vezes o tamanho da base de dados.
 
 ## Se uma atualização falhar
 
@@ -65,7 +65,7 @@ Se a nova versão não arrancar em 3 minutos, o OpenLDR repõe a versão antiga 
 3. Corrija a causa, ou peça ao central uma versão mais recente.
 4. Abra o menu de pontos e escolha **Aprovar** de novo.
 
-Uma transferência que falha, ou uma versão cuja assinatura esta instalação não reconhece, falha antes de o OpenLDR parar.
+Uma transferência que falha, uma versão cuja assinatura esta instalação não reconhece, ou falta de espaço em disco, faz falhar a atualização. O OpenLDR arranca então de novo na versão antiga, e **Estado** mostra **Falhou** com a razão.
 
 Se a cópia da base de dados não puder ser reposta, o OpenLDR fica parado e o erro di-lo. Reponha a cópia à mão antes de arrancar a versão antiga. Está na pasta `update` dentro da pasta de dados.
 

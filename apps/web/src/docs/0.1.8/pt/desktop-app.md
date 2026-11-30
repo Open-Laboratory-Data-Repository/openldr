@@ -265,9 +265,12 @@ Se o instalador continuar a recusar, uma base de dados deixada por um OpenLDR te
 
 Com a sincronização ativa, o central pode planear uma versão mais recente do OpenLDR para este site. Quando um administrador do site a aprova em **Definições**, **Alterações do central**, a aplicação faz a atualização sozinha:
 
-1. Descarrega a versão e verifica a assinatura. Uma versão que esta instalação não reconhece não é usada.
-2. Para o OpenLDR e faz uma cópia da base de dados. Mantenha espaço livre em disco para mais uma cópia.
-3. Põe a nova versão no lugar e arranca-a. A janela mostra **A atualizar o OpenLDR para 0.1.16**.
+1. Para o OpenLDR. As sessões ficam interrompidas até a nova versão arrancar.
+2. Descarrega a versão e verifica a assinatura. Uma versão que esta instalação não reconhece não é usada. Numa ligação lenta, esta é a parte mais longa da paragem.
+3. Faz uma cópia da base de dados. Precisa de espaço livre em disco de 1,2 vezes o tamanho da base de dados.
+4. Põe a nova versão no lugar e arranca-a. A janela mostra **A atualizar o OpenLDR para 0.1.16**.
+
+Se a transferência, a verificação da assinatura ou a cópia falhar, o OpenLDR arranca de novo na versão antiga, e o site vê a razão em **Alterações do central**.
 
 A versão antiga fica ao lado da nova, numa pasta cujo nome termina em `.old`, até à atualização seguinte.
 
@@ -370,7 +373,7 @@ Ainda sem relato:
 
 - Só este computador, exceto se **Partilhar na rede do laboratório** estiver marcado. A aplicação inicia o OpenLDR em `127.0.0.1`. A partilha abre uma segunda porta, cifrada, para os outros PC da rede do laboratório.
 - A aplicação só se atualiza sozinha numa atualização aprovada a partir do central, ou a partir da área de notificação em modo de ligação. Caso contrário, execute de novo a linha de instalação.
-- As atualizações a partir do central estão provadas só no Linux. No Windows e no macOS ainda não estão.
+- As atualizações a partir do central ainda não estão provadas de ponta a ponta numa instalação empacotada. No Windows e no macOS, o assistente de atualização nunca correu.
 - A aplicação não tem a assinatura de nenhum editor em macOS nem em Windows.
 - No macOS, a janela pode abrir quando a aplicação arranca ao entrar na sessão. Não está provado.
 - `desktop.log` cresce sem limite, tal como `server.log` e `postgres.log`. Apague-o depois de selecionar **Sair**.
