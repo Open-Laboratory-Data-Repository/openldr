@@ -68,7 +68,8 @@ function readJson(path: string): Record<string, unknown> | null {
 }
 
 const text = (v: unknown, max = MAX): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
-const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => text(x, 200));
+// A permission label can hold a serialized list (emit-fhir (resourceTypes: [...])), so labels take MAX.
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => text(x));
 
 function approverOf(v: unknown): UpdateApprover | null {
   if (typeof v !== 'object' || v === null) return null;
@@ -102,12 +103,19 @@ function stepsOf(v: unknown): PlanStepResult[] | null {
   return out;
 }
 
+/** Writes the request, but only one its own reader accepts: the launcher acts on what readUpdateRequest
+ *  returns, so a request it would read as null must never replace the file. Throws instead. */
 export function writeUpdateRequest(dataDir: string, req: UpdateRequest): void {
-  writeAtomic(requestPath(dataDir), folder(dataDir), `${JSON.stringify(req, null, 2)}\n`);
+  const body = `${JSON.stringify(req, null, 2)}\n`;
+  if (requestOf(JSON.parse(body)) === null) throw new Error('the update request could not be read back, so it was not written');
+  writeAtomic(requestPath(dataDir), folder(dataDir), body);
 }
 
 export function readUpdateRequest(dataDir: string): UpdateRequest | null {
-  const r = readJson(requestPath(dataDir));
+  return requestOf(readJson(requestPath(dataDir)));
+}
+
+function requestOf(r: Record<string, unknown> | null): UpdateRequest | null {
   if (!r) return null;
   if (!text(r.attempt) || !UUID.test(r.attempt)) return null;
   if (!text(r.version) || !VERSION.test(r.version) || !text(r.from) || !VERSION.test(r.from)) return null;

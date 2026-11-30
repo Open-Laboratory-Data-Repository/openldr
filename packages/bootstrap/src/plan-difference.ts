@@ -1,5 +1,5 @@
 import type { SitePlan } from '@openldr/sync';
-import { capabilityLabel, isCompatible } from '@openldr/marketplace';
+import { capabilityLabel } from '@openldr/marketplace';
 import { createMarketplaceRegistries } from './marketplace-registries';
 import { getSyncConfig } from './sync-settings';
 import { CE_VERSION } from './plugin-registry';
@@ -66,11 +66,6 @@ function comparePlain(a: string, b: string): number | null {
   return 0;
 }
 
-const ceRangeOf = (manifest: { compatibility?: unknown }): string | null => {
-  const c = manifest.compatibility as { ceVersion?: unknown } | null | undefined;
-  return typeof c?.ceVersion === 'string' ? c.ceVersion : null;
-};
-
 /** Steps in apply order: plugins, then packs, then settings, each in plan order. An OpenLDR update
  *  goes last, or first when a bundle in the plan can only be had after it (spec, "my call"). */
 export async function planDifference(deps: PlanDifferenceDeps, plan: SitePlan): Promise<PlanStep[]> {
@@ -95,13 +90,9 @@ export async function planDifference(deps: PlanDifferenceDeps, plan: SitePlan): 
       return { kind, id, from, to, capabilities: caps, problem: null, ...(afterUpdate ? { afterUpdate: true as const } : {}) };
     };
     try {
-      const b = await deps.findBundle({ id, version: to });
-      const range = ceRangeOf(b.manifest);
-      if (range !== null && !isCompatible(range, running)) {
-        if (forward && isCompatible(range, target!)) return describe(b, true);
-        return { kind, id, from, to, capabilities: [], problem: `${id} ${to} needs OpenLDR ${range}; this site runs ${running}.` };
-      }
-      return describe(b, false);
+      // The registry refuses a bundle whose range leaves out the OpenLDR it is asked for
+      // (marketplace-registries.ts), with the reason the admin then sees.
+      return describe(await deps.findBundle({ id, version: to }), false);
     } catch (e) {
       if (forward) {
         try {

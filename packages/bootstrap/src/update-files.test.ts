@@ -67,4 +67,17 @@ describe('update files', () => {
     expect(readUpdateResult(d)).toBeNull();
     expect(hasStarted(d, ATTEMPT)).toBe(true);
   });
+
+  // Codex Task 4 finding 1: scoped permission labels hold serialized lists, so they can be long.
+  it('a long permission label round trips, and a request its own reader would refuse is never left behind', () => {
+    const d = dir();
+    const label = `emit-fhir (resourceTypes: [${'"Patient", '.repeat(150)}"Observation"])`;
+    expect(label.length).toBeGreaterThan(200);
+    writeUpdateRequest(d, request({ reviewed: { 'lab-bench': [label] } }));
+    expect(readUpdateRequest(d)!.reviewed['lab-bench']).toEqual([label]);
+    expect(() => writeUpdateRequest(d, request({ version: 'latest' }))).toThrow(/could not be read back/);
+    expect(readUpdateRequest(d)).not.toBeNull(); // the earlier good request is untouched
+    expect(readdirSync(join(d, 'update'))).toEqual(['request.json']);
+  });
 });
+

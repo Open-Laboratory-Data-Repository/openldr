@@ -143,17 +143,32 @@ describe('planDifference', () => {
       expect(steps[1]).toMatchObject({ id: 'lab-bench', problem: null, capabilities: ['fhir:read'], afterUpdate: true });
     });
 
-    it('a listed plugin whose range leaves out the running version, but not the plan version, also waits for the update', async () => {
-      const findBundle = vi.fn(async () => ({ manifest: { type: 'plugin', capabilities: [], compatibility: { ceVersion: '>=0.1.16' } } }));
+    // The real registry refuses a bundle whose range leaves out the OpenLDR it is asked for, with
+    // this wording (marketplace-registries.ts). Codex Task 4 finding 2: test that path, not a mock.
+    const registryRefusal = (ce: string) => new Error(`lab-bench 0.7.0 needs CE >=0.1.16; this CE is ${ce}`);
+
+    it('a plugin the registry refuses for the running version, but gives for the plan version, waits for the update', async () => {
+      const findBundle = vi.fn(async (_s: { id: string }, ce?: string) => {
+        if (ce !== '0.1.16') throw registryRefusal(ce ?? '0.1.15');
+        return { manifest: { type: 'plugin', capabilities: [] } };
+      });
       const steps = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }], openldrVersion: '0.1.16' }));
       expect(steps.map((s) => s.kind)).toEqual(['openldr', 'plugin']);
       expect(steps[1]).toMatchObject({ problem: null, afterUpdate: true });
     });
 
-    it('with no update in the plan, such a plugin keeps its problem', async () => {
-      const findBundle = vi.fn(async () => ({ manifest: { type: 'plugin', capabilities: [], compatibility: { ceVersion: '>=0.1.16' } } }));
+    it('with no update in the plan, such a plugin shows the registry\'s reason', async () => {
+      const findBundle = vi.fn(async () => { throw registryRefusal('0.1.15'); });
       const [s] = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }] }));
-      expect(s.problem).toBe('lab-bench 0.7.0 needs OpenLDR >=0.1.16; this site runs 0.1.15.');
+      expect(s.problem).toBe('lab-bench 0.7.0 needs CE >=0.1.16; this CE is 0.1.15');
+      expect(findBundle).toHaveBeenCalledTimes(1);
+    });
+
+    it('a plugin the plan version cannot have either keeps the first reason', async () => {
+      const findBundle = vi.fn(async (_s: { id: string }, ce?: string) => { throw registryRefusal(ce ?? '0.1.15'); });
+      const steps = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }], openldrVersion: '0.1.16' }));
+      expect(steps.map((s) => s.kind)).toEqual(['plugin', 'openldr']);
+      expect(steps[0].problem).toBe('lab-bench 0.7.0 needs CE >=0.1.16; this CE is 0.1.15');
     });
   });
 });
