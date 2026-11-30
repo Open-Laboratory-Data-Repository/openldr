@@ -141,8 +141,8 @@ export async function revealJobPassword(ctx: Ctx, siteId: string, jobId: string,
   const row = await ctx.siteJobs.get(siteId, jobId);
   if (!row) throw new JobNotFoundError();
   if (row.requestedByKey !== by.key) throw new NotYourPasswordError(row.requestedByName);
-  // The claim checks the requester and the deadline again, in the same statement that deletes it,
-  // and opens the password inside that transaction: a failed open leaves it in place.
+  // The claim opens the password first, then deletes it with a statement that checks the
+  // requester and the deadline again: a failed open leaves it in place.
   const password = await ctx.siteJobs.claimSecret(siteId, jobId, by.key, now, (sealed) => ctx.decryptSecret(sealed));
   if (password === null) throw new PasswordGoneError();
   await recordAuditEvent(ctx, by.audit, {
