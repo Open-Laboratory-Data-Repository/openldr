@@ -693,19 +693,10 @@ describe('runStart events', () => {
 
 // Central management slice 4: an approved OpenLDR update.
 describe('runStart and an approved update', () => {
-  it('marks the update started just before it says ready', async () => {
-    const f = fakes();
-    const events: string[] = [];
-    f.deps.emit = (e) => events.push(e.event);
-    f.deps.update = { markStarted: () => { events.push('update.marked'); }, pending: () => null };
-    await start(f.deps);
-    expect(events.slice(-2)).toEqual(['update.marked', 'ready']);
-  });
-
   it('stops itself when a request names another version, and says which', async () => {
     const f = fakes();
     let pending: string | null = null;
-    f.deps.update = { markStarted: () => {}, pending: () => pending };
+    f.deps.update = { pending: () => pending };
     f.deps.updatePollMs = 10;
     const l = await start(f.deps);
     await new Promise((r) => setTimeout(r, 40));
@@ -720,7 +711,7 @@ describe('runStart and an approved update', () => {
 
   it('a request that cannot be read is no update', async () => {
     const f = fakes();
-    f.deps.update = { markStarted: () => {}, pending: () => { throw new Error('unreadable'); } };
+    f.deps.update = { pending: () => { throw new Error('unreadable'); } };
     f.deps.updatePollMs = 10;
     const l = await start(f.deps);
     await new Promise((r) => setTimeout(r, 40));

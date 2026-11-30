@@ -104,9 +104,9 @@ export async function startServer(cfg: Config, logger: Logger): Promise<RunningS
     const ingest = await createIngestContext(cfg);
     opened.push(() => ingest.close());
 
-    // Central management slice 4: an OpenLDR update approved before this start ends here, or the
-    // rest of its plan runs. After the seeds, before the app answers anyone.
-    await finishUpdateAtStart(ctx);
+    // Central management slice 4: an OpenLDR update approved before this start. Boot settles only a
+    // failed or left-over update; a success waits until the server listens (below).
+    await finishUpdateAtStart(ctx, 'boot');
 
     const app = await buildApp(ctx);
     opened.push(() => app.close());
@@ -183,6 +183,9 @@ export async function startServer(cfg: Config, logger: Logger): Promise<RunningS
 
     // LISTEN_HOST defaults to all interfaces; the reverse proxy owns the external port (P1-NFR-7).
     const address = await app.listen({ port: cfg.PORT, host: cfg.LISTEN_HOST });
+    // Slice 4: listening is the new version's health signal. It writes the started file the update
+    // helper waits on, then ends the plan or runs the rest of it. A listen that failed never gets here.
+    await finishUpdateAtStart(ctx, 'listening');
     return { address, context: ctx, close: shutdown };
   } catch (err) {
     for (let i = opened.length - 1; i >= 0; i--) {

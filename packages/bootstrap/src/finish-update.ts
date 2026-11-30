@@ -18,6 +18,10 @@ import type { AppContext } from './index';
 //   updating but no request            stopped before the request was written: failed
 //   still the old version, no result   left alone: the launcher stops for the update again
 //
+// It runs twice at start (Codex #719). At boot, before the server listens, it settles only failures
+// and leftovers: a request for the running version is kept. Once the server listens, it writes the
+// started file the helper waits on, and only then ends the revision as applied, or runs the rest of
+// the plan. A server that never listens writes no started file, and the helper rolls back.
 // It never deletes the current attempt's started file: the helper may still be waiting on it.
 
 export interface FinishUpdateDeps {
@@ -33,17 +37,27 @@ export interface FinishUpdateDeps {
   now(): Date;
 }
 
-export type FinishUpdateOutcome = 'none' | 'waiting' | 'applied' | 'failed';
+/** pending: boot found the running version requested; the listening phase ends it. */
+export type FinishUpdateOutcome = 'none' | 'pending' | 'waiting' | 'applied' | 'failed';
+export type FinishUpdatePhase = 'boot' | 'listening';
 
 const clip = (s: string, max: number): string => (s.length === 0 ? '-' : s.slice(0, max));
 
-export async function finishUpdate(deps: FinishUpdateDeps): Promise<FinishUpdateOutcome> {
+export async function finishUpdate(deps: FinishUpdateDeps, phase: FinishUpdatePhase): Promise<FinishUpdateOutcome> {
   return deps.exclusive(async () => {
     const row = await deps.store.get();
     const req = readUpdateRequest(deps.dataDir);
     const res = readUpdateResult(deps.dataDir);
-    // Started files of earlier attempts are done with. The current one stays for the helper.
-    clearStartedExcept(deps.dataDir, req?.attempt ?? null);
+
+    if (phase === 'listening') {
+      // Only the success of this very attempt is settled here; boot settled everything else.
+      if (!row || row.state !== 'updating' || !req || req.revision !== row.revision) return 'none';
+      if (deps.running !== req.version || (res && res.attempt === req.attempt)) return 'none';
+      writeStarted(deps.dataDir, req.attempt);
+    } else {
+      // Started files of earlier attempts are done with. The current one stays for the helper.
+      clearStartedExcept(deps.dataDir, req?.attempt ?? null);
+    }
 
     if (!row || row.state !== 'updating') {
       // A request with no update in progress is left over: drop it, so the launcher never acts on it.
@@ -75,6 +89,8 @@ export async function finishUpdate(deps: FinishUpdateDeps): Promise<FinishUpdate
     }
 
     if (deps.running === req.version) {
+      // At boot the server has not listened yet: the helper has no started file, so nothing ends yet.
+      if (phase === 'boot') return 'pending';
       if (req.then === 'finish') return end('applied', [...req.done, step(true, null)], req.approver.name, attempt);
       const current = await deps.currentApprover(req.approver);
       if ('refused' in current) {
@@ -93,13 +109,6 @@ export async function finishUpdate(deps: FinishUpdateDeps): Promise<FinishUpdate
     if (deps.running === req.from) return 'waiting';
     return end('failed', [...req.done, step(false, `This site runs OpenLDR ${deps.running}, not ${req.version} or ${req.from}.`)], req.approver.name, attempt);
   });
-}
-
-/** Called by the launcher once the new server listens. When the request names this version, it
- *  writes the started file the helper waits on. A missing request is no update. */
-export function markUpdateStarted(dataDir: string, running: string): void {
-  const req = readUpdateRequest(dataDir);
-  if (req && req.version === running) writeStarted(dataDir, req.attempt);
 }
 
 /** Polled by a running launcher. The version an approved update asks for, while this is not that
@@ -143,17 +152,17 @@ export function finishUpdateDeps(ctx: AppContext): FinishUpdateDeps | null {
   };
 }
 
-/** The server's start runs this once its context is built (apps/server/src/start.ts). It needs the
- *  whole context, to install what the rest of a plan names, so it cannot run inside createAppContext.
- *  Never throws: a failure is logged and the server starts anyway. */
-export async function finishUpdateAtStart(ctx: AppContext): Promise<void> {
+/** The server's start runs this twice (apps/server/src/start.ts): `boot` once its context is built,
+ *  and `listening` once it listens. It needs the whole context, to install what the rest of a plan
+ *  names, so it cannot run inside createAppContext. Never throws: a failure is logged. */
+export async function finishUpdateAtStart(ctx: AppContext, phase: FinishUpdatePhase): Promise<void> {
   const deps = finishUpdateDeps(ctx);
   if (!deps) return;
   try {
-    const outcome = await finishUpdate(deps);
-    if (outcome !== 'none') ctx.logger.info({ outcome }, 'central plan: finished an OpenLDR update');
+    const outcome = await finishUpdate(deps, phase);
+    if (outcome !== 'none') ctx.logger.info({ outcome, phase }, 'central plan: OpenLDR update at start');
   } catch (err) {
-    ctx.logger.warn({ err }, 'central plan: could not finish an OpenLDR update');
+    ctx.logger.warn({ err, phase }, 'central plan: could not finish an OpenLDR update');
   }
 }
 

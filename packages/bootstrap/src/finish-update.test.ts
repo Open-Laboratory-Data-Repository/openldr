@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ReceivedPlanRow, ReceivedPlanStore } from '@openldr/db';
 import type { PlanResult } from '@openldr/sync';
-import { finishUpdate, markUpdateStarted, pendingUpdateVersion, type FinishUpdateDeps } from './finish-update';
+import { finishUpdate, pendingUpdateVersion, type FinishUpdateDeps } from './finish-update';
 import { hasStarted, readUpdateRequest, writeStarted, writeUpdateRequest, writeUpdateResult, type UpdateRequest } from './update-files';
 
 const NOW = new Date('2026-11-30T13:00:00.000Z');
@@ -48,14 +48,14 @@ function setup(state: ReceivedPlanRow['state'] = 'updating', over: Partial<Finis
 describe('finishUpdate', () => {
   it('with no request and no update in progress, it does nothing', async () => {
     const { deps, row } = setup('applied');
-    expect(await finishUpdate(deps)).toBe('none');
+    expect(await finishUpdate(deps, 'boot')).toBe('none');
     expect(row()!.state).toBe('applied');
   });
 
   it('updated, then finish: the plan is applied with the steps already run and the update', async () => {
     const { deps, dataDir, row } = setup();
     writeUpdateRequest(dataDir, request());
-    expect(await finishUpdate(deps)).toBe('applied');
+    expect(await finishUpdate(deps, 'listening')).toBe('applied');
     expect(row()).toMatchObject({ state: 'applied', result: { outcome: 'applied', by: 'site-admin', steps: [...done, { kind: 'openldr', id: 'openldr', to: '0.1.16', ok: true, error: null }] } });
     expect(readUpdateRequest(dataDir)).toBeNull();
     expect(deps.audit).toHaveBeenCalledWith('central.plan.apply', expect.objectContaining({ revision: 3, outcome: 'applied', attempt: ATTEMPT }), expect.objectContaining({ name: 'site-admin' }));
@@ -64,7 +64,7 @@ describe('finishUpdate', () => {
   it('updated, then continue: the approver is checked again and the rest of the plan runs', async () => {
     const { deps, dataDir, row } = setup();
     writeUpdateRequest(dataDir, request({ then: 'continue', done: [] }));
-    expect(await finishUpdate(deps)).toBe('applied');
+    expect(await finishUpdate(deps, 'listening')).toBe('applied');
     expect(deps.currentApprover).toHaveBeenCalledWith(request().approver);
     expect(deps.continueApply).toHaveBeenCalledWith(3, { id: 'u1', name: 'site-admin', capabilities: ['central.approve', 'marketplace.manage'] }, request().reviewed,
       [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: true, error: null }]);
@@ -74,7 +74,7 @@ describe('finishUpdate', () => {
   it('continue with an approver who may no longer approve: nothing more runs, and the plan asks for a new approval', async () => {
     const { deps, dataDir, row } = setup('updating', { currentApprover: vi.fn(async () => ({ refused: 'the account site-admin is turned off' })) });
     writeUpdateRequest(dataDir, request({ then: 'continue', done: [] }));
-    expect(await finishUpdate(deps)).toBe('failed');
+    expect(await finishUpdate(deps, 'listening')).toBe('failed');
     expect(deps.continueApply).not.toHaveBeenCalled();
     expect(row()).toMatchObject({ state: 'failed', result: { steps: [
       { kind: 'openldr', ok: true },
@@ -86,7 +86,7 @@ describe('finishUpdate', () => {
     const { deps, dataDir, row } = setup('updating', { running: '0.1.15' });
     writeUpdateRequest(dataDir, request());
     writeUpdateResult(dataDir, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'rolled_back', error: 'OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.15 was put back.', at: NOW.toISOString() });
-    expect(await finishUpdate(deps)).toBe('failed');
+    expect(await finishUpdate(deps, 'boot')).toBe('failed');
     expect(row()).toMatchObject({ state: 'failed', result: { steps: [...done, { kind: 'openldr', to: '0.1.16', ok: false, error: 'OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.15 was put back.' }] } });
     expect(readUpdateRequest(dataDir)).toBeNull();
   });
@@ -95,28 +95,28 @@ describe('finishUpdate', () => {
     const { deps, dataDir, row } = setup('updating', { running: '0.1.15' });
     writeUpdateRequest(dataDir, request());
     writeUpdateResult(dataDir, { attempt: OLD, version: '0.1.16', from: '0.1.15', outcome: 'failed', error: 'old', at: NOW.toISOString() });
-    expect(await finishUpdate(deps)).toBe('waiting');
+    expect(await finishUpdate(deps, 'boot')).toBe('waiting');
     expect(row()!.state).toBe('updating');
     expect(readUpdateRequest(dataDir)).not.toBeNull();
   });
 
   it('stopped between the state change and the request: the update did not start', async () => {
     const { deps, row } = setup();
-    expect(await finishUpdate(deps)).toBe('failed');
+    expect(await finishUpdate(deps, 'boot')).toBe('failed');
     expect(row()).toMatchObject({ state: 'failed', result: { steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'The update did not start.' }] } });
   });
 
   it('stopped after the request, still on the old version: left for the launcher to stop again', async () => {
     const { deps, dataDir, row } = setup('updating', { running: '0.1.15' });
     writeUpdateRequest(dataDir, request());
-    expect(await finishUpdate(deps)).toBe('waiting');
+    expect(await finishUpdate(deps, 'boot')).toBe('waiting');
     expect(row()!.state).toBe('updating');
   });
 
   it('a request left over with no update in progress is removed', async () => {
     const { deps, dataDir } = setup('applied');
     writeUpdateRequest(dataDir, request());
-    expect(await finishUpdate(deps)).toBe('none');
+    expect(await finishUpdate(deps, 'boot')).toBe('none');
     expect(readUpdateRequest(dataDir)).toBeNull();
   });
 
@@ -125,20 +125,47 @@ describe('finishUpdate', () => {
     writeUpdateRequest(dataDir, request());
     writeStarted(dataDir, ATTEMPT);
     writeStarted(dataDir, OLD);
-    await finishUpdate(deps);
+    await finishUpdate(deps, 'boot');
     expect(hasStarted(dataDir, ATTEMPT)).toBe(true);
     expect(hasStarted(dataDir, OLD)).toBe(false);
   });
 });
 
-describe('markUpdateStarted', () => {
-  it('writes the started file only when the request names the running version', () => {
-    const { dataDir } = setup();
+// Codex #719: the real order on one data folder. Boot leaves a success alone; only once the server
+// listens is the started file written, and then the plan ends. A listen that fails writes nothing.
+describe('finishUpdate, boot then listening', () => {
+  it('boot keeps the request for the running version; listening writes started, then applies', async () => {
+    const { deps, dataDir, row } = setup();
     writeUpdateRequest(dataDir, request());
-    markUpdateStarted(dataDir, '0.1.15');
+    expect(await finishUpdate(deps, 'boot')).toBe('pending');
+    expect(readUpdateRequest(dataDir)).not.toBeNull();
     expect(hasStarted(dataDir, ATTEMPT)).toBe(false);
-    markUpdateStarted(dataDir, '0.1.16');
+    expect(row()!.state).toBe('updating');
+    expect(await finishUpdate(deps, 'listening')).toBe('applied');
     expect(hasStarted(dataDir, ATTEMPT)).toBe(true);
+    expect(readUpdateRequest(dataDir)).toBeNull();
+    expect(row()!.state).toBe('applied');
+  });
+
+  it('a listen that fails after boot writes nothing; the old version then sees the rollback and fails the plan', async () => {
+    const { deps, dataDir, row } = setup();
+    writeUpdateRequest(dataDir, request());
+    expect(await finishUpdate(deps, 'boot')).toBe('pending');
+    // The new server never listens: no started file, so the helper puts 0.1.15 back.
+    expect(hasStarted(dataDir, ATTEMPT)).toBe(false);
+    writeUpdateResult(dataDir, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'rolled_back', error: 'OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.15 was put back.', at: NOW.toISOString() });
+    const old = { ...deps, running: '0.1.15' };
+    expect(await finishUpdate(old, 'boot')).toBe('failed');
+    expect(row()).toMatchObject({ state: 'failed' });
+    expect(readUpdateRequest(dataDir)).toBeNull();
+  });
+
+  it('listening does nothing for a version other than the requested one', async () => {
+    const { deps, dataDir, row } = setup('updating', { running: '0.1.15' });
+    writeUpdateRequest(dataDir, request());
+    expect(await finishUpdate(deps, 'listening')).toBe('none');
+    expect(hasStarted(dataDir, ATTEMPT)).toBe(false);
+    expect(row()!.state).toBe('updating');
   });
 });
 

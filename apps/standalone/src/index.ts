@@ -109,7 +109,6 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
       ...(emit ? { emit } : {}),
       // Central management slice 4. Loaded only when asked, after the environment is set.
       update: {
-        markStarted: async (dataDir) => (await import('@openldr/bootstrap')).markUpdateStarted(dataDir, files.appVersion),
         pending: async (dataDir) => (await import('@openldr/bootstrap')).pendingUpdateVersion(dataDir, files.appVersion),
       },
     });

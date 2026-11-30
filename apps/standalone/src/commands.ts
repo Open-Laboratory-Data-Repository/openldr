@@ -82,12 +82,11 @@ export interface LauncherDeps {
   /** Slice 4: the folder holding openldr-release.json (launcherFiles), when running from a release. */
   releaseDir?: string;
   /**
-   * Slice 4: an OpenLDR update a site admin approved. `markStarted` runs just before `ready`, so the
-   * helper waiting on this version knows it started. `pending` is polled after `ready`: a version
-   * there makes the launcher stop itself for the update. Both take the data folder.
+   * Slice 4: an OpenLDR update a site admin approved. `pending` is polled after `ready`, with the
+   * data folder: a version there makes the launcher stop itself for the update. The server itself
+   * tells the update helper it started, once it listens (finishUpdateAtStart, Codex #719).
    */
   update?: {
-    markStarted(dataDir: string): void | Promise<void>;
     pending(dataDir: string): string | null | Promise<string | null>;
   };
   /** How often `update.pending` is asked. Default 5 seconds. */
@@ -819,15 +818,6 @@ export async function runStart(
       deps.print(`Certificate fingerprint (SHA-256): ${shareInfo.fingerprint}`);
       deps.print(`Certificate file: ${shareInfo.certFile}`);
       deps.print('Another PC warns about the certificate the first time. Compare the fingerprint before you accept it.');
-    }
-    // Slice 4: the helper waiting on an update to this version learns it started. A failure here is
-    // not a failed start: the helper then puts the old version back, which is the safe side.
-    if (deps.update) {
-      try {
-        await deps.update.markStarted(paths.root);
-      } catch {
-        // Nothing to undo.
-      }
     }
     deps.emit?.({ event: 'ready', address, ...(shareInfo ? { share: shareInfo } : {}) });
     // Slice 4: an update a site admin approves is written to update/request.json, by the server or
