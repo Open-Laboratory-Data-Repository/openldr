@@ -74,6 +74,31 @@ describe('parseSiteReport', () => {
     expect(parseSiteReport({ ...full(), reportedAt: 'yesterday' })).toBeNull();
   });
 
+  it('rejects timestamps that Date.parse accepts but are not ISO 8601 with a zone', () => {
+    for (const bad of ['0', '11/30/2026', '2026-11-30', '2026-11-30T10:00:00', '2026-11-30 10:00:00Z']) {
+      expect(parseSiteReport({ ...full(), reportedAt: bad }), bad).toBeNull();
+    }
+  });
+
+  it('rejects impossible calendar dates and times', () => {
+    for (const bad of ['2026-02-30T12:00:00Z', '2026-13-01T00:00:00Z', '2026-11-31T00:00:00Z', '2026-11-30T24:00:00Z', '2026-11-30T10:60:00Z']) {
+      expect(parseSiteReport({ ...full(), reportedAt: bad }), bad).toBeNull();
+    }
+  });
+
+  it('checks every timestamp field, not only reportedAt', () => {
+    const r = full();
+    expect(parseSiteReport({ ...r, sync: { ...r.sync, oldestPendingAt: '2026-02-30T00:00:00Z' } })).toBeNull();
+    const push = { lastSuccessAt: '11/30/2026', lastErrorAt: null, lastError: null };
+    expect(parseSiteReport({ ...r, sync: { ...r.sync, push } })).toBeNull();
+  });
+
+  it('accepts ISO timestamps with Z, an offset, and fractional seconds', () => {
+    for (const ok of ['2026-11-30T10:00:00Z', '2026-11-30T10:00:00.123Z', '2026-11-30T13:00:00+03:00', '2024-02-29T00:00:00-05:30']) {
+      expect(parseSiteReport({ ...full(), reportedAt: ok })?.reportedAt, ok).toBe(ok);
+    }
+  });
+
   it('drops unknown keys', () => {
     const r = full();
     const parsed = parseSiteReport({ ...r, foo: 1, sync: { ...r.sync, bar: 2 }, bundles: [{ ...r.bundles[0], baz: 3 }] });
