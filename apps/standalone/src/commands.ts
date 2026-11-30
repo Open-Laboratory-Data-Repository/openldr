@@ -17,7 +17,7 @@ import { createLogger, makeCrashHandler, type Logger } from '@openldr/core';
 import type { RunningServer } from '@openldr/server/start';
 import { newControlToken, requestStop, startControl } from './control.js';
 import { checkDataVersion, recordDataVersion, restoreDataVersion } from './data-version.js';
-import { buildEnvironment } from './environment.js';
+import { buildEnvironment, installKindFrom } from './environment.js';
 import type { LauncherEvent } from './events.js';
 import {
   findFreePort,
@@ -677,6 +677,7 @@ export async function runStart(
         studioDist: deps.studioDist,
         appVersion: deps.appVersion,
         cliEntry: deps.cliEntry,
+        installKind: installKindFrom(process.env),
         ...(shareCert ? { share: { certFile: shareCert.certFile } } : {}),
         ...(opts.trustFile !== undefined ? { trustFile: opts.trustFile } : {}),
       }),
@@ -1097,6 +1098,7 @@ export async function runCli(
         host: DEFAULT_HOST,
         ...launcherFiles(),
         cliEntry: cliEntryFile(),
+        installKind: installKindFrom(process.env),
       });
       applyEnvironment(env);
       delete process.env.LOG_FILE;

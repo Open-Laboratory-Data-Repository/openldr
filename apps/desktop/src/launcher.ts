@@ -103,14 +103,15 @@ export function lineSplitter(onLine: (line: string) => void): (chunk: string) =>
 }
 
 /**
- * The base environment plus ELECTRON_RUN_AS_NODE=1. The base is not changed.
+ * The base environment plus ELECTRON_RUN_AS_NODE=1 and OPENLDR_INSTALL_KIND=desktop, so a site
+ * reports itself to central as the desktop app. The base is not changed.
  *
  * With `trustFile`, the launcher's Node is started reading that file of extra trusted
  * certificates, so the launcher does not have to start itself a second time for it. A
  * NODE_EXTRA_CA_CERTS the person set is kept: the list is then theirs, and read-only in the app.
  */
 export function launcherEnv(base: NodeJS.ProcessEnv, trustFile?: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...base, ELECTRON_RUN_AS_NODE: '1' };
+  const env: NodeJS.ProcessEnv = { ...base, ELECTRON_RUN_AS_NODE: '1', OPENLDR_INSTALL_KIND: 'desktop' };
   if (trustFile !== undefined && !base.NODE_EXTRA_CA_CERTS) env.NODE_EXTRA_CA_CERTS = trustFile;
   return env;
 }

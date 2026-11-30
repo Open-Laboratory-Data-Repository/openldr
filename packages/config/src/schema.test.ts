@@ -205,3 +205,16 @@ describe('listen address, root redirect and log file', () => {
     expect(ConfigSchema.parse({ ...base, LOG_FILE: '/var/log/openldr/server.log' }).LOG_FILE).toBe('/var/log/openldr/server.log');
   });
 });
+
+// Central management slice 1: a site tells central which kind of install it is.
+describe('OPENLDR_INSTALL_KIND', () => {
+  it('defaults to server, which is what a Docker install reads', () => {
+    expect(ConfigSchema.parse(base).OPENLDR_INSTALL_KIND).toBe('server');
+  });
+  it('accepts desktop, launcher and server', () => {
+    for (const k of ['desktop', 'launcher', 'server']) expect(ConfigSchema.parse({ ...base, OPENLDR_INSTALL_KIND: k }).OPENLDR_INSTALL_KIND).toBe(k);
+  });
+  it('refuses anything else', () => {
+    expect(ConfigSchema.safeParse({ ...base, OPENLDR_INSTALL_KIND: 'foo' }).success).toBe(false);
+  });
+});

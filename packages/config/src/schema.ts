@@ -52,6 +52,9 @@ export const ConfigSchema = z
     BLOB_ADAPTER: z.enum(['minio', 'fs']).default('minio'),
     // Folder for file storage (required when BLOB_ADAPTER=fs).
     BLOB_DIR: z.string().min(1).optional(),
+    // Which kind of install this is, so a site can tell central (central management slice 1).
+    // The desktop app and the launcher set it; a Docker install sets nothing and reads `server`.
+    OPENLDR_INSTALL_KIND: z.enum(['desktop', 'launcher', 'server']).default('server'),
     EVENTING_ADAPTER: z.enum(['pg']).default('pg'),
     TARGET_STORE_ADAPTER: z.enum(['pg', 'mssql', 'mysql']).default('pg'),
 

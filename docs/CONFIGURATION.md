@@ -137,6 +137,7 @@ imports from the CLI as well as the app.
 |---|---:|---:|---|
 | `BLOB_ADAPTER` | `minio`, `fs` | `minio` | Blob adapter. `minio` is a legacy name for the S3 adapter. It works with any S3 store, including Garage. `fs` keeps the files in the folder `BLOB_DIR`. |
 | `BLOB_DIR` | path | required when `BLOB_ADAPTER=fs` | Folder for stored files. An empty value is refused. |
+| `OPENLDR_INSTALL_KIND` | `desktop`, `launcher`, `server` | `server` | Which kind of install this is. The desktop app and the launcher set it. A site with sync on reports it to central. Leave it unset on a Docker install. |
 | `EVENTING_ADAPTER` | `pg` | `pg` | Event bus adapter. |
 | `S3_ENDPOINT` | URL | required when `BLOB_ADAPTER=minio` | S3-compatible endpoint. |
 | `S3_REGION` | string | `us-east-1` | S3 region. |

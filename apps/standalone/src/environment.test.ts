@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfigSchema, DEV_SECRETS_ENCRYPTION_KEY, loadConfig } from '@openldr/config';
-import { buildEnvironment, type EnvironmentInput } from './environment.js';
+import { buildEnvironment, installKindFrom, type EnvironmentInput } from './environment.js';
 import { postgresUrls } from './postgres.js';
 import { pathsFor, type StandaloneState } from './state.js';
 
@@ -32,6 +32,7 @@ function makeInput(over: Partial<EnvironmentInput> = {}): EnvironmentInput {
     studioDist: STUDIO_DIST,
     appVersion: '0.1.11',
     cliEntry: CLI_ENTRY,
+    installKind: 'launcher',
     ...over,
   };
 }
@@ -43,7 +44,7 @@ const EXPECTED_KEYS = [
   'AUTH_ADAPTER', 'AUTH_DEV_BYPASS', 'BLOB_ADAPTER', 'BLOB_DIR', 'EVENTING_ADAPTER',
   'TARGET_STORE_ADAPTER', 'INTERNAL_DATABASE_URL', 'TARGET_DATABASE_URL', 'MIGRATE_ON_START',
   'SEED_ON_START', 'SECRETS_ENCRYPTION_KEY', 'PLUGIN_CRASH_LOG_DIR', 'TERMINOLOGY_WORK_DIR',
-  'WEB_DIST_DIR', 'APP_VERSION', 'OPENLDR_SKIP_ENV_FILE', 'CLI_ENTRY', 'MARKETPLACE_REGISTRY_URL',
+  'WEB_DIST_DIR', 'APP_VERSION', 'OPENLDR_SKIP_ENV_FILE', 'CLI_ENTRY', 'MARKETPLACE_REGISTRY_URL', 'OPENLDR_INSTALL_KIND',
 ];
 
 /** A setting whose name says it holds a path. */
@@ -187,6 +188,17 @@ describe('buildEnvironment', () => {
       expect(schemaKeys).toContain(key);
       expect(env).not.toHaveProperty(key);
     }
+  });
+
+  it('writes the install kind it is given', () => {
+    expect(buildEnvironment(makeInput({ installKind: 'launcher' })).OPENLDR_INSTALL_KIND).toBe('launcher');
+    expect(buildEnvironment(makeInput({ installKind: 'desktop' })).OPENLDR_INSTALL_KIND).toBe('desktop');
+  });
+
+  it('reads the install kind the desktop app sets, and calls anything else the launcher', () => {
+    expect(installKindFrom({ OPENLDR_INSTALL_KIND: 'desktop' })).toBe('desktop');
+    expect(installKindFrom({})).toBe('launcher');
+    expect(installKindFrom({ OPENLDR_INSTALL_KIND: 'server' })).toBe('launcher');
   });
 
   it("sets CLI_ENTRY to the bundle's cli entry", () => {

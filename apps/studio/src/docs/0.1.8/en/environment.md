@@ -105,6 +105,7 @@ The internal database always uses Postgres. Select the warehouse engine through 
 | `MYSQL_SSL`, `MYSQL_SSL_REJECT_UNAUTHORIZED` | false, false | Warehouse TLS and certificate verification options. |
 | `BLOB_ADAPTER` | minio | File storage: minio or fs. minio uses an S3 service, including the bundled Garage service. fs keeps files in the folder named by `BLOB_DIR`. |
 | `BLOB_DIR` | Required for fs | Folder that holds the stored files. |
+| `OPENLDR_INSTALL_KIND` | server | Which kind of install this is: desktop, launcher or server. The desktop app and the launcher set it. A site with sync on reports it to central. Leave it unset on a Docker install. |
 | `S3_ENDPOINT`, `S3_BUCKET` | Required for minio | Object service endpoint and bucket. |
 | `S3_REGION`, `S3_FORCE_PATH_STYLE` | us-east-1, true | S3 region and path addressing. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Private credentials, required for minio | Object-storage access. Garage requires its supported key format. |
