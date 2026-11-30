@@ -17,6 +17,12 @@ describe('release signature', () => {
     expect(verifyReleaseSums(sums, signReleaseSums(sums, k.priv), [k.pub])).toBe(true);
   });
 
+  it('refuses to sign with a key that is not Ed25519', () => {
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const der = new Uint8Array(privateKey.export({ type: 'pkcs8', format: 'der' }));
+    expect(() => signReleaseSums(sums, der)).toThrow(/Ed25519/);
+  });
+
   it('one changed byte fails', () => {
     const k = pair();
     const sig = signReleaseSums(sums, k.priv);

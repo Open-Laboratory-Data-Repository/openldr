@@ -59,13 +59,14 @@ These override the task text below where they differ.
 
 **C. Approval after the restart (Tasks 4, 5).** `UpdateRequest` also keeps:
 - `approver: { id: string | null; name: string; capabilities: string[] | 'all' }`;
-- `acknowledged: string[]`, the plugin permissions shown in the sheet at approval;
+- `reviewed: ReviewedCapabilities`, the existing per-plugin map from `apply-site-plan.ts:75` (plugin id to the permissions shown at approval). A permission approved for one plugin never covers another (relay #707);
 - `done: PlanStepResult[]`, the steps already run.
 
 With `then: 'continue'`, `finishUpdate` does three things first:
 - it checks that the approver still exists and still holds `central.approve`;
 - it works the difference out again;
-- it checks every remaining step's permissions against `acknowledged`.
+- it checks every remaining plugin step's permissions against `reviewed[pluginId]`;
+- it works out the approver's current grant limits again, before any plugin or pack installs.
 
 If any of those fails, it runs nothing. The plan goes back to `waiting`, with the note "Approve again: {reason}", and the update step counts as done.
 

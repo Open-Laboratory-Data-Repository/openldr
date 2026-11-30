@@ -12,6 +12,8 @@ export const RELEASE_SIG_NAME = 'SHA256SUMS.sig';
 /** Signs the exact bytes of SHA256SUMS. Returns the signature in base64. */
 export function signReleaseSums(sums: Uint8Array, privateKeyPkcs8Der: Uint8Array): string {
   const key = createPrivateKey({ key: Buffer.from(privateKeyPkcs8Der), format: 'der', type: 'pkcs8' });
+  // verifyReleaseSums only trusts Ed25519, so a signature made with anything else could never verify.
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error(`the release key must be Ed25519, not ${key.asymmetricKeyType ?? 'unknown'}`);
   return sign(null, Buffer.from(sums), key).toString('base64');
 }
 
