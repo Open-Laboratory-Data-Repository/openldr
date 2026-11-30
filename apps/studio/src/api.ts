@@ -691,6 +691,44 @@ export async function fetchSiteHealthOne(siteId: string): Promise<SiteHealthRow>
   return res.json() as Promise<SiteHealthRow>;
 }
 
+// ── Central management slice 2: a site's plan, kept at central ──────────────────
+// Studio MIRRORS SitePlan and PlanResult (@openldr/sync site-plan) and SitePlanView
+// (@openldr/bootstrap site-plans). All three routes need central.manage.
+export interface SitePlanBundle { id: string; version: string }
+export interface SitePlanSettings { syncIntervalMinutes?: number; updateCheckEnabled?: boolean }
+export interface SitePlan { plugins: SitePlanBundle[]; packs: SitePlanBundle[]; settings: SitePlanSettings }
+export interface PlanStepResult { kind: 'plugin' | 'pack' | 'setting' | 'plan'; id: string; to: string; ok: boolean; error: string | null }
+export interface PlanResult { revision: number; outcome: 'applied' | 'declined' | 'failed'; by: string; at: string; steps: PlanStepResult[] }
+export interface SitePlanView {
+  siteId: string;
+  revision: number | null;
+  plan: SitePlan | null;
+  savedAt: string | null;
+  savedBy: string | null;
+  result: PlanResult | null;
+}
+
+const planPath = (siteId: string): string => `/api/settings/sync/sites/${encodeURIComponent(siteId)}/plan`;
+
+export async function fetchSitePlan(siteId: string): Promise<SitePlanView> {
+  const res = await authFetch(planPath(siteId));
+  if (!res.ok) throw await statusError(res, 'load the plan');
+  return res.json() as Promise<SitePlanView>;
+}
+
+export async function saveSitePlan(siteId: string, plan: SitePlan): Promise<SitePlanView> {
+  const res = await authFetch(planPath(siteId), jbody(plan, 'PUT'));
+  if (!res.ok) throw await statusError(res, 'save the plan');
+  return res.json() as Promise<SitePlanView>;
+}
+
+/** Copies fromSiteId's plan to siteId as siteId's next revision. */
+export async function copySitePlan(siteId: string, fromSiteId: string): Promise<SitePlanView> {
+  const res = await authFetch(`${planPath(siteId)}/copy-from/${encodeURIComponent(fromSiteId)}`, { method: 'POST' });
+  if (!res.ok) throw await statusError(res, 'copy the plan');
+  return res.json() as Promise<SitePlanView>;
+}
+
 export async function enrollSite(body: { siteId: string; name?: string; centralUrl: string }): Promise<EnrollResult> {
   const res = await authFetch('/api/settings/sync/enroll', jbody(body, 'POST'));
   if (!res.ok) throw await statusError(res, 'enroll site');
