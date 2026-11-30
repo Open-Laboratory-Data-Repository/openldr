@@ -6,6 +6,168 @@
       "version": null,
       "entries": [
         {
+          "hash": "ea043bdf0",
+          "type": "fix",
+          "scope": "self-update",
+          "title": "Remove the update work folder only when empty, without a recursive delete"
+        },
+        {
+          "hash": "95b106a73",
+          "type": "fix",
+          "scope": "central",
+          "title": "Name OpenLDR in sync plan show, show no change count while updating, and remove the empty update work folder"
+        },
+        {
+          "hash": "1da42a8e1",
+          "type": "fix",
+          "scope": "server",
+          "title": "Pass the update folders to a served CLI as absolute paths, and document both settings"
+        },
+        {
+          "hash": "b7cacb293",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Central changes gives updatingTo in --json and names a failed revision's failing step"
+        },
+        {
+          "hash": "ee9ccc6c6",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Show an OpenLDR update in Central changes, while it runs and after"
+        },
+        {
+          "hash": "b8b59f709",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "Mark an app update started only once a page loads, run one app update at a time, and drop a stale server's update offer"
+        },
+        {
+          "hash": "6243310dd",
+          "type": "feat",
+          "scope": "desktop",
+          "title": "In connect mode, offer to update this app when the server runs a newer version"
+        },
+        {
+          "hash": "e2a584453",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "The Windows update helper reads its start arguments as UTF-8"
+        },
+        {
+          "hash": "e0d1602bd",
+          "type": "fix",
+          "scope": "self-update",
+          "title": "Wait until the helper has really started, pass Windows start arguments without splitting them, and record a failure before a launcher restarts on a system it cannot update"
+        },
+        {
+          "hash": "60d04cddd",
+          "type": "feat",
+          "scope": "desktop",
+          "title": "Run an approved OpenLDR update and restart into it, from the desktop app or a launcher on its own"
+        },
+        {
+          "hash": "e020d4e43",
+          "type": "fix",
+          "scope": "central",
+          "title": "The Windows update helper writes its result without a byte order mark, and the reader accepts one"
+        },
+        {
+          "hash": "305d5a65e",
+          "type": "feat",
+          "scope": "self-update",
+          "title": "Run an approved update: check the release, copy the database and the helper, and start the helper"
+        },
+        {
+          "hash": "a11f837a2",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "The update helper checks the database copy before the swap and before a rollback, leaves OpenLDR stopped when it cannot restore it, sees a start in the last second, escapes paths in its result, and takes the launcher's stop command from the caller"
+        },
+        {
+          "hash": "c51f89e6d",
+          "type": "feat",
+          "scope": "desktop",
+          "title": "A helper script swaps in an update, starts it, and rolls back if it does not start"
+        },
+        {
+          "hash": "9a391cb2a",
+          "type": "fix",
+          "scope": "self-update",
+          "title": "Stream each download to disk while hashing it, and compare its length only when it is not encoded"
+        },
+        {
+          "hash": "5027956f9",
+          "type": "fix",
+          "scope": "central",
+          "title": "End a successful update only once the new server listens, so the helper always sees it started"
+        },
+        {
+          "hash": "d998636e7",
+          "type": "feat",
+          "scope": "self-update",
+          "title": "Fetch a release, check its signature and hash, and unpack it beside the install"
+        },
+        {
+          "hash": "05e493c96",
+          "type": "feat",
+          "scope": "standalone",
+          "title": "Stop for an approved update, and finish it at the next start"
+        },
+        {
+          "hash": "f9cb93b5d",
+          "type": "fix",
+          "scope": "central",
+          "title": "Keep long permission labels in an update request, never write one its reader refuses, and use the registry's reason for an incompatible bundle"
+        },
+        {
+          "hash": "70b0d6bb7",
+          "type": "feat",
+          "scope": "central",
+          "title": "An approved plan can ask this site to update OpenLDR"
+        },
+        {
+          "hash": "0e0cc55a5",
+          "type": "fix",
+          "scope": "central",
+          "title": "The OpenLDR version takes at most nine digits a part at entry, and sync plan show prints it"
+        },
+        {
+          "hash": "0acfd568b",
+          "type": "feat",
+          "scope": "central",
+          "title": "A site's plan can name the OpenLDR version it should run"
+        },
+        {
+          "hash": "0a257fc15",
+          "type": "fix",
+          "scope": "release",
+          "title": "Type the first upload group as strings"
+        },
+        {
+          "hash": "a5a77a2e4",
+          "type": "feat",
+          "scope": "release",
+          "title": "Publish SHA256SUMS.sig and a release marker in each desktop archive"
+        },
+        {
+          "hash": "fdb8413f2",
+          "type": "fix",
+          "scope": "release",
+          "title": "Refuse to sign with a key that is not Ed25519; keep reviewed permissions per plugin across an update"
+        },
+        {
+          "hash": "1283fb318",
+          "type": "fix",
+          "scope": "release",
+          "title": "Trust only production release keys; plan changes from Codex's review"
+        },
+        {
+          "hash": "8df87f162",
+          "type": "feat",
+          "scope": "release",
+          "title": "Sign SHA256SUMS with a release key, and check it against pinned keys"
+        },
+        {
           "hash": "40a2402e9",
           "type": "fix",
           "scope": "cli",
