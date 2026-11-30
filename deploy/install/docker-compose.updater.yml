@@ -14,7 +14,10 @@ services:
       - update:/var/lib/openldr/update
 
   updater:
-    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-updater:${OPENLDR_VERSION:-latest}
+    # An update that applied writes OPENLDR_UPDATER_IMAGE into .env: the helper image by the digest
+    # its signed IMAGES listed, so Compose never resolves a tag for it. Before the first update it is
+    # the version tag install.sh pulled.
+    image: ${OPENLDR_UPDATER_IMAGE:-${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-updater:${OPENLDR_VERSION:-latest}}
     restart: unless-stopped
     environment:
       OPENLDR_INSTALL_DIR: ${OPENLDR_INSTALL_DIR}

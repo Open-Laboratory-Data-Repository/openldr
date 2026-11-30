@@ -107,6 +107,8 @@ describe('our images behind OPENLDR_REGISTRY', () => {
     expect(badImageRefs(['${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-api:${OPENLDR_VERSION:-latest}'], list)).toEqual([]);
     expect(badImageRefs(['${OPENLDR_REGISTRY:-docker.io/evil}/openldr-api:1'], list)).toHaveLength(1);
     expect(badImageRefs(['${OPENLDR_REGISTRY}/openldr-api:1'], list)).toHaveLength(1);
+    expect(badImageRefs(['${OPENLDR_UPDATER_IMAGE:-${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-updater:${OPENLDR_VERSION:-latest}}'], list)).toEqual([]);
+    expect(badImageRefs(['${OPENLDR_UPDATER_IMAGE:-docker.io/evil/x:1}'], list)).toHaveLength(1);
   });
 });
 

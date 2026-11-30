@@ -76,14 +76,16 @@ function envValue(text: string, key: string): string | null {
   return null;
 }
 
-/** The .env text with OPENLDR_VERSION set, every other line kept. */
-function withVersion(text: string, version: string): string {
+/** The .env text with KEY set to value, every other line kept. */
+function withLine(text: string, key: string, value: string): string {
   const lines = text.split('\n');
-  const i = lines.findIndex((l) => l.startsWith('OPENLDR_VERSION='));
-  if (i >= 0) lines[i] = `OPENLDR_VERSION=${version}`;
-  else lines.splice(lines.length && lines.at(-1) === '' ? lines.length - 1 : lines.length, 0, `OPENLDR_VERSION=${version}`);
+  const i = lines.findIndex((l) => l.startsWith(`${key}=`));
+  if (i >= 0) lines[i] = `${key}=${value}`;
+  else lines.splice(lines.length && lines.at(-1) === '' ? lines.length - 1 : lines.length, 0, `${key}=${value}`);
   return lines.join('\n');
 }
+
+const withVersion = (text: string, version: string) => withLine(text, 'OPENLDR_VERSION', version);
 
 /** The app services this install runs: Keycloak too when its profile is on. Never the updater. */
 function services(env: string): string[] {
@@ -257,14 +259,18 @@ function restoreOldFiles(d: DockerUpdateDeps, attempt: string): void {
   }
 }
 
-function writeNewFiles(d: DockerUpdateDeps, filesDir: string, version: string): void {
+function writeNewFiles(d: DockerUpdateDeps, filesDir: string, version: string, updaterDigest?: string): void {
   for (const f of INSTALL_FILES) {
     const to = join(d.installDir, f.installed);
     mkdirSync(join(to, '..'), { recursive: true });
     copyFileSync(join(filesDir, f.asset), to);
     chmodSync(to, f.mode);
   }
-  writeFileSync(envPath(d), withVersion(readEnv(d), version));
+  let env = withVersion(readEnv(d), version);
+  // The helper's own image, pinned to the digest IMAGES verified (Codex #790). A rollback puts the
+  // old .env back, and with it the old pin.
+  if (updaterDigest) env = withLine(env, 'OPENLDR_UPDATER_IMAGE', `${d.registry}/openldr-updater@${updaterDigest}`);
+  writeFileSync(envPath(d), env);
 }
 
 // ---- the update --------------------------------------------------------------------------------
@@ -372,7 +378,7 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
     if (n.startsWith('backup-') && n !== `backup-${at.attempt}`) rmSync(join(d.stateDir, n), { recursive: true, force: true });
   }
 
-  writeNewFiles(d, prepared.filesDir, at.version);
+  writeNewFiles(d, prepared.filesDir, at.version, at.updaterDigest);
   rmSync(join(d.stateDir, 'download'), { recursive: true, force: true });
   at = save(d, at, 'files-written');
   return startNewAndWait(d, at);

@@ -370,6 +370,8 @@ describe('pendingHandOff', () => {
     writeUpdateRequest(s.dataDir, request());
     expect(await runDockerUpdate(s.deps)).toBe('applied');
     expect(pendingHandOff(s.stateDir, '0.1.15')).toEqual({ version: '0.1.16', digest: `sha256:${'1'.repeat(64)}` });
+    // The long-running helper is pinned to that digest in .env, so Compose never resolves a tag (Codex #790).
+    expect(s.env()).toContain(`OPENLDR_UPDATER_IMAGE=ghcr.io/x/openldr-updater@sha256:${'1'.repeat(64)}`);
     expect(pendingHandOff(s.stateDir, '0.1.16')).toBeNull();
     expect(pendingHandOff(s.stateDir, '0.1.15')).toBeNull();
   });

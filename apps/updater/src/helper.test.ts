@@ -107,6 +107,8 @@ describe('the Compose overlay (amendment G and the anti-goals)', () => {
     expect(u).toContain('update:/var/lib/openldr/update');
     expect(u).toContain('updater-state:/var/lib/openldr-updater');
     expect(u).toContain('restart: unless-stopped');
+    // The pin the update writes wins over the version tag (Codex #790).
+    expect(u).toContain('image: ${OPENLDR_UPDATER_IMAGE:-${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-updater:${OPENLDR_VERSION:-latest}}');
   });
 });
 

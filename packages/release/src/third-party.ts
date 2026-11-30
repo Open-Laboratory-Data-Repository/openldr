@@ -77,7 +77,10 @@ export function badImageRefs(refs: string[], list: ThirdPartyList): string[] {
     ...list.exceptions.map((e) => e.image),
   ]);
   // Slice 5: `${OPENLDR_REGISTRY:-<our registry>}/openldr-...` is ours when its default is ours.
-  const own = (r: string) => r.replace(/^\$\{OPENLDR_REGISTRY:-([^}]+)\}\//, '$1/');
+  // And `${OPENLDR_UPDATER_IMAGE:-<one of those>}` is the updater pinned by digest, its default ours.
+  const own = (r: string) => r
+    .replace(/^\$\{OPENLDR_UPDATER_IMAGE:-(.*)\}$/, '$1')
+    .replace(/^\$\{OPENLDR_REGISTRY:-([^}]+)\}\//, '$1/');
   return refs.filter((r) => !own(r).startsWith(OWN_IMAGE_PREFIX) && !allowed.has(r));
 }
 
