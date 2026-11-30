@@ -22,7 +22,7 @@ export type PlanOutcome = 'applied' | 'declined' | 'failed';
 
 export interface PlanStepResult {
   /** 'plan' is the whole revision: used when the changes could not be worked out at all. */
-  kind: 'plugin' | 'pack' | 'setting' | 'plan';
+  kind: 'plugin' | 'pack' | 'setting' | 'plan' | 'openldr';
   id: string;
   to: string;
   ok: boolean;
@@ -109,7 +109,7 @@ const step = (raw: unknown): PlanStepResult => {
   const s = obj(raw);
   if (typeof s.ok !== 'boolean') throw new Bad();
   return {
-    kind: oneOf(s.kind, ['plugin', 'pack', 'setting', 'plan'] as const),
+    kind: oneOf(s.kind, ['plugin', 'pack', 'setting', 'plan', 'openldr'] as const),
     id: str(s.id, SHORT),
     to: str(s.to, SHORT),
     ok: s.ok,
@@ -125,7 +125,7 @@ export function parsePlanResult(raw: unknown): PlanResult | null {
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) throw new Bad();
     const at = str(r.at, SHORT);
     if (!isIsoTime(at)) throw new Bad();
-    if (!Array.isArray(r.steps) || r.steps.length > 2 * SITE_PLAN_MAX_BUNDLES + SETTING_KEYS.length) throw new Bad();
+    if (!Array.isArray(r.steps) || r.steps.length > 2 * SITE_PLAN_MAX_BUNDLES + SETTING_KEYS.length + 1) throw new Bad();
     return {
       revision,
       outcome: oneOf(r.outcome, ['applied', 'declined', 'failed'] as const),

@@ -9,6 +9,8 @@ import { checkBundleKind, planDifference, planDifferenceDeps, type PlanStep } fr
 import { CE_VERSION } from './plugin-registry';
 import { recordAuditEvent, type AuditActor } from './record-audit';
 import { setSyncIntervalOnly } from './sync-settings';
+import { writeUpdateRequest as writeRequestFile, type UpdateRequest } from './update-files';
+import { randomUUID } from 'node:crypto';
 // Type-only: index.ts re-exports this module, so a value import of AppContext would make a cycle.
 import type { AppContext } from './index';
 
@@ -58,6 +60,11 @@ export interface ApplyDeps {
   setSyncInterval(minutes: number, approver: Approver): Promise<void>;
   setUpdateCheck(on: boolean, approver: Approver): Promise<void>;
   audit(action: string, metadata: Record<string, unknown>, approver: Decliner): Promise<void>;
+  /** Slice 4: writes update/request.json in the data folder. The launcher watches it and stops for
+   *  the update. Throws when it cannot be written. */
+  writeUpdateRequest(req: UpdateRequest): void;
+  /** A new id for one update attempt. */
+  newAttempt(): string;
   /** The apply lock. Recovery at server start takes the same one. */
   exclusive: ApplyLock;
   now(): Date;
@@ -74,7 +81,13 @@ const errorText = (e: unknown): string => clip(messageOf(e), 2000, 'failed with 
 /** For each plugin, the permissions the approver was shown when they approved. */
 export type ReviewedCapabilities = Record<string, string[]>;
 
-async function runStep(deps: ApplyDeps, step: PlanStep, approver: Approver, reviewed: ReviewedCapabilities): Promise<PlanStepResult> {
+type RunnableStep = Exclude<PlanStep, { kind: 'openldr' }>;
+
+/** What an approval answers when it starts an OpenLDR update: the revision is held as updating, and
+ *  its result comes after the restart (finishUpdate). */
+export interface UpdateStarted { revision: number; outcome: 'updating'; version: string; at: string }
+
+async function runStep(deps: ApplyDeps, step: RunnableStep, approver: Approver, reviewed: ReviewedCapabilities): Promise<PlanStepResult> {
   const done = (ok: boolean, error: string | null): PlanStepResult => ({
     kind: step.kind, id: clip(step.id, 200, '-'), to: clip(step.to, 200, '-'), ok, error: error === null ? null : clip(error, 2000, 'failed with no message'),
   });
@@ -112,7 +125,7 @@ async function runStep(deps: ApplyDeps, step: PlanStep, approver: Approver, revi
 
 /** Apply the current revision for an approver. Throws StalePlanError when it is not the current
  *  waiting or failed revision; any other failure ends as a failed result, never a throw. */
-export async function applySitePlan(deps: ApplyDeps, revision: number, approver: Approver, reviewed: ReviewedCapabilities): Promise<PlanResult> {
+export async function applySitePlan(deps: ApplyDeps, revision: number, approver: Approver, reviewed: ReviewedCapabilities): Promise<PlanResult | UpdateStarted> {
   try {
     return await deps.exclusive(() => applyLocked(deps, revision, approver, reviewed));
   } catch (e) {
@@ -121,10 +134,11 @@ export async function applySitePlan(deps: ApplyDeps, revision: number, approver:
   }
 }
 
-async function applyLocked(deps: ApplyDeps, revision: number, approver: Approver, reviewed: ReviewedCapabilities): Promise<PlanResult> {
+async function applyLocked(deps: ApplyDeps, revision: number, approver: Approver, reviewed: ReviewedCapabilities): Promise<PlanResult | UpdateStarted> {
   if (!(await deps.store.startApply(revision))) throw new StalePlanError(revision);
 
   let steps: PlanStepResult[];
+  let update: Extract<PlanStep, { kind: 'openldr' }> | null = null;
   // Everything after startApply is inside the try, so the revision always ends applied or failed
   // and never stays applying (a restart mid-apply is recovered at start: recoverInterruptedApply).
   try {
@@ -134,12 +148,28 @@ async function applyLocked(deps: ApplyDeps, revision: number, approver: Approver
     const changes = await deps.difference(plan);
     steps = [];
     for (const step of changes) {
+      if (step.kind === 'openldr') {
+        if (step.problem !== null) {
+          steps.push({ kind: 'openldr', id: 'openldr', to: clip(step.to, 200, '-'), ok: false, error: clip(step.problem, 2000, '-') });
+          break;
+        }
+        // Slice 4: the update is the last thing this process does for the revision. Whatever comes
+        // after it in the plan runs after the restart (finishUpdate), under this same approval.
+        update = step;
+        break;
+      }
       const r = await runStep(deps, step, approver, reviewed);
       steps.push(r);
       if (!r.ok) break; // stop at the first failure
     }
   } catch (e) {
     steps = [{ kind: 'plan', id: 'changes', to: String(revision), ok: false, error: clip(`could not work out the changes: ${messageOf(e)}`, 2000, '-') }];
+  }
+
+  if (update !== null) {
+    const started = await startUpdate(deps, revision, update, approver, reviewed, steps);
+    if ('outcome' in started) return started;
+    steps.push({ kind: 'openldr', id: 'openldr', to: clip(update.to, 200, '-'), ok: false, error: clip(`the update could not be started: ${started.error}`, 2000, '-') });
   }
 
   const outcome = steps.every((s) => s.ok) ? 'applied' : 'failed';
@@ -150,6 +180,29 @@ async function applyLocked(deps: ApplyDeps, revision: number, approver: Approver
   await deps.audit('central.plan.apply', stored ? { revision, outcome, steps } : { revision, outcome, steps, stored: false }, approver);
   if (!stored) throw new StalePlanError(revision);
   return result;
+}
+
+/** Holds the revision as updating, then writes the request the launcher acts on. The state changes
+ *  first: a stop between the two leaves `updating` with no request, which finishUpdate fails. When
+ *  the request cannot be written, the reason comes back and the caller fails the revision. */
+async function startUpdate(
+  deps: ApplyDeps, revision: number, step: Extract<PlanStep, { kind: 'openldr' }>, approver: Approver,
+  reviewed: ReviewedCapabilities, done: PlanStepResult[],
+): Promise<UpdateStarted | { error: string }> {
+  if (!(await deps.store.startUpdate(revision))) throw new StalePlanError(revision);
+  const at = deps.now().toISOString();
+  const req: UpdateRequest = {
+    attempt: deps.newAttempt(), version: step.to, from: step.from, revision,
+    approver: { id: approver.id, name: approver.name, capabilities: approver.capabilities === 'all' ? 'all' : [...approver.capabilities] },
+    reviewed, done, then: step.first ? 'continue' : 'finish', requestedAt: at,
+  };
+  try {
+    deps.writeUpdateRequest(req);
+  } catch (e) {
+    return { error: messageOf(e) };
+  }
+  await deps.audit('central.plan.update', { revision, attempt: req.attempt, from: step.from, to: step.to, then: req.then }, approver);
+  return { revision, outcome: 'updating', version: step.to, at };
 }
 
 /** Decline the current waiting or failed revision. Nothing changes on the site. */
@@ -180,6 +233,12 @@ export function applyDeps(ctx: AppContext): ApplyDeps {
     },
     setUpdateCheck: (on, approver) => ctx.updateCheck.setEnabled(on, approver.id),
     audit: (action, metadata, approver) => recordAuditEvent(ctx, auditActorOf(approver), { action, entityType: 'central_plan', entityId: String(metadata.revision ?? ''), metadata }),
+    writeUpdateRequest: (req) => {
+      // updateSupport refuses the step without a data folder, so this is only a last guard.
+      if (!ctx.cfg.OPENLDR_DATA_DIR) throw new Error('this server does not know its data folder');
+      writeRequestFile(ctx.cfg.OPENLDR_DATA_DIR, req);
+    },
+    newAttempt: () => randomUUID(),
     exclusive: planApplyLock(ctx.internalDb),
     now: () => new Date(),
   };

@@ -6,7 +6,8 @@ import type { InternalSchema } from './schema/internal';
 // single conditional statement, so a plan arriving mid-apply, or two approvals at once, cannot both
 // win.
 
-export type ReceivedPlanState = 'waiting' | 'applying' | 'applied' | 'declined' | 'failed';
+/** updating (slice 4): an approved OpenLDR update holds this revision across the restart. */
+export type ReceivedPlanState = 'waiting' | 'applying' | 'updating' | 'applied' | 'declined' | 'failed';
 
 export interface ReceivedPlanRow {
   revision: number;
@@ -26,8 +27,11 @@ export interface ReceivedPlanStore {
   receive(revision: number, plan: unknown): Promise<boolean>;
   /** waiting or failed to applying, for this revision only. False for another state or revision. */
   startApply(revision: number): Promise<boolean>;
+  /** applying to updating, for this revision only (slice 4): the OpenLDR update step has written its
+   *  request and the site will restart. False for another state or revision. */
+  startUpdate(revision: number): Promise<boolean>;
   /** Ends this revision with a result not yet sent to central. applied and failed only from
-   *  applying; declined only from waiting or failed. False when the state does not fit. */
+   *  applying or updating; declined only from waiting or failed. False when the state does not fit. */
   finish(revision: number, state: 'applied' | 'declined' | 'failed', result: unknown, resultAt: string): Promise<boolean>;
   /** Central has this result. Only the result with this revision and time is marked. */
   markResultSent(revision: number, resultAt: string): Promise<void>;
@@ -72,7 +76,7 @@ export function createReceivedPlanStore(db: Kysely<InternalSchema>): ReceivedPla
         .set({ revision, plan: body, received_at: sql`now()`, state: 'waiting', result: null, result_at: null, result_sent: false })
         .where('id', '=', ID)
         .where('revision', '<', revision)
-        .where('state', '!=', 'applying')
+        .where('state', 'not in', ['applying', 'updating'])
         // A result central has not acknowledged stays until it has: a waiting plan has none.
         .where((eb) => eb.or([eb('state', '=', 'waiting'), eb('result_sent', '=', true)]))
         .executeTakeFirst();
@@ -88,8 +92,18 @@ export function createReceivedPlanStore(db: Kysely<InternalSchema>): ReceivedPla
         .executeTakeFirst();
       return Number(u.numUpdatedRows) > 0;
     },
+    async startUpdate(revision) {
+      const u = await db
+        .updateTable('received_plan')
+        .set({ state: 'updating' })
+        .where('id', '=', ID)
+        .where('revision', '=', revision)
+        .where('state', '=', 'applying')
+        .executeTakeFirst();
+      return Number(u.numUpdatedRows) > 0;
+    },
     async finish(revision, state, result, resultAt) {
-      const from: ReceivedPlanState[] = state === 'declined' ? ['waiting', 'failed'] : ['applying'];
+      const from: ReceivedPlanState[] = state === 'declined' ? ['waiting', 'failed'] : ['applying', 'updating'];
       const u = await db
         .updateTable('received_plan')
         .set({ state, result: JSON.stringify(result), result_at: resultAt, result_sent: false })

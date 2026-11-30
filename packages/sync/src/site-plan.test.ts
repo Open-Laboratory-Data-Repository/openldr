@@ -89,6 +89,12 @@ describe('parsePlanResult', () => {
     expect(parsePlanResult(result())).toEqual(result());
   });
 
+  // Slice 4: an OpenLDR update step, and one more step than before in the largest result.
+  it('accepts an OpenLDR update step', () => {
+    const r = { ...result(), steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'OpenLDR 0.1.16 did not start' }] };
+    expect(parsePlanResult(r)).toEqual(r);
+  });
+
   it('refuses an unknown outcome, a bad revision, a bad time and a long error', () => {
     expect(parsePlanResult({ ...result(), outcome: 'skipped' })).toBeNull();
     expect(parsePlanResult({ ...result(), revision: -1 })).toBeNull();

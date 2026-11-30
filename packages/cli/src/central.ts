@@ -119,6 +119,10 @@ export async function runCentralApprove(revisionRaw: string, opts: JsonOpt & { s
     const reviewed: Record<string, string[]> = {};
     for (const s of steps) if (s.kind === 'plugin') reviewed[s.id] = s.capabilities;
     const result = await applySitePlan(applyDeps(ctx), revision, await approver(ctx), reviewed);
+    if (result.outcome === 'updating') {
+      emit(opts.json, result, `revision ${revision} approved: OpenLDR updates to ${safe(result.version)} and restarts; the rest of the plan finishes after the restart`);
+      return 0;
+    }
     if (result.outcome !== 'applied') {
       const bad = result.steps.find((s) => !s.ok);
       if (opts.json) emit(true, result, '');

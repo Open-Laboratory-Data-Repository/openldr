@@ -132,4 +132,34 @@ describe('received-plan-store (site)', () => {
     expect(await store.startApply(1)).toBe(true); // approve again
     await db.destroy();
   });
+
+  // Central management slice 4: an approved OpenLDR update holds the revision across a restart.
+  it('startUpdate moves applying to updating; a newer plan is not stored while updating', async () => {
+    const db = await makeMigratedDb();
+    const store = createReceivedPlanStore(db as never);
+    await store.receive(1, plan('0.6.2'));
+    expect(await store.startUpdate(1)).toBe(false); // only from applying
+    expect(await store.startApply(1)).toBe(true);
+    expect(await store.startUpdate(2)).toBe(false); // only this revision
+    expect(await store.startUpdate(1)).toBe(true);
+    expect(await store.get()).toMatchObject({ revision: 1, state: 'updating' });
+    expect(await store.receive(2, plan('0.6.7'))).toBe(false);
+    expect(await store.startApply(1)).toBe(false); // a second approval cannot start
+    expect(await store.get()).toMatchObject({ revision: 1, state: 'updating' });
+    await db.destroy();
+  });
+
+  it('finish ends an updating revision as applied or failed, never declined; recovery leaves it alone', async () => {
+    const db = await makeMigratedDb();
+    const store = createReceivedPlanStore(db as never);
+    await store.receive(1, plan('0.6.2'));
+    await store.startApply(1);
+    await store.startUpdate(1);
+    expect(await store.recoverInterrupted({ outcome: 'failed' }, 't0')).toBe(false);
+    expect(await store.finish(1, 'declined', { outcome: 'declined' }, 't1')).toBe(false);
+    expect(await store.finish(1, 'applied', { outcome: 'applied' }, 't2')).toBe(true);
+    expect(await store.get()).toMatchObject({ state: 'applied', resultAt: 't2', resultSent: false });
+    await db.destroy();
+  });
 });
+
