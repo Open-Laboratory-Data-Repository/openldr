@@ -29,6 +29,7 @@ const EMPTY: SitePlan = { plugins: [], packs: [], settings: {} };
 type Editing =
   | { what: 'bundle'; kind: BundleKind; mode: 'add' | 'change'; id: string; version: string }
   | { what: 'setting'; key: SettingKey; value: string }
+  | { what: 'openldr'; value: string }
   | { what: 'copy'; from: string }
   | null;
 
@@ -106,6 +107,13 @@ export function useSitePlanEditor(siteId: string | null, open: boolean) {
   });
   const removeBundle = (kind: BundleKind, id: string) => setDraft((d) => ({ ...d, [kind]: d[kind].filter((x) => x.id !== id) }));
   const putSetting = (key: SettingKey, value: number | boolean) => setDraft((d) => ({ ...d, settings: { ...d.settings, [key]: value } }));
+  // Slice 4: the OpenLDR version the site should run. Null takes it out of the plan.
+  const putOpenldr = (version: string | null) => setDraft((d) => {
+    const next = { ...d };
+    if (version === null) delete next.openldrVersion;
+    else next.openldrVersion = version;
+    return next;
+  });
   const removeSetting = (key: SettingKey) => setDraft((d) => {
     const settings = { ...d.settings };
     delete settings[key];
@@ -114,7 +122,7 @@ export function useSitePlanEditor(siteId: string | null, open: boolean) {
 
   return {
     siteId, view, draft, loading, failed, busy, editing, setEditing,
-    save, copyFrom, putBundle, removeBundle, putSetting, removeSetting,
+    save, copyFrom, putBundle, removeBundle, putSetting, removeSetting, putOpenldr,
   };
 }
 
@@ -134,6 +142,9 @@ export function SitePlanMenuItems({ editor, canCopy }: { editor: SitePlanEditor;
       </DropdownMenuItem>
       <DropdownMenuItem disabled={!ready} onClick={() => editor.setEditing({ what: 'setting', key: 'syncIntervalMinutes', value: '' })}>
         {t('sites.plan.addSetting')}
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={!ready} onClick={() => editor.setEditing({ what: 'openldr', value: editor.draft.openldrVersion ?? '' })}>
+        {t('sites.plan.setOpenldr')}
       </DropdownMenuItem>
       <DropdownMenuItem disabled={!ready || !canCopy} onClick={() => editor.setEditing({ what: 'copy', from: '' })}>
         {t('sites.plan.copyFrom')}
@@ -286,6 +297,13 @@ function EditSheet({ editor, otherSites }: { editor: SitePlanEditor; otherSites:
       if (!e.from) return setErr(t('sites.plan.pickSite'));
       return void editor.copyFrom(e.from);
     }
+    if (e.what === 'openldr') {
+      const version = e.value.trim();
+      if (version === '') { editor.putOpenldr(null); return close(); }
+      if (!/^\d+\.\d+\.\d+$/.test(version)) return setErr(t('sites.plan.badOpenldr'));
+      editor.putOpenldr(version);
+      return close();
+    }
     if (e.what === 'bundle') {
       const id = e.id.trim();
       const version = e.version.trim();
@@ -306,6 +324,7 @@ function EditSheet({ editor, otherSites }: { editor: SitePlanEditor; otherSites:
   };
 
   const title = e.what === 'copy' ? t('sites.plan.copyFrom')
+    : e.what === 'openldr' ? t('sites.plan.setOpenldr')
     : e.what === 'setting' ? t('sites.plan.settingTitle')
     : t(`sites.plan.${e.mode}${e.kind === 'plugins' ? 'Plugin' : 'Pack'}`);
 
@@ -340,6 +359,12 @@ function EditSheet({ editor, otherSites }: { editor: SitePlanEditor; otherSites:
                   {otherSites.map((s) => <SelectItem key={s.siteId} value={s.siteId}>{s.name ? `${s.name} (${s.siteId})` : s.siteId}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </>
+          )}
+          {e.what === 'openldr' && (
+            <>
+              <Label htmlFor="plan-openldr-version">{t('sites.plan.version')}</Label>
+              <Input id="plan-openldr-version" value={e.value} placeholder="0.1.16" onChange={(ev) => set({ value: ev.target.value })} />
             </>
           )}
           {e.what === 'bundle' && (
@@ -393,6 +418,8 @@ export function SitePlanTab({ editor, otherSites }: { editor: SitePlanEditor; ot
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-6 py-4 text-sm">
         <dt className="whitespace-nowrap text-muted-foreground">{t('sites.plan.revision')}</dt>
         <dd>{v.revision === null ? t('sites.plan.noPlan') : t('sites.plan.revisionSaved', { revision: v.revision, by: v.savedBy ?? '-', when: v.savedAt ? time.ago(v.savedAt) : '-' })}</dd>
+        <dt className="whitespace-nowrap text-muted-foreground">{t('sites.plan.openldr')}</dt>
+        <dd className={editor.draft.openldrVersion ? 'font-mono' : 'text-muted-foreground'}>{editor.draft.openldrVersion ?? t('sites.plan.notSet')}</dd>
         {v.revision !== null && (
           <>
             <dt className="whitespace-nowrap text-muted-foreground">{t('sites.plan.siteAnswer')}</dt>

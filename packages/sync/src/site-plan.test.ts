@@ -19,6 +19,19 @@ const result = (): PlanResult => ({
 });
 
 describe('parseSitePlan', () => {
+  // Central management slice 4: the version of OpenLDR the site should run.
+  it('keeps an OpenLDR version, and a plan without one still parses', () => {
+    expect(parseSitePlan({ ...plan(), openldrVersion: '0.1.16' })).toEqual({ ...plan(), openldrVersion: '0.1.16' });
+    expect(parseSitePlan(plan())).not.toHaveProperty('openldrVersion');
+  });
+
+  it('refuses an OpenLDR version that is not a plain version', () => {
+    // Plain X.Y.Z only: no leading v and no release candidate, so the archive name is exact.
+    for (const v of ['latest', '0.1', '', 16, 'v0.1.16', '0.1.16-rc.1', `0.1.${'9'.repeat(200)}`]) {
+      expect(parseSitePlan({ ...plan(), openldrVersion: v })).toBeNull();
+    }
+  });
+
   it('parses a full plan', () => {
     expect(parseSitePlan(plan())).toEqual(plan());
   });

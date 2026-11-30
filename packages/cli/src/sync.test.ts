@@ -679,6 +679,16 @@ describe('sync plan show|set|copy commands', () => {
     expect(stdout()).toContain('saved revision 3');
   });
 
+  it('set takes --openldr for the OpenLDR version, and refuses one that is not a plain version', async () => {
+    planFns.saveSitePlan.mockResolvedValueOnce({ ...view, revision: 4 });
+    await expect(runSyncPlanSet('lab-a', { openldr: '0.1.16', json: false })).resolves.toBe(0);
+    expect(planFns.saveSitePlan).toHaveBeenCalledWith(expect.anything(), 'lab-a', { plugins: [], packs: [], settings: {}, openldrVersion: '0.1.16' }, expect.anything());
+    planFns.saveSitePlan.mockClear();
+    await expect(runSyncPlanSet('lab-a', { openldr: 'latest', json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('--openldr takes a version such as 0.1.16');
+    expect(planFns.saveSitePlan).not.toHaveBeenCalled();
+  });
+
   it('set refuses a bad id@version, a bad interval and a bad on|off, saving nothing', async () => {
     await expect(runSyncPlanSet('lab-a', { plugin: ['lab-bench'], json: false })).resolves.toBe(1);
     expect(stderr()).toContain('"lab-bench" is not <id>@<version>');

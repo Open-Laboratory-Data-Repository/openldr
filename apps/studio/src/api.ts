@@ -696,7 +696,7 @@ export async function fetchSiteHealthOne(siteId: string): Promise<SiteHealthRow>
 // (@openldr/bootstrap site-plans). All three routes need central.manage.
 export interface SitePlanBundle { id: string; version: string }
 export interface SitePlanSettings { syncIntervalMinutes?: number; updateCheckEnabled?: boolean }
-export interface SitePlan { plugins: SitePlanBundle[]; packs: SitePlanBundle[]; settings: SitePlanSettings }
+export interface SitePlan { plugins: SitePlanBundle[]; packs: SitePlanBundle[]; settings: SitePlanSettings; openldrVersion?: string }
 export interface PlanStepResult { kind: 'plugin' | 'pack' | 'setting' | 'plan'; id: string; to: string; ok: boolean; error: string | null }
 export interface PlanResult { revision: number; outcome: 'applied' | 'declined' | 'failed'; by: string; at: string; steps: PlanStepResult[] }
 export interface SitePlanView {

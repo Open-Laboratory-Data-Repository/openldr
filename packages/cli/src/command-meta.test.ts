@@ -215,7 +215,7 @@ const PERSON = 'a name written into a record as is; refusing it through the app 
 const REASON: Record<string, string> = {
   // Central management slice 2.
   '--pack': 'a content pack id with @version, looked up in the enabled registries',
-  '--sync-interval': 'a number of minutes', '--update-check': CHOICE,
+  '--sync-interval': 'a number of minutes', '--update-check': CHOICE, '--openldr': 'an OpenLDR version such as 0.1.16',
   fromSiteId: ID, toSiteId: ID, revision: 'a plan revision number', jobId: 'a job id (a UUID central made)', '--seen': 'a short fingerprint compared with the changes worked out now',
   '--seconds': 'a number of seconds',
   spec: 'a bundle id with an optional @version, looked up in the enabled registries',
@@ -362,7 +362,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'sync revoke': ['siteId'],
   'sync site': ['siteId'],
   'sync plan show': ['siteId'],
-  'sync plan set': ['siteId', '--plugin', '--pack', '--sync-interval', '--update-check'],
+  'sync plan set': ['siteId', '--plugin', '--pack', '--sync-interval', '--update-check', '--openldr'],
   'sync plan copy': ['fromSiteId', 'toSiteId'],
   'central approve': ['revision', '--seen'],
   'central decline': ['revision'],
