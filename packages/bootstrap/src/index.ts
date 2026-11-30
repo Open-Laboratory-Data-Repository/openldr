@@ -67,6 +67,7 @@ import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, ty
 import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { createSitePlanRunner } from './site-plan-runner';
+import { createSiteJobRunner } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { statfs } from 'node:fs/promises';
@@ -2072,7 +2073,30 @@ const reporting: ReportingApi = {
       }),
       logger,
     });
-    const worker = createDrainWorker({ runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
+    // Central management slice 3: in the same cycle, after the plan, the site sends its job results
+    // and fetches its open jobs. A job only waits here for a site admin; nothing is run.
+    const jobRunner = createSiteJobRunner({
+      getToken: () => tokenProvider.getToken(),
+      fetchJobs: async (token) => (await (await postSync(`${syncCfg.centralUrl}/api/sync/jobs`, {}, token)).json()) as { jobs: unknown[] },
+      sendResult: async (result, token) => ((await postSync(`${syncCfg.centralUrl}/api/sync/job-result`, result, token)).status === 200 ? 'already' : 'stored'),
+      store: receivedJobs,
+      unseal: (sealed) => syncDecrypt(sealed),
+      onNewJobs: async (ids) => {
+        for (const id of ids) {
+          await recordAuditEvent({ audit, logger }, { actorType: 'system', actorId: null, actorName: 'central' }, {
+            action: 'central.job.received', entityType: 'central_job', entityId: id, metadata: { jobId: id },
+          });
+        }
+      },
+      logger,
+    });
+    const both = {
+      async runCycle() {
+        await runner.runCycle();
+        return jobRunner.runCycle();
+      },
+    };
+    const worker = createDrainWorker({ runner: both, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
     return { worker };
   };
 
