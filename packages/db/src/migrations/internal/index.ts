@@ -145,6 +145,7 @@ import * as m143 from './143_specimen_types_snomed';
 import * as m144 from './144_specimen_type_snomed_fix';
 import * as m145 from './145_plugin_data_role';
 import * as m146 from './146_issued_editions';
+import * as m147 from './147_sync_site_reports';
 
 export const internalMigrations: Record<string, Migration> = {
   '001_fhir_resources': { up: m001.up, down: m001.down },
@@ -294,4 +295,5 @@ export const internalMigrations: Record<string, Migration> = {
   '144_specimen_type_snomed_fix': { up: m144.up, down: m144.down },
   '145_plugin_data_role': { up: m145.up, down: m145.down },
   '146_issued_editions': { up: m146.up, down: m146.down },
+  '147_sync_site_reports': { up: m147.up, down: m147.down },
 };
