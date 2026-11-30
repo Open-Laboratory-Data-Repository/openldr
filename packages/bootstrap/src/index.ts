@@ -68,7 +68,7 @@ import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
-import { createSyncActivityTracker } from './sync-activity-tracker';
+import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
 import { createWarehouseStatusReader, readWarehouseReading, type WarehouseStatusReader } from './warehouse-status';
 import { createWarehouseDatasetService, createDatasetRefresher, withDatasetMessage, type WarehouseDatasetService } from './warehouse-datasets';
 import { encodePushBody, advertisesGzip } from './sync-gzip';
@@ -1867,7 +1867,8 @@ const reporting: ReportingApi = {
       }
       const listenClient = pushListenConnected ? pushListenClient : undefined;
       const worker = createSyncPushWorker({
-        runner: { runCycle: () => syncPushRunner.runCycle() },
+        // A cycle that finishes without failing marks the direction completed (central management).
+        runner: { runCycle: withCompletion(() => syncPushRunner.runCycle(), syncActivityTracker.forDirection('push')) },
         intervalMs,
         listenClient,
         logger,
@@ -1960,6 +1961,8 @@ const reporting: ReportingApi = {
         logger,
         activity: syncActivityTracker.forDirection('amend'),
       });
+      // A pull cycle that finishes without failing marks pull completed (central management).
+      const pullCycle = withCompletion(() => syncPullRunner.runCycle(), syncActivityTracker.forDirection('pull'));
       const worker = createSyncPullWorker({
         runner: {
           // One host loop drains BOTH downward streams per cycle: reference config first, then
@@ -1967,7 +1970,7 @@ const reporting: ReportingApi = {
           // the two outcomes: 'progressed' wins so a healthy stream keeps draining while a sick one
           // only logs; 'failed' beats 'drained' so one sick stream never reads as caught up.
           runCycle: async () => {
-            const ref = await syncPullRunner.runCycle();
+            const ref = await pullCycle();
             const amend = await amendmentPullRunner.runCycle();
             return combineCycleResults(ref, amend);
           },

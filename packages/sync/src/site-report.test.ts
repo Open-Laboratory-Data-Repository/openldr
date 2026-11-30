@@ -12,8 +12,8 @@ const full = (): SiteReport => ({
   ],
   sync: {
     mode: 'bidirectional',
-    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
-    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central unreachable', lastAttemptAt: null },
+    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
+    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central unreachable', lastOkAt: null },
     pendingPush: 3,
     oldestPendingAt: '2026-11-30T09:00:00.000Z',
     quarantined: 0,
@@ -60,7 +60,7 @@ describe('parseSiteReport', () => {
 
   it('rejects a lastError over 2000 chars', () => {
     const r = full();
-    const pull = { lastSuccessAt: null, lastErrorAt: null, lastError: 'x'.repeat(2001), lastAttemptAt: null };
+    const pull = { lastSuccessAt: null, lastErrorAt: null, lastError: 'x'.repeat(2001), lastOkAt: null };
     expect(parseSiteReport({ ...r, sync: { ...r.sync, pull } })).toBeNull();
     pull.lastError = 'x'.repeat(2000);
     expect(parseSiteReport({ ...r, sync: { ...r.sync, pull } })).not.toBeNull();
@@ -89,7 +89,7 @@ describe('parseSiteReport', () => {
   it('checks every timestamp field, not only reportedAt', () => {
     const r = full();
     expect(parseSiteReport({ ...r, sync: { ...r.sync, oldestPendingAt: '2026-02-30T00:00:00Z' } })).toBeNull();
-    const push = { lastSuccessAt: '11/30/2026', lastErrorAt: null, lastError: null, lastAttemptAt: null };
+    const push = { lastSuccessAt: '11/30/2026', lastErrorAt: null, lastError: null, lastOkAt: null };
     expect(parseSiteReport({ ...r, sync: { ...r.sync, push } })).toBeNull();
   });
 
@@ -99,12 +99,12 @@ describe('parseSiteReport', () => {
     }
   });
 
-  it('reads lastAttemptAt, and takes a missing one as null', () => {
+  it('reads lastOkAt, and takes a missing one as null', () => {
     const r = full();
-    const push = { lastSuccessAt: null, lastErrorAt: null, lastError: null, lastAttemptAt: '2026-11-30T10:00:00Z' };
-    expect(parseSiteReport({ ...r, sync: { ...r.sync, push } })?.sync.push?.lastAttemptAt).toBe('2026-11-30T10:00:00Z');
-    expect(parseSiteReport(r)?.sync.push?.lastAttemptAt).toBeNull();
-    expect(parseSiteReport({ ...r, sync: { ...r.sync, push: { ...push, lastAttemptAt: 'soon' } } })).toBeNull();
+    const push = { lastSuccessAt: null, lastErrorAt: null, lastError: null, lastOkAt: '2026-11-30T10:00:00Z' };
+    expect(parseSiteReport({ ...r, sync: { ...r.sync, push } })?.sync.push?.lastOkAt).toBe('2026-11-30T10:00:00Z');
+    expect(parseSiteReport(r)?.sync.push?.lastOkAt).toBeNull();
+    expect(parseSiteReport({ ...r, sync: { ...r.sync, push: { ...push, lastOkAt: 'soon' } } })).toBeNull();
   });
 
   it('drops unknown keys', () => {

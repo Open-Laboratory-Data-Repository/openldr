@@ -395,7 +395,8 @@ export async function runSyncHealth(opts: JsonOpt): Promise<number> {
     }
     process.stdout.write(table(
       ['SITE ID', 'NAME', 'HEALTH', 'VERSION', 'KIND', 'LAST REPORT'],
-      rows.map((r) => [r.siteId, r.name ?? '-', r.health, r.report?.version ?? '-', r.report?.installKind ?? '-', r.receivedAt ?? '-']),
+      // A receive time with no readable report: central holds one it cannot read. JSON keeps the health as is.
+      rows.map((r) => [r.siteId, r.name ?? '-', r.receivedAt && !r.report ? 'unreadable' : r.health, r.report?.version ?? '-', r.report?.installKind ?? '-', r.receivedAt ?? '-']),
     ) + '\n');
     return 0;
   } finally {
@@ -406,12 +407,16 @@ export async function runSyncHealth(opts: JsonOpt): Promise<number> {
 /** Bytes as GB with one decimal, counted the way Windows shows them (1 GB = 1024^3 bytes). */
 const gb = (bytes: number | null): string => (bytes === null ? '-' : `${(bytes / 1024 ** 3).toFixed(1)} GB`);
 
-type Direction = { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null } | null;
+type Direction = { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null; lastOkAt: string | null } | null;
+// When the direction last worked (a cycle that finished without failing, records or none). The error
+// shows only while it is the latest outcome, as in central's health rule.
 const direction = (d: Direction): string => {
   if (!d) return 'off';
-  const parts = [`last success ${d.lastSuccessAt ?? 'never'}`];
-  if (d.lastErrorAt) parts.push(`last error ${d.lastErrorAt}: ${d.lastError ?? ''}`.trimEnd());
-  return safe(parts.join('; '));
+  const okAt = [d.lastSuccessAt, d.lastOkAt].filter((x): x is string => x !== null).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+  const failedLatest = d.lastErrorAt !== null && (okAt === null || Date.parse(d.lastErrorAt) > Date.parse(okAt));
+  if (!failedLatest) return okAt ? `worked ${okAt}` : 'not run yet';
+  const failed = `failed ${d.lastErrorAt}: ${d.lastError ?? ''}`.trimEnd();
+  return safe(okAt ? `${failed}; last worked ${okAt}` : failed);
 };
 
 export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number> {

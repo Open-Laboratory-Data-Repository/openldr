@@ -17,8 +17,8 @@ const report = {
   bundles: Array.from({ length: 30 }, (_, i) => ({ id: i === 0 ? 'lab-bench' : `plugin-${i}`, version: i === 0 ? '0.6.7' : '1.0.0', type: 'plugin', status: 'enabled' })),
   sync: {
     mode: 'bidirectional',
-    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
-    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central responded 503', lastAttemptAt: null },
+    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
+    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central responded 503', lastOkAt: null },
     pendingPush: 3,
     oldestPendingAt: '2026-11-30T09:00:00.000Z',
     quarantined: 1,
@@ -50,6 +50,34 @@ describe('SiteReportSheet', () => {
     render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
     expect(await screen.findByText(/5 minutes ago/)).toBeTruthy();
     expect(screen.getByText(/3, oldest about 2 hours old/)).toBeTruthy();
+  });
+
+  it('says when each direction last worked instead of Never, and shows an error only while it is the latest', async () => {
+    const now = Date.now();
+    const ago = (m: number) => new Date(now - m * 60_000).toISOString();
+    const r = {
+      ...report,
+      sync: {
+        ...report.sync,
+        // Push: quiet cycles finish fine, no records moved.
+        push: { lastSuccessAt: null, lastErrorAt: null, lastError: null, lastOkAt: ago(2) },
+        // Pull: failed 10 minutes ago, then a cycle finished fine 5 minutes ago.
+        pull: { lastSuccessAt: null, lastErrorAt: ago(10), lastError: 'central responded 403', lastOkAt: ago(5) },
+      },
+    };
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: null, status: 'active', health: 'ok', receivedAt: ago(1), report: r });
+    render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
+    expect(await screen.findByText('Worked 2 minutes ago')).toBeTruthy();
+    expect(screen.getByText('Worked 5 minutes ago')).toBeTruthy();
+    expect(screen.queryByText(/403/)).toBeNull();
+    expect(screen.queryByText('Never')).toBeNull();
+  });
+
+  it('says Not run yet for a direction that has not finished a cycle', async () => {
+    const r = { ...report, sync: { ...report.sync, push: { lastSuccessAt: null, lastErrorAt: null, lastError: null, lastOkAt: null } } };
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: null, status: 'active', health: 'ok', receivedAt: new Date().toISOString(), report: r });
+    render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
+    expect(await screen.findByText('Not run yet')).toBeTruthy();
   });
 
   it('pages the plugins table', async () => {

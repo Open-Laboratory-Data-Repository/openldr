@@ -649,7 +649,7 @@ export const fetchSites = (): Promise<SyncSiteRow[]> =>
 // ── Central management slice 1: site reports ──────────────────────────────────
 // Studio MIRRORS the server shapes: SiteReport (@openldr/sync site-report) and SiteHealthRow
 // (@openldr/bootstrap site-health). Both routes need central.manage.
-export interface SiteReportDirection { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null; lastAttemptAt: string | null }
+export interface SiteReportDirection { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null; lastOkAt: string | null }
 export interface SiteReportBundle { id: string; version: string; type: 'plugin' | 'content-pack' | 'form-template'; status: string }
 export interface SiteReport {
   reportedAt: string;

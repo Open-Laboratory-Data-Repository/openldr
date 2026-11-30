@@ -34,9 +34,10 @@ const compareInstants = (a: string, b: string): number =>
 
 const failedLast = (d: SiteReportDirection | null): boolean => {
   if (!d || d.lastErrorAt === null) return false;
-  // A success or a later attempt after the error means the error is not the latest outcome.
+  // Only a cycle that FINISHED after the error clears it: a success (records moved) or a cycle that
+  // completed without failing (lastOkAt). A retry that has only started does not.
   if (d.lastSuccessAt !== null && compareInstants(d.lastErrorAt, d.lastSuccessAt) <= 0) return false;
-  if (d.lastAttemptAt !== null && compareInstants(d.lastErrorAt, d.lastAttemptAt) < 0) return false;
+  if (d.lastOkAt !== null && compareInstants(d.lastErrorAt, d.lastOkAt) < 0) return false;
   return true;
 };
 

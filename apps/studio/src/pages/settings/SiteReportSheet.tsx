@@ -51,11 +51,16 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
     return () => { live = false; };
   }, [open, siteId]);
 
+  // When the direction last worked: a cycle that finished without failing, records or none. The error
+  // shows only while it is the latest outcome, as in central's health rule.
   const direction = (d: SiteReportDirection | null): string => {
     if (!d) return t('sites.report.off');
-    const ok = d.lastSuccessAt ? when(d.lastSuccessAt) : t('sites.report.never');
-    if (!d.lastErrorAt) return ok;
-    return `${ok}. ${t('sites.report.failed', { when: when(d.lastErrorAt), error: d.lastError ?? '' })}`;
+    const okAt = [d.lastSuccessAt, d.lastOkAt].filter((x): x is string => x !== null).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+    const worked = okAt ? t('sites.report.worked', { when: time.ago(okAt) }) : null;
+    const failedLatest = d.lastErrorAt !== null && (okAt === null || Date.parse(d.lastErrorAt) > Date.parse(okAt));
+    if (!failedLatest) return worked ?? t('sites.report.notRunYet');
+    const failed = t('sites.report.failed', { when: time.ago(d.lastErrorAt), error: d.lastError ?? '' });
+    return worked ? `${failed}. ${t('sites.report.lastWorked', { when: time.ago(okAt) })}` : failed;
   };
 
   const r = row?.report ?? null;

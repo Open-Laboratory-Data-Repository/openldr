@@ -9,10 +9,10 @@ export interface SiteReportDirection {
   lastSuccessAt: string | null;
   lastErrorAt: string | null;
   lastError: string | null;
-  /** When this direction last started a cycle. A quiet cycle that works records no success (only
-   *  moved records do), so an error older than this attempt is not the latest outcome. Missing on
-   *  the wire reads as null. */
-  lastAttemptAt: string | null;
+  /** When a cycle last FINISHED without failing, even one that moved nothing. A quiet cycle that
+   *  works records no success (only moved records do), so this is what clears an earlier error.
+   *  Missing on the wire reads as null. */
+  lastOkAt: string | null;
 }
 
 export interface SiteReportBundle {
@@ -95,7 +95,7 @@ const direction = (v: unknown): SiteReportDirection => {
     lastSuccessAt: nullable(d.lastSuccessAt, date),
     lastErrorAt: nullable(d.lastErrorAt, date),
     lastError: nullable(d.lastError, (x) => str(x, LONG)),
-    lastAttemptAt: d.lastAttemptAt === undefined ? null : nullable(d.lastAttemptAt, date),
+    lastOkAt: d.lastOkAt === undefined ? null : nullable(d.lastOkAt, date),
   };
 };
 

@@ -1,25 +1,43 @@
 import type { Logger } from '@openldr/core';
 import type { SyncActivityStore, SyncDirection } from '@openldr/db';
-import type { SyncActivityEntry, SyncActivityRecorder } from '@openldr/sync';
+import type { CycleResult, SyncActivityEntry, SyncActivityRecorder } from '@openldr/sync';
 
 /** In-memory per-direction liveness for the Sync card header. Idle cycles update `lastAttemptAt` only,
  *  so the header can show "last checked 30s ago" without writing a row. */
 export interface DirectionLiveness {
   lastAttemptAt: string | null;
+  /** When a cycle last FINISHED without failing, even one that moved nothing (central management:
+   *  this, not a start, is what clears an earlier error). Set by withCompletion. */
+  lastOkAt: string | null;
   lastSuccessAt: string | null;
   lastErrorAt: string | null;
   lastError: string | null;
 }
 
+/** A runner's recorder, plus the mark that a cycle finished without failing. */
+export interface DirectionRecorder extends SyncActivityRecorder {
+  completed(): void;
+}
+
+/** Wrap a runner's cycle so a cycle that finishes without failing (drained or progressed, records
+ *  or none) marks the direction completed. A failed or thrown cycle does not. */
+export function withCompletion(cycle: () => Promise<CycleResult>, recorder: Pick<DirectionRecorder, 'completed'>): () => Promise<CycleResult> {
+  return async () => {
+    const result = await cycle();
+    if (result.outcome !== 'failed') recorder.completed();
+    return result;
+  };
+}
+
 export interface SyncActivityTracker {
   /** A direction-bound recorder handed to a runner. */
-  forDirection(direction: SyncDirection): SyncActivityRecorder;
+  forDirection(direction: SyncDirection): DirectionRecorder;
   /** The current in-memory liveness for a direction (for SyncStatus). */
   summary(direction: SyncDirection): DirectionLiveness;
 }
 
 function emptyLiveness(): DirectionLiveness {
-  return { lastAttemptAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null };
+  return { lastAttemptAt: null, lastOkAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null };
 }
 
 export function createSyncActivityTracker(store: SyncActivityStore, logger: Logger): SyncActivityTracker {
@@ -37,6 +55,9 @@ export function createSyncActivityTracker(store: SyncActivityStore, logger: Logg
       return {
         attempt() {
           get(direction).lastAttemptAt = new Date().toISOString();
+        },
+        completed() {
+          get(direction).lastOkAt = new Date().toISOString();
         },
         record(entry: SyncActivityEntry) {
           const now = new Date().toISOString();

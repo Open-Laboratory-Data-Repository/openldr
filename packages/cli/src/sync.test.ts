@@ -488,8 +488,8 @@ describe('sync health|site commands', () => {
       bundles: [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
       sync: {
         mode: 'bidirectional',
-        push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
-        pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'central responded 503', lastAttemptAt: null },
+        push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
+        pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'central responded 503', lastOkAt: null },
         pendingPush: 3, oldestPendingAt: '2026-11-30T11:00:00.000Z', quarantined: 0, divergences: 0,
       },
       diskFreeBytes: 12_500_000_000,
@@ -555,7 +555,7 @@ describe('sync health|site commands', () => {
         ...row.report,
         version: '0.1.15\nlab-z  Lab Z  ok',
         bundles: [{ id: 'evil\u001b[2Jid', version: '1\r2', type: 'plugin', status: 'on\u0007' }],
-        sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'bad\nhealth      = ok', lastAttemptAt: null } },
+        sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'bad\nhealth      = ok', lastOkAt: null } },
       },
     };
     getSiteHealth.mockResolvedValueOnce(hostile);
@@ -579,6 +579,33 @@ describe('sync health|site commands', () => {
     getSiteHealth.mockResolvedValueOnce(hostile);
     await expect(runSyncSite('lab-a', { json: true })).resolves.toBe(0);
     expect(JSON.parse(stdout()).report.version).toBe('0.1.15\nx');
+  });
+
+  it('sync site says when a direction last worked, and an error only while it is the latest', async () => {
+    const quiet = {
+      ...row,
+      report: {
+        ...row.report,
+        sync: {
+          ...row.report.sync,
+          push: { lastSuccessAt: null, lastErrorAt: null, lastError: null, lastOkAt: '2026-11-30T11:58:00.000Z' },
+          pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:50:00.000Z', lastError: 'old 403', lastOkAt: '2026-11-30T11:57:00.000Z' },
+        },
+      },
+    };
+    getSiteHealth.mockResolvedValueOnce(quiet);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(text).toMatch(/push\s+= worked 2026-11-30T11:58:00\.000Z/);
+    expect(text).toMatch(/pull\s+= worked 2026-11-30T11:57:00\.000Z/);
+    expect(text).not.toContain('old 403');
+    expect(text).not.toContain('never');
+  });
+
+  it('sync health prints unreadable for a report central holds but cannot read', async () => {
+    listSiteHealth.mockResolvedValueOnce([{ ...never, receivedAt: '2026-11-30T11:00:00.000Z' }]);
+    await expect(runSyncHealth({ json: false })).resolves.toBe(0);
+    expect(stdout()).toMatch(/lab-b\s+-\s+unreadable/);
   });
 
   it('sync site of an unknown id exits 1', async () => {

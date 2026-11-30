@@ -14,8 +14,8 @@ function report(over: Partial<SiteReport> = {}, sync: Partial<SiteReport['sync']
     bundles: [],
     sync: {
       mode: 'bidirectional',
-      push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
-      pull: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
+      push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
+      pull: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
       pendingPush: 0,
       oldestPendingAt: null,
       quarantined: 0,
@@ -43,29 +43,29 @@ describe('siteHealth', () => {
   });
 
   it('is warning when a direction failed after its last success', () => {
-    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x', lastAttemptAt: null } });
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x', lastOkAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
   });
 
   it('is warning when a direction failed and never succeeded', () => {
-    const r = report({}, { push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x', lastAttemptAt: null } });
+    const r = report({}, { push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x', lastOkAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
   });
 
   it('is ok when the last error is older than the last success', () => {
-    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:30:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'x', lastAttemptAt: null } });
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:30:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'x', lastOkAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
   });
 
   it('compares times across zones as instants', () => {
     // 13:30+03:00 is 10:30Z, before the 11:00Z success.
-    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorAt: '2026-11-30T13:30:00+03:00', lastError: 'x', lastAttemptAt: null } });
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorAt: '2026-11-30T13:30:00+03:00', lastError: 'x', lastOkAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
   });
 
   it('keeps precision past the millisecond: later, earlier and equal instants', () => {
     const at = (success: string, error: string) =>
-      siteHealth(report({}, { pull: { lastSuccessAt: success, lastErrorAt: error, lastError: 'x', lastAttemptAt: null } }), minutesAgo(1), NOW);
+      siteHealth(report({}, { pull: { lastSuccessAt: success, lastErrorAt: error, lastError: 'x', lastOkAt: null } }), minutesAgo(1), NOW);
     expect(at('2026-11-30T10:00:00.123001Z', '2026-11-30T10:00:00.123999Z')).toBe('warning');
     expect(at('2026-11-30T10:00:00.123999Z', '2026-11-30T10:00:00.123001Z')).toBe('ok');
     expect(at('2026-11-30T10:00:00.123456789Z', '2026-11-30T10:00:00.123456789Z')).toBe('ok');
@@ -74,15 +74,18 @@ describe('siteHealth', () => {
     expect(at('2026-11-30T10:00:00Z', '2026-11-30T13:00:00.000000+03:00')).toBe('ok');
   });
 
-  // Found in the live check: a quiet cycle that works records no success (only moved records do),
-  // so the last error must also be compared with the last attempt.
-  it('is ok when a clean attempt came after the last error, with no success since', () => {
-    const r = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:00:00Z', lastError: 'x', lastAttemptAt: '2026-11-30T11:05:00Z' } });
-    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
+  // Found in the live check, corrected by Codex #595: a quiet cycle that works records no success
+  // (only moved records do). An error is cleared by a later cycle that FINISHED without failing
+  // (lastOkAt), never by one that only started.
+  it('previous failure, retry in flight: still warning; retry finished with zero records: ok', () => {
+    const inFlight = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:00:00Z', lastError: '403', lastOkAt: null } });
+    expect(siteHealth(inFlight, minutesAgo(1), NOW)).toBe('warning');
+    const finished = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:00:00Z', lastError: '403', lastOkAt: '2026-11-30T11:01:00Z' } });
+    expect(siteHealth(finished, minutesAgo(1), NOW)).toBe('ok');
   });
 
-  it('is warning when the error came at or after the last attempt', () => {
-    const r = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:05:01Z', lastError: 'x', lastAttemptAt: '2026-11-30T11:05:00Z' } });
+  it('is warning when the error came after the last finished cycle', () => {
+    const r = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:05:01Z', lastError: 'x', lastOkAt: '2026-11-30T11:05:00Z' } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
   });
 
