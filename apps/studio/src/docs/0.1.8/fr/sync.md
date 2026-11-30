@@ -203,6 +203,28 @@ Ouvrez le menu à points du site et choisissez **Voir le rapport**. Le panneau m
 
 **Résultat attendu :** un site dont la synchronisation est active montre sa version et un **Dernier rapport** récent. Un site n'envoie son rapport que lorsque la synchronisation est active : une fois au démarrage d'OpenLDR, puis une fois par intervalle de synchronisation.
 
+## Définir le plan d'un site
+
+Sur le central, l'informatique peut prévoir les plugins, les packs de contenu et les paramètres de synchronisation d'un site. Il faut **Gérer les sites depuis le central**. Rien ne change sur le site tant que son administrateur n'approuve pas le plan. Le guide [Changements du central](/docs/central-changes) montre le côté du site.
+
+### 1. Ouvrir le plan du site
+
+Ouvrez **Paramètres**, puis **Sites**. Ouvrez le menu à points du site, choisissez **Voir le rapport**, puis l'onglet **Plan**.
+
+### 2. Ajouter ou modifier ce que le site doit avoir
+
+Ouvrez le menu à points à côté des onglets et choisissez **Ajouter un plugin**, **Ajouter un pack de contenu** ou **Ajouter un paramètre**. Saisissez l'ID et la version, puis ouvrez le menu à points de cette fiche et choisissez **Terminé**. Pour modifier ou retirer une ligne, utilisez le menu à points de la ligne.
+
+### 3. Enregistrer le plan
+
+Ouvrez le menu à points à côté des onglets et choisissez **Enregistrer le plan**.
+
+**Résultat attendu :** Un message donne la nouvelle révision. **Réponse du site** indique que le central attend l'approbation du site. Quand le site approuve ou refuse, la synchronisation suivante ramène sa réponse ici, avec toute étape en échec et son erreur.
+
+Pour donner à un site le même plan qu'un autre, choisissez **Copier le plan d’un autre site** et choisissez le site.
+
+Un plan ne peut pas changer la version d'OpenLDR, ni retirer un plugin ou un pack. Le retirer du plan le laisse installé sur le site.
+
 ## Faire confiance au TLS central sur le serveur du laboratoire
 
 Accepter un certificat autosigné dans le navigateur ne le rend pas fiable pour le serveur du laboratoire. Le serveur du laboratoire tient sa propre liste.
@@ -231,6 +253,14 @@ Sur le central, sync health liste chaque site avec son état, et sync site affic
 ```shell
 pnpm openldr sync health
 pnpm openldr sync site lab-a
+```
+
+Sur le central, sync plan définit et lit le plan d'un site. Set remplace tout le plan.
+
+```shell
+pnpm openldr sync plan show lab-a
+pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
+pnpm openldr sync plan copy lab-a lab-b
 ```
 
 ## Dépannage

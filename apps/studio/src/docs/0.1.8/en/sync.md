@@ -203,6 +203,28 @@ Open the site's dots menu and choose **View report**. The sheet shows the versio
 
 **Expected result:** A site with sync on shows its version and a recent **Last report**. A site sends its report only while sync is on: once when OpenLDR starts, then once per sync interval.
 
+## Set a site's plan
+
+On central, IT can plan which plugins, content packs and sync settings a site should have. You need **Manage sites from central**. Nothing changes at the site until its administrator approves the plan there. The [Central changes](/docs/central-changes) guide shows the site's side.
+
+### 1. Open the site's plan
+
+Open **Settings**, then **Sites**. Open the site's dots menu, choose **View report**, then choose the **Plan** tab.
+
+### 2. Add or change what the site should have
+
+Open the dots menu beside the tabs and choose **Add plugin**, **Add content pack** or **Add setting**. Type the ID and the version, then open the dots menu in that sheet and choose **Done**. To change or remove a row, use the row's dots menu.
+
+### 3. Save the plan
+
+Open the dots menu beside the tabs and choose **Save plan**.
+
+**Expected result:** A message gives the new revision. **Site answer** shows that central waits for the site to approve it. After the site approves or declines, the next sync brings its answer here, with any failed step and its error.
+
+To give a site the same plan as another, choose **Copy plan from another site** and pick the site.
+
+A plan cannot change the OpenLDR version, and it cannot remove a plugin or a pack. Taking one out of the plan leaves it installed at the site.
+
 ## Trust central TLS on the lab server
 
 A browser accepting a self-signed certificate does not make the lab server trust it. The lab server keeps its own list.
@@ -231,6 +253,14 @@ On central, sync health lists every site with its health, and sync site prints o
 ```shell
 pnpm openldr sync health
 pnpm openldr sync site lab-a
+```
+
+On central, sync plan sets and reads a site's plan. Set replaces the whole plan.
+
+```shell
+pnpm openldr sync plan show lab-a
+pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
+pnpm openldr sync plan copy lab-a lab-b
 ```
 
 ## Troubleshooting

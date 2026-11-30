@@ -203,6 +203,28 @@ Abra o menu de pontos do site e escolha **Ver relatório**. O painel mostra a ve
 
 **Resultado esperado:** um site com a sincronização ativa mostra a versão e um **Último relatório** recente. Um site só envia o relatório com a sincronização ativa: uma vez quando o OpenLDR arranca e depois uma vez por intervalo de sincronização.
 
+## Definir o plano de um site
+
+No central, a informática pode planear os plugins, os pacotes de conteúdo e as definições de sincronização de um site. Precisa de **Gerir os sites a partir do central**. Nada muda no site até o seu administrador aprovar o plano. O guia [Alterações do central](/docs/central-changes) mostra o lado do site.
+
+### 1. Abrir o plano do site
+
+Abra **Definições** e depois **Sites**. Abra o menu de pontos do site, escolha **Ver relatório** e depois o separador **Plano**.
+
+### 2. Adicionar ou alterar o que o site deve ter
+
+Abra o menu de pontos ao lado dos separadores e escolha **Adicionar plugin**, **Adicionar pacote de conteúdo** ou **Adicionar definição**. Escreva o ID e a versão, depois abra o menu de pontos dessa folha e escolha **Concluído**. Para alterar ou remover uma linha, use o menu de pontos da linha.
+
+### 3. Guardar o plano
+
+Abra o menu de pontos ao lado dos separadores e escolha **Guardar plano**.
+
+**Resultado esperado:** Uma mensagem dá a nova revisão. **Resposta do site** mostra que o central espera que o site a aprove. Quando o site aprova ou recusa, a sincronização seguinte traz a resposta para aqui, com qualquer passo que falhou e o seu erro.
+
+Para dar a um site o mesmo plano de outro, escolha **Copiar o plano de outro site** e escolha o site.
+
+Um plano não pode mudar a versão do OpenLDR, nem remover um plugin ou um pacote. Tirá-lo do plano deixa-o instalado no site.
+
 ## Confiar no TLS central no servidor do laboratório
 
 Aceitar um certificado autoassinado no navegador não o torna fiável para o servidor do laboratório. O servidor do laboratório mantém a sua própria lista.
@@ -231,6 +253,14 @@ No central, sync health lista cada site com o seu estado, e sync site mostra o r
 ```shell
 pnpm openldr sync health
 pnpm openldr sync site lab-a
+```
+
+No central, sync plan define e lê o plano de um site. Set substitui o plano inteiro.
+
+```shell
+pnpm openldr sync plan show lab-a
+pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
+pnpm openldr sync plan copy lab-a lab-b
 ```
 
 ## Resolução de problemas

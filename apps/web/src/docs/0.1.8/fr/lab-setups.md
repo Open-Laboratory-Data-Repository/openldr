@@ -59,6 +59,7 @@ Pour que des personnes utilisent aussi Studio sur ce PC, ajoutez l'application d
 - Un PC connecté à un serveur affiche la version de Studio du serveur. Mettez le serveur à jour, et chaque écran suit.
 - Le partage est fait pour le réseau du laboratoire. N'ouvrez jamais à internet une application de bureau partagée.
 - Avec la synchronisation active, chaque site envoie au central sa version d'OpenLDR, ses plugins et l'état de sa synchronisation. L'informatique du central les voit sous Paramètres, Sites.
+- Le central peut aussi prévoir les plugins, les packs de contenu et les paramètres de synchronisation d'un site. L'administrateur du site approuve chaque changement, sous Paramètres, Changements du central.
 
 ## Limites
 
