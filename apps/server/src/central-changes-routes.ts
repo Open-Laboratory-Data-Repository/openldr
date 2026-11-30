@@ -25,7 +25,9 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
     // what happened.
     const open = row.state === 'waiting' || row.state === 'failed';
     const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
-    return { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, jobs };
+    // Slice 4: while OpenLDR updates, the page names the version it updates to.
+    const updating = row.state === 'updating' && plan?.openldrVersion ? { updatingTo: plan.openldrVersion } : {};
+    return { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, ...updating, steps, result: row.result, jobs };
   });
 
   // A positive whole number that fits received_plan.revision (a Postgres integer).

@@ -434,6 +434,8 @@ export const fr: EnShape = {
     confirmApproveTitle: 'Approuver la révision {{revision}} ?',
     confirmApproveBody_one: '1 changement s’exécute. S’il échoue, rien d’autre ne s’exécute.',
     confirmApproveBody_other: '{{count}} changements s’exécutent dans l’ordre et s’arrêtent au premier échec.',
+    confirmRestart: 'OpenLDR va redémarrer. Les connexions s’interrompent pendant quelques minutes.',
+    updatingNote: 'OpenLDR se met à jour vers {{version}}. Il redémarre de lui-même. Reconnectez-vous dans quelques minutes.',
     confirmPermissions: 'Les plugins reçoivent ces permissions :',
     confirmDeclineTitle: 'Refuser la révision {{revision}} ?',
     confirmDeclineBody: 'Rien ne change sur ce site. Le central voit que vous avez refusé.',
@@ -443,6 +445,7 @@ export const fr: EnShape = {
       applied: 'Appliquée',
       declined: 'Refusée',
       failed: 'En échec',
+      updating: 'Mise à jour vers {{version}}',
     },
     step: {
       install: 'Installer {{id}} {{to}}',
@@ -450,13 +453,15 @@ export const fr: EnShape = {
       interval: 'Régler l’intervalle de synchronisation sur {{minutes}} minutes',
       updateCheckOn: 'Activer la vérification des mises à jour',
       updateCheckOff: 'Désactiver la vérification des mises à jour',
+      openldr: 'Mettre à jour OpenLDR {{from}} vers {{to}}',
+      openldrFirst: 'Mettre à jour OpenLDR {{from}} vers {{to}}, puis le reste après le redémarrage',
     },
     result: {
       applied: 'Révision {{revision}} appliquée par {{by}} {{when}}',
       declined: 'Révision {{revision}} refusée par {{by}} {{when}}',
       failed: 'Révision {{revision}} en échec {{when}}',
-      done: '{{kind}} {{id}} {{to}} : fait',
-      failedStep: '{{kind}} {{id}} {{to}} : échec : {{error}}',
+      done: '{{name}} : fait',
+      failedStep: '{{name}} : échec : {{error}}',
     },
     toast: {
       applied: 'Révision {{revision}} appliquée.',
@@ -464,6 +469,7 @@ export const fr: EnShape = {
       failed: 'Révision {{revision}} en échec à {{where}}',
       stale: 'Une révision plus récente est arrivée. La page a été rechargée.',
       busy: 'Une application est déjà en cours. La page a été rechargée.',
+      updating: 'OpenLDR se met à jour vers {{version}}. Il redémarre de lui-même. Reconnectez-vous dans quelques minutes.',
     },
   },
   sites: {

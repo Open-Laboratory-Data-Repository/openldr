@@ -436,6 +436,8 @@ export const en = {
     confirmApproveTitle: 'Approve revision {{revision}}?',
     confirmApproveBody_one: '1 change runs. If it fails, nothing else runs.',
     confirmApproveBody_other: '{{count}} changes run in order and stop at the first failure.',
+    confirmRestart: 'OpenLDR will restart. Sign-ins end for a few minutes.',
+    updatingNote: 'OpenLDR is updating to {{version}}. It restarts by itself. Sign in again in a few minutes.',
     confirmPermissions: 'Plugins get these permissions:',
     confirmDeclineTitle: 'Decline revision {{revision}}?',
     confirmDeclineBody: 'Nothing changes on this site. Central sees that you declined.',
@@ -445,6 +447,7 @@ export const en = {
       applied: 'Applied',
       declined: 'Declined',
       failed: 'Failed',
+      updating: 'Updating to {{version}}',
     },
     step: {
       install: 'Install {{id}} {{to}}',
@@ -452,13 +455,15 @@ export const en = {
       interval: 'Set sync interval to {{minutes}} minutes',
       updateCheckOn: 'Turn the update check on',
       updateCheckOff: 'Turn the update check off',
+      openldr: 'Update OpenLDR {{from}} to {{to}}',
+      openldrFirst: 'Update OpenLDR {{from}} to {{to}}, then the rest after the restart',
     },
     result: {
       applied: 'Revision {{revision}} applied by {{by}} {{when}}',
       declined: 'Revision {{revision}} declined by {{by}} {{when}}',
       failed: 'Revision {{revision}} failed {{when}}',
-      done: '{{kind}} {{id}} {{to}}: done',
-      failedStep: '{{kind}} {{id}} {{to}}: failed: {{error}}',
+      done: '{{name}}: done',
+      failedStep: '{{name}}: failed: {{error}}',
     },
     toast: {
       applied: 'Revision {{revision}} applied.',
@@ -466,6 +471,7 @@ export const en = {
       failed: 'Revision {{revision}} failed at {{where}}',
       stale: 'A newer revision arrived. The page has reloaded.',
       busy: 'An apply is already running. The page has reloaded.',
+      updating: 'OpenLDR is updating to {{version}}. It restarts by itself. Sign in again in a few minutes.',
     },
   },
   sites: {

@@ -78,6 +78,13 @@ describe('central changes routes', () => {
     expect(mocks.planDifference).not.toHaveBeenCalled();
   });
 
+  it('GET of an updating revision names the version it updates to, and works out no changes (slice 4)', async () => {
+    row = { ...row!, plan: { ...plan, openldrVersion: '0.1.16' }, state: 'updating' };
+    const res = await app(['central.approve']).inject({ method: 'GET', url: '/api/central-changes' });
+    expect(res.json()).toMatchObject({ revision: 3, state: 'updating', updatingTo: '0.1.16', steps: [] });
+    expect(mocks.planDifference).not.toHaveBeenCalled();
+  });
+
   it("approve passes the approver's capabilities, and returns the result", async () => {
     mocks.applySitePlan.mockResolvedValue(result);
     const res = await app(['central.approve', 'marketplace.manage']).inject({ method: 'POST', url: '/api/central-changes/3/approve', payload: { reviewed: { 'lab-bench': ['fhir:read'] } } });

@@ -697,7 +697,7 @@ export async function fetchSiteHealthOne(siteId: string): Promise<SiteHealthRow>
 export interface SitePlanBundle { id: string; version: string }
 export interface SitePlanSettings { syncIntervalMinutes?: number; updateCheckEnabled?: boolean }
 export interface SitePlan { plugins: SitePlanBundle[]; packs: SitePlanBundle[]; settings: SitePlanSettings; openldrVersion?: string }
-export interface PlanStepResult { kind: 'plugin' | 'pack' | 'setting' | 'plan'; id: string; to: string; ok: boolean; error: string | null }
+export interface PlanStepResult { kind: 'plugin' | 'pack' | 'setting' | 'plan' | 'openldr'; id: string; to: string; ok: boolean; error: string | null }
 export interface PlanResult { revision: number; outcome: 'applied' | 'declined' | 'failed'; by: string; at: string; steps: PlanStepResult[] }
 export interface SitePlanView {
   siteId: string;
@@ -784,14 +784,19 @@ export async function revealSiteJobPassword(siteId: string, jobId: string): Prom
 // Studio MIRRORS PlanStep (@openldr/bootstrap plan-difference) and the /api/central-changes body.
 // All three routes need central.approve.
 export interface CentralChangeStep {
-  kind: 'plugin' | 'pack' | 'setting';
+  /** Slice 4: 'openldr' is an update of OpenLDR itself. */
+  kind: 'plugin' | 'pack' | 'setting' | 'openldr';
   id: string;
   from: string | null;
   to: string;
+  /** Slice 4, openldr only: the update runs first and the rest after the restart. */
+  first?: boolean;
   capabilities?: string[];
   problem: string | null;
 }
-export type CentralChangesState = 'waiting' | 'applying' | 'applied' | 'declined' | 'failed';
+export type CentralChangesState = 'waiting' | 'applying' | 'updating' | 'applied' | 'declined' | 'failed';
+/** Slice 4: what an approval answers when it starts an OpenLDR update. */
+export interface UpdateStarted { revision: number; outcome: 'updating'; version: string; at: string }
 /** Slice 3: a user job this site received. `job` is null when the site cannot read it. */
 export interface CentralJobRow {
   id: string;
@@ -806,6 +811,8 @@ export interface CentralChangesView {
   revision: number | null;
   receivedAt?: string;
   state?: CentralChangesState;
+  /** Slice 4: while the state is updating, the version OpenLDR updates to. */
+  updatingTo?: string;
   steps?: CentralChangeStep[];
   result?: PlanResult | null;
 }
@@ -826,10 +833,10 @@ async function centralChangesError(res: Response, what: string): Promise<Error> 
 }
 
 /** reviewed: for each plugin, the permissions the approver was shown. */
-export async function approveCentralChanges(revision: number, reviewed: Record<string, string[]>): Promise<PlanResult> {
+export async function approveCentralChanges(revision: number, reviewed: Record<string, string[]>): Promise<PlanResult | UpdateStarted> {
   const res = await authFetch(`/api/central-changes/${revision}/approve`, jbody({ reviewed }, 'POST'));
   if (!res.ok) throw await centralChangesError(res, "approve central's changes");
-  return res.json() as Promise<PlanResult>;
+  return res.json() as Promise<PlanResult | UpdateStarted>;
 }
 
 /** Slice 3: runs one user job. The answer is the only place the site shows the new password. */

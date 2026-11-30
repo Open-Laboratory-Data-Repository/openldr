@@ -45,9 +45,14 @@ export function seenFingerprint(steps: Step[]): string {
 const jobWords = (j: SiteJob): string =>
   j.kind === 'add_user' ? `add user ${j.username} as ${j.role}` : j.kind === 'disable_user' ? `disable user ${j.username}` : `reset the password of ${j.username}`;
 
-type Step = { kind: string; id: string; from: string | null; to: string; capabilities?: string[]; problem: string | null };
+type Step = { kind: string; id: string; from: string | null; to: string; first?: boolean; capabilities?: string[]; problem: string | null };
+// Slice 4: the same words Studio uses for an OpenLDR update.
+const RESTART_WARNING = 'OpenLDR will restart. Sign-ins end for a few minutes.';
+const resultName = (r: { kind: string; id: string; to: string }): string => (r.kind === 'openldr' ? `OpenLDR ${r.to}` : `${r.kind} ${r.id} ${r.to}`);
 const stepLine = (s: Step): string => {
-  const head = s.kind === 'setting'
+  const head = s.kind === 'openldr'
+    ? `Update OpenLDR ${s.from} to ${s.to}${s.first ? ', then the rest after the restart' : ''}`
+    : s.kind === 'setting'
     ? `set ${s.id} ${s.from} -> ${s.to}`
     : s.from === null ? `install ${s.kind} ${s.id} ${s.to}` : `update ${s.kind} ${s.id} ${s.from} -> ${s.to}`;
   const lines = [`- ${safe(head)}`];
@@ -85,9 +90,12 @@ export async function runCentralChanges(opts: JsonOpt): Promise<number> {
     const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
     // seen: the fingerprint `central approve --seen` needs, for scripts that read --json.
     const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, ...(open ? { seen: seenFingerprint(steps as Step[]) } : {}), jobs };
+    const state = row.state === 'updating' && plan?.openldrVersion ? `Updating to ${plan.openldrVersion}` : row.state;
+    const restarts = open && steps.some((s) => s.kind === 'openldr');
     const human = [
-      `revision ${row.revision}, ${row.state}, received ${row.receivedAt.toISOString()}`,
+      `revision ${row.revision}, ${safe(state)}, received ${row.receivedAt.toISOString()}`,
       ...(open ? (steps.length === 0 ? ['no changes: this site already matches'] : steps.map((s) => stepLine(s as Step))) : []),
+      ...(restarts ? [RESTART_WARNING] : []),
       ...(open ? [`to approve these changes: openldr central approve ${row.revision} --seen ${seenFingerprint(steps as Step[])}`] : []),
       ...jobLines,
     ].join('\n');
@@ -120,13 +128,14 @@ export async function runCentralApprove(revisionRaw: string, opts: JsonOpt & { s
     for (const s of steps) if (s.kind === 'plugin') reviewed[s.id] = s.capabilities;
     const result = await applySitePlan(applyDeps(ctx), revision, await approver(ctx), reviewed);
     if (result.outcome === 'updating') {
-      emit(opts.json, result, `revision ${revision} approved: OpenLDR updates to ${safe(result.version)} and restarts; the rest of the plan finishes after the restart`);
+      const first = steps.some((s) => s.kind === 'openldr' && s.first);
+      emit(opts.json, result, `revision ${revision} approved: OpenLDR updates to ${safe(result.version)} and restarts${first ? '; the rest of the plan finishes after the restart' : ''}`);
       return 0;
     }
     if (result.outcome !== 'applied') {
       const bad = result.steps.find((s) => !s.ok);
       if (opts.json) emit(true, result, '');
-      else process.stderr.write(`failed at ${bad ? safe(`${bad.kind} ${bad.id} ${bad.to}: ${bad.error ?? ''}`) : 'an unknown step'}\n`);
+      else process.stderr.write(`failed at ${bad ? safe(`${resultName(bad)}: ${bad.error ?? ''}`) : 'an unknown step'}\n`);
       return 1;
     }
     emit(opts.json, result, `revision ${revision} applied`);

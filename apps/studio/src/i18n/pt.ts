@@ -434,6 +434,8 @@ export const pt: EnShape = {
     confirmApproveTitle: 'Aprovar a revisão {{revision}}?',
     confirmApproveBody_one: '1 alteração corre. Se falhar, nada mais corre.',
     confirmApproveBody_other: '{{count}} alterações correm por ordem e param na primeira falha.',
+    confirmRestart: 'O OpenLDR vai reiniciar. As sessões terminam durante alguns minutos.',
+    updatingNote: 'O OpenLDR está a atualizar para {{version}}. Reinicia sozinho. Inicie sessão de novo dentro de alguns minutos.',
     confirmPermissions: 'Os plugins recebem estas permissões:',
     confirmDeclineTitle: 'Recusar a revisão {{revision}}?',
     confirmDeclineBody: 'Nada muda neste site. O central vê que recusou.',
@@ -443,6 +445,7 @@ export const pt: EnShape = {
       applied: 'Aplicada',
       declined: 'Recusada',
       failed: 'Falhou',
+      updating: 'A atualizar para {{version}}',
     },
     step: {
       install: 'Instalar {{id}} {{to}}',
@@ -450,13 +453,15 @@ export const pt: EnShape = {
       interval: 'Definir o intervalo de sincronização para {{minutes}} minutos',
       updateCheckOn: 'Ligar a verificação de atualizações',
       updateCheckOff: 'Desligar a verificação de atualizações',
+      openldr: 'Atualizar o OpenLDR de {{from}} para {{to}}',
+      openldrFirst: 'Atualizar o OpenLDR de {{from}} para {{to}}, e o resto depois do reinício',
     },
     result: {
       applied: 'Revisão {{revision}} aplicada por {{by}} {{when}}',
       declined: 'Revisão {{revision}} recusada por {{by}} {{when}}',
       failed: 'Revisão {{revision}} falhou {{when}}',
-      done: '{{kind}} {{id}} {{to}}: feito',
-      failedStep: '{{kind}} {{id}} {{to}}: falhou: {{error}}',
+      done: '{{name}}: feito',
+      failedStep: '{{name}}: falhou: {{error}}',
     },
     toast: {
       applied: 'Revisão {{revision}} aplicada.',
@@ -464,6 +469,7 @@ export const pt: EnShape = {
       failed: 'Revisão {{revision}} falhou em {{where}}',
       stale: 'Chegou uma revisão mais recente. A página foi recarregada.',
       busy: 'Já está a decorrer uma aplicação. A página foi recarregada.',
+      updating: 'O OpenLDR está a atualizar para {{version}}. Reinicia sozinho. Inicie sessão de novo dentro de alguns minutos.',
     },
   },
   sites: {

@@ -10,6 +10,7 @@ type T = (k: string, o?: Record<string, unknown>) => string;
 
 /** One change as a sentence: "Install lab-bench 0.6.7", "Set sync interval to 30 minutes". */
 export function stepWords(t: T, s: CentralChangeStep): string {
+  if (s.kind === 'openldr') return t(s.first ? 'centralChanges.step.openldrFirst' : 'centralChanges.step.openldr', { from: s.from, to: s.to });
   if (s.kind === 'setting') {
     if (s.id === 'syncIntervalMinutes') return t('centralChanges.step.interval', { minutes: s.to });
     return t(s.to === 'on' ? 'centralChanges.step.updateCheckOn' : 'centralChanges.step.updateCheckOff');
@@ -19,10 +20,13 @@ export function stepWords(t: T, s: CentralChangeStep): string {
     : t('centralChanges.step.update', { id: s.id, from: s.from, to: s.to });
 }
 
+/** Slice 4: "OpenLDR 0.1.16" for the update step, "plugin lab-bench 0.6.7" for the others. */
+export const resultName = (r: PlanStepResult): string => (r.kind === 'openldr' ? `OpenLDR ${r.to}` : `${r.kind} ${r.id} ${r.to}`);
+
 const resultWords = (t: T, r: PlanStepResult): string =>
   r.ok
-    ? t('centralChanges.result.done', { kind: r.kind, id: r.id, to: r.to })
-    : t('centralChanges.result.failedStep', { kind: r.kind, id: r.id, to: r.to, error: r.error ?? '' });
+    ? t('centralChanges.result.done', { name: resultName(r) })
+    : t('centralChanges.result.failedStep', { name: resultName(r), error: r.error ?? '' });
 
 export interface CentralChangesSheetProps {
   view: CentralChangesView | null;
@@ -47,6 +51,10 @@ export function CentralChangesSheet({ view, open, onOpenChange }: CentralChanges
               : null}
           </SheetDescription>
         </SheetHeader>
+
+        {view?.state === 'updating' && (
+          <p className="px-6 py-4 text-sm">{t('centralChanges.updatingNote', { version: view.updatingTo ?? '' })}</p>
+        )}
 
         {isOpen && (
           <>

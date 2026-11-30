@@ -9,9 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TablePagination } from '@/components/ui/table-pagination';
 import { StripedEmpty } from '@/components/ui/striped-empty';
 import { LoadingState } from '@/components/ui/spinner';
-import { approveCentralChanges, approveCentralJob, declineCentralJob, type CentralJobRow, declineCentralChanges, fetchCentralChanges, type CentralChangesView, type PlanResult } from '@/api';
+import { approveCentralChanges, approveCentralJob, declineCentralJob, type CentralJobRow, declineCentralChanges, fetchCentralChanges, type CentralChangesView, type PlanResult, type UpdateStarted } from '@/api';
 import { SettingsHeader } from './SettingsHeader';
-import { CentralChangesSheet } from './CentralChangesSheet';
+import { CentralChangesSheet, resultName } from './CentralChangesSheet';
 import { TemporaryPasswordSheet } from './TemporaryPasswordSheet';
 import { useSiteTime } from './useSiteTime';
 
@@ -59,11 +59,13 @@ export function CentralChanges() {
   for (const s of steps) if (s.kind === 'plugin') reviewed[s.id] = s.capabilities ?? [];
   const permissionLines = Object.entries(reviewed).filter(([, caps]) => caps.length > 0).map(([id, caps]) => `${id}: ${caps.join(', ')}`);
 
-  const toastResult = (r: PlanResult) => {
+  const toastResult = (r: PlanResult | UpdateStarted) => {
+    // Slice 4: the approval started an OpenLDR update. The server stops soon after this answer.
+    if (r.outcome === 'updating') return toast.info(t('centralChanges.toast.updating', { version: r.version }));
     if (r.outcome === 'applied') return toast.success(t('centralChanges.toast.applied', { revision: r.revision }));
     if (r.outcome === 'declined') return toast.success(t('centralChanges.toast.declined', { revision: r.revision }));
     const bad = r.steps.find((s) => !s.ok);
-    const where = bad ? `${bad.kind} ${bad.id} ${bad.to}: ${bad.error ?? ''}` : '';
+    const where = bad ? `${resultName(bad)}: ${bad.error ?? ''}` : '';
     return toast.error(t('centralChanges.toast.failed', { revision: r.revision, where }));
   };
 
@@ -127,7 +129,10 @@ export function CentralChanges() {
   const items: Item[] = [...(revision !== null ? [{ type: 'plan' as const }] : []), ...jobs.map((row) => ({ type: 'job' as const, row }))];
   const pageItems = items.slice(page * pageSize, page * pageSize + pageSize);
 
-  const stateLabel = state ? t(`centralChanges.state.${state}`) : '';
+  const stateLabel = state ? t(`centralChanges.state.${state}`, { version: view?.updatingTo ?? '' }) : '';
+  // A failed revision shows its failing step under the state, as a failed job does.
+  const failedStep = state === 'failed' ? view?.result?.steps.find((x) => !x.ok) : undefined;
+  const restarts = steps.some((x) => x.kind === 'openldr');
   const changeCount = canApprove ? steps.length : (view?.result?.steps.length ?? 0);
 
   return (
@@ -197,7 +202,10 @@ export function CentralChanges() {
                       <TableCell className="px-4">{t('centralChanges.planRevision', { revision })}</TableCell>
                       <TableCell className="hidden sm:table-cell">{view?.receivedAt ? <span title={time.exact(view.receivedAt)}>{time.ago(view.receivedAt)}</span> : '-'}</TableCell>
                       <TableCell className="hidden sm:table-cell">-</TableCell>
-                      <TableCell>{stateLabel}</TableCell>
+                      <TableCell>
+                        <div>{stateLabel}</div>
+                        {failedStep && <div className="break-words text-xs text-destructive">{`${resultName(failedStep)}: ${failedStep.error ?? ''}`}</div>}
+                      </TableCell>
                       <TableCell>{changeCount}</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end">
@@ -249,6 +257,7 @@ export function CentralChanges() {
         description={
           <span className="block space-y-2">
             <span className="block">{t('centralChanges.confirmApproveBody', { count: steps.length })}</span>
+            {restarts && <span className="block font-medium">{t('centralChanges.confirmRestart')}</span>}
             {permissionLines.length > 0 && (
               <span className="block">
                 <span className="block">{t('centralChanges.confirmPermissions')}</span>
