@@ -16,6 +16,7 @@ const importPullBundle = vi.hoisted(() => vi.fn());
 const mergePatients = vi.hoisted(() => vi.fn());
 const listSiteHealth = vi.hoisted(() => vi.fn());
 const getSiteHealth = vi.hoisted(() => vi.fn());
+const planFns = vi.hoisted(() => ({ getSitePlan: vi.fn(), saveSitePlan: vi.fn(), copySitePlan: vi.fn() }));
 const unpackBundle = vi.hoisted(() => vi.fn());
 const readFile = vi.hoisted(() => vi.fn(async () => Buffer.from('bundle-bytes')));
 const mocks = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }));
@@ -39,6 +40,9 @@ vi.mock('@openldr/bootstrap', () => ({
   mergePatients,
   listSiteHealth,
   getSiteHealth,
+  getSitePlan: planFns.getSitePlan,
+  saveSitePlan: planFns.saveSitePlan,
+  copySitePlan: planFns.copySitePlan,
   recordAuditEvent: mocks.recordAuditEvent,
 }));
 
@@ -54,6 +58,9 @@ import {
   runSyncNow,
   runSyncHealth,
   runSyncSite,
+  runSyncPlanShow,
+  runSyncPlanSet,
+  runSyncPlanCopy,
 } from './sync';
 
 // A typed enrollment error mirrors the orchestrator's `.name`-tagged Error subclasses.
@@ -626,5 +633,74 @@ describe('sync health|site commands', () => {
     getSiteHealth.mockResolvedValueOnce(undefined);
     await expect(runSyncSite('nope', { json: false })).resolves.toBe(1);
     expect(stderr()).toContain('site not found: nope');
+  });
+});
+
+// Central management slice 2: a plan per site, from the CLI at central.
+describe('sync plan show|set|copy commands', () => {
+  let out: ReturnType<typeof vi.fn>;
+  let err: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true) as unknown as ReturnType<typeof vi.fn>;
+    err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true) as unknown as ReturnType<typeof vi.fn>;
+  });
+  afterEach(() => { out.mockRestore(); err.mockRestore(); });
+  const stdout = (): string => out.mock.calls.map((c) => c[0]).join('');
+  const stderr = (): string => err.mock.calls.map((c) => c[0]).join('');
+  const view = {
+    siteId: 'lab-a', revision: 2, savedAt: '2026-11-30T12:00:00.000Z', savedBy: 'it',
+    plan: { plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [{ id: 'lab-profile', version: '0.1.0' }], settings: { syncIntervalMinutes: 30, updateCheckEnabled: false } },
+    result: { revision: 1, outcome: 'failed', by: 'site-admin', at: '2026-11-30T11:00:00.000Z', steps: [{ kind: 'pack', id: 'lab-profile', to: '0.1.0', ok: false, error: 'not found' }] },
+  };
+
+  it('show prints the revision, the plan and the last result', async () => {
+    planFns.getSitePlan.mockResolvedValueOnce(view);
+    await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    for (const want of ['revision 2', 'plugin lab-bench 0.6.7', 'pack lab-profile 0.1.0', 'sync interval 30 min', 'update check off', 'last result: revision 1 failed', 'pack lab-profile 0.1.0: not found']) {
+      expect(text).toContain(want);
+    }
+  });
+
+  it('show of a site with no plan says so', async () => {
+    planFns.getSitePlan.mockResolvedValueOnce({ ...view, revision: null, plan: null, result: null });
+    await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('no plan for lab-a');
+  });
+
+  it('set builds the plan from repeated flags and saves it', async () => {
+    planFns.saveSitePlan.mockResolvedValueOnce({ ...view, revision: 3 });
+    await expect(runSyncPlanSet('lab-a', { plugin: ['lab-bench@0.6.7'], pack: ['lab-profile@0.1.0'], syncInterval: '30', updateCheck: 'off', json: false })).resolves.toBe(0);
+    expect(planFns.saveSitePlan).toHaveBeenCalledWith(expect.anything(), 'lab-a', {
+      plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [{ id: 'lab-profile', version: '0.1.0' }],
+      settings: { syncIntervalMinutes: 30, updateCheckEnabled: false },
+    }, expect.objectContaining({ actorType: expect.any(String) }));
+    expect(stdout()).toContain('saved revision 3');
+  });
+
+  it('set refuses a bad id@version, a bad interval and a bad on|off, saving nothing', async () => {
+    await expect(runSyncPlanSet('lab-a', { plugin: ['lab-bench'], json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('"lab-bench" is not <id>@<version>');
+    await expect(runSyncPlanSet('lab-a', { syncInterval: 'often', json: false })).resolves.toBe(1);
+    await expect(runSyncPlanSet('lab-a', { updateCheck: 'maybe', json: false })).resolves.toBe(1);
+    expect(planFns.saveSitePlan).not.toHaveBeenCalled();
+  });
+
+  it('set maps an invalid plan and an unknown site to exit 1', async () => {
+    planFns.saveSitePlan.mockRejectedValueOnce(Object.assign(new Error('invalid plan'), { name: 'InvalidPlanError' }));
+    await expect(runSyncPlanSet('lab-a', { json: false })).resolves.toBe(1);
+    planFns.saveSitePlan.mockRejectedValueOnce(Object.assign(new Error('site not found: nope'), { name: 'SiteNotFoundError' }));
+    await expect(runSyncPlanSet('nope', { json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('site not found: nope');
+  });
+
+  it('copy copies and reports the new revision; no plan at the source is exit 1', async () => {
+    planFns.copySitePlan.mockResolvedValueOnce({ ...view, siteId: 'lab-b', revision: 1 });
+    await expect(runSyncPlanCopy('lab-a', 'lab-b', { json: false })).resolves.toBe(0);
+    expect(planFns.copySitePlan).toHaveBeenCalledWith(expect.anything(), 'lab-a', 'lab-b', expect.anything());
+    expect(stdout()).toContain('lab-b now has revision 1');
+    planFns.copySitePlan.mockRejectedValueOnce(Object.assign(new Error('site has no plan: lab-a'), { name: 'NoPlanError' }));
+    await expect(runSyncPlanCopy('lab-a', 'lab-b', { json: false })).resolves.toBe(1);
   });
 });

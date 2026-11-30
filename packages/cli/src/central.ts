@@ -1,0 +1,117 @@
+import {
+  applyDeps, applySitePlan, createAppContext, declineSitePlan, planDifference, planDifferenceDeps, StalePlanError,
+} from '@openldr/bootstrap';
+import { loadConfig } from '@openldr/config';
+import { parseSitePlan } from '@openldr/sync';
+import { cliActor } from './cli-actor';
+import { servedCaller } from './served-caller';
+
+// `openldr central changes|approve|decline` — central management slice 2, at a site. The same
+// bootstrap functions the /api/central-changes routes call. Approval is the revision number: no
+// --force, because naming the revision is the confirmation.
+
+interface JsonOpt { json: boolean }
+
+// Text from central or a registry goes to a terminal: show line breaks and control characters as
+// escapes, so a value cannot start a new line or move the cursor. --json stays exact.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+const safe = (v: string): string => v.replace(CONTROL, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+const emit = (json: boolean, payload: unknown, human: string): void => {
+  process.stdout.write(json ? JSON.stringify(payload, null, 2) + '\n' : human + '\n');
+};
+const fail = (json: boolean, message: string): number => {
+  if (json) process.stdout.write(JSON.stringify({ error: message }, null, 2) + '\n');
+  else process.stderr.write(message + '\n');
+  return 1;
+};
+const revisionOf = (raw: string): number | null => (/^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null);
+
+type Step = { kind: string; id: string; from: string | null; to: string; capabilities?: string[]; problem: string | null };
+const stepLine = (s: Step): string => {
+  const head = s.kind === 'setting'
+    ? `set ${s.id} ${s.from} -> ${s.to}`
+    : s.from === null ? `install ${s.kind} ${s.id} ${s.to}` : `update ${s.kind} ${s.id} ${s.from} -> ${s.to}`;
+  const lines = [`- ${safe(head)}`];
+  if (s.capabilities && s.capabilities.length > 0) lines.push(`    permissions: ${safe(s.capabilities.join(', '))}`);
+  if (s.problem) lines.push(`    problem: ${safe(s.problem)}`);
+  return lines.join('\n');
+};
+
+/** Who approves: the local operator may grant anything; a served caller, their own capabilities. */
+async function approver(ctx: Parameters<typeof servedCaller>[0]): Promise<{ id: string | null; name: string; capabilities: string[] | 'all' }> {
+  const a = cliActor();
+  const caller = await servedCaller(ctx);
+  const capabilities = caller === 'local' ? 'all' : caller?.capabilities ?? [];
+  return { id: a.actorId ?? null, name: a.actorName ?? 'cli', capabilities };
+}
+
+export async function runCentralChanges(opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const row = await ctx.receivedPlan.get();
+    if (!row) {
+      emit(opts.json, { revision: null }, 'central has not sent changes');
+      return 0;
+    }
+    const plan = parseSitePlan(row.plan);
+    const open = row.state === 'waiting' || row.state === 'failed';
+    const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
+    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result };
+    const human = [
+      `revision ${row.revision}, ${row.state}, received ${row.receivedAt.toISOString()}`,
+      ...(open ? (steps.length === 0 ? ['no changes: this site already matches'] : steps.map((s) => stepLine(s as Step))) : []),
+    ].join('\n');
+    emit(opts.json, payload, human);
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+export async function runCentralApprove(revisionRaw: string, opts: JsonOpt): Promise<number> {
+  const revision = revisionOf(revisionRaw);
+  if (revision === null) return fail(opts.json, `not a revision number: ${safe(revisionRaw)}`);
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const row = await ctx.receivedPlan.get();
+    const plan = row ? parseSitePlan(row.plan) : null;
+    // The permissions acknowledged are the ones this command works out and prints now. A plugin
+    // that asks for more at install time is refused by the apply.
+    const steps = plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
+    const reviewed: Record<string, string[]> = {};
+    for (const s of steps) if (s.kind === 'plugin') reviewed[s.id] = s.capabilities;
+    if (!opts.json) for (const s of steps) process.stdout.write(stepLine(s as Step) + '\n');
+    const result = await applySitePlan(applyDeps(ctx), revision, await approver(ctx), reviewed);
+    if (result.outcome !== 'applied') {
+      const bad = result.steps.find((s) => !s.ok);
+      if (opts.json) emit(true, result, '');
+      else process.stderr.write(`failed at ${bad ? safe(`${bad.kind} ${bad.id} ${bad.to}: ${bad.error ?? ''}`) : 'an unknown step'}\n`);
+      return 1;
+    }
+    emit(opts.json, result, `revision ${revision} applied`);
+    return 0;
+  } catch (e) {
+    if (e instanceof StalePlanError || (e as Error)?.name === 'StalePlanError') return fail(opts.json, 'this revision is no longer the current one; run openldr central changes');
+    throw e;
+  } finally {
+    await ctx.close();
+  }
+}
+
+export async function runCentralDecline(revisionRaw: string, opts: JsonOpt): Promise<number> {
+  const revision = revisionOf(revisionRaw);
+  if (revision === null) return fail(opts.json, `not a revision number: ${safe(revisionRaw)}`);
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const a = cliActor();
+    const result = await declineSitePlan(applyDeps(ctx), revision, { id: a.actorId ?? null, name: a.actorName ?? 'cli' });
+    emit(opts.json, result, `revision ${revision} declined`);
+    return 0;
+  } catch (e) {
+    if (e instanceof StalePlanError || (e as Error)?.name === 'StalePlanError') return fail(opts.json, 'this revision is no longer the current one, or an apply is running');
+    throw e;
+  } finally {
+    await ctx.close();
+  }
+}

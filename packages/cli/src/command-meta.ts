@@ -459,6 +459,14 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // Central management slice 1: GET /api/settings/sync/site-health and /:siteId need central.manage.
   'sync health': { kind: 'app', capability: 'central.manage' },
   'sync site': { kind: 'app', capability: 'central.manage' },
+  // Central management slice 2: the plan per site (settings-routes.ts site plan routes, central.manage).
+  'sync plan show': { kind: 'app', capability: 'central.manage' },
+  'sync plan set': { kind: 'app', capability: 'central.manage' },
+  'sync plan copy': { kind: 'app', capability: 'central.manage' },
+  // At a site: /api/central-changes routes need central.approve. Approving installs plugins.
+  'central changes': { kind: 'app', capability: 'central.approve' },
+  'central approve': { kind: 'app', capability: 'central.approve' },
+  'central decline': { kind: 'app', capability: 'central.approve' },
   // Re-points the duplicate's history at the survivor. There is no unmerge.
   'sync merge-patient': { kind: 'app', capability: 'sync.manage', destructive: true }, // :270
   'sync now': { kind: 'app', capability: 'sync.manage' }, // :137

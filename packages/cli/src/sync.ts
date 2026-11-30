@@ -5,6 +5,9 @@ import {
   listSites,
   listSiteHealth,
   getSiteHealth,
+  getSitePlan,
+  saveSitePlan,
+  copySitePlan,
   rotateSite,
   revokeSite,
   exportPushBundle,
@@ -459,6 +462,99 @@ export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number
       : table(['ID', 'VERSION', 'TYPE', 'STATUS'], r.bundles.map((b) => [b.id, b.version, b.type, b.status]));
     process.stdout.write([...head, ...body, '', bundles].join('\n') + '\n');
     return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// `openldr sync plan show|set|copy` — central management slice 2. The plan IT keeps for each site:
+// the same getSitePlan / saveSitePlan / copySitePlan the settings routes call. `set` replaces the
+// whole plan; a site applies it only after its own administrator approves.
+
+const planError = (json: boolean, e: unknown): number => {
+  const name = e instanceof Error ? e.name : '';
+  if (name === 'InvalidPlanError') return fail(json, 'that plan is not valid');
+  if (name === 'SiteNotFoundError' || name === 'NoPlanError') return fail(json, (e as Error).message);
+  throw e;
+};
+
+export async function runSyncPlanShow(siteId: string, opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const v = await getSitePlan(ctx, siteId);
+    if (opts.json) { emit(true, v, ''); return 0; }
+    if (!v.plan) { process.stdout.write(`no plan for ${safe(siteId)}\n`); return 0; }
+    const p = v.plan;
+    const lines = [
+      `site ${safe(siteId)}, revision ${v.revision}, saved ${v.savedAt ?? '-'} by ${safe(v.savedBy ?? '-')}`,
+      ...p.plugins.map((b) => `  plugin ${safe(b.id)} ${safe(b.version)}`),
+      ...p.packs.map((b) => `  pack ${safe(b.id)} ${safe(b.version)}`),
+      ...(p.settings.syncIntervalMinutes !== undefined ? [`  sync interval ${p.settings.syncIntervalMinutes} min`] : []),
+      ...(p.settings.updateCheckEnabled !== undefined ? [`  update check ${p.settings.updateCheckEnabled ? 'on' : 'off'}`] : []),
+    ];
+    const r = v.result;
+    if (r) {
+      lines.push(`last result: revision ${r.revision} ${r.outcome} by ${safe(r.by)} at ${r.at}`);
+      for (const st of r.steps.filter((x) => !x.ok)) lines.push(`  ${safe(`${st.kind} ${st.id} ${st.to}: ${st.error ?? ''}`)}`);
+    } else {
+      lines.push('last result: none yet');
+    }
+    process.stdout.write(lines.join('\n') + '\n');
+    return 0;
+  } catch (e) {
+    return planError(opts.json, e);
+  } finally {
+    await ctx.close();
+  }
+}
+
+const SPEC = /^([a-z0-9][a-z0-9._-]*)@(\S+)$/;
+export async function runSyncPlanSet(
+  siteId: string,
+  opts: JsonOpt & { plugin?: string[]; pack?: string[]; syncInterval?: string; updateCheck?: string },
+): Promise<number> {
+  const bundles = (specs: string[] | undefined): { id: string; version: string }[] | string => {
+    const out: { id: string; version: string }[] = [];
+    for (const spec of specs ?? []) {
+      const m = SPEC.exec(spec);
+      if (!m) return spec;
+      out.push({ id: m[1], version: m[2] });
+    }
+    return out;
+  };
+  const plugins = bundles(opts.plugin);
+  if (typeof plugins === 'string') return fail(opts.json, `"${safe(plugins)}" is not <id>@<version>`);
+  const packs = bundles(opts.pack);
+  if (typeof packs === 'string') return fail(opts.json, `"${safe(packs)}" is not <id>@<version>`);
+  const settings: { syncIntervalMinutes?: number; updateCheckEnabled?: boolean } = {};
+  if (opts.syncInterval !== undefined) {
+    if (!/^\d+$/.test(opts.syncInterval)) return fail(opts.json, '--sync-interval takes a number of minutes');
+    settings.syncIntervalMinutes = Number(opts.syncInterval);
+  }
+  if (opts.updateCheck !== undefined) {
+    if (opts.updateCheck !== 'on' && opts.updateCheck !== 'off') return fail(opts.json, '--update-check takes on or off');
+    settings.updateCheckEnabled = opts.updateCheck === 'on';
+  }
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const v = await saveSitePlan(ctx, siteId, { plugins, packs, settings }, cliActor());
+    emit(opts.json, v, `saved revision ${v.revision} for ${safe(siteId)}; it waits there for a site administrator`);
+    return 0;
+  } catch (e) {
+    return planError(opts.json, e);
+  } finally {
+    await ctx.close();
+  }
+}
+
+export async function runSyncPlanCopy(fromSiteId: string, toSiteId: string, opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const v = await copySitePlan(ctx, fromSiteId, toSiteId, cliActor());
+    emit(opts.json, v, `${safe(toSiteId)} now has revision ${v.revision}, copied from ${safe(fromSiteId)}`);
+    return 0;
+  } catch (e) {
+    return planError(opts.json, e);
   } finally {
     await ctx.close();
   }
