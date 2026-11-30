@@ -29,8 +29,7 @@ Use this when an update applied, then the new version stopped working. The backu
 2. Back up what is there now, so nothing is lost if you change your mind. The database names are the last part of `INTERNAL_DATABASE_URL` and `TARGET_DATABASE_URL` in `.env`, and `keycloak` with its profile on; change the list if yours differ. Leave out `keycloak` on local sign-in. Each run gets its own folder, and a failed dump stops it.
 
    ```sh
-   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX)
-   (
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX) && (
      cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
      for db in openldr openldr_target keycloak; do
        docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }

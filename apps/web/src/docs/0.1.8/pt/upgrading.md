@@ -29,8 +29,7 @@ Use isto quando uma atualização correu bem e depois a nova versão deixou de f
 2. Faça uma cópia do que existe agora, para nada se perder se mudar de ideias. Os nomes das bases são a última parte de `INTERNAL_DATABASE_URL` e `TARGET_DATABASE_URL` no `.env`, e `keycloak` com o perfil ligado; mude a lista se os seus forem outros. Retire `keycloak` com início de sessão local. Cada passagem tem a sua própria pasta, e uma cópia que falhe para-a.
 
    ```sh
-   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX)
-   (
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX) && (
      cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
      for db in openldr openldr_target keycloak; do
        docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }

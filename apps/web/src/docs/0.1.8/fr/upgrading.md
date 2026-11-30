@@ -29,8 +29,7 @@ Utilisez ceci quand une mise à jour a abouti, puis que la nouvelle version a ce
 2. Sauvegardez ce qui est là maintenant, pour ne rien perdre si vous changez d'avis. Les noms des bases sont la dernière partie de `INTERNAL_DATABASE_URL` et `TARGET_DATABASE_URL` dans `.env`, et `keycloak` avec son profil actif ; changez la liste si les vôtres diffèrent. Retirez `keycloak` avec la connexion locale. Chaque passage a son propre dossier, et une copie qui échoue l'arrête.
 
    ```sh
-   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX)
-   (
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX) && (
      cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
      for db in openldr openldr_target keycloak; do
        docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }
