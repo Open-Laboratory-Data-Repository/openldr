@@ -215,6 +215,14 @@ describe('updateSupport for a Docker server', () => {
     expect(updateSupport(server(d), now)).toBe(STALE);
   });
 
+  it('fresh means under 3 minutes: 179999 ms counts, 180000 ms does not (Codex #767)', () => {
+    const d = dataDir();
+    beat(d, new Date(now.getTime() - 179_999).toISOString());
+    expect(updateSupport(server(d), now)).toBeNull();
+    beat(d, new Date(now.getTime() - 180_000).toISOString());
+    expect(updateSupport(server(d), now)).toBe(STALE);
+  });
+
   it('a heartbeat that does not read counts as none', () => {
     const d = dataDir();
     beat(d, 'not a date');

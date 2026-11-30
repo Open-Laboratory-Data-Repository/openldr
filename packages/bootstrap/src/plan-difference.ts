@@ -167,7 +167,7 @@ export function updateSupport(cfg: Pick<AppContext['cfg'], 'OPENLDR_INSTALL_KIND
     if (!beat) return 'Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.';
     const age = now.getTime() - Date.parse(beat.at);
     // A clock a little ahead (age just below 0) still counts: the helper and the api share a host.
-    return age <= HEARTBEAT_FRESH_MS && age >= -60_000 ? null : 'The self-update helper on this server is not running.';
+    return age < HEARTBEAT_FRESH_MS && age >= -60_000 ? null : 'The self-update helper on this server is not running.';
   }
   if (!cfg.OPENLDR_RELEASE_DIR) return 'This copy runs from source code. Update it with git.';
   if (!cfg.OPENLDR_DATA_DIR) return 'This server cannot restart itself.';
