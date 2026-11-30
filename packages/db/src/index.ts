@@ -30,6 +30,8 @@ export * from './sync-divergence-store';
 export * from './sync-activity-store';
 export * from './sync-site-cursor-store';
 export * from './sync-site-report-store';
+export * from './site-plan-store';
+export * from './received-plan-store';
 export * from './divergence-hash';
 export * from './marketplace-install-store';
 export * from './connector-store';

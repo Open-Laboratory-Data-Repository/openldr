@@ -130,6 +130,31 @@ export interface SyncSiteReportsTable {
   received_at: Generated<Date>;
 }
 
+// Central management slice 2 (migration 148). JSON columns are written as strings and read back
+// as parsed JSON (real pg) or a string (pg-mem); the stores handle both.
+export interface SitePlansTable {
+  site_id: string;
+  revision: number;
+  plan: ColumnType<unknown, string, string>;
+  saved_at: Generated<Date>;
+  saved_by: string | null;
+}
+export interface SitePlanResultsTable {
+  site_id: string;
+  revision: number;
+  result: ColumnType<unknown, string, string>;
+  received_at: Generated<Date>;
+}
+export interface ReceivedPlanTable {
+  id: string;
+  revision: number;
+  plan: ColumnType<unknown, string, string>;
+  received_at: Generated<Date>;
+  state: string;
+  result: ColumnType<unknown | null, string | null, string | null>;
+  result_sent: Generated<boolean>;
+}
+
 export interface OutboxEventsTable {
   claim_token: string | null;
   id: string;
@@ -1209,6 +1234,9 @@ export interface InternalSchema {
   sync_divergences: SyncDivergencesTable;
   sync_site_cursors: SyncSiteCursorsTable;
   sync_site_reports: SyncSiteReportsTable;
+  site_plans: SitePlansTable;
+  site_plan_results: SitePlanResultsTable;
+  received_plan: ReceivedPlanTable;
   outbox_events: OutboxEventsTable;
   ingest_batches: IngestBatchesTable;
   plugins: PluginsTable;
