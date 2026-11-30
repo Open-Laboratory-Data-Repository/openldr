@@ -677,7 +677,10 @@ export interface SiteHealthRow {
   /** When central received the latest report (central's clock), or null. */
   receivedAt: string | null;
   report: SiteReport | null;
+  /** Each direction's outcome, worked out by central with the same rule as health. Null with no report. */
+  directions: { push: DirectionOutcome | null; pull: DirectionOutcome | null } | null;
 }
+export interface DirectionOutcome { failed: boolean; workedAt: string | null }
 
 export const fetchSiteHealth = (): Promise<SiteHealthRow[]> =>
   authFetch('/api/settings/sync/site-health').then((r) => okJson<SiteHealthRow[]>(r, 'list site health'));

@@ -6,7 +6,7 @@ import { TablePagination } from '@/components/ui/table-pagination';
 import { StripedEmpty } from '@/components/ui/striped-empty';
 import { LoadingState } from '@/components/ui/spinner';
 import { LoadFailed } from '@/components/ui/load-failed';
-import { fetchSiteHealthOne, type SiteHealthRow, type SiteReportDirection } from '@/api';
+import { fetchSiteHealthOne, type DirectionOutcome, type SiteHealthRow, type SiteReportDirection } from '@/api';
 import { SiteHealthBadge } from './SiteHealthBadge';
 import { useSiteTime } from './useSiteTime';
 
@@ -51,16 +51,13 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
     return () => { live = false; };
   }, [open, siteId]);
 
-  // When the direction last worked: a cycle that finished without failing, records or none. The error
-  // shows only while it is the latest outcome, as in central's health rule.
-  const direction = (d: SiteReportDirection | null): string => {
-    if (!d) return t('sites.report.off');
-    const okAt = [d.lastSuccessAt, d.lastOkAt].filter((x): x is string => x !== null).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
-    const worked = okAt ? t('sites.report.worked', { when: time.ago(okAt) }) : null;
-    const failedLatest = d.lastErrorAt !== null && (okAt === null || Date.parse(d.lastErrorAt) > Date.parse(okAt));
-    if (!failedLatest) return worked ?? t('sites.report.notRunYet');
+  // Shows central's outcome for the direction (the same rule as health) and takes only the error text
+  // and time from the report. No rule of its own here (Codex #599).
+  const direction = (d: SiteReportDirection | null, o: DirectionOutcome | null | undefined): string => {
+    if (!d || !o) return t('sites.report.off');
+    if (!o.failed) return o.workedAt ? t('sites.report.worked', { when: time.ago(o.workedAt) }) : t('sites.report.notRunYet');
     const failed = t('sites.report.failed', { when: time.ago(d.lastErrorAt), error: d.lastError ?? '' });
-    return worked ? `${failed}. ${t('sites.report.lastWorked', { when: time.ago(okAt) })}` : failed;
+    return o.workedAt ? `${failed}. ${t('sites.report.lastWorked', { when: time.ago(o.workedAt) })}` : failed;
   };
 
   const r = row?.report ?? null;
@@ -110,9 +107,9 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.sync')}</dt>
               <dd>{t('sites.report.syncEvery', { mode, minutes: r.intervalMinutes })}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.lastPush')}</dt>
-              <dd className="break-words">{direction(r.sync.push)}</dd>
+              <dd className="break-words">{direction(r.sync.push, row.directions?.push)}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.lastPull')}</dt>
-              <dd className="break-words">{direction(r.sync.pull)}</dd>
+              <dd className="break-words">{direction(r.sync.pull, row.directions?.pull)}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.waiting')}</dt>
               <dd>{r.sync.oldestPendingAt
                 ? <span title={time.exact(r.sync.oldestPendingAt)}>{t('sites.report.waitingOldest', { count: r.sync.pendingPush, age: time.age(r.sync.oldestPendingAt) })}</span>

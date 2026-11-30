@@ -407,16 +407,15 @@ export async function runSyncHealth(opts: JsonOpt): Promise<number> {
 /** Bytes as GB with one decimal, counted the way Windows shows them (1 GB = 1024^3 bytes). */
 const gb = (bytes: number | null): string => (bytes === null ? '-' : `${(bytes / 1024 ** 3).toFixed(1)} GB`);
 
-type Direction = { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null; lastOkAt: string | null } | null;
-// When the direction last worked (a cycle that finished without failing, records or none). The error
-// shows only while it is the latest outcome, as in central's health rule.
-const direction = (d: Direction): string => {
-  if (!d) return 'off';
-  const okAt = [d.lastSuccessAt, d.lastOkAt].filter((x): x is string => x !== null).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
-  const failedLatest = d.lastErrorAt !== null && (okAt === null || Date.parse(d.lastErrorAt) > Date.parse(okAt));
-  if (!failedLatest) return okAt ? `worked ${okAt}` : 'not run yet';
-  const failed = `failed ${d.lastErrorAt}: ${d.lastError ?? ''}`.trimEnd();
-  return safe(okAt ? `${failed}; last worked ${okAt}` : failed);
+type Direction = { lastErrorAt: string | null; lastError: string | null } | null;
+type Outcome = { failed: boolean; workedAt: string | null } | null | undefined;
+// Shows central's outcome for the direction (site-health.ts directionOutcome, the same rule as
+// health), and takes only the error text and time from the report. No rule of its own here.
+const direction = (d: Direction, o: Outcome): string => {
+  if (!d || !o) return 'off';
+  if (!o.failed) return o.workedAt ? `worked ${o.workedAt}` : 'not run yet';
+  const failed = `failed ${d.lastErrorAt ?? '-'}: ${d.lastError ?? ''}`.trimEnd();
+  return safe(o.workedAt ? `${failed}; last worked ${o.workedAt}` : failed);
 };
 
 export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number> {
@@ -448,8 +447,8 @@ export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number
       `version     = ${safe(r.version)}`,
       `kind        = ${r.installKind}`,
       `sync mode   = ${r.sync.mode}, every ${r.intervalMinutes} min`,
-      `push        = ${direction(r.sync.push)}`,
-      `pull        = ${direction(r.sync.pull)}`,
+      `push        = ${direction(r.sync.push, row.directions?.push)}`,
+      `pull        = ${direction(r.sync.pull, row.directions?.pull)}`,
       `waiting     = ${r.sync.pendingPush}${r.sync.oldestPendingAt ? ` (oldest ${r.sync.oldestPendingAt})` : ''}`,
       `quarantined = ${r.sync.quarantined}`,
       `divergences = ${r.sync.divergences}`,

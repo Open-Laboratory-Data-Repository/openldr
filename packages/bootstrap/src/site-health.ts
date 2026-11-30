@@ -16,6 +16,17 @@ export interface SiteHealthRow {
   receivedAt: string | null;
   /** Null when the site never reported, or when its stored report no longer parses. */
   report: SiteReport | null;
+  /** Each direction's outcome, worked out here by the same rule as health, so the CLI and Studio
+   *  only show it. Null when there is no readable report; a direction is null when it is off. */
+  directions: { push: DirectionOutcome | null; pull: DirectionOutcome | null } | null;
+}
+
+export interface DirectionOutcome {
+  /** True when the last error is the latest outcome: no success at or after it, and no cycle that
+   *  finished after it. A retry that has only started does not clear it. */
+  failed: boolean;
+  /** The later of the last success and the last cycle that finished without failing, or null. */
+  workedAt: string | null;
 }
 
 /** A site is "not heard from" after this many of its own sync intervals with no report. */
@@ -32,14 +43,20 @@ const subMillisecond = (iso: string): number => {
 const compareInstants = (a: string, b: string): number =>
   Date.parse(a) - Date.parse(b) || subMillisecond(a) - subMillisecond(b);
 
-const failedLast = (d: SiteReportDirection | null): boolean => {
-  if (!d || d.lastErrorAt === null) return false;
-  // Only a cycle that FINISHED after the error clears it: a success (records moved) or a cycle that
-  // completed without failing (lastOkAt). A retry that has only started does not.
-  if (d.lastSuccessAt !== null && compareInstants(d.lastErrorAt, d.lastSuccessAt) <= 0) return false;
-  if (d.lastOkAt !== null && compareInstants(d.lastErrorAt, d.lastOkAt) < 0) return false;
-  return true;
-};
+/** The one rule for a direction's outcome. Health, the CLI and Studio all use it (Codex #599). */
+export function directionOutcome(d: SiteReportDirection | null): DirectionOutcome | null {
+  if (!d) return null;
+  const times = [d.lastSuccessAt, d.lastOkAt].filter((x): x is string => x !== null);
+  const workedAt = times.reduce<string | null>((a, b) => (a === null || compareInstants(b, a) > 0 ? b : a), null);
+  let failed = d.lastErrorAt !== null;
+  // Only a cycle that FINISHED after the error clears it: a success (records moved) at or after it,
+  // or a cycle that completed without failing (lastOkAt) after it.
+  if (failed && d.lastSuccessAt !== null && compareInstants(d.lastErrorAt!, d.lastSuccessAt) <= 0) failed = false;
+  if (failed && d.lastOkAt !== null && compareInstants(d.lastErrorAt!, d.lastOkAt) < 0) failed = false;
+  return { failed, workedAt };
+}
+
+const failedLast = (d: SiteReportDirection | null): boolean => directionOutcome(d)?.failed ?? false;
 
 /** Pure. Staleness uses central's receive time, never the site's own reportedAt: a site's clock
  *  may be wrong. Rules in order: no report, not heard from, a problem, otherwise ok. */
@@ -67,6 +84,7 @@ export async function listSiteHealth(ctx: AppContext, now: Date = new Date()): P
       health: siteHealth(report, stored?.receivedAt ?? null, now),
       receivedAt: stored ? stored.receivedAt.toISOString() : null,
       report,
+      directions: report ? { push: directionOutcome(report.sync.push), pull: directionOutcome(report.sync.pull) } : null,
     };
   });
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SiteReport } from '@openldr/sync';
-import { siteHealth, listSiteHealth, getSiteHealth } from './site-health';
+import { siteHealth, listSiteHealth, getSiteHealth, directionOutcome } from './site-health';
 
 const NOW = new Date('2026-11-30T12:00:00.000Z');
 const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000);
@@ -117,8 +117,9 @@ describe('listSiteHealth', () => {
     );
     const rows = await listSiteHealth(ctx, NOW);
     expect(rows).toEqual([
-      { siteId: 'lab-a', name: 'Lab A', status: 'active', health: 'ok', receivedAt: minutesAgo(5).toISOString(), report: report() },
-      { siteId: 'lab-b', name: null, status: 'revoked', health: 'never', receivedAt: null, report: null },
+      { siteId: 'lab-a', name: 'Lab A', status: 'active', health: 'ok', receivedAt: minutesAgo(5).toISOString(), report: report(),
+        directions: { push: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' }, pull: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' } } },
+      { siteId: 'lab-b', name: null, status: 'revoked', health: 'never', receivedAt: null, report: null, directions: null },
     ]);
   });
 
@@ -141,5 +142,45 @@ describe('getSiteHealth', () => {
     const ctx = fakeCtx([{ siteId: 'lab-a', name: null, status: 'active' }], [{ siteId: 'lab-a', report: report(), receivedAt: minutesAgo(50) }]);
     expect((await getSiteHealth(ctx, 'lab-a', NOW))?.health).toBe('not-heard-from');
     expect(await getSiteHealth(ctx, 'nope', NOW)).toBeUndefined();
+  });
+});
+
+// Codex #599: one rule for health, the CLI and Studio. Central works out each direction's outcome and
+// sends it; the CLI and Studio only show it.
+describe('directionOutcome', () => {
+  const d = (over: Record<string, string | null>) => ({ lastSuccessAt: null, lastErrorAt: null, lastError: null, lastOkAt: null, ...over });
+
+  it('is null for a direction that is off', () => {
+    expect(directionOutcome(null)).toBeNull();
+  });
+
+  it('a later sub-millisecond error in the same millisecond is the latest outcome', () => {
+    const o = directionOutcome(d({ lastOkAt: '2026-11-30T10:00:00.123001Z', lastErrorAt: '2026-11-30T10:00:00.123999Z', lastError: 'x' }));
+    expect(o).toEqual({ failed: true, workedAt: '2026-11-30T10:00:00.123001Z' });
+    const r = report({}, { pull: d({ lastOkAt: '2026-11-30T10:00:00.123001Z', lastErrorAt: '2026-11-30T10:00:00.123999Z', lastError: 'x' }) as never });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
+  });
+
+  it('an error at the same instant as a finished cycle counts as failed, as health does', () => {
+    expect(directionOutcome(d({ lastOkAt: '2026-11-30T10:00:00.123Z', lastErrorAt: '2026-11-30T10:00:00.123Z', lastError: 'x' }))?.failed).toBe(true);
+  });
+
+  it('an error at the same instant as a success counts as cleared, as health does', () => {
+    expect(directionOutcome(d({ lastSuccessAt: '2026-11-30T10:00:00.123Z', lastErrorAt: '2026-11-30T10:00:00.123Z', lastError: 'x' }))?.failed).toBe(false);
+  });
+
+  it('workedAt is the later of a success and a finished cycle, past the millisecond', () => {
+    expect(directionOutcome(d({ lastSuccessAt: '2026-11-30T10:00:00.123999Z', lastOkAt: '2026-11-30T10:00:00.123001Z' }))?.workedAt).toBe('2026-11-30T10:00:00.123999Z');
+    expect(directionOutcome(d({}))).toEqual({ failed: false, workedAt: null });
+  });
+
+  it('listSiteHealth sends each direction outcome with the row, or null with no report', async () => {
+    const ctx = fakeCtx(
+      [{ siteId: 'lab-a', name: null, status: 'active' }, { siteId: 'lab-b', name: null, status: 'active' }],
+      [{ siteId: 'lab-a', report: report(), receivedAt: minutesAgo(1) }],
+    );
+    const [a, b] = await listSiteHealth(ctx, NOW);
+    expect(a.directions).toEqual({ push: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' }, pull: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' } });
+    expect(b.directions).toBeNull();
   });
 });

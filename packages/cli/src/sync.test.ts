@@ -495,7 +495,9 @@ describe('sync health|site commands', () => {
       diskFreeBytes: 12_500_000_000,
     },
   };
-  const never = { siteId: 'lab-b', name: null, status: 'active', health: 'never', receivedAt: null, report: null };
+  // As central sends it: one rule, worked out by site-health.ts (Codex #599).
+  (row as Record<string, unknown>).directions = { push: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' }, pull: { failed: true, workedAt: null } };
+  const never = { siteId: 'lab-b', name: null, status: 'active', health: 'never', receivedAt: null, report: null, directions: null };
 
   it('sync health prints a table with health, version, kind and last report', async () => {
     listSiteHealth.mockResolvedValueOnce([row, never]);
@@ -593,6 +595,7 @@ describe('sync health|site commands', () => {
         },
       },
     };
+    (quiet as Record<string, unknown>).directions = { push: { failed: false, workedAt: '2026-11-30T11:58:00.000Z' }, pull: { failed: false, workedAt: '2026-11-30T11:57:00.000Z' } };
     getSiteHealth.mockResolvedValueOnce(quiet);
     await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
     const text = stdout();
@@ -600,6 +603,17 @@ describe('sync health|site commands', () => {
     expect(text).toMatch(/pull\s+= worked 2026-11-30T11:57:00\.000Z/);
     expect(text).not.toContain('old 403');
     expect(text).not.toContain('never');
+  });
+
+  it("shows central's outcome, not its own reading of the times (a tie inside one millisecond)", async () => {
+    const tie = {
+      ...row,
+      report: { ...row.report, sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T10:00:00.123999Z', lastError: 'late 403', lastOkAt: '2026-11-30T10:00:00.123001Z' } } },
+      directions: { push: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' }, pull: { failed: true, workedAt: '2026-11-30T10:00:00.123001Z' } },
+    };
+    getSiteHealth.mockResolvedValueOnce(tie);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toMatch(/pull\s+= failed 2026-11-30T10:00:00\.123999Z: late 403; last worked 2026-11-30T10:00:00\.123001Z/);
   });
 
   it('sync health prints unreadable for a report central holds but cannot read', async () => {
