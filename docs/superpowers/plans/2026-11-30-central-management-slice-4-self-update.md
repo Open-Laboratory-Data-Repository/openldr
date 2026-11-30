@@ -44,6 +44,46 @@
 4. The new version starts, but its database migration fails. There is no `result.json`, so the helper rolls back, and the old version then refuses the newer database. Pinned in Task 7. The docs must say what to do (Task 11).
 5. Two approvals at once, from Studio and the CLI. They must not write two requests or stop twice. Pinned in Task 4.
 
+## Changes after Codex's plan review (relay #705)
+
+These override the task text below where they differ.
+
+**A. Keys (Tasks 1, 2, 12).** `RELEASE_PUBLIC_KEYS` holds production keys only, and is empty until the operator makes the release key. The tests make their own pairs. `scripts/release.ts` refuses to publish when the list is empty, and checks the new signature against that same list before uploading. The live check adds its throwaway key in a scratch commit that is never merged. The docs say an install running a release from before this slice updates by hand once, with the installer, to the first signed version.
+
+**B. One id per attempt (Tasks 4, 5, 7).** `UpdateRequest` gains `attempt: string`, a new UUID per approval. Three files, each named for the attempt so a retry of the same version never reads an old one:
+- `update/request.json`: written by the server, and read by everyone.
+- `update/started-<attempt>`: written by the new server once it listens. Only the helper waits on it. `finishUpdate` never deletes it, and at boot it removes `started-*` files for other attempts.
+- `update/result.json`: written only by the helper (on `rolled_back`) or by the app (on `failed`, before any swap). It carries `attempt`, and a result for another attempt is ignored.
+
+`finishUpdate` treats it as updated when the running version equals `request.version` and `started-<attempt>` exists. It treats it as failed when `result.json` names this attempt.
+
+**C. Approval after the restart (Tasks 4, 5).** `UpdateRequest` also keeps:
+- `approver: { id: string | null; name: string; capabilities: string[] | 'all' }`;
+- `acknowledged: string[]`, the plugin permissions shown in the sheet at approval;
+- `done: PlanStepResult[]`, the steps already run.
+
+With `then: 'continue'`, `finishUpdate` does three things first:
+- it checks that the approver still exists and still holds `central.approve`;
+- it works the difference out again;
+- it checks every remaining step's permissions against `acknowledged`.
+
+If any of those fails, it runs nothing. The plan goes back to `waiting`, with the note "Approve again: {reason}", and the update step counts as done.
+
+**D. Recovery at each boundary (Tasks 4, 5, 7).** The order is: database `applying` to `updating`, then write the request, then stop. Each case below is tested.
+
+| Interrupted after | Next start finds | It does |
+|---|---|---|
+| the state change, before the request | `updating`, no request | plan `failed`: "The update did not start." |
+| the request, before the stop | `updating`, request, running = `from` | asks the host to stop again for that attempt. Without a host, plan `failed`. |
+| the stop, before the helper starts | the desktop app or launcher starts the old version | same as the row above, so the update runs again |
+| the swap (power cut) | `<root>.old`, no `<root>` | the helper's `--recover`, or the installer, puts `.old` back. The app can't run, so the copy of the helper in `<dataDir>/update/helper/` is the way back, and the docs give its command. |
+
+The helper never deletes `<root>.old` unless `<root>` exists and its marker names `from`. A rollback keeps `<root>.failed` for inspection, and removes only an older `.failed`.
+
+**E. Stop the exact process (Task 7).** The helper records the PID it started. On a timeout it stops that PID: SIGTERM, then SIGKILL after 15 seconds, or `Stop-Process` on Windows. It confirms the process is gone before touching files. A launcher is also asked to `stop` first. In `--app-only` mode, only the PID is used.
+
+**F. The database (Tasks 5, 7, 11).** After the launcher has stopped Postgres, and before the helper starts the new version, `<dataDir>/postgres` is copied to `<dataDir>/update/postgres-<attempt>`. The update refuses to start when free disk space is less than 1.2 times that folder's size, and says so in the plan result. A rollback puts that copy back before starting the old version. A success keeps the copy until the next update, so the operator can still go back by hand. The docs give the offline restore: stop OpenLDR, put the copy back, then run the old version's folder. The copy is made by the desktop app or the launcher, in Task 8. The helper only restores it.
+
 ---
 
 ### Task 1: Release signature: keys, signing, checking
