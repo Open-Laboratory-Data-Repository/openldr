@@ -1,6 +1,9 @@
 // The openldr-standalone command. Runs from the built bundle, never under the tsx command.
 
+import { spawn } from 'node:child_process';
 import { writeSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   STOPPED,
   STOPPED_FORCED,
@@ -17,6 +20,7 @@ import {
   runStop,
   type Launcher,
 } from './commands.js';
+import { installKindFrom } from './environment.js';
 import { eventSink } from './events.js';
 import { startPostgres, stopLeftoverPostgres } from './postgres.js';
 import { ensureTrustFile, startAgain, trustStart, TRUST_RESTARTED } from './trust-start.js';
@@ -128,6 +132,24 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
     print(result === 'clean' ? STOPPED : STOPPED_FORCED);
     const update = launcher.updateTo();
     emit?.({ event: 'stopped', result, ...(update ? { update } : {}) });
+    // Central management slice 4: a launcher on its own runs the update itself (the desktop app runs
+    // it for a launcher it started). It then exits, and the helper starts the new version.
+    if (update) {
+      const { currentSystem, defaultRunUpdateDeps, runUpdate } = await import('@openldr/self-update');
+      const { updateAfterStop } = await import('./update-after-stop.js');
+      const standaloneDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+      const argv = process.argv.slice(2);
+      await updateAfterStop({
+        run: (input) => runUpdate(defaultRunUpdateDeps(), input, () => {}),
+        restart: (args) => {
+          spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { detached: true, stdio: 'ignore', env: process.env }).unref();
+        },
+        print,
+      }, {
+        version: update, installKind: installKindFrom(process.env), dataDir: launcher.dataDir, system: currentSystem(),
+        platform: process.platform, standaloneDir, argv, pid: process.pid,
+      });
+    }
   } catch (err) {
     // A stop that left something behind is a failure, not a clean stop.
     printError(messageOf(err));

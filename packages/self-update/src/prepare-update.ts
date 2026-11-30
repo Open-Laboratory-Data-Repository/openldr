@@ -7,8 +7,8 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import AdmZip from 'adm-zip';
-import { RELEASE_PUBLIC_KEYS, RELEASE_SIG_NAME, verifyReleaseSums } from '@openldr/core';
-import { archiveName, checkArchiveEntries, desktopLayout, releaseMarkerPath, type DesktopSystem } from '@openldr/release';
+import { RELEASE_PUBLIC_KEYS, RELEASE_SIG_NAME, verifyReleaseSums } from '@openldr/core/release-signature';
+import { archiveName, checkArchiveEntries, desktopLayout, releaseMarkerPath, type DesktopSystem } from '@openldr/release/desktop-pack';
 
 // Central management slice 4: fetch one OpenLDR release, check it, and unpack it beside the install
 // as <installRoot>.new. Nothing here touches the running install: the helper script swaps the

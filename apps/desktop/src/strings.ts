@@ -22,6 +22,10 @@ export interface AppStrings {
   /** The stopping page. */
   stoppingTitle: string;
   stoppingNote: string;
+  /** The updating page (slice 4). {version} is the new version. */
+  updatingTitle: string;
+  updatingDownload: string;
+  updatingRestart: string;
   /** The error page. */
   errorTitle: string;
   logsLabel: string;
@@ -125,6 +129,9 @@ const en: AppStrings = {
   serverNote: 'Starting the server.',
   stoppingTitle: 'Stopping OpenLDR',
   stoppingNote: 'OpenLDR is shutting down. Please wait.',
+  updatingTitle: 'Updating OpenLDR to {version}',
+  updatingDownload: 'Downloading the new version and checking it.',
+  updatingRestart: 'Restarting into the new version.',
   errorTitle: 'OpenLDR is not running',
   logsLabel: 'The logs are in:',
   retryLabel: 'Try again',
@@ -215,6 +222,9 @@ const fr: AppStrings = {
   serverNote: 'Démarrage du serveur.',
   stoppingTitle: "Arrêt d'OpenLDR",
   stoppingNote: "OpenLDR s'arrête. Veuillez patienter.",
+  updatingTitle: 'Mise à jour d’OpenLDR vers {version}',
+  updatingDownload: 'Téléchargement et vérification de la nouvelle version.',
+  updatingRestart: 'Redémarrage dans la nouvelle version.',
   errorTitle: "OpenLDR n'est pas en cours d'exécution",
   logsLabel: 'Les journaux se trouvent dans :',
   retryLabel: 'Réessayer',
@@ -305,6 +315,9 @@ const pt: AppStrings = {
   serverNote: 'A iniciar o servidor.',
   stoppingTitle: 'A parar o OpenLDR',
   stoppingNote: 'O OpenLDR está a encerrar. Aguarde, por favor.',
+  updatingTitle: 'A atualizar o OpenLDR para {version}',
+  updatingDownload: 'A transferir e a verificar a nova versão.',
+  updatingRestart: 'A reiniciar na nova versão.',
   errorTitle: 'O OpenLDR não está em execução',
   logsLabel: 'Os registos estão em:',
   retryLabel: 'Tentar novamente',

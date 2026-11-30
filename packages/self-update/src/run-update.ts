@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { desktopLayout, releaseMarkerPath, type DesktopSystem } from '@openldr/release';
+import { desktopLayout, releaseMarkerPath, type DesktopSystem } from '@openldr/release/desktop-pack';
 import { prepareUpdate, type PrepareUpdateInput } from './prepare-update';
 
 // Central management slice 4: what the desktop app, or a launcher on its own, does once its server

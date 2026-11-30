@@ -13,6 +13,8 @@ export type Screen =
   | { screen: 'starting'; note: 'checking' | 'postgres' | 'recovering' | 'server' }
   | { screen: 'studio'; address: string }
   | { screen: 'stopping' }
+  /** Slice 4: an approved OpenLDR update, downloading or restarting. */
+  | { screen: 'updating'; version: string; step: 'download' | 'restart' }
   | { screen: 'error'; message: string; serverLog?: string; postgresLog?: string; desktopLog?: string }
   /** The first question on a PC with no data: run OpenLDR here, or show another PC's. */
   | { screen: 'choose' }
@@ -84,6 +86,8 @@ export function pageState(screen: Exclude<Screen, { screen: 'studio' }>, strings
       return { title: strings.startingTitle, note: strings[NOTES[screen.note]] };
     case 'stopping':
       return { title: strings.stoppingTitle, note: strings.stoppingNote };
+    case 'updating':
+      return { title: strings.updatingTitle.replace('{version}', screen.version), note: screen.step === 'download' ? strings.updatingDownload : strings.updatingRestart };
     case 'error': {
       const logs = [screen.serverLog, screen.postgresLog, screen.desktopLog].filter((p): p is string => p !== undefined);
       return {
@@ -186,6 +190,13 @@ export interface ControllerDeps {
   strings: AppStrings;
   /** How long a quit waits for the launcher to end. Default 90 000. */
   stopWaitMs?: number;
+  /**
+   * Slice 4: runs an approved OpenLDR update once the launcher has stopped for it (runUpdate in
+   * @openldr/self-update). Resolves once the helper has been started; the app then exits. Throws
+   * with the reason when it cannot, after recording it for the server. Left out where this copy
+   * cannot update itself.
+   */
+  runUpdate?(version: string, dataDir: string, step: (s: 'download' | 'restart') => void): Promise<void>;
 }
 
 /** A launcher this app started, and what it has said so far. */
@@ -198,6 +209,8 @@ interface Child {
   sawStopping: boolean;
   /** The launcher said `stopped`: something stopped it on purpose, such as `stop` from a terminal. */
   sawStopped: boolean;
+  /** Slice 4: the launcher stopped itself for an approved update to this version. */
+  updateTo?: string;
   lastError?: string;
   lastStderr?: string;
   /** A stop of this launcher that is in flight. A quit and a restart share it. */
@@ -539,6 +552,7 @@ export class DesktopController {
     }
     if (logged.event === 'stopped') {
       child.sawStopped = true;
+      if (logged.update) child.updateTo = logged.update;
       return;
     }
     // A launcher on its way down may still finish its start and say so. That is stale.
@@ -565,9 +579,27 @@ export class DesktopController {
     child.exited = true;
     this.deps.log(`The launcher exited with code ${String(code)}.`);
     if (this.stale(run)) return;
+    // Slice 4: it stopped for an approved update. The app runs it, then exits for the helper.
+    if (child.updateTo && this.deps.runUpdate) return void this.update(child.updateTo);
     // A launcher stopped on purpose (`stop` from a terminal) ends with `stopped`. That is not unexpected.
     if (child.sawStopped) return this.fail(this.deps.strings.launcherGone);
     this.fail(child.lastError ?? child.lastStderr ?? this.deps.strings.launcherEnded);
+  }
+
+  /** Slice 4: downloads and checks the release, then hands over to the helper and exits. When it
+   *  cannot, the reason is recorded for the server (runUpdate does) and OpenLDR starts again. */
+  private async update(version: string): Promise<void> {
+    const dataDir = this.dataDir();
+    this.show({ screen: 'updating', version, step: 'download' });
+    try {
+      if (!dataDir) throw new Error('the data folder is not known');
+      await this.deps.runUpdate!(version, dataDir, (step) => this.show({ screen: 'updating', version, step }));
+      this.deps.log(`The update helper for ${version} started; the app exits.`);
+      return this.deps.exit(0);
+    } catch (e) {
+      this.deps.log(`The update to ${version} did not run: ${this.clean(e instanceof Error ? e.message : String(e))}`);
+      await this.start();
+    }
   }
 
   private async stopAndExit(): Promise<void> {

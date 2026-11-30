@@ -2069,6 +2069,7 @@ describe('handleSignals', () => {
     const launcher: Launcher = {
       address: ADDRESS,
       updateTo: () => null,
+      dataDir: root,
       stop: async (force?: boolean) => {
         calls.push(Boolean(force));
         return 'clean';
@@ -2194,7 +2195,7 @@ describe('handleSignals', () => {
     const onUnhandled = (e: unknown) => unhandled.push(e);
     process.on('unhandledRejection', onUnhandled);
     try {
-      signals.attach({ address: ADDRESS, stop: () => Promise.reject(new Error('stop boom')), done: Promise.resolve('clean'), updateTo: () => null });
+      signals.attach({ address: ADDRESS, stop: () => Promise.reject(new Error('stop boom')), done: Promise.resolve('clean'), updateTo: () => null, dataDir: root });
       at(0, 'SIGINT');
       await new Promise((r) => setTimeout(r, 20));
       expect(unhandled).toEqual([]);

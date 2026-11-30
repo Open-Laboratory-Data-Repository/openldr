@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { signReleaseSums } from '@openldr/core';
-import { archiveName, checkArchiveEntries, desktopLayout, releaseMarkerPath, releaseMarkerText } from '@openldr/release';
+import { signReleaseSums } from '@openldr/core/release-signature';
+import { archiveName, checkArchiveEntries, desktopLayout, releaseMarkerPath, releaseMarkerText } from '@openldr/release/desktop-pack';
 import { prepareUpdate } from './prepare-update';
 
 const SYSTEM = 'linux-x64' as const;

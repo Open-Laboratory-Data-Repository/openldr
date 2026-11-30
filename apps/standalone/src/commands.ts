@@ -111,6 +111,8 @@ export interface Launcher {
   done: Promise<StopResult>;
   /** Slice 4: the OpenLDR version this launcher stopped itself to update to, or null. */
   updateTo(): string | null;
+  /** The data folder this launcher runs on. */
+  dataDir: string;
 }
 
 export const STOP_WAIT_MS = 60_000;
@@ -846,7 +848,7 @@ export async function runStart(
       deps.print(`Listening on ${opts.host}. Sign-in travels over plain HTTP on this network.`);
     }
     markStarted();
-    return { address, ...(shareInfo ? { share: shareInfo } : {}), stop, done, updateTo: () => updateTo };
+    return { address, ...(shareInfo ? { share: shareInfo } : {}), stop, done, updateTo: () => updateTo, dataDir: paths.root };
   } catch (err) {
     // Server, Postgres, lock, listeners, then the control port.
     markStarted();

@@ -25,6 +25,7 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { pickLang, STRINGS } from './strings';
 import { createShareSwitch } from './share-switch';
 import { trayTemplate } from './tray-menu';
+import { currentSystem, defaultRunUpdateDeps, installLayout, runUpdate } from '@openldr/self-update';
 
 export type MainWindow = BrowserWindow;
 
@@ -740,6 +741,19 @@ function main(): void {
         return launcher.startLauncher(target, port, on, undefined, share, dir !== undefined ? launcher.trustFileIn(dir) : undefined);
       },
       requestStop: () => launcher.requestStop(target),
+      // Central management slice 4: an approved OpenLDR update. Only a packaged app on a system a
+      // release is built for updates itself; a copy run from source code leaves it out.
+      ...(app.isPackaged && currentSystem() !== null ? {
+        runUpdate: (version: string, dataDir: string, step: (s: 'download' | 'restart') => void) => {
+          const system = currentSystem()!;
+          const l = installLayout(system, app.getAppPath());
+          return runUpdate(defaultRunUpdateDeps(), {
+            version, system, platform: process.platform, dataDir,
+            installRoot: l.installRoot, helperDir: l.helperDir, markerRel: l.markerRel, appPid: process.pid,
+            start: { command: l.binary, args: [] }, stop: l.command, appOnly: false,
+          }, step);
+        },
+      } : {}),
       answers: async (address) => {
         try {
           const res = await fetch(address, { redirect: 'manual', signal: AbortSignal.timeout(2000) });

@@ -49,6 +49,7 @@ interface Options {
   settings?: Settings;
   pollMs?: number;
   stopWaitMs?: number;
+  runUpdate?: ControllerDeps['runUpdate'];
 }
 
 interface Harness {
@@ -128,6 +129,7 @@ function harness(o: Options = {}): Harness {
     ...(o.fixedPort !== undefined ? { fixedPort: o.fixedPort } : {}),
     ...(o.pollMs !== undefined ? { pollMs: o.pollMs } : {}),
     ...(o.stopWaitMs !== undefined ? { stopWaitMs: o.stopWaitMs } : {}),
+    ...(o.runUpdate ? { runUpdate: o.runUpdate } : {}),
   };
   Object.assign(h, {
     controller: new DesktopController(deps),
@@ -254,6 +256,11 @@ describe('pageState', () => {
     expect(pageState({ screen: 'starting', note: 'postgres' }, strings).note).toBe(strings.postgresNote);
     expect(pageState({ screen: 'starting', note: 'recovering' }, strings).note).toBe(strings.recoveringNote);
     expect(pageState({ screen: 'starting', note: 'server' }, strings).note).toBe(strings.serverNote);
+  });
+
+  it('gives the updating title and a note for each step (slice 4)', () => {
+    expect(pageState({ screen: 'updating', version: '0.1.16', step: 'download' }, strings)).toEqual({ title: 'Updating OpenLDR to 0.1.16', note: strings.updatingDownload });
+    expect(pageState({ screen: 'updating', version: '0.1.16', step: 'restart' }, strings).note).toBe(strings.updatingRestart);
   });
 
   it('gives the stopping title and note', () => {
@@ -1265,3 +1272,44 @@ describe('pageState for the connect mode screens', () => {
     }
   });
 });
+
+// Central management slice 4: the launcher stops itself for an approved OpenLDR update.
+describe('an approved update', () => {
+  it('runs the update, shows each step, then exits so the helper can swap the folders', async () => {
+    const runUpdate = vi.fn(async (_v: string, _d: string, step: (s: 'download' | 'restart') => void) => { step('download'); step('restart'); });
+    const h = harness({ runUpdate });
+    const l = await ready(h);
+    l.on.event({ event: 'stopping' });
+    l.on.event({ event: 'stopped', result: 'clean', update: '0.1.16' });
+    l.exit(0);
+    await settle();
+    expect(runUpdate).toHaveBeenCalledWith('0.1.16', DATA, expect.any(Function));
+    expect(h.shown).toContainEqual({ screen: 'updating', version: '0.1.16', step: 'download' });
+    expect(h.shown).toContainEqual({ screen: 'updating', version: '0.1.16', step: 'restart' });
+    expect(h.exits).toEqual([0]);
+    expect(h.launchers).toHaveLength(1);
+  });
+
+  it('an update that fails starts OpenLDR again, on the version it has', async () => {
+    const runUpdate = vi.fn(async () => { throw new Error('The release 0.1.16 is not signed by a key this install trusts, so it was not used.'); });
+    const h = harness({ runUpdate });
+    const l = await ready(h);
+    l.on.event({ event: 'stopped', result: 'clean', update: '0.1.16' });
+    l.exit(0);
+    await settle();
+    await settle();
+    expect(h.exits).toEqual([]);
+    expect(h.launchers).toHaveLength(2);
+    expect(h.logs.join('\n')).toContain('not signed by a key this install trusts');
+  });
+
+  it('without a way to update (a copy from source code) it says OpenLDR stopped, as before', async () => {
+    const h = harness();
+    const l = await ready(h);
+    l.on.event({ event: 'stopped', result: 'clean', update: '0.1.16' });
+    l.exit(0);
+    await settle();
+    expect(h.last()).toMatchObject({ screen: 'error', message: strings.launcherGone });
+  });
+});
+

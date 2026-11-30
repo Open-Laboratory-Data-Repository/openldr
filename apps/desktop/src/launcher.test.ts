@@ -67,12 +67,19 @@ const EVERY_SHAPE: LauncherEvent[] = [
   { event: 'stopping' },
   { event: 'stopped', result: 'clean' },
   { event: 'stopped', result: 'forced' },
+  // Central management slice 4: stopped so OpenLDR can update.
+  { event: 'stopped', result: 'clean', update: '0.1.16' },
   { event: 'error', message: 'Port 3990 is in use.' },
 ];
 
 describe('parseEventLine', () => {
   it.each(EVERY_SHAPE)('parses %j', (e) => {
     expect(parseEventLine(JSON.stringify(e))).toEqual(e);
+  });
+
+  it('keeps an update only when it is a plain version', () => {
+    expect(parseEventLine(JSON.stringify({ event: 'stopped', result: 'clean', update: 'latest' }))).toEqual({ event: 'stopped', result: 'clean' });
+    expect(parseEventLine(JSON.stringify({ event: 'stopped', result: 'clean', update: 16 }))).toEqual({ event: 'stopped', result: 'clean' });
   });
 
   it('gives undefined for a line that is not JSON', () => {
