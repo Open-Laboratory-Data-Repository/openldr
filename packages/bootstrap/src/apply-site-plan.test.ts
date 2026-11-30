@@ -275,3 +275,32 @@ describe('auditActorOf', () => {
     expect(auditActorOf({ id: 'u1', name: 'site-admin' })).toEqual({ actorType: 'user', actorId: 'u1', actorName: 'site-admin' });
   });
 });
+
+// Live check 2026-11-30: a real plugin's capabilities are objects. Approval compares their labels,
+// and the install acknowledges the manifest's own objects, which the plugin runtime compares exactly.
+describe('capability objects', () => {
+  const objCaps = [{ kind: 'host:db' }, { kind: 'emit-fhir', resourceTypes: ['Patient'] }];
+  const objDeps = (over: Partial<ApplyDeps> = {}) => deps({
+    difference: vi.fn(async () => [steps[0]]),
+    findBundle: vi.fn(async ({ id }: { id: string }) => ({ manifest: { id, type: 'plugin', capabilities: objCaps } }) as never),
+    ...over,
+  });
+
+  it('applies when the labels shown match, and acknowledges the manifest objects', async () => {
+    const { d } = objDeps();
+    const r = await applySitePlan(d, 3, approver, { 'lab-bench': ['host:db', 'emit-fhir (resourceTypes: Patient)'] });
+    expect(r.outcome).toBe('applied');
+    expect(d.install).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      approval: { approvedBy: 'site-admin', acknowledgedCapabilities: objCaps },
+    }));
+  });
+
+  it('refuses, naming the label, when a capability was not shown', async () => {
+    const { d } = objDeps();
+    const r = await applySitePlan(d, 3, approver, { 'lab-bench': ['host:db'] });
+    expect(r.outcome).toBe('failed');
+    expect(r.steps[0].error).toContain('emit-fhir (resourceTypes: Patient)');
+    expect(r.steps[0].error).not.toContain('[object Object]');
+    expect(d.install).not.toHaveBeenCalled();
+  });
+});

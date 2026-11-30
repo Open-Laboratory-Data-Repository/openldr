@@ -1,6 +1,6 @@
 import { ExclusiveBusy, runExclusive, type ReceivedPlanStore } from '@openldr/db';
 import type { Kysely } from 'kysely';
-import type { Bundle } from '@openldr/marketplace';
+import { capabilityLabel, type Bundle } from '@openldr/marketplace';
 import { parseSitePlan, type PlanResult, type PlanStepResult, type SitePlan } from '@openldr/sync';
 import type { InstallerCapabilities } from './content-pack-profile';
 import { installMarketplaceBundle, type InstallBundleOptions, type InstallBundleResult } from './marketplace-install';
@@ -86,12 +86,14 @@ async function runStep(deps: ApplyDeps, step: PlanStep, approver: Approver, revi
     }
     const bundle = await deps.findBundle({ id: step.id, version: step.to });
     checkBundleKind(step.kind, step.id, bundle.manifest);
-    const caps = (Array.isArray(bundle.manifest.capabilities) ? bundle.manifest.capabilities : []).map(String);
+    // The manifest's own capability objects: the plugin runtime compares the acknowledgement with
+    // them exactly. The approver was shown one line each (capabilityLabel), so compare those lines.
+    const caps: unknown[] = Array.isArray(bundle.manifest.capabilities) ? bundle.manifest.capabilities : [];
     if (step.kind === 'plugin') {
       // Only what the approver was shown may be acknowledged. A bundle that now asks for more
       // needs a fresh look, not a silent grant.
       const shown = new Set(reviewed[step.id] ?? []);
-      const extra = caps.filter((c) => !shown.has(c));
+      const extra = caps.map(capabilityLabel).filter((c) => !shown.has(c));
       if (extra.length > 0) return done(false, `${step.id} now asks for permissions you were not shown: ${extra.join(', ')}. Look at the changes again.`);
     }
     const result = await deps.install(bundle, {

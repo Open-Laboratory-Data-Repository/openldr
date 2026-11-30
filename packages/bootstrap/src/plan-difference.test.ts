@@ -95,4 +95,12 @@ describe('planDifference', () => {
   it('a failing read of what is installed throws: the difference cannot be known', async () => {
     await expect(planDifference(deps({ listPlugins: async () => { throw new Error('db down'); } }), plan())).rejects.toThrow('db down');
   });
+
+  // Live check 2026-11-30: real manifests hold capability objects, which showed as none.
+  it('shows the capability objects of a plugin as readable lines', async () => {
+    const steps = await planDifference(deps({
+      findBundle: async () => ({ manifest: { type: 'plugin', capabilities: [{ kind: 'host:db' }, { kind: 'emit-fhir', resourceTypes: ['Patient'] }] } }),
+    }), plan({ plugins: [{ id: 'lab-bench', version: '0.6.2' }] }));
+    expect((steps[0] as { capabilities: string[] }).capabilities).toEqual(['host:db', 'emit-fhir (resourceTypes: Patient)']);
+  });
 });

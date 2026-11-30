@@ -1,4 +1,5 @@
 import type { SitePlan } from '@openldr/sync';
+import { capabilityLabel } from '@openldr/marketplace';
 import { createMarketplaceRegistries } from './marketplace-registries';
 import { getSyncConfig } from './sync-settings';
 import { CE_VERSION } from './plugin-registry';
@@ -55,8 +56,9 @@ export async function planDifference(deps: PlanDifferenceDeps, plan: SitePlan): 
     try {
       const b = await deps.findBundle({ id, version: to });
       checkBundleKind(kind, id, b.manifest);
+      // Manifest capabilities are objects ({ kind: 'host:db' }); the site admin is shown one line each.
       const caps = kind === 'plugin' && Array.isArray(b.manifest.capabilities)
-        ? b.manifest.capabilities.filter((c): c is string => typeof c === 'string')
+        ? b.manifest.capabilities.map(capabilityLabel)
         : [];
       return { kind, id, from, to, capabilities: caps, problem: null };
     } catch (e) {
