@@ -144,17 +144,23 @@ if [ "$SELF_UPDATE" -eq 1 ]; then
     *) echo "✗ Self-update needs the warehouse on the bundled Postgres, so it cannot be turned on with --target-db $TARGET_DB." >&2; exit 1 ;;
   esac
   # An existing install: its saved .env decides, not this run's defaults (Codex #792).
+  # The same rule as the helper (apps/updater/src/docker-update.ts databases()): adapter pg, and
+  # both URLs present, postgres or postgresql, on host `postgres` (Codex #794).
   if [ -f "$DIR/.env" ]; then
     SAVED_ADAPTER="$(grep -E '^TARGET_STORE_ADAPTER=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d '\r"')"
-    SAVED_TARGET="$(grep -E '^TARGET_DATABASE_URL=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d '\r"')"
     case "${SAVED_ADAPTER:-pg}" in
       pg) ;;
       *) echo "✗ Self-update needs the warehouse on the bundled Postgres, and this install's warehouse is $SAVED_ADAPTER." >&2; exit 1 ;;
     esac
-    case "$SAVED_TARGET" in
-      ''|*@postgres:*|*@postgres/*) ;;
-      *) echo "✗ Self-update needs the warehouse on the bundled Postgres, and this install's warehouse is on another server." >&2; exit 1 ;;
-    esac
+    for key in INTERNAL_DATABASE_URL TARGET_DATABASE_URL; do
+      url="$(grep -E "^$key=" "$DIR/.env" | head -1 | cut -d= -f2- | tr -d '\r"')"
+      # The host is what follows the last @ of the authority, as a URL parser reads it.
+      host="$(printf '%s' "$url" | sed -nE 's#^postgres(ql)?://([^/?#]*@)?([^:/?#@]+).*$#\3#p')"
+      if [ "$host" != "postgres" ]; then
+        echo "✗ Self-update needs the warehouse on the bundled Postgres, and this install's $key is not a postgres URL on that service." >&2
+        exit 1
+      fi
+    done
   fi
 fi
 

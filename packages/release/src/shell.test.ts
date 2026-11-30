@@ -2097,7 +2097,7 @@ describe('install.sh --self-update', () => {
   });
 
   it('an existing install keeps its other .env lines and its other overlays', () => {
-    const existing = 'AUTH_ADAPTER=local\nKEEP_ME=yes\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\n';
+    const existing = 'AUTH_ADAPTER=local\nKEEP_ME=yes\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\nINTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr\nTARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target\n';
     const r = installSh(['--no-start', '--auth', 'local', '--self-update'], existing);
     expect(r.code, r.out).toBe(0);
     expect(envOf(r.dir)).toContain('KEEP_ME=yes');
@@ -2116,7 +2116,7 @@ describe('install.sh --self-update', () => {
   });
 
   it('an existing install starts with the overlays its .env lists, not explicit -f flags that would drop them (Codex #792)', () => {
-    const existing = 'AUTH_ADAPTER=local\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\n';
+    const existing = 'AUTH_ADAPTER=local\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\nINTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr\nTARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target\n';
     const r = installSh(['--auth', 'local', '--self-update', '--ready-timeout', '0'], existing);
     const up = r.out.split('\n').find((l) => /FAKE-DOCKER: compose .*up -d/.test(l)) ?? '';
     expect(up, r.out).not.toMatch(/ -f /);
@@ -2124,9 +2124,16 @@ describe('install.sh --self-update', () => {
   });
 
   it('an existing install whose saved warehouse is not the bundled Postgres is refused, with its .env untouched (Codex #792)', () => {
+    const internal = 'INTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr\n';
+    const target = 'TARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target\n';
     for (const existing of [
-      'AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=mysql\n',
-      'AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\nTARGET_DATABASE_URL=postgres://u:p@warehouse.lab:5432/openldr_target\n',
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=mysql\n${internal}`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}TARGET_DATABASE_URL=postgres://u:p@warehouse.lab:5432/openldr_target\n`,
+      // Codex #794: a missing target, an internal database elsewhere, a host hidden after an @.
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\nINTERNAL_DATABASE_URL=postgres://openldr:pw@db.lab:5432/openldr\n${target}`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}TARGET_DATABASE_URL=postgres://u:p@postgres@warehouse.lab:5432/t\n`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}TARGET_DATABASE_URL=mysql://u:p@postgres:3306/t\n`,
     ]) {
       const r = installSh(['--no-start', '--auth', 'local', '--self-update'], existing);
       expect(r.code).not.toBe(0);
