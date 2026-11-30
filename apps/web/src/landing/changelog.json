@@ -6,6 +6,120 @@
       "version": null,
       "entries": [
         {
+          "hash": "00f98ea88",
+          "type": "fix",
+          "scope": "central",
+          "title": "One rule for a sync direction's outcome, shared by health, the CLI and Studio"
+        },
+        {
+          "hash": "28b88f8dc",
+          "type": "fix",
+          "scope": "central",
+          "title": "Clear a sync error only when a later cycle finishes, and say when each direction last worked"
+        },
+        {
+          "hash": "5f30ed130",
+          "type": "fix",
+          "scope": "studio",
+          "title": "A site missing from the health list shows Unavailable"
+        },
+        {
+          "hash": "7ec2fc097",
+          "type": "fix",
+          "scope": "studio",
+          "title": "An unreadable site report keeps its receive time and shows Unavailable"
+        },
+        {
+          "hash": "45a8f4280",
+          "type": "fix",
+          "scope": "central",
+          "title": "A clean attempt after an error clears Needs a look, using each direction's last attempt"
+        },
+        {
+          "hash": "a5124cf50",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Sites opens for central.manage alone, shows Unavailable when health fails, and gives relative times"
+        },
+        {
+          "hash": "b2cfe0999",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Name an unreadable site report apart from a site that never reported"
+        },
+        {
+          "hash": "91af25def",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Escape site text in sync site and sync health, and name an unreadable report"
+        },
+        {
+          "hash": "f10dc57c6",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Keep a site report's health when one read fails, send it from the server only, and keep it under the size cap"
+        },
+        {
+          "hash": "508179b15",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Site health and reports on the Sites page"
+        },
+        {
+          "hash": "75252b0b0",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Sync health and sync site show each site's report"
+        },
+        {
+          "hash": "60f1defd2",
+          "type": "fix",
+          "scope": "central",
+          "title": "Compare sync times past the millisecond"
+        },
+        {
+          "hash": "aefe3d33b",
+          "type": "feat",
+          "scope": "sync",
+          "title": "Each site reports to central on its sync timer"
+        },
+        {
+          "hash": "18c7c687f",
+          "type": "feat",
+          "scope": "config",
+          "title": "Each install says whether it is the desktop app, the launcher or a server"
+        },
+        {
+          "hash": "d3bbe407a",
+          "type": "feat",
+          "scope": "central",
+          "title": "Site health for IT at central"
+        },
+        {
+          "hash": "986602a8d",
+          "type": "feat",
+          "scope": "sync",
+          "title": "Central takes a report from each site"
+        },
+        {
+          "hash": "6e4ee3b43",
+          "type": "fix",
+          "scope": "sync",
+          "title": "A site report's times must be real ISO 8601 times with a zone"
+        },
+        {
+          "hash": "928db21d3",
+          "type": "feat",
+          "scope": "db",
+          "title": "Central keeps each site's latest report"
+        },
+        {
+          "hash": "151cbe565",
+          "type": "feat",
+          "scope": "sync",
+          "title": "The site report and its parser"
+        },
+        {
           "hash": "1b165528a",
           "type": "fix",
           "scope": "patients",
