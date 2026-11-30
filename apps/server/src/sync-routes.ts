@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, type AppContext } from '@openldr/bootstrap';
-import type { PushBatch, PushResponse, SyncRecord } from '@openldr/sync';
+import { parseSiteReport, SITE_REPORT_MAX_BYTES, type PushBatch, type PushResponse, type SyncRecord } from '@openldr/sync';
 
 // Site principal derived from a machine client's bearer token. The user-auth onRequest hook
 // in auth-plugin.ts is bypassed for /api/sync/* (a machine client has no user record), so the
@@ -218,6 +218,19 @@ export function registerSyncRoutes(app: FastifyInstance<any, any, any, any>, ctx
     }
 
     return reply.code(200).send({ records, nextSeq });
+  });
+
+  // POST /api/sync/report — central management slice 1. A site sends its version, install kind,
+  // plugins and sync state on each cycle; central keeps the latest per site. Machine-authed and
+  // site-scoped: the site id comes from the token, never the body. A report that does not parse is
+  // refused whole, so central never stores half a report.
+  app.post('/api/sync/report', { bodyLimit: SITE_REPORT_MAX_BYTES }, async (req, reply) => {
+    const principal = await sitePrincipal(req, reply, ctx);
+    if (!principal) return; // reply already sent (401/403)
+    const report = parseSiteReport(req.body);
+    if (!report) return reply.code(400).send({ error: 'invalid report' });
+    await ctx.syncSiteReports.put(principal.siteId, report);
+    return reply.code(204).send();
   });
 
   // POST /api/sync/pull-amendments — the owning lab's amendment delta since its 'sync-amend-pull'
