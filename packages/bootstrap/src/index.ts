@@ -1301,7 +1301,13 @@ const reporting: ReportingApi = {
   const resultFields = createResultFields({ db: termDb, admin: termAdmin, onChanged: () => { void testMapping.requestRebuild(); } });
   const loincHints = createLoincHints({ db: termDb, admin: termAdmin, ops: terminology.ops, ontology: termOntologyStore, resultFields });
   const patientIdentifierSystems = createPatientIdentifierSystems({ internalDb: termDb, externalDb, admin: termAdmin });
-  const patientIndex = createPatientIndex({ externalDb, systems: patientIdentifierSystems, engine });
+  const patientIndex = createPatientIndex({
+    externalDb, systems: patientIdentifierSystems, engine,
+    registerFacilityNames: async (ids) => {
+      const rows = await termDb.selectFrom('facility_registry').select(['id', 'name']).where('id', 'in', ids).execute();
+      return new Map(rows.map((r) => [r.id, r.name]));
+    },
+  });
   const patientDuplicates = createPatientDuplicates({ internalDb: termDb, externalDb, index: patientIndex, systems: patientIdentifierSystems });
 
   // Task 6: terminology distribution ingest — job store (queue/claim/progress/retain-latest) +
