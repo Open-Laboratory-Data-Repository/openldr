@@ -72,6 +72,9 @@ describe('SiteReportSheet', () => {
     render(<SiteReportSheet siteId="lab-south" open onOpenChange={() => {}} />);
     expect(await screen.findByText('The last report could not be read. The next one replaces it.')).toBeTruthy();
     expect(screen.queryByText('This site has not reported yet.')).toBeNull();
+    // When it arrived stays visible.
+    expect(screen.getByText(/Reported/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(new Date('2026-11-30T10:00:00.000Z').toLocaleString().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeTruthy();
   });
 
   it('says so when the report cannot load', async () => {

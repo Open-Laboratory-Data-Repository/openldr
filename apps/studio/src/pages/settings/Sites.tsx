@@ -19,7 +19,7 @@ import {
 } from '@/components/data-table';
 import { SettingsHeader } from './SettingsHeader';
 import { fetchSites, fetchSiteHealth, enrollSite, rotateSite, revokeSite, downloadCentralCertificate, type SyncSiteRow, type EnrollResult, type SiteHealthRow } from '@/api';
-import { SiteHealthBadge } from './SiteHealthBadge';
+import { SiteHealthBadge, type SiteHealthShown } from './SiteHealthBadge';
 import { SiteReportSheet } from './SiteReportSheet';
 import { useSiteTime } from './useSiteTime';
 
@@ -159,6 +159,16 @@ export function Sites() {
     catch { toast.error(t('sites.certDownloadFailed')); }
   }, [t]);
 
+  // Never reported only when central confirms no report. A failed load, or a stored report central
+  // can no longer read, is Unavailable.
+  const shownHealth = useCallback((id: string): SiteHealthShown => {
+    if (healthFailed) return 'unknown';
+    const h = health.get(id);
+    if (!h) return 'never';
+    if (h.receivedAt && !h.report) return 'unknown';
+    return h.health;
+  }, [health, healthFailed]);
+
   const columns: ColumnDef<SyncSiteRow>[] = useMemo(() => [
     { id: 'siteId', labelKey: 'sites.siteId', type: 'text', defaultVisible: true, cellClassName: 'font-medium', accessor: (s) => s.siteId },
     {
@@ -188,7 +198,7 @@ export function Sites() {
     ...(canCentral ? [
       {
         id: 'health', labelKey: 'sites.health', type: 'enum', defaultVisible: true, headClassName: 'w-32',
-        accessor: (s) => <SiteHealthBadge health={healthFailed ? 'unknown' : (health.get(s.siteId)?.health ?? 'never')} />,
+        accessor: (s) => <SiteHealthBadge health={shownHealth(s.siteId)} />,
         enumOptions: [
           { value: 'ok', label: t('sites.healthOk') },
           { value: 'warning', label: t('sites.healthWarning') },
@@ -210,7 +220,7 @@ export function Sites() {
         },
       },
     ] satisfies ColumnDef<SyncSiteRow>[] : []),
-  ], [t, canCentral, canSync, health, healthFailed, time]);
+  ], [t, canCentral, canSync, health, shownHealth, time]);
 
   // The accessors render nodes and locale-formatted dates; filtering and sorting must compare the
   // raw values, which is what these getters supply.
@@ -220,10 +230,10 @@ export function Sites() {
     clientId: (s: SyncSiteRow) => s.clientId,
     status: (s: SyncSiteRow) => s.status,
     enrolledAt: (s: SyncSiteRow) => s.enrolledAt,
-    health: (s: SyncSiteRow) => (healthFailed ? 'unknown' : (health.get(s.siteId)?.health ?? 'never')),
+    health: (s: SyncSiteRow) => shownHealth(s.siteId),
     version: (s: SyncSiteRow) => health.get(s.siteId)?.report?.version ?? '',
     lastReport: (s: SyncSiteRow) => health.get(s.siteId)?.receivedAt ?? '',
-  }), [health, healthFailed]);
+  }), [shownHealth]);
 
   const table = useTableState({ columns, defaultPageSize: 25 });
 

@@ -173,6 +173,14 @@ describe('Sites page: who sees what', () => {
     expect(screen.queryByText('Never reported')).toBeNull();
   });
 
+  it('a row with a receive time but no readable report shows Unavailable, not Never reported', async () => {
+    adminState.caps = ['central.manage'];
+    (api.fetchSiteHealth as any).mockResolvedValue([{ ...healthRows[0], health: 'never', report: null }]);
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    expect(await screen.findByText('Unavailable')).toBeTruthy();
+    expect(screen.queryByText('Never reported')).toBeNull();
+  });
+
   it('shows the last report as a relative time', async () => {
     adminState.caps = ['central.manage'];
     (api.fetchSiteHealth as any).mockResolvedValue(healthRows);

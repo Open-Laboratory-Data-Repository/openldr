@@ -79,10 +79,18 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
         ) : failed ? (
           <LoadFailed message={t('sites.report.loadFailed')} />
         ) : row && !r ? (
+          <>
+          {row.receivedAt && (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-6 py-4 text-sm">
+              <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.receivedAt')}</dt>
+              <dd>{`${time.ago(row.receivedAt)} (${time.exact(row.receivedAt)})`}</dd>
+            </dl>
+          )}
           <StripedEmpty className="min-h-[16rem]">
             {/* A receive time with no report: central holds one it can no longer read. */}
             <span className="text-sm text-muted-foreground">{t(row.receivedAt ? 'sites.report.unreadable' : 'sites.report.notReported')}</span>
           </StripedEmpty>
+          </>
         ) : row && r ? (
           <>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 px-6 py-4 text-sm">
