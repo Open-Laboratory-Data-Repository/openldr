@@ -193,7 +193,8 @@ export async function startServer(cfg: Config, logger: Logger): Promise<RunningS
     let closing: Promise<void> | undefined;
     const close = (): Promise<void> => {
       closing ??= (async () => {
-        stopUpdateWatch();
+        // A check still running finishes before the context closes (Codex #769).
+        await stopUpdateWatch();
         await shutdown();
       })();
       return closing;

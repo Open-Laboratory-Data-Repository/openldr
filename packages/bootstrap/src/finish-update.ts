@@ -141,7 +141,9 @@ export async function checkUpdateWhileRunning(deps: FinishUpdateDeps, now: Date)
     }
     const beat = readUpdaterHeartbeat(deps.dataDir);
     const age = beat ? now.getTime() - Date.parse(beat.at) : Infinity;
-    if (age > QUIET_MS) {
+    // A beat more than 60 s ahead does not count, as in updateSupport: it could hold the revision
+    // `updating` for as long as its clock runs ahead (Codex #769).
+    if (age > QUIET_MS || age < -60_000) {
       return endRevision(deps, row.revision, 'failed', [...req.done, step(QUIET_LINE)], req.approver.name, { attempt: req.attempt }) as Promise<'failed'>;
     }
     return 'none';
@@ -159,31 +161,33 @@ export interface WatchUpdatesOptions {
 /** Slice 5: runs checkUpdateWhileRunning at once and every minute on a Docker server, never two at
  *  a time. Returns the stop. Does nothing on a desktop or launcher install (its launcher restarts
  *  the server for an update), or without a data folder. */
-export function watchUpdates(o: WatchUpdatesOptions): () => void {
+export function watchUpdates(o: WatchUpdatesOptions): () => Promise<void> {
   const deps = o.deps;
-  if (o.installKind !== 'server' || !deps) return () => {};
+  if (o.installKind !== 'server' || !deps) return async () => {};
   const check = o.check ?? checkUpdateWhileRunning;
-  let busy = false;
+  let running: Promise<void> | null = null;
   let stopped = false;
   const tick = (): void => {
-    if (busy || stopped) return;
-    busy = true;
-    check(deps, deps.now())
+    if (running || stopped) return;
+    running = check(deps, deps.now())
       .then((outcome) => { if (outcome !== 'none') o.logger.info({ outcome }, 'central plan: OpenLDR update settled while running'); })
       .catch((err: unknown) => o.logger.warn({ err }, 'central plan: could not check an OpenLDR update'))
-      .finally(() => { busy = false; });
+      .finally(() => { running = null; });
   };
   tick();
   const timer = setInterval(tick, o.intervalMs ?? 60_000);
   timer.unref?.();
-  return () => {
+  // Resolves once a check already running has finished, so the caller can close the database after
+  // it (Codex #769).
+  return async () => {
     stopped = true;
     clearInterval(timer);
+    await running;
   };
 }
 
 /** watchUpdates against this install. apps/server/src/start.ts runs it once the server listens. */
-export function startUpdateWatch(ctx: AppContext): () => void {
+export function startUpdateWatch(ctx: AppContext): () => Promise<void> {
   return watchUpdates({ installKind: ctx.cfg.OPENLDR_INSTALL_KIND, deps: finishUpdateDeps(ctx), logger: ctx.logger });
 }
 

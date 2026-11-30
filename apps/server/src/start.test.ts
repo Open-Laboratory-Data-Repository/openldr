@@ -51,7 +51,7 @@ vi.mock('@openldr/bootstrap', () => ({
   drainCrashMarkersToAudit: vi.fn(async () => {}),
   finishUpdateAtStart: vi.fn(async (_ctx: unknown, phase: string) => { fakes.calls.push(`update ${phase}`); }),
   startUpdateCheck: vi.fn(() => () => { fakes.calls.push('update check stopped'); }),
-  startUpdateWatch: vi.fn(() => { fakes.calls.push('update watch started'); return () => { fakes.calls.push('update watch stopped'); }; }),
+  startUpdateWatch: vi.fn(() => { fakes.calls.push('update watch started'); return async () => { await new Promise((r) => setTimeout(r, 50)); fakes.calls.push('update watch stopped'); }; }),
   nodeExtraCertificates: vi.fn(() => fakes.extra),
   recordLoadedTrust: vi.fn(async () => {
     fakes.calls.push('trust recorded');
@@ -135,7 +135,8 @@ describe('startServer', () => {
     const server = await startServer(cfg, logger);
     expect(fakes.calls.indexOf('update listening')).toBeLessThan(fakes.calls.indexOf('update watch started'));
     await server.close();
-    expect(fakes.calls).toContain('update watch stopped');
+    // A check still running is drained before the context closes (Codex #769).
+    expect(fakes.calls.indexOf('update watch stopped')).toBeLessThan(fakes.calls.indexOf('context closed'));
     listen.mockRestore();
   });
 

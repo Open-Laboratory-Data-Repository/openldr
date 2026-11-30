@@ -219,6 +219,14 @@ describe('checkUpdateWhileRunning', () => {
     expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
   });
 
+  it('a heartbeat more than 60 s in the future does not count, so it cannot hold the update forever (Codex #769)', async () => {
+    const { deps, dataDir, row } = setup('updating', running);
+    writeUpdateRequest(dataDir, request());
+    beat(dataDir, -2);
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
+    expect(row()!.state).toBe('failed');
+  });
+
   it('a helper that beat 9 minutes ago is left to work', async () => {
     const { deps, dataDir, row } = setup('updating', running);
     writeUpdateRequest(dataDir, request());
@@ -260,8 +268,9 @@ describe('watchUpdates (slice 5)', () => {
       release();
       await vi.advanceTimersByTimeAsync(60_000);
       expect(check).toHaveBeenCalledTimes(2);
-      stop();
+      const stopped = stop();
       release();
+      await stopped;
       await vi.advanceTimersByTimeAsync(180_000);
       expect(check).toHaveBeenCalledTimes(2);
     } finally {
@@ -269,11 +278,25 @@ describe('watchUpdates (slice 5)', () => {
     }
   });
 
+  it('stop waits for a check already running before it resolves (Codex #769)', async () => {
+    const { deps } = setup('updating');
+    let release: () => void = () => {};
+    const order: string[] = [];
+    const check = vi.fn(() => new Promise<'none'>((done) => { release = () => { order.push('check done'); done('none'); }; }));
+    const stop = watchUpdates({ installKind: 'server', deps, logger, check });
+    const stopped = stop().then(() => order.push('stopped'));
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    release();
+    await stopped;
+    expect(order).toEqual(['check done', 'stopped']);
+  });
+
   it('does nothing on a desktop or launcher install, or without a data folder', () => {
     const { deps } = setup('updating');
     const check = vi.fn(async () => 'none' as const);
-    watchUpdates({ installKind: 'desktop', deps, logger, check })();
-    watchUpdates({ installKind: 'server', deps: null, logger, check })();
+    void watchUpdates({ installKind: 'desktop', deps, logger, check })();
+    void watchUpdates({ installKind: 'server', deps: null, logger, check })();
     expect(check).not.toHaveBeenCalled();
   });
 });
