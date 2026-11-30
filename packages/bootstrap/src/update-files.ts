@@ -147,6 +147,18 @@ export function readUpdateResult(dataDir: string): UpdateResult | null {
   return { attempt: r.attempt, version: r.version, from: r.from, outcome: r.outcome, error: r.error, at: r.at };
 }
 
+/** Central management slice 5: the Docker self-update helper writes this every minute, so the api
+ *  knows the helper is there and running. Only the helper writes it. */
+export const UPDATER_HEARTBEAT = 'updater.json';
+
+export interface UpdaterHeartbeat { version: string; at: string }
+
+export function readUpdaterHeartbeat(dataDir: string): UpdaterHeartbeat | null {
+  const r = readJson(join(folder(dataDir), UPDATER_HEARTBEAT));
+  if (!r || !text(r.version) || !VERSION.test(r.version) || !text(r.at, 64) || Number.isNaN(Date.parse(r.at))) return null;
+  return { version: r.version, at: r.at };
+}
+
 /** Removes the request and the result. The started files stay: the helper may still be reading. */
 export function clearUpdateRequest(dataDir: string): void {
   rmSync(requestPath(dataDir), { force: true });
