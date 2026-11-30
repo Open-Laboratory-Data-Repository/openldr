@@ -63,7 +63,10 @@ import { createSyncPushRunner, createSyncPullRunner, createAmendmentPullRunner, 
 import { createSyncPushWorker } from './sync-push-worker';
 import { createSyncPullWorker } from './sync-pull-worker';
 import { createSyncHandle, type SyncHandle } from './sync-handle';
-import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull } from './sync-runtime';
+import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, type RuntimeWorker } from './sync-runtime';
+import { createDrainWorker } from './drain-worker';
+import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom } from './site-report-sender';
+import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker } from './sync-activity-tracker';
 import { createWarehouseStatusReader, readWarehouseReading, type WarehouseStatusReader } from './warehouse-status';
@@ -1977,6 +1980,53 @@ const reporting: ReportingApi = {
       return { worker, retryQuarantine };
   };
 
+  // Central management slice 1: each site reports its version, install kind, plugins and sync
+  // state to central on the sync timer, in every sync mode. Reads `sync` (the handle below) only
+  // inside the cycle, after the handle exists. A failure here never touches sync.
+  const buildReport = async (syncCfg: SyncConfig): Promise<{ worker: RuntimeWorker }> => {
+    const { tokenProvider } = makeShared(syncCfg);
+    const sources = siteReportSourcesFrom({
+      version: CE_VERSION,
+      installKind: cfg.OPENLDR_INSTALL_KIND,
+      intervalMinutes: syncCfg.intervalMinutes,
+      plugins: { list: () => plugins.list() },
+      forms: { list: () => marketplaceForms.list() },
+      packs: { list: () => marketplacePacks.list() },
+      sync: { status: () => sync.status(), listQuarantine: () => sync.listQuarantine(), listDivergences: () => sync.listDivergences() },
+      oldestPending: async () => {
+        const cursor = await readChangeCursor(internal.db, 'sync-push');
+        const row = await internal.db
+          .selectFrom('fhir.change_log')
+          .select((eb) => eb.fn.min('recorded_at').as('m'))
+          .where('seq', '>', cursor)
+          .executeTakeFirst();
+        return row?.m ? new Date(row.m as string | number | Date) : null;
+      },
+      diskFree: async () => {
+        if (cfg.BLOB_ADAPTER !== 'fs' || !cfg.BLOB_DIR) return null; // no local data folder to measure
+        const st = await statfs(cfg.BLOB_DIR);
+        return Number(st.bavail) * Number(st.bsize);
+      },
+      now: () => new Date(),
+    });
+    const runner = createSiteReportRunner({
+      build: () => buildSiteReport(sources, logger),
+      getToken: () => tokenProvider.getToken(),
+      // Its own fetch, not postJson: central answers 204 with no body, and the runner needs the status.
+      post: async (report, token) => {
+        const res = await fetch(`${syncCfg.centralUrl}/api/sync/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(report),
+        });
+        if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
+      },
+      logger,
+    });
+    const worker = createDrainWorker({ runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site report', logger });
+    return { worker };
+  };
+
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every
   // reconcile(). readConfig degrades a transient app_settings read failure to "sync disabled" rather
   // than aborting boot (preserving the pre-refactor try/catch); buildPush/buildPull do the mode-gated
@@ -1994,6 +2044,7 @@ const reporting: ReportingApi = {
     },
     buildPush,
     buildPull,
+    buildReport,
   });
   // The first start of sync, run at most once in this process. The server runs it here, so its
   // workers are up before it listens. Any other process (an `openldr` command) leaves it to the sync
@@ -2002,10 +2053,9 @@ const reporting: ReportingApi = {
   // directly and is not held back by this.
   let syncFirstStart: Promise<void> | undefined;
   const ensureSyncStarted = (): Promise<void> => (syncFirstStart ??= syncRuntime.reconcile());
-  if (opts.startSyncWorkers) await ensureSyncStarted();
-
   // Sync S4: expose a status/trigger handle over the runtime. Always present — a disabled node
-  // reports enabled:false + null directions and triggerNow() is a no-op.
+  // reports enabled:false + null directions and triggerNow() is a no-op. Made before the first
+  // start, because the site report worker reads it in its first cycle.
   const sync = createSyncHandle({
     db: internal.db,
     runtime: syncRuntime,
@@ -2014,6 +2064,8 @@ const reporting: ReportingApi = {
     activity: syncActivityTracker,
     ensureStarted: opts.startSyncWorkers ? undefined : ensureSyncStarted,
   });
+  if (opts.startSyncWorkers) await ensureSyncStarted();
+
 
   const pluginData = createPluginDataStore(internal.db);
   // Generic, caller-driven DHIS2 push orchestration (mapping/orgUnitMap supplied by the
