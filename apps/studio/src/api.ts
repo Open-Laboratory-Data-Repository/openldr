@@ -729,6 +729,57 @@ export async function copySitePlan(siteId: string, fromSiteId: string): Promise<
   return res.json() as Promise<SitePlanView>;
 }
 
+// ── Central management slice 3: user jobs for a site, kept at central ──────────
+// Studio MIRRORS SiteJob and JobResult (@openldr/sync site-job) and SiteJobView
+// (@openldr/bootstrap site-jobs). All three routes need central.manage.
+export type SiteJobKind = 'add_user' | 'disable_user' | 'reset_password';
+export interface JobResult {
+  jobId: string;
+  outcome: 'done' | 'declined' | 'failed';
+  by: string;
+  at: string;
+  error: string | null;
+  temporaryPassword: null;
+  note: string | null;
+}
+export interface SiteJobView {
+  id: string;
+  kind: SiteJobKind;
+  username: string;
+  role: string | null;
+  name: string | null;
+  email: string | null;
+  requestedBy: string;
+  requestedAt: string;
+  state: 'waiting' | 'done' | 'declined' | 'failed';
+  result: JobResult | null;
+  passwordWaiting: boolean;
+  passwordFor: string | null;
+  passwordIsMine: boolean;
+}
+export interface SiteJobInput { kind: SiteJobKind; username: string; role?: string; name?: string | null; email?: string | null }
+
+const jobsPath = (siteId: string): string => `/api/settings/sync/sites/${encodeURIComponent(siteId)}/jobs`;
+
+export async function fetchSiteJobs(siteId: string, page: number, pageSize: number): Promise<{ rows: SiteJobView[]; total: number }> {
+  const res = await authFetch(`${jobsPath(siteId)}?page=${page}&pageSize=${pageSize}`);
+  if (!res.ok) throw await statusError(res, "load the site's user requests");
+  return res.json() as Promise<{ rows: SiteJobView[]; total: number }>;
+}
+
+export async function addSiteJob(siteId: string, body: SiteJobInput): Promise<{ id: string }> {
+  const res = await authFetch(jobsPath(siteId), jbody(body, 'POST'));
+  if (!res.ok) throw await statusError(res, 'send the request');
+  return res.json() as Promise<{ id: string }>;
+}
+
+/** The temporary password a site sent back, once, to the user who asked. */
+export async function revealSiteJobPassword(siteId: string, jobId: string): Promise<string> {
+  const res = await authFetch(`${jobsPath(siteId)}/${encodeURIComponent(jobId)}/password`, { method: 'POST' });
+  if (!res.ok) throw await statusError(res, 'show the password');
+  return ((await res.json()) as { temporaryPassword: string }).temporaryPassword;
+}
+
 // ── Central management slice 2: central's changes, at the site ──────────────────
 // Studio MIRRORS PlanStep (@openldr/bootstrap plan-difference) and the /api/central-changes body.
 // All three routes need central.approve.
