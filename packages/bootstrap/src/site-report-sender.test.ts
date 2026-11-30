@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseSiteReport } from '@openldr/sync';
-import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, type SiteReportSources } from './site-report-sender';
+import { parseSiteReport, SITE_REPORT_MAX_BYTES } from '@openldr/sync';
+import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor, type SiteReportSources } from './site-report-sender';
 
 const NOW = new Date('2026-11-30T12:00:00.000Z');
 const logger = () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }) as never;
@@ -10,6 +10,7 @@ function sources(over: Partial<SiteReportSources> = {}): SiteReportSources {
     version: '0.1.15',
     installKind: 'launcher',
     intervalMinutes: 15,
+    mode: 'bidirectional',
     listBundles: async () => [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
     syncState: async () => ({
       mode: 'bidirectional',
@@ -63,9 +64,9 @@ describe('buildSiteReport', () => {
     expect(parseSiteReport(r)).not.toBeNull();
   });
 
-  it('a failing sync state gives zero counts and no directions', async () => {
-    const r = await buildSiteReport(sources({ syncState: async () => { throw new Error('db'); } }), logger());
-    expect(r.sync).toEqual({ mode: 'bidirectional', push: null, pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0 });
+  it('a failing sync state gives zero counts and no directions, and keeps the configured mode', async () => {
+    const r = await buildSiteReport(sources({ mode: 'push', syncState: async () => { throw new Error('db'); } }), logger());
+    expect(r.sync).toEqual({ mode: 'push', push: null, pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0 });
     expect(parseSiteReport(r)).not.toBeNull();
   });
 
@@ -92,6 +93,8 @@ describe('siteReportSourcesFrom', () => {
     version: '0.1.15',
     installKind: 'desktop' as const,
     intervalMinutes: 30,
+    mode: 'bidirectional' as const,
+    logger: logger(),
     plugins: { list: async () => [
       { id: 'lab-bench', version: '0.6.7', active: true, enabled: true },
       { id: 'lab-bench', version: '0.6.2', active: false, enabled: true },
@@ -143,6 +146,79 @@ describe('siteReportSourcesFrom', () => {
     const s = siteReportSourcesFrom({ ...base, sync: { ...base.sync, status: async () => ({ ...(await base.sync.status()), pendingPush: 0 }) } } as never);
     expect((await s.syncState()).oldestPendingAt).toBeNull();
     expect(oldestPending).not.toHaveBeenCalled();
+  });
+});
+
+describe('siteReportSourcesFrom: one failing read does not hide the others', () => {
+  const base = () => ({
+    version: '0.1.15', installKind: 'server' as const, intervalMinutes: 15, mode: 'push' as const, logger: logger(),
+    plugins: { list: async () => [] }, forms: { list: async () => [] }, packs: { list: async () => [] },
+    sync: {
+      status: async () => ({
+        enabled: true, mode: 'push', centralUrl: 'u', siteId: 's', pendingPush: 5,
+        push: { running: true, lastSeq: 1, lastSyncedAt: null, lastAttemptAt: null, lastSuccessAt: '2026-11-30T10:00:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'central responded 503' },
+        pull: null,
+      }),
+      listQuarantine: async () => [{ status: 'quarantined' }],
+      listDivergences: async () => [{}],
+    },
+    oldestPending: async () => new Date('2026-11-30T09:00:00.000Z'),
+    diskFree: async () => null,
+    now: () => NOW,
+  });
+
+  it('a failing oldestPending query keeps the failed push, the counts and the mode', async () => {
+    const r = await buildSiteReport(siteReportSourcesFrom({ ...base(), oldestPending: async () => { throw new Error('db'); } } as never), logger());
+    expect(r.sync).toEqual({
+      mode: 'push',
+      push: { lastSuccessAt: '2026-11-30T10:00:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'central responded 503' },
+      pull: null, pendingPush: 5, oldestPendingAt: null, quarantined: 1, divergences: 1,
+    });
+  });
+
+  it('a failing quarantine list keeps the status and divergences', async () => {
+    const b = base();
+    const r = await buildSiteReport(siteReportSourcesFrom({ ...b, sync: { ...b.sync, listQuarantine: async () => { throw new Error('db'); } } } as never), logger());
+    expect(r.sync.push?.lastError).toBe('central responded 503');
+    expect(r.sync.quarantined).toBe(0);
+    expect(r.sync.divergences).toBe(1);
+  });
+
+  it('a failing status keeps the configured mode and the counts', async () => {
+    const b = base();
+    const r = await buildSiteReport(siteReportSourcesFrom({ ...b, sync: { ...b.sync, status: async () => { throw new Error('db'); } } } as never), logger());
+    expect(r.sync).toMatchObject({ mode: 'push', push: null, pendingPush: 0, quarantined: 1, divergences: 1 });
+  });
+});
+
+describe('buildSiteReport keeps the sent body under the byte cap', () => {
+  it('drops bundles from the end until the JSON fits, and keeps every health field', async () => {
+    // Multibyte and escaped characters: each counts for more bytes than its length.
+    const id = (i: number) => `é"\\${i}`.padEnd(200, 'ü');
+    const many = Array.from({ length: 500 }, (_, i) => ({ id: id(i), version: 'v'.padEnd(200, 'ß'), type: 'form-template' as const, status: 'installed' }));
+    const r = await buildSiteReport(sources({ listBundles: async () => many }), logger());
+    const bytes = Buffer.byteLength(JSON.stringify(r), 'utf8');
+    expect(bytes).toBeLessThanOrEqual(SITE_REPORT_MAX_BYTES);
+    expect(r.bundles.length).toBeGreaterThan(0);
+    expect(r.bundles.length).toBeLessThan(500);
+    expect(r.bundles[0].id).toBe(id(0));
+    expect(r.sync.pendingPush).toBe(2);
+    expect(r.version).toBe('0.1.15');
+    expect(parseSiteReport(r)).not.toBeNull();
+  });
+
+  it('leaves a report that already fits alone', async () => {
+    const r = await buildSiteReport(sources(), logger());
+    expect(r.bundles).toHaveLength(1);
+  });
+});
+
+describe('siteReportBuilderFor', () => {
+  const build = async () => ({ worker: { start() {}, stop() {}, trigger() {}, isRunning: () => false } });
+  it('gives the report worker to the long-running server only', () => {
+    expect(siteReportBuilderFor(true, build)).toBe(build);
+    expect(siteReportBuilderFor(false, build)).toBeUndefined();
+    expect(siteReportBuilderFor(undefined, build)).toBeUndefined();
   });
 });
 

@@ -65,7 +65,7 @@ import { createSyncPullWorker } from './sync-pull-worker';
 import { createSyncHandle, type SyncHandle } from './sync-handle';
 import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, type RuntimeWorker } from './sync-runtime';
 import { createDrainWorker } from './drain-worker';
-import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom } from './site-report-sender';
+import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker } from './sync-activity-tracker';
@@ -1989,6 +1989,8 @@ const reporting: ReportingApi = {
       version: CE_VERSION,
       installKind: cfg.OPENLDR_INSTALL_KIND,
       intervalMinutes: syncCfg.intervalMinutes,
+      mode: syncCfg.mode,
+      logger,
       plugins: { list: () => plugins.list() },
       forms: { list: () => marketplaceForms.list() },
       packs: { list: () => marketplacePacks.list() },
@@ -2044,7 +2046,8 @@ const reporting: ReportingApi = {
     },
     buildPush,
     buildPull,
-    buildReport,
+    // Only the long-running server reports. See siteReportBuilderFor.
+    buildReport: siteReportBuilderFor(opts.startSyncWorkers, buildReport),
   });
   // The first start of sync, run at most once in this process. The server runs it here, so its
   // workers are up before it listens. Any other process (an `openldr` command) leaves it to the sync

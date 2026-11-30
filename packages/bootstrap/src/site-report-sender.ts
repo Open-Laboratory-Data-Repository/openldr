@@ -1,6 +1,7 @@
 import type { Logger } from '@openldr/core';
 import {
   SITE_REPORT_MAX_BUNDLES,
+  SITE_REPORT_MAX_BYTES,
   type CycleResult,
   type InstallKind,
   type SiteReport,
@@ -17,6 +18,8 @@ export interface SiteReportSources {
   version: string;
   installKind: InstallKind;
   intervalMinutes: number;
+  /** The configured sync mode. Sent even when the sync state cannot be read. */
+  mode: SiteReport['sync']['mode'];
   listBundles(): Promise<SiteReportBundle[]>;
   syncState(): Promise<SiteReport['sync']>;
   /** Free bytes where the data folder is, or null when the site has no local data folder. */
@@ -32,9 +35,29 @@ const clip = (s: string, max: number): string => (s.length > max ? s.slice(0, ma
 const clipDir = (d: SiteReportDirection | null): SiteReportDirection | null =>
   d ? { ...d, lastError: d.lastError === null ? null : clip(d.lastError, LONG) } : null;
 
-const EMPTY_SYNC: SiteReport['sync'] = {
-  mode: 'bidirectional', push: null, pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0,
-};
+const emptySync = (mode: SiteReport['sync']['mode']): SiteReport['sync'] => ({
+  mode, push: null, pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0,
+});
+
+// Central refuses a body over SITE_REPORT_MAX_BYTES. Aim a little under it, so the JSON the fetch
+// sends always fits. Clipping each string is not enough: 500 long ids still add up.
+const BODY_BUDGET = SITE_REPORT_MAX_BYTES - 4096;
+const bodyBytes = (r: SiteReport): number => Buffer.byteLength(JSON.stringify(r), 'utf8');
+
+/** Drop bundles from the end until the JSON fits. The health fields are never dropped. */
+function fitBody(r: SiteReport, logger: Logger): SiteReport {
+  if (bodyBytes(r) <= BODY_BUDGET) return r;
+  // The largest count that fits, found by halving.
+  let lo = 0;
+  let hi = r.bundles.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (bodyBytes({ ...r, bundles: r.bundles.slice(0, mid) }) <= BODY_BUDGET) lo = mid;
+    else hi = mid - 1;
+  }
+  logger.warn({ kept: lo, of: r.bundles.length }, 'site report: too large; sending only the first bundles');
+  return { ...r, bundles: r.bundles.slice(0, lo) };
+}
 
 async function orEmpty<T>(what: string, read: () => Promise<T>, empty: T, logger: Logger): Promise<T> {
   try {
@@ -49,10 +72,10 @@ async function orEmpty<T>(what: string, read: () => Promise<T>, empty: T, logger
 export async function buildSiteReport(src: SiteReportSources, logger: Logger): Promise<SiteReport> {
   const [bundles, sync, diskFreeBytes] = await Promise.all([
     orEmpty('bundles', () => src.listBundles(), [] as SiteReportBundle[], logger),
-    orEmpty('sync', () => src.syncState(), EMPTY_SYNC, logger),
+    orEmpty('sync', () => src.syncState(), emptySync(src.mode), logger),
     orEmpty('disk', () => src.diskFreeBytes(), null as number | null, logger),
   ]);
-  return {
+  return fitBody({
     reportedAt: src.now().toISOString(),
     version: clip(src.version, SHORT),
     installKind: src.installKind,
@@ -65,7 +88,7 @@ export async function buildSiteReport(src: SiteReportSources, logger: Logger): P
     })),
     sync: { ...sync, push: clipDir(sync.push), pull: clipDir(sync.pull) },
     diskFreeBytes: diskFreeBytes === null ? null : Math.max(0, Math.floor(diskFreeBytes)),
-  };
+  }, logger);
 }
 
 /** What the sources read from. Narrow shapes, so tests can pass plain objects. */
@@ -73,6 +96,8 @@ export interface SiteReportSourceDeps {
   version: string;
   installKind: InstallKind;
   intervalMinutes: number;
+  mode: SiteReport['sync']['mode'];
+  logger: Logger;
   plugins: { list(): Promise<{ id: string; version: string; active: boolean; enabled: boolean }[]> };
   forms: { list(): Promise<{ artifactId: string; version: string }[]> };
   packs: { list(): Promise<{ artifactId: string; version: string; status: string }[]> };
@@ -95,6 +120,7 @@ export function siteReportSourcesFrom(deps: SiteReportSourceDeps): SiteReportSou
     version: deps.version,
     installKind: deps.installKind,
     intervalMinutes: deps.intervalMinutes,
+    mode: deps.mode,
     async listBundles() {
       const [plugins, forms, packs] = await Promise.all([deps.plugins.list(), deps.forms.list(), deps.packs.list()]);
       return [
@@ -107,15 +133,19 @@ export function siteReportSourcesFrom(deps: SiteReportSourceDeps): SiteReportSou
       ];
     },
     async syncState() {
+      // Each read stands alone: one that fails is sent empty, and never hides what the others found.
       const [status, quarantine, divergences] = await Promise.all([
-        deps.sync.status(), deps.sync.listQuarantine(), deps.sync.listDivergences(),
+        orEmpty('sync status', () => deps.sync.status(), null, deps.logger),
+        orEmpty('quarantine', () => deps.sync.listQuarantine(), [] as { status: string }[], deps.logger),
+        orEmpty('divergences', () => deps.sync.listDivergences(), [] as unknown[], deps.logger),
       ]);
-      const oldest = status.pendingPush > 0 ? await deps.oldestPending() : null;
+      const pendingPush = status?.pendingPush ?? 0;
+      const oldest = pendingPush > 0 ? await orEmpty('oldest pending', () => deps.oldestPending(), null, deps.logger) : null;
       return {
-        mode: status.mode,
-        push: toDir(status.push),
-        pull: toDir(status.pull),
-        pendingPush: status.pendingPush,
+        mode: status?.mode ?? deps.mode,
+        push: toDir(status?.push ?? null),
+        pull: toDir(status?.pull ?? null),
+        pendingPush,
         oldestPendingAt: oldest ? oldest.toISOString() : null,
         // 'holding' rows are still being retried; only a quarantined one needs a person.
         quarantined: quarantine.filter((q) => q.status === 'quarantined').length,
@@ -158,4 +188,11 @@ export function createSiteReportRunner(deps: SiteReportRunnerDeps): { runCycle()
       return done;
     },
   };
+}
+
+/** The report worker belongs to the long-running server. A CLI command that starts sync in its own
+ *  process (its status reads it) must not send a report: its liveness is empty, and the report
+ *  would overwrite the server's on central. */
+export function siteReportBuilderFor<B>(startSyncWorkers: boolean | undefined, build: B): B | undefined {
+  return startSyncWorkers ? build : undefined;
 }
