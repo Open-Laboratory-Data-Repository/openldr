@@ -51,6 +51,7 @@ vi.mock('@openldr/bootstrap', () => ({
   drainCrashMarkersToAudit: vi.fn(async () => {}),
   finishUpdateAtStart: vi.fn(async (_ctx: unknown, phase: string) => { fakes.calls.push(`update ${phase}`); }),
   startUpdateCheck: vi.fn(() => () => { fakes.calls.push('update check stopped'); }),
+  startUpdateWatch: vi.fn(() => { fakes.calls.push('update watch started'); return () => { fakes.calls.push('update watch stopped'); }; }),
   nodeExtraCertificates: vi.fn(() => fakes.extra),
   recordLoadedTrust: vi.fn(async () => {
     fakes.calls.push('trust recorded');
@@ -124,6 +125,17 @@ describe('startServer', () => {
     expect(fakes.calls.indexOf('update boot')).toBeLessThan(fakes.calls.indexOf('app built'));
     expect(fakes.calls.indexOf('listening')).toBeLessThan(fakes.calls.indexOf('update listening'));
     await server.close();
+    listen.mockRestore();
+  });
+
+  // Slice 5: a Docker server settles an update while it runs, from once it listens until it closes.
+  it('starts the running update check after it listens, and stops it on close', async () => {
+    const listen = vi.spyOn(fakes.app, 'listen').mockImplementation(async () => { fakes.calls.push('listening'); return 'http://127.0.0.1:3991'; });
+    const { startServer } = await import('./start');
+    const server = await startServer(cfg, logger);
+    expect(fakes.calls.indexOf('update listening')).toBeLessThan(fakes.calls.indexOf('update watch started'));
+    await server.close();
+    expect(fakes.calls).toContain('update watch stopped');
     listen.mockRestore();
   });
 
