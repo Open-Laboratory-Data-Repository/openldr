@@ -1100,7 +1100,8 @@ describe('sync routes — POST /api/sync/plan and /api/sync/plan-result', () => 
   });
 
   it("keeps a result for the token's site, ignoring any site in the body; 400 for a bad one", async () => {
-    const { ctx, results } = fakePlanCtx();
+    const { ctx, results, plans } = fakePlanCtx();
+    plans[SITE] = { revision: 2, plan: planBody }; // central issued revision 2 to this site
     const app = appWith(ctx);
     const ok = await app.inject({ method: 'POST', url: '/api/sync/plan-result', headers: AUTH, payload: { revision: 2, outcome: 'applied', by: 'site-admin', at: '2026-11-30T12:00:00.000Z', steps: [], siteId: 'lab-B' } });
     expect(ok.statusCode).toBe(204);

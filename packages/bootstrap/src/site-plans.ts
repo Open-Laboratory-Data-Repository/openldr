@@ -80,10 +80,15 @@ export async function servePlan(
   return { revision: row.revision, plan };
 }
 
-/** A site's result for one revision. A late result for an older revision is stale and changes nothing. */
+/** A site's result for one revision central issued. A late result for an older revision is stale and
+ *  changes nothing; a revision never issued (none saved, or above the latest) is invalid. */
 export async function takePlanResult(ctx: Ctx, siteId: string, raw: unknown): Promise<'kept' | 'stale' | 'invalid'> {
   const result = parsePlanResult(raw);
   if (!result) return 'invalid';
+  // Only a revision central issued to this site: none above its latest plan. A result for a
+  // revision never issued would otherwise make the real results look stale.
+  const issued = await ctx.sitePlans.get(siteId);
+  if (!issued || result.revision > issued.revision) return 'invalid';
   const kept = await ctx.sitePlans.putResult(siteId, result.revision, result);
   if (!kept) return 'stale';
   await recordAuditEvent(ctx, { actorType: 'system', actorId: null, actorName: `site ${siteId}` }, {

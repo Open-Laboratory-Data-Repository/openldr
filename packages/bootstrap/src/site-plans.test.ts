@@ -100,9 +100,31 @@ describe('servePlan', () => {
 describe('takePlanResult', () => {
   it('keeps a result and audits it; a late older one is stale; a bad one is invalid', async () => {
     const { ctx, audit } = fakeCtx();
+    for (let i = 0; i < 3; i++) await saveSitePlan(ctx, 'lab-a', plan(`0.6.${i}`), actor);
+    audit.mockClear();
     expect(await takePlanResult(ctx, 'lab-a', result(3))).toBe('kept');
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'central.plan.result', entityId: 'lab-a' }));
     expect(await takePlanResult(ctx, 'lab-a', result(2, 'failed'))).toBe('stale');
     expect(await takePlanResult(ctx, 'lab-a', { revision: 'x' })).toBe('invalid');
+  });
+});
+
+describe('takePlanResult only for a revision central issued (Codex Task 4 finding 1)', () => {
+  it('refuses a result when the site has no plan, without storing or auditing it', async () => {
+    const { ctx, audit, results } = fakeCtx();
+    expect(await takePlanResult(ctx, 'lab-a', result(1))).toBe('invalid');
+    expect(results.size).toBe(0);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it('refuses a revision above the latest issued, then keeps a valid one', async () => {
+    const { ctx, audit, results } = fakeCtx();
+    await saveSitePlan(ctx, 'lab-a', plan('0.6.7'), actor);
+    audit.mockClear();
+    expect(await takePlanResult(ctx, 'lab-a', result(5))).toBe('invalid');
+    expect(results.size).toBe(0);
+    expect(audit).not.toHaveBeenCalled();
+    expect(await takePlanResult(ctx, 'lab-a', result(1))).toBe('kept');
+    expect(results.get('lab-a')!.revision).toBe(1);
   });
 });
