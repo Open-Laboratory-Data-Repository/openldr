@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "1b165528a",
+          "type": "fix",
+          "scope": "patients",
+          "title": "Name a managing facility from the facility register too"
+        },
+        {
           "hash": "32115d7c5",
           "type": "fix",
           "scope": "studio",
