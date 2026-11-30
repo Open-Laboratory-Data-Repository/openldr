@@ -132,4 +132,13 @@ describe('the helper\'s files in the shared update folder', () => {
     expect(readdirSync(join(d, 'update')).filter((n) => n.endsWith('.tmp'))).toEqual([]);
     expect(existsSync(outside)).toBe(true);
   });
+
+  it('a publication that fails leaves no temporary file, keeps what was there, and throws its error (Codex #776)', () => {
+    const d = dataDir();
+    mkdirSync(join(d, 'update', 'result.json', 'blocker'), { recursive: true });
+    writeFileSync(join(d, 'update', 'other'), 'keep');
+    expect(() => writeHelperResult(d, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'failed', error: 'why', at: '2026-11-30T18:00:00.000Z' })).toThrow();
+    expect(readdirSync(join(d, 'update')).sort()).toEqual(['other', 'result.json']);
+    expect(readFileSync(join(d, 'update', 'other'), 'utf8')).toBe('keep');
+  });
 });

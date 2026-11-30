@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { closeSync, fchmodSync, fchownSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeSync } from 'node:fs';
+import { closeSync, fchmodSync, fchownSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { IMAGES_NAME, IMAGES_SIG_NAME, RELEASE_PUBLIC_KEYS, verifyReleaseSums } from '@openldr/core/release-signature';
 import { parseImagesList, type ImagesList } from '@openldr/release/images-list';
@@ -92,14 +92,25 @@ function writeShared(dataDir: string, name: string, body: string, owner?: FileOw
   const tmp = join(dir, `.${name}.${randomBytes(8).toString('hex')}.tmp`);
   const fd = openSync(tmp, 'wx', 0o644);
   try {
-    writeSync(fd, body);
-    fchmodSync(fd, 0o644);
-    if (owner) fchownSync(fd, owner.uid, owner.gid);
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
+    try {
+      // writeFileSync on a descriptor writes the whole body (writeSync may write part of it).
+      writeFileSync(fd, body);
+      fchmodSync(fd, 0o644);
+      if (owner) fchownSync(fd, owner.uid, owner.gid);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(tmp, path);
+  } catch (e) {
+    // The temporary name goes; what was there stays; the original error is the one thrown (Codex #776).
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // Already gone.
+    }
+    throw e;
   }
-  renameSync(tmp, path);
 }
 
 export interface HelperResult { attempt: string; version: string; from: string; outcome: 'rolled_back' | 'failed'; error: string; at: string }
