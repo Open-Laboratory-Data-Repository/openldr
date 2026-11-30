@@ -164,6 +164,7 @@ export interface SiteJobsTable {
   job: ColumnType<unknown, string, string>;
   requested_by_id: string | null;
   requested_by_name: string;
+  requested_by_key: string;
   created_at: Generated<Date>;
   state: string;
   result: ColumnType<unknown | null, string | null, string | null>;
@@ -173,6 +174,7 @@ export interface SiteJobSecretsTable {
   job_id: string;
   site_id: string;
   secret: string;
+  requester_key: string;
   until: Date;
 }
 export interface ReceivedJobsTable {

@@ -16,8 +16,6 @@ export interface ReceivedJobRow {
   result: unknown | null;
   resultAt: string | null;
   resultSent: boolean;
-  /** Sealed. Only the result sender reads it. */
-  secret: string | null;
 }
 
 export interface ReceivedJobStore {
@@ -29,12 +27,13 @@ export interface ReceivedJobStore {
   start(id: string): Promise<boolean>;
   /** done and failed only from running; declined only from waiting. */
   finish(id: string, state: 'done' | 'failed' | 'declined', result: unknown, resultAt: string, sealedSecret: string | null): Promise<boolean>;
-  /** Finished jobs whose result central has not acknowledged. */
-  unsent(): Promise<ReceivedJobRow[]>;
+  /** Finished jobs whose result central has not acknowledged, with each one's sealed password.
+   *  The only read that carries the password: for the result sender, never for a list. */
+  outbound(): Promise<{ row: ReceivedJobRow; secret: string | null }[]>;
   /** Central has this result: mark it sent and clear the sealed password. */
   markSent(id: string, resultAt: string): Promise<void>;
-  /** A job cut short (a restart) becomes failed with this result. Returns how many. */
-  recoverInterrupted(result: unknown, resultAt: string): Promise<number>;
+  /** Each job cut short (a restart) becomes failed with its own result. Returns how many. */
+  recoverInterrupted(resultFor: (jobId: string) => unknown, resultAt: string): Promise<number>;
 }
 
 const json = (v: unknown): unknown => (typeof v === 'string' ? JSON.parse(v) : v);
@@ -48,8 +47,9 @@ const toRow = (r: Raw): ReceivedJobRow => ({
   result: r.result == null ? null : json(r.result),
   resultAt: r.result_at ?? null,
   resultSent: Boolean(r.result_sent),
-  secret: r.secret ?? null,
 });
+// Every read but outbound() names its columns, so the sealed password is never selected.
+const COLUMNS = ['id', 'job', 'received_at', 'state', 'result', 'result_at', 'result_sent'] as const;
 
 export function createReceivedJobStore(db: Kysely<InternalSchema>): ReceivedJobStore {
   return {
@@ -70,11 +70,11 @@ export function createReceivedJobStore(db: Kysely<InternalSchema>): ReceivedJobS
       return added;
     },
     async list() {
-      const r = await db.selectFrom('received_jobs').selectAll().orderBy('received_at').orderBy('id').execute();
+      const r = await db.selectFrom('received_jobs').select(COLUMNS).orderBy('received_at').orderBy('id').execute();
       return r.map((x) => toRow(x as unknown as Raw));
     },
     async get(id) {
-      const r = await db.selectFrom('received_jobs').selectAll().where('id', '=', id).executeTakeFirst();
+      const r = await db.selectFrom('received_jobs').select(COLUMNS).where('id', '=', id).executeTakeFirst();
       return r ? toRow(r as unknown as Raw) : undefined;
     },
     async start(id) {
@@ -89,22 +89,27 @@ export function createReceivedJobStore(db: Kysely<InternalSchema>): ReceivedJobS
         .executeTakeFirst();
       return Number(u.numUpdatedRows) > 0;
     },
-    async unsent() {
+    async outbound() {
       const r = await db.selectFrom('received_jobs').selectAll()
         .where('state', 'in', ['done', 'declined', 'failed']).where('result_sent', '=', false)
         .orderBy('received_at').orderBy('id').execute();
-      return r.map((x) => toRow(x as unknown as Raw));
+      return r.map((x) => ({ row: toRow(x as unknown as Raw), secret: x.secret ?? null }));
     },
     async markSent(id, resultAt) {
       await db.updateTable('received_jobs').set({ result_sent: true, secret: null })
         .where('id', '=', id).where('result_at', '=', resultAt).execute();
     },
-    async recoverInterrupted(result, resultAt) {
-      const u = await db.updateTable('received_jobs')
-        .set({ state: 'failed', result: JSON.stringify(result), result_at: resultAt, result_sent: false, secret: null })
-        .where('state', '=', 'running')
-        .executeTakeFirst();
-      return Number(u.numUpdatedRows);
+    async recoverInterrupted(resultFor, resultAt) {
+      const running = await db.selectFrom('received_jobs').select('id').where('state', '=', 'running').execute();
+      let n = 0;
+      for (const { id } of running) {
+        const u = await db.updateTable('received_jobs')
+          .set({ state: 'failed', result: JSON.stringify(resultFor(id)), result_at: resultAt, result_sent: false, secret: null })
+          .where('id', '=', id).where('state', '=', 'running')
+          .executeTakeFirst();
+        n += Number(u.numUpdatedRows);
+      }
+      return n;
     },
   };
 }

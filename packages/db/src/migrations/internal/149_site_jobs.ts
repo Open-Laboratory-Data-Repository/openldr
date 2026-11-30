@@ -17,6 +17,8 @@ export async function up(db: Kysely<any>): Promise<void> {
     .addColumn('job', 'jsonb', (c) => c.notNull())
     .addColumn('requested_by_id', 'text')
     .addColumn('requested_by_name', 'text', (c) => c.notNull())
+    // Who may read the job's password: 'user:<id>', or 'cli:<OS user>' for a local CLI request.
+    .addColumn('requested_by_key', 'text', (c) => c.notNull())
     .addColumn('created_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
     .addColumn('state', 'text', (c) => c.notNull())
     .addColumn('result', 'jsonb')
@@ -28,6 +30,7 @@ export async function up(db: Kysely<any>): Promise<void> {
     .addColumn('job_id', 'uuid', (c) => c.primaryKey())
     .addColumn('site_id', 'text', (c) => c.notNull())
     .addColumn('secret', 'text', (c) => c.notNull())
+    .addColumn('requester_key', 'text', (c) => c.notNull())
     .addColumn('until', 'timestamptz', (c) => c.notNull())
     .execute();
   await db.schema

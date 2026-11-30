@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { Kysely, PostgresDialect } from 'kysely';
+import { Kysely, PostgresDialect, sql } from 'kysely';
 import pg from 'pg';
 import { createSiteJobStore } from './site-job-store';
 import { up } from './migrations/internal/149_site_jobs';
@@ -10,6 +10,7 @@ import { up } from './migrations/internal/149_site_jobs';
 // stores on their own pools as two requests. FHIR_SAVE_TEST_DATABASE_URL points at a server's
 // maintenance database, as for site-plan-store.live.test.ts.
 const url = process.env.FHIR_SAVE_TEST_DATABASE_URL;
+const IT = { id: 'u-it', name: 'it', key: 'user:u-it' };
 
 describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', () => {
   let admin: pg.Client;
@@ -29,6 +30,9 @@ describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', 
       dbs.push(new Kysely<any>({ dialect: new PostgresDialect({ pool }) }));
     }
     await up(dbs[0]!);
+    // addIfRoom locks the site's sync_sites row; only that column is needed here.
+    await sql`create table sync_sites (site_id text primary key)`.execute(dbs[0]!);
+    await sql`insert into sync_sites (site_id) values ('lab-a')`.execute(dbs[0]!);
   });
 
   afterAll(async () => {
@@ -42,9 +46,9 @@ describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', 
     for (let i = 0; i < 25; i++) {
       const id = randomUUID();
       const store = createSiteJobStore(dbs[0]!);
-      await store.add('lab-a', { id, kind: 'reset_password' }, { id: 'u-it', name: 'it' });
+      await store.addIfRoom('lab-a', { id, kind: 'reset_password' }, IT, 1000);
       expect(await store.putResult('lab-a', id, { outcome: 'done' }, 'done', `sealed-${i}`, until)).toBe('stored');
-      const got = await Promise.all([createSiteJobStore(dbs[0]!).takeSecret('lab-a', id), createSiteJobStore(dbs[1]!).takeSecret('lab-a', id)]);
+      const got = await Promise.all([createSiteJobStore(dbs[0]!).takeSecret('lab-a', id, IT.key, new Date()), createSiteJobStore(dbs[1]!).takeSecret('lab-a', id, IT.key, new Date())]);
       expect(got.filter((g) => g !== null), String(i)).toEqual([`sealed-${i}`]);
     }
   });
@@ -53,14 +57,29 @@ describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', 
     const until = new Date(Date.now() + 7 * 86_400_000);
     for (let i = 0; i < 25; i++) {
       const id = randomUUID();
-      await createSiteJobStore(dbs[0]!).add('lab-a', { id, kind: 'add_user' }, { id: 'u-it', name: 'it' });
+      await createSiteJobStore(dbs[0]!).addIfRoom('lab-a', { id, kind: 'add_user' }, IT, 1000);
       const answers = await Promise.all([
         createSiteJobStore(dbs[0]!).putResult('lab-a', id, { outcome: 'done' }, 'done', 'first', until),
         createSiteJobStore(dbs[1]!).putResult('lab-a', id, { outcome: 'done' }, 'done', 'second', until),
       ]);
       expect([...answers].sort(), String(i)).toEqual(['already', 'stored']);
-      const kept = await createSiteJobStore(dbs[0]!).takeSecret('lab-a', id);
+      const kept = await createSiteJobStore(dbs[0]!).takeSecret('lab-a', id, IT.key, new Date());
       expect(['first', 'second']).toContain(kept);
+    }
+  });
+
+  it('two adds at once to a site with 49 waiting: one is let in, the other refused', async () => {
+    for (let round = 0; round < 10; round++) {
+      // Each round its own site, so every round starts from exactly 49 waiting jobs.
+      const site = `lab-full-${round}`;
+      await sql`insert into sync_sites (site_id) values (${site})`.execute(dbs[0]!);
+      for (let i = 0; i < 49; i++) await createSiteJobStore(dbs[0]!).addIfRoom(site, { id: randomUUID(), kind: 'disable_user' }, IT, 50);
+      const answers = await Promise.all([
+        createSiteJobStore(dbs[0]!).addIfRoom(site, { id: randomUUID(), kind: 'disable_user' }, IT, 50),
+        createSiteJobStore(dbs[1]!).addIfRoom(site, { id: randomUUID(), kind: 'disable_user' }, IT, 50),
+      ]);
+      expect([...answers].sort(), String(round)).toEqual([false, true]);
+      expect(await createSiteJobStore(dbs[0]!).openCount(site)).toBe(50);
     }
   });
 });

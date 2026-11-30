@@ -27,13 +27,13 @@ describe('received-job-store (site)', () => {
     expect(await s.start(ID1)).toBe(true);
     expect(await s.start(ID1)).toBe(false);
     expect(await s.finish(ID1, 'done', { outcome: 'done' }, AT, 'sealed')).toBe(true);
-    const unsent = await s.unsent();
-    expect(unsent.map((r) => [r.id, r.secret])).toEqual([[ID1, 'sealed']]);
+    // Only the outbound read carries the sealed password; list and get never do.
+    expect((await s.outbound()).map((o) => [o.row.id, o.secret])).toEqual([[ID1, 'sealed']]);
+    expect('secret' in (await s.get(ID1))!).toBe(false);
+    expect((await s.list()).some((r) => 'secret' in r)).toBe(false);
     await s.markSent(ID1, AT);
-    expect(await s.unsent()).toEqual([]);
-    const row = await s.get(ID1);
-    expect(row).toMatchObject({ state: 'done', resultSent: true });
-    expect(row!.secret).toBeNull();
+    expect(await s.outbound()).toEqual([]);
+    expect(await s.get(ID1)).toMatchObject({ state: 'done', resultSent: true });
     await db.destroy();
   });
 
@@ -44,9 +44,12 @@ describe('received-job-store (site)', () => {
     expect(await s.finish(ID1, 'declined', { outcome: 'declined' }, AT, null)).toBe(true);
     expect(await s.finish(ID1, 'declined', { outcome: 'declined' }, AT, null)).toBe(false);
     await s.start(ID2);
-    expect(await s.recoverInterrupted({ outcome: 'failed' }, AT)).toBe(1);
-    expect((await s.get(ID2))!.state).toBe('failed');
-    expect(await s.recoverInterrupted({ outcome: 'failed' }, AT)).toBe(0);
+    // Each interrupted job gets its own result, naming its own id.
+    expect(await s.recoverInterrupted((id) => ({ jobId: id, outcome: 'failed' }), AT)).toBe(1);
+    const r2 = await s.get(ID2);
+    expect(r2!.state).toBe('failed');
+    expect((r2!.result as { jobId: string }).jobId).toBe(ID2);
+    expect(await s.recoverInterrupted((id) => ({ jobId: id, outcome: 'failed' }), AT)).toBe(0);
     await db.destroy();
   });
 });

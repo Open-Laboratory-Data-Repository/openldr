@@ -16,6 +16,8 @@ export interface SiteJobRow {
   job: unknown;
   requestedById: string | null;
   requestedByName: string;
+  /** Who may read the password: 'user:<id>' or 'cli:<OS user>'. */
+  requestedByKey: string;
   createdAt: Date;
   state: SiteJobState;
   result: unknown | null;
@@ -25,7 +27,9 @@ export interface SiteJobRow {
 }
 
 export interface SiteJobStore {
-  add(siteId: string, job: { id: string; kind: string }, by: { id: string | null; name: string }): Promise<void>;
+  /** Adds the job unless the site already has `max` waiting. One site at a time: the site's
+   *  sync_sites row is locked for the count and the insert. False when there is no room. */
+  addIfRoom(siteId: string, job: { id: string; kind: string }, by: { id: string | null; name: string; key: string }, max: number): Promise<boolean>;
   openCount(siteId: string): Promise<number>;
   /** The site's waiting jobs, oldest first. */
   listOpen(siteId: string): Promise<unknown[]>;
@@ -33,8 +37,9 @@ export interface SiteJobStore {
   get(siteId: string, jobId: string): Promise<SiteJobRow | undefined>;
   /** The first result for a job wins. A sealed password is kept with it, until `until`. */
   putResult(siteId: string, jobId: string, result: unknown, outcome: 'done' | 'declined' | 'failed', sealedSecret: string | null, until: Date | null): Promise<'stored' | 'already' | 'unknown'>;
-  /** Hands back the sealed password and deletes it in one statement. Null when none is left. */
-  takeSecret(siteId: string, jobId: string): Promise<string | null>;
+  /** Hands back the sealed password and deletes it, in one statement, only for this requester and
+   *  only before its deadline. Null otherwise; a refused request deletes nothing. */
+  takeSecret(siteId: string, jobId: string, requesterKey: string, now: Date): Promise<string | null>;
   deleteExpiredSecrets(now: Date): Promise<number>;
 }
 
@@ -46,7 +51,7 @@ export function createSiteJobStore(db: Kysely<InternalSchema>): SiteJobStore {
     .leftJoin('site_job_secrets', 'site_job_secrets.job_id', 'site_jobs.id')
     .select([
       'site_jobs.id', 'site_jobs.site_id', 'site_jobs.kind', 'site_jobs.job', 'site_jobs.requested_by_id',
-      'site_jobs.requested_by_name', 'site_jobs.created_at', 'site_jobs.state', 'site_jobs.result', 'site_jobs.result_at',
+      'site_jobs.requested_by_name', 'site_jobs.requested_by_key', 'site_jobs.created_at', 'site_jobs.state', 'site_jobs.result', 'site_jobs.result_at',
       'site_job_secrets.job_id as secret_job',
     ])
     .where('site_jobs.site_id', '=', siteId);
@@ -58,6 +63,7 @@ export function createSiteJobStore(db: Kysely<InternalSchema>): SiteJobStore {
     job: json(r.job),
     requestedById: r.requested_by_id,
     requestedByName: r.requested_by_name,
+    requestedByKey: r.requested_by_key,
     createdAt: r.created_at,
     state: r.state as SiteJobState,
     result: r.result == null ? null : json(r.result),
@@ -66,11 +72,19 @@ export function createSiteJobStore(db: Kysely<InternalSchema>): SiteJobStore {
   });
 
   return {
-    async add(siteId, job, by) {
-      await db.insertInto('site_jobs').values({
-        id: job.id, site_id: siteId, kind: job.kind, job: JSON.stringify(job),
-        requested_by_id: by.id, requested_by_name: by.name, state: 'waiting', result: null, result_at: null,
-      }).execute();
+    async addIfRoom(siteId, job, by, max) {
+      return db.transaction().execute(async (trx) => {
+        // Two adds for one site wait here for each other, so the count below is not stale.
+        await trx.selectFrom('sync_sites').select('site_id').where('site_id', '=', siteId).forUpdate().execute();
+        const r = await trx.selectFrom('site_jobs').select((eb) => eb.fn.countAll<number>().as('n'))
+          .where('site_id', '=', siteId).where('state', '=', 'waiting').executeTakeFirst();
+        if (Number(r?.n ?? 0) >= max) return false;
+        await trx.insertInto('site_jobs').values({
+          id: job.id, site_id: siteId, kind: job.kind, job: JSON.stringify(job),
+          requested_by_id: by.id, requested_by_name: by.name, requested_by_key: by.key, state: 'waiting', result: null, result_at: null,
+        }).execute();
+        return true;
+      });
     },
     async openCount(siteId) {
       const r = await db.selectFrom('site_jobs').select((eb) => eb.fn.countAll<number>().as('n'))
@@ -104,13 +118,17 @@ export function createSiteJobStore(db: Kysely<InternalSchema>): SiteJobStore {
           return exists ? 'already' : 'unknown';
         }
         if (sealedSecret !== null && until !== null) {
-          await trx.insertInto('site_job_secrets').values({ job_id: jobId, site_id: siteId, secret: sealedSecret, until }).execute();
+          const j = await trx.selectFrom('site_jobs').select('requested_by_key').where('id', '=', jobId).executeTakeFirstOrThrow();
+          await trx.insertInto('site_job_secrets')
+            .values({ job_id: jobId, site_id: siteId, secret: sealedSecret, requester_key: j.requested_by_key, until }).execute();
         }
         return 'stored';
       });
     },
-    async takeSecret(siteId, jobId) {
-      const r = await db.deleteFrom('site_job_secrets').where('job_id', '=', jobId).where('site_id', '=', siteId)
+    async takeSecret(siteId, jobId, requesterKey, now) {
+      const r = await db.deleteFrom('site_job_secrets')
+        .where('job_id', '=', jobId).where('site_id', '=', siteId)
+        .where('requester_key', '=', requesterKey).where('until', '>', now)
         .returning('secret').executeTakeFirst();
       return r?.secret ?? null;
     },
