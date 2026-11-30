@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { cpSync, createWriteStream, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { cpSync, createWriteStream, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from 'node:fs';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -162,11 +162,12 @@ export async function prepareUpdate(input: PrepareUpdateInput): Promise<{ newRoo
     throw e;
   } finally {
     rmSync(dl, { recursive: true, force: true });
-    // The work folder too, when nothing else is in it (the live check found it left empty).
+    // The work folder too, when nothing else is in it (the live check found it left empty). Not
+    // recursive: another run's files there stay (Codex #749). Not empty or gone: nothing to tidy.
     try {
-      if (readdirSync(input.workDir).length === 0) rmSync(input.workDir, { recursive: true, force: true });
+      rmdirSync(input.workDir);
     } catch {
-      // Gone already, or unreadable: nothing to tidy.
+      // ENOTEMPTY or ENOENT
     }
   }
 }

@@ -123,6 +123,15 @@ describe('prepareUpdate', () => {
     }
   });
 
+  it("another run's file in the work folder stays, and so does the folder (Codex #749)", async () => {
+    publish('0.1.16');
+    const at = install();
+    mkdirSync(at.workDir, { recursive: true });
+    writeFileSync(join(at.workDir, 'other-run'), 'x');
+    await run('0.1.16', at);
+    expect(readdirSync(at.workDir)).toEqual(['other-run']);
+  });
+
   it('an earlier .new from a failed run is replaced', async () => {
     publish('0.1.16');
     const at = install();
