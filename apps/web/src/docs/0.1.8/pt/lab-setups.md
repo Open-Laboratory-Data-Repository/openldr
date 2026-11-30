@@ -58,6 +58,7 @@ Para que as pessoas usem também o Studio neste PC, junte a aplicação de compu
 - Só o PC que guarda os dados precisa de cópia de segurança.
 - Um PC ligado a um servidor mostra a versão do Studio do servidor. Atualize o servidor, e todos os ecrãs acompanham.
 - A partilha é para a rede do próprio laboratório. Nunca abra à internet uma aplicação de computador partilhada.
+- Com a sincronização ativa, cada site envia ao central a versão do OpenLDR, os plugins e o estado da sincronização. A informática do central vê-os em Definições, Sites.
 
 ## Limites
 

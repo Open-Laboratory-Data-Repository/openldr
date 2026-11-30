@@ -182,6 +182,27 @@ O resultado mostra o identificador e segredo do cliente, o emissor OIDC e a URL 
 
 A conta de serviço central precisa de manage-clients e view-clients no realm Keycloak. Estas operações não foram testadas na instalação isolada. A administração de identidades está desativada de propósito.
 
+## Ver o estado de cada site
+
+No central, a informática vê o último relatório de cada site inscrito: a versão do OpenLDR, o tipo de instalação, os plugins e o estado da sincronização. Precisa de **Gerir os sites a partir do central**. A função Administrador tem-no.
+
+### 1. Abrir Sites no central
+
+Abra **Definições** e depois **Sites**. A tabela mostra **Estado**, **Versão** e **Último relatório** de cada site.
+
+### 2. Ler o distintivo de estado
+
+- **Em bom estado**: o site enviou um relatório há pouco e a última sincronização correu bem.
+- **A verificar**: um envio ou uma receção falhou depois do último sucesso, ou um registo está em quarentena ou em divergência.
+- **Sem notícias**: nenhum relatório há mais de três intervalos de sincronização do site.
+- **Nunca reportou**: o central ainda não tem nenhum relatório deste site.
+
+### 3. Abrir o relatório
+
+Abra o menu de pontos do site e escolha **Ver relatório**. O painel mostra a versão, a instalação, o último envio e a última receção com o erro, se houver, o que espera ser enviado, o disco livre, e os plugins e pacotes instalados.
+
+**Resultado esperado:** um site com a sincronização ativa mostra a versão e um **Último relatório** recente. Um site só envia o relatório com a sincronização ativa, a cada passagem.
+
 ## Confiar no TLS central no servidor do laboratório
 
 Aceitar um certificado autoassinado no navegador não o torna fiável para o servidor do laboratório. O servidor do laboratório mantém a sua própria lista.
@@ -205,6 +226,13 @@ pnpm openldr sync now
 pnpm openldr settings sync set enabled false
 ```
 
+No central, sync health lista cada site com o seu estado, e sync site mostra o relatório de um site. Ambos precisam de **Gerir os sites a partir do central**.
+
+```shell
+pnpm openldr sync health
+pnpm openldr sync site lab-a
+```
+
 ## Resolução de problemas
 
 **A inscrição está indisponível.** Confira as capacidades de administração Keycloak central e as funções da conta de serviço. O OIDC genérico não cria clientes de sincronização.
@@ -216,6 +244,8 @@ pnpm openldr settings sync set enabled false
 **Activity contém eventos failed, quarantined ou diverged.** Abra o evento e leia o motivo completo. Nem todas as falhas são problemas de rede. Resolva a condição indicada antes de repetir alterações.
 
 **Pending push continua elevado.** Leia Last success e as falhas recentes. Sync now pede um ciclo sem provar o sucesso.
+
+**Um site mostra Sem notícias.** Verifique no site que a sincronização está ativa e que a última sincronização correu bem. Um site numa versão mais antiga do OpenLDR não envia relatório, por isso mostra Nunca reportou.
 
 ## Guias relacionados
 
