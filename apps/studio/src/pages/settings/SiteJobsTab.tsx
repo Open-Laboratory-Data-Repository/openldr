@@ -204,8 +204,9 @@ export function SiteJobsTab({ editor }: { editor: SiteJobsEditor }) {
           <TableHeader>
             <TableRow>
               <TableHead className="px-6">{t('sites.jobs.what')}</TableHead>
-              <TableHead>{t('sites.jobs.username')}</TableHead>
-              {/* Hidden on a phone, so each row's ⋯ stays on screen. */}
+              {/* Username and Asked by hide on a phone, so each row's ⋯ stays on screen; the
+                  username shows under the request instead. */}
+              <TableHead className="hidden sm:table-cell">{t('sites.jobs.username')}</TableHead>
               <TableHead className="hidden sm:table-cell">{t('sites.jobs.askedBy')}</TableHead>
               <TableHead>{t('sites.jobs.stateHead')}</TableHead>
               <TableHead className="w-12 pr-6" />
@@ -217,8 +218,9 @@ export function SiteJobsTab({ editor }: { editor: SiteJobsEditor }) {
                 <TableCell className="px-6">
                   <div>{t(KIND_KEY[r.kind])}</div>
                   {r.role && <div className="text-xs text-muted-foreground">{r.role}</div>}
+                  <div className="font-mono text-xs text-muted-foreground sm:hidden">{r.username}</div>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{r.username}</TableCell>
+                <TableCell className="hidden font-mono text-xs sm:table-cell">{r.username}</TableCell>
                 <TableCell className="hidden sm:table-cell">
                   <span title={r.requestedAt}>{r.requestedBy}, {time.ago(r.requestedAt)}</span>
                 </TableCell>
