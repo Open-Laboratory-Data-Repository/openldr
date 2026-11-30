@@ -7,7 +7,7 @@ O central pode planear os plugins, os pacotes de conteúdo e as definições de 
 Quando o central envia um novo plano, recebe uma notificação de que há alterações à espera de aprovação.
 
 1. Abra **Definições** e depois **Alterações do central**.
-2. Leia a linha: **Revisão**, **Recebida**, **Estado** e **Alterações**.
+2. Leia a linha: **Pedido** (por exemplo Plano, revisão 3), **Recebida**, **Estado** e **Alterações**.
 3. Abra o menu de pontos da linha e escolha **Ver alterações**.
 4. Leia cada alteração, por exemplo `Atualizar lab-bench de 0.6.2 para 0.6.7` ou `Definir o intervalo de sincronização para 30 minutos`.
 5. Leia **Permissões** por baixo de um plugin. Aprovar dá estas permissões ao plugin.

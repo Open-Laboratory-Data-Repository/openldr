@@ -7,7 +7,7 @@ Le central peut prévoir les plugins, les packs de contenu et les paramètres de
 Quand le central envoie un nouveau plan, vous recevez une notification : des changements attendent votre approbation.
 
 1. Ouvrez **Paramètres**, puis **Changements du central**.
-2. Lisez la ligne : **Révision**, **Reçue**, **État** et **Changements**.
+2. Lisez la ligne : **Demande** (par exemple Plan, révision 3), **Reçue**, **État** et **Changements**.
 3. Ouvrez le menu à points de la ligne et choisissez **Voir les changements**.
 4. Lisez chaque changement, par exemple `Mettre à jour lab-bench de 0.6.2 vers 0.6.7` ou `Régler l'intervalle de synchronisation sur 30 minutes`.
 5. Lisez **Permissions** sous un plugin. Approuver donne ces permissions au plugin.

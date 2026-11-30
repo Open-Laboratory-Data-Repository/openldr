@@ -40,7 +40,7 @@ describe('CentralChanges', () => {
   it('shows the revision row: received, state and the number of changes', async () => {
     (api.fetchCentralChanges as any).mockResolvedValue(view());
     renderPage();
-    expect(await screen.findByText('3')).toBeTruthy();
+    expect(await screen.findByText('Plan revision 3')).toBeTruthy();
     expect(screen.getByText('Waiting for approval')).toBeTruthy();
     expect(screen.getByText('2')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next page' })).toBeTruthy();
@@ -138,6 +138,18 @@ describe('CentralChanges jobs', () => {
     expect(await screen.findByText('Add user ana as lab-technician')).toBeTruthy();
     expect(screen.getByText('it-user')).toBeTruthy();
     expect(await jobMenu()).toEqual(['Approve', 'Decline']);
+  });
+
+  it('headings fit plan and user requests alike; a user request has no change count', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue({ ...view(), jobs: [jobRow()] });
+    renderPage();
+    await screen.findByText('Add user ana as lab-technician');
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(heads).toContain('Request');
+    expect(heads).not.toContain('Revision');
+    expect(screen.getByText('Plan revision 3')).toBeTruthy();
+    const jobCells = screen.getByText('Add user ana as lab-technician').closest('tr')!.querySelectorAll('td');
+    expect([...jobCells].map((c) => c.textContent)).not.toContain('1');
   });
 
   it('approving an add shows the temporary password once, in a sheet', async () => {

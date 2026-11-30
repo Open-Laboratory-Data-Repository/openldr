@@ -147,7 +147,7 @@ export function CentralChanges() {
               <Table wrapperClassName="min-h-0 flex-1">
                 <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
-                    <TableHead className="px-4">{t('centralChanges.revision')}</TableHead>
+                    <TableHead className="px-4">{t('centralChanges.what')}</TableHead>
                     {/* Hidden on a phone, so the row's ⋯ stays on screen without scrolling sideways. */}
                     <TableHead className="hidden sm:table-cell">{t('centralChanges.received')}</TableHead>
                     <TableHead className="hidden sm:table-cell">{t('centralChanges.job.askedBy')}</TableHead>
@@ -167,7 +167,7 @@ export function CentralChanges() {
                         {item.row.result?.error && <div className="break-words text-xs text-destructive">{item.row.result.error}</div>}
                         {item.row.result?.note && <div className="break-words text-xs text-muted-foreground">{item.row.result.note}</div>}
                       </TableCell>
-                      <TableCell>1</TableCell>
+                      <TableCell>-</TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end">
                           <DropdownMenu>
@@ -194,7 +194,7 @@ export function CentralChanges() {
                     </TableRow>
                   ) : (
                     <TableRow key="plan">
-                      <TableCell className="px-4 font-mono">{revision}</TableCell>
+                      <TableCell className="px-4">{t('centralChanges.planRevision', { revision })}</TableCell>
                       <TableCell className="hidden sm:table-cell">{view?.receivedAt ? <span title={time.exact(view.receivedAt)}>{time.ago(view.receivedAt)}</span> : '-'}</TableCell>
                       <TableCell className="hidden sm:table-cell">-</TableCell>
                       <TableCell>{stateLabel}</TableCell>

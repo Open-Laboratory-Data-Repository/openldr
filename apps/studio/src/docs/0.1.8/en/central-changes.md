@@ -7,7 +7,7 @@ Central can plan which plugins, content packs and sync settings your site should
 When central sends a new plan, you get a notification that changes wait for approval.
 
 1. Open **Settings**, then **Central changes**.
-2. Read the row: **Revision**, **Received**, **State** and **Changes**.
+2. Read the row: **Request** (such as Plan revision 3), **Received**, **State** and **Changes**.
 3. Open the row's dots menu and choose **View changes**.
 4. Read each change, such as `Update lab-bench 0.6.2 to 0.6.7` or `Set sync interval to 30 minutes`.
 5. Read **Permissions** under a plugin. Approving gives the plugin these permissions.
