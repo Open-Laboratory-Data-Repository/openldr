@@ -78,7 +78,8 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
           <LoadFailed message={t('sites.report.loadFailed')} />
         ) : row && !r ? (
           <StripedEmpty className="min-h-[16rem]">
-            <span className="text-sm text-muted-foreground">{t('sites.report.notReported')}</span>
+            {/* A receive time with no report: central holds one it can no longer read. */}
+            <span className="text-sm text-muted-foreground">{t(row.receivedAt ? 'sites.report.unreadable' : 'sites.report.notReported')}</span>
           </StripedEmpty>
         ) : row && r ? (
           <>

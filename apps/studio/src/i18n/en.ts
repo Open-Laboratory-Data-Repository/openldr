@@ -476,6 +476,7 @@ export const en = {
       typeForm: 'Form template',
       noBundles: 'No plugins or packs installed.',
       notReported: 'This site has not reported yet.',
+      unreadable: 'The last report could not be read. The next one replaces it.',
       loading: 'Loading report…',
       loadFailed: 'Could not load the report.',
     },

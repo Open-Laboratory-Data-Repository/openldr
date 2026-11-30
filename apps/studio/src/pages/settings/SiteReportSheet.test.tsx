@@ -58,6 +58,13 @@ describe('SiteReportSheet', () => {
     expect(await screen.findByText('This site has not reported yet.')).toBeTruthy();
   });
 
+  it('tells an unreadable stored report apart from a site that never reported', async () => {
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-south', name: null, status: 'active', health: 'never', receivedAt: '2026-11-30T10:00:00.000Z', report: null });
+    render(<SiteReportSheet siteId="lab-south" open onOpenChange={() => {}} />);
+    expect(await screen.findByText('The last report could not be read. The next one replaces it.')).toBeTruthy();
+    expect(screen.queryByText('This site has not reported yet.')).toBeNull();
+  });
+
   it('says so when the report cannot load', async () => {
     (api.fetchSiteHealthOne as any).mockRejectedValue(new Error('500'));
     render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);

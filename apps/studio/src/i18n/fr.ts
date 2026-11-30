@@ -474,6 +474,7 @@ export const fr: EnShape = {
       typeForm: 'Modèle de formulaire',
       noBundles: 'Aucun plugin ni pack installé.',
       notReported: "Ce site n'a pas encore envoyé de rapport.",
+      unreadable: 'Le dernier rapport est illisible. Le prochain le remplacera.',
       loading: 'Chargement du rapport…',
       loadFailed: 'Impossible de charger le rapport.',
     },

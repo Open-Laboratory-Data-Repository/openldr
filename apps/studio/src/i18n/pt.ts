@@ -474,6 +474,7 @@ export const pt: EnShape = {
       typeForm: 'Modelo de formulário',
       noBundles: 'Nenhum plugin ou pacote instalado.',
       notReported: 'Este site ainda não enviou um relatório.',
+      unreadable: 'Não foi possível ler o último relatório. O próximo substitui-o.',
       loading: 'A carregar o relatório…',
       loadFailed: 'Não foi possível carregar o relatório.',
     },
