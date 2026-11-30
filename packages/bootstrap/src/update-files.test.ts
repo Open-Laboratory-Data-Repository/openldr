@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  readUpdateRequest, writeUpdateRequest, readUpdateResult, writeUpdateResult, clearUpdateRequest,
+  readUpdateRequest, readUpdateRequestFile, writeUpdateRequest, readUpdateResult, writeUpdateResult, clearUpdateRequest,
   writeStarted, hasStarted, clearStartedExcept, type UpdateRequest, type UpdateResult,
 } from './update-files';
 
@@ -87,6 +87,43 @@ describe('update files', () => {
     mkdirSync(join(d, 'update'), { recursive: true });
     writeFileSync(join(d, 'update', 'result.json'), `\uFEFF${JSON.stringify(result())}`);
     expect(readUpdateResult(d)).toEqual(result());
+  });
+});
+
+// Central management slice 5: the Docker helper reads request.json with the same validator as the
+// api, and tells an absent file from one that does not read (Codex #755 B, #774).
+describe('readUpdateRequestFile', () => {
+  const dir = () => mkdtempSync(join(tmpdir(), 'openldr-request-file-'));
+  const put = (d: string, body: unknown) => {
+    mkdirSync(join(d, 'update'), { recursive: true });
+    writeFileSync(join(d, 'update', 'request.json'), typeof body === 'string' ? body : JSON.stringify(body));
+  };
+  const good = {
+    attempt: '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e', version: '0.1.16', from: '0.1.15', revision: 3,
+    approver: { id: 'u1', name: 'site-admin', capabilities: ['central.approve'] }, reviewed: {}, done: [], then: 'finish', requestedAt: '2026-11-30T12:00:00.000Z',
+  };
+
+  it('is absent with no file, and accepts and refuses exactly what readUpdateRequest does', () => {
+    const d = dir();
+    expect(readUpdateRequestFile(d)).toEqual({ kind: 'absent' });
+    const cases: unknown[] = [
+      good,
+      { ...good, version: '1234567890.0.0' },
+      { ...good, version: '../0.1.16' },
+      { ...good, attempt: 'not-a-uuid' },
+      { ...good, approver: undefined },
+      { ...good, then: 'later' },
+      { ...good, done: 'x' },
+      'not json',
+      [],
+    ];
+    for (const c of cases) {
+      put(d, c);
+      const strict = readUpdateRequest(d);
+      const file = readUpdateRequestFile(d);
+      expect(file.kind).toBe(strict ? 'ok' : 'invalid');
+      if (file.kind === 'ok') expect(file.req).toEqual(strict);
+    }
   });
 });
 

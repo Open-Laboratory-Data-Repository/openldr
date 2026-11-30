@@ -1,4 +1,5 @@
-import { chmodSync, chownSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { closeSync, fchmodSync, fchownSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import { IMAGES_NAME, IMAGES_SIG_NAME, RELEASE_PUBLIC_KEYS, verifyReleaseSums } from '@openldr/core/release-signature';
 import { parseImagesList, type ImagesList } from '@openldr/release/images-list';
@@ -11,7 +12,6 @@ import { DEFAULT_UPDATE_BASE, download } from '../prepare-update';
 // with the api in <dataDir>/update: the request it reads, and the result and heartbeat it writes.
 
 const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** -1, 0 or 1. Both must be X.Y.Z. */
 function compare(a: string, b: string): number {
@@ -48,11 +48,20 @@ export async function prepareDockerUpdate(input: PrepareDockerUpdateInput): Prom
   const url = (file: string) => `${base}/v${v}/${file}`;
   mkdirSync(input.workDir, { recursive: true });
   const dl = mkdtempSync(join(input.workDir, 'docker-'));
+  try {
+    return await fetchAndCheck(get, url, v, dl, input.keys ?? RELEASE_PUBLIC_KEYS);
+  } catch (e) {
+    // Only this run's folder goes: the work folder may hold other files (Codex #774).
+    rmSync(dl, { recursive: true, force: true });
+    throw e;
+  }
+}
 
+async function fetchAndCheck(get: typeof fetch, url: (file: string) => string, v: string, dl: string, keys: readonly string[]): Promise<{ list: ImagesList; filesDir: string }> {
   await download(get, url(IMAGES_NAME), IMAGES_NAME, join(dl, IMAGES_NAME));
   await download(get, url(IMAGES_SIG_NAME), IMAGES_SIG_NAME, join(dl, IMAGES_SIG_NAME));
   const text = readFileSync(join(dl, IMAGES_NAME));
-  if (!verifyReleaseSums(text, readFileSync(join(dl, IMAGES_SIG_NAME), 'utf8'), input.keys ?? RELEASE_PUBLIC_KEYS)) {
+  if (!verifyReleaseSums(text, readFileSync(join(dl, IMAGES_SIG_NAME), 'utf8'), keys)) {
     throw new Error(`IMAGES for ${v} is not signed by a key this install trusts, so it was not used.`);
   }
   const list = parseImagesList(text.toString('utf8'));
@@ -68,54 +77,39 @@ export async function prepareDockerUpdate(input: PrepareDockerUpdateInput): Prom
   return { list, filesDir };
 }
 
-/** The fields of request.json the helper needs. The api writes the rest for itself. */
-export interface DockerUpdateRequest { attempt: string; version: string; from: string; revision: number }
-
-export type RequestFile = { kind: 'absent' } | { kind: 'invalid' } | { kind: 'ok'; req: DockerUpdateRequest };
-
-/** Tells a missing request from one that does not read. The helper acts on neither; the api ends an
- *  `updating` revision with no readable request (Codex #755 B). */
-export function readUpdateRequestFile(dataDir: string): RequestFile {
-  let raw: string;
-  try {
-    raw = readFileSync(join(dataDir, 'update', 'request.json'), 'utf8');
-  } catch {
-    return { kind: 'absent' };
-  }
-  let r: Record<string, unknown>;
-  try {
-    const v: unknown = JSON.parse(raw.replace(/^﻿/, ''));
-    if (typeof v !== 'object' || v === null || Array.isArray(v)) return { kind: 'invalid' };
-    r = v as Record<string, unknown>;
-  } catch {
-    return { kind: 'invalid' };
-  }
-  const { attempt, version, from, revision } = r;
-  if (typeof attempt !== 'string' || !UUID.test(attempt)) return { kind: 'invalid' };
-  if (typeof version !== 'string' || !VERSION.test(version) || typeof from !== 'string' || !VERSION.test(from)) return { kind: 'invalid' };
-  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) return { kind: 'invalid' };
-  return { kind: 'ok', req: { attempt, version, from, revision } };
-}
-
 /** The owner the api runs as (uid 10001, apps/server/Dockerfile). The helper runs as root and gives
  *  each file it writes to that user, so the api can read and remove it. */
 export interface FileOwner { uid: number; gid: number }
 
+/** The helper runs as root and the api can write this folder, so nothing here goes by a path the
+ *  api could have planted (Codex #774). The temporary file is created new and exclusive under a
+ *  random name, written, given its mode and owner through its descriptor, then renamed over the
+ *  final name. A rename replaces a link at that name; it never follows it. */
 function writeShared(dataDir: string, name: string, body: string, owner?: FileOwner): void {
   const dir = join(dataDir, 'update');
   mkdirSync(dir, { recursive: true });
   const path = join(dir, name);
-  const tmp = `${path}.${process.pid}.${Date.now()}.tmp`;
-  writeFileSync(tmp, body);
-  chmodSync(tmp, 0o644);
-  if (owner) chownSync(tmp, owner.uid, owner.gid);
+  const tmp = join(dir, `.${name}.${randomBytes(8).toString('hex')}.tmp`);
+  const fd = openSync(tmp, 'wx', 0o644);
+  try {
+    writeSync(fd, body);
+    fchmodSync(fd, 0o644);
+    if (owner) fchownSync(fd, owner.uid, owner.gid);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
   renameSync(tmp, path);
 }
 
 export interface HelperResult { attempt: string; version: string; from: string; outcome: 'rolled_back' | 'failed'; error: string; at: string }
 
+/** The api's reader takes an error of at most 2000 characters (update-files.ts). */
+const MAX_ERROR = 2000;
+
 export function writeHelperResult(dataDir: string, r: HelperResult, owner?: FileOwner): void {
-  writeShared(dataDir, 'result.json', `${JSON.stringify(r, null, 2)}\n`, owner);
+  const error = (r.error.trim() === '' ? 'The update did not run.' : r.error).slice(0, MAX_ERROR);
+  writeShared(dataDir, 'result.json', `${JSON.stringify({ ...r, error }, null, 2)}\n`, owner);
 }
 
 export function writeHelperHeartbeat(dataDir: string, h: { version: string; at: string }, owner?: FileOwner): void {

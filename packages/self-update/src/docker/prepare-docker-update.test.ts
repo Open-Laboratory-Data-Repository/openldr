@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { signReleaseSums } from '@openldr/core/release-signature';
 import { IMAGE_NAMES } from '@openldr/release';
 import { imagesListText, INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
-import { prepareDockerUpdate, readUpdateRequestFile, writeHelperHeartbeat, writeHelperResult } from './prepare-docker-update';
+import { prepareDockerUpdate, writeHelperHeartbeat, writeHelperResult } from './prepare-docker-update';
 
 // Central management slice 5: the helper fetches and checks a Docker release before anything stops.
 
@@ -90,6 +90,14 @@ describe('prepareDockerUpdate', () => {
     await expect(run('0.1.22')).rejects.toThrow(/does not know/);
   });
 
+  it('a refused release leaves no staging folder, and keeps other files in the work folder (Codex #774)', async () => {
+    publish('0.1.23', { changeFile: 'garage.toml' });
+    const w = work();
+    writeFileSync(join(w, 'other-run'), 'x');
+    await expect(prepareDockerUpdate({ version: '0.1.23', running: '0.1.15', workDir: w, base, keys: [KEY] })).rejects.toThrow(/does not match/);
+    expect(readdirSync(w)).toEqual(['other-run']);
+  });
+
   it('refuses a bad, older or same version before any download (Review Focus 1)', async () => {
     for (const [v, re] of [['../0.1.16', /not a version/], ['1234567890.0.0', /not a version/], ['0.1.14', /older/], ['0.1.15', /already runs/]] as const) {
       await expect(run(v)).rejects.toThrow(re);
@@ -100,24 +108,6 @@ describe('prepareDockerUpdate', () => {
 
 describe('the helper\'s files in the shared update folder', () => {
   const dataDir = () => mkdtempSync(join(tmpdir(), 'openldr-docker-data-'));
-  const writeRequest = (d: string, body: unknown) => {
-    mkdirSync(join(d, 'update'), { recursive: true });
-    writeFileSync(join(d, 'update', 'request.json'), JSON.stringify(body));
-  };
-  const good = { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', revision: 3 };
-
-  it('tells an absent request from one that does not read, from a good one (Codex #755 B)', () => {
-    const d = dataDir();
-    expect(readUpdateRequestFile(d)).toEqual({ kind: 'absent' });
-    writeRequest(d, { ...good, version: '1234567890.0.0' });
-    expect(readUpdateRequestFile(d)).toEqual({ kind: 'invalid' });
-    writeRequest(d, { ...good, version: '../0.1.16' });
-    expect(readUpdateRequestFile(d)).toEqual({ kind: 'invalid' });
-    writeRequest(d, { ...good, attempt: 'not-a-uuid' });
-    expect(readUpdateRequestFile(d)).toEqual({ kind: 'invalid' });
-    writeRequest(d, good);
-    expect(readUpdateRequestFile(d)).toEqual({ kind: 'ok', req: good });
-  });
 
   it('writes the result and the heartbeat readable by the api user (mode 0644)', () => {
     const d = dataDir();
@@ -127,5 +117,19 @@ describe('the helper\'s files in the shared update folder', () => {
     expect(JSON.parse(readFileSync(join(d, 'update', 'updater.json'), 'utf8'))).toEqual({ version: '0.1.15', at: '2026-11-30T18:00:00.000Z' });
     expect(statSync(join(d, 'update', 'result.json')).mode & 0o777).toBe(0o644);
     expect(statSync(join(d, 'update', 'updater.json')).mode & 0o777).toBe(0o644);
+  });
+
+  it('never follows a link the api planted at the result path, and clips the error to 2000 characters (Codex #774)', () => {
+    const d = dataDir();
+    const outside = join(mkdtempSync(join(tmpdir(), 'openldr-outside-')), 'precious');
+    writeFileSync(outside, 'keep me');
+    mkdirSync(join(d, 'update'), { recursive: true });
+    symlinkSync(outside, join(d, 'update', 'result.json'));
+    writeHelperResult(d, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'failed', error: 'x'.repeat(5000), at: '2026-11-30T18:00:00.000Z' });
+    expect(readFileSync(outside, 'utf8')).toBe('keep me');
+    expect(lstatSync(join(d, 'update', 'result.json')).isSymbolicLink()).toBe(false);
+    expect(JSON.parse(readFileSync(join(d, 'update', 'result.json'), 'utf8')).error).toHaveLength(2000);
+    expect(readdirSync(join(d, 'update')).filter((n) => n.endsWith('.tmp'))).toEqual([]);
+    expect(existsSync(outside)).toBe(true);
   });
 });
