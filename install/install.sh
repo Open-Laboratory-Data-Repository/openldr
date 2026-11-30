@@ -8,6 +8,9 @@
 #        --letsencrypt <email> (issue a trusted Let's Encrypt cert for --server-name),
 #        --staging (use the LE staging CA — for testing, avoids rate limits),
 #        --no-start (scaffold + config only), --no-pull (skip image pull).
+#        --self-update (Linux only: add the helper that applies OpenLDR updates a site admin approves
+#          from central. It gets the Docker socket, which is root on this host. Works on an existing
+#          install folder too, with --dir.)
 #        --seedless (empty first run — skips the seeded sample dashboard + demo data; the
 #          default seeds them so a fresh install comes up populated. Fresh install only.),
 #        --ready-timeout <seconds> (default 180; 0 disables the post-start readiness wait),
@@ -59,6 +62,7 @@ HTTPS_PORT="443"
 LE_EMAIL=""
 LE_STAGING=""
 NO_START=0
+SELF_UPDATE=0
 NO_PULL=0
 SEED=1
 READY_TIMEOUT=180
@@ -122,9 +126,24 @@ while [ $# -gt 0 ]; do
     --mysql-password) MYSQL_PASSWORD="$2"; shift 2 ;;
     --mysql-ssl) MYSQL_SSL="$2"; shift 2 ;;
     --auth) AUTH="$2"; shift 2 ;;
+    --self-update) SELF_UPDATE=1; shift ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
 done
+
+# Central management slice 5: the self-update helper. Refused before anything is written where it
+# cannot work: it mounts the install folder at its own host path (Linux hosts only in this release),
+# and it can back up and restore only a warehouse on the bundled Postgres.
+if [ "$SELF_UPDATE" -eq 1 ]; then
+  case "$(uname -s 2>/dev/null)" in
+    Linux) ;;
+    *) echo "✗ Self-update for Docker runs on Linux hosts only in this release." >&2; exit 1 ;;
+  esac
+  case "$TARGET_DB" in
+    postgres|pg) ;;
+    *) echo "✗ Self-update needs the warehouse on the bundled Postgres, so it cannot be turned on with --target-db $TARGET_DB." >&2; exit 1 ;;
+  esac
+fi
 
 # The `openldr` operator CLI. It ships inside the api image (apps/server/Dockerfile), so the
 # wrapper is a small shell script rather than a downloaded binary. It hands a key or a stored
@@ -885,6 +904,7 @@ else
 fi
 fetch() { curl -fsSL "$REPO_RAW/$1" -o "$2" || err "failed to download $1"; }
 fetch "deploy/install/docker-compose.yml" "$DIR/docker-compose.yml"
+[ "$SELF_UPDATE" -eq 1 ] && fetch "deploy/install/docker-compose.updater.yml" "$DIR/docker-compose.updater.yml"
 # The realm is imported by Keycloak only, so a local install does not download it.
 if [ "$AUTH" != "local" ]; then
   fetch "infra/keycloak/openldr-realm.json" "$DIR/config/keycloak/openldr-realm.json"
@@ -1152,6 +1172,29 @@ if [ ! -f "$DIR/config/nginx/certs/fullchain.pem" ]; then
   fi
 fi
 
+# Slice 5: with --self-update, .env names the install folder (the helper mounts it at the same path)
+# and adds the overlay to COMPOSE_FILE, so every `docker compose` in this folder, the wrapper's
+# too, uses it. Every other line, and any overlay already listed, stays.
+if [ "$SELF_UPDATE" -eq 1 ]; then
+  DIR_ABS="$(cd "$DIR" && pwd -P)"
+  set_env_line() {
+    if grep -qE "^$1=" "$DIR/.env"; then
+      ( umask 077; awk -v k="$1" -v v="$2" 'index($0, k "=") == 1 { print k "=" v; next } { print }' "$DIR/.env" > "$DIR/.env.tmp" )
+      mv "$DIR/.env.tmp" "$DIR/.env"
+    else
+      [ -z "$(tail -c1 "$DIR/.env")" ] || printf '\n' >> "$DIR/.env"
+      printf '%s=%s\n' "$1" "$2" >> "$DIR/.env"
+    fi
+  }
+  set_env_line OPENLDR_INSTALL_DIR "$DIR_ABS"
+  CUR_FILES="$(grep -E '^COMPOSE_FILE=' "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')"
+  case ":$CUR_FILES:" in
+    *:docker-compose.updater.yml:*) ;;
+    *) set_env_line COMPOSE_FILE "${CUR_FILES:-docker-compose.yml}:docker-compose.updater.yml" ;;
+  esac
+  echo "→ Self-update is on: the updater helper runs beside OpenLDR, with access to Docker"
+fi
+
 # 4. Start
 if [ "$NO_START" -eq 1 ]; then
   echo "✓ Scaffolded $DIR (--no-start). Run: cd $DIR && docker compose up -d"
@@ -1161,6 +1204,7 @@ cd "$DIR"
 COMPOSE_FILES="-f docker-compose.yml"
 [ "$MSSQL_DEMO" -eq 1 ] && COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.mssql.yml"
 [ "$MYSQL_DEMO" -eq 1 ] && COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.mysql.yml"
+[ "$SELF_UPDATE" -eq 1 ] && COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.updater.yml"
 # COMPOSE_PROFILES in .env already turns Keycloak on for a Keycloak install. The flag says it again
 # so this command does not depend on that line.
 [ "$AUTH" = "local" ] || COMPOSE_FILES="$COMPOSE_FILES --profile keycloak"

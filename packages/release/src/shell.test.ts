@@ -329,7 +329,9 @@ function installSh(
   );
   // Cert generation is best-effort in install.sh (`|| true`); a failing openssl just warns.
   writeFileSync(join(bin, 'openssl'), '#!/usr/bin/env bash\nexit 1\n');
-  for (const f of ['docker', 'curl', 'openssl']) chmodSync(join(bin, f), 0o755);
+  // FAKE_UNAME answers `uname -s` (slice 5: self-update is for Linux hosts only).
+  writeFileSync(join(bin, 'uname'), '#!/usr/bin/env bash\nif [ -n "${FAKE_UNAME:-}" ] && [ "${1:-}" = "-s" ]; then echo "$FAKE_UNAME"; exit 0; fi\nexec /usr/bin/uname "$@"\n');
+  for (const f of ['docker', 'curl', 'openssl', 'uname']) chmodSync(join(bin, f), 0o755);
 
   try {
     const out = execFileSync(
@@ -2079,6 +2081,46 @@ describe.skipIf(platform() === 'win32')('install.sh --wrapper-only', () => {
     expect(readFileSync(target, 'utf8')).toBe('marker\n');
     expect(statSync(target).mode & 0o777).toBe(0o640);
     expect(filesUnder(r.dir)).toEqual(['.env', 'config/', 'config/garage.toml', 'docker-compose.yml', 'openldr', 'openldr.ps1']);
+  });
+});
+
+// Central management slice 5: `--self-update` adds the Docker update helper's overlay.
+describe('install.sh --self-update', () => {
+  const envOf = (dir: string) => readFileSync(join(dir, '.env'), 'utf8');
+
+  it('a new install gets the overlay, the install folder and COMPOSE_FILE in .env', () => {
+    const r = installSh(['--no-start', '--auth', 'local', '--self-update']);
+    expect(r.code, r.out).toBe(0);
+    expect(existsSync(join(r.dir, 'docker-compose.updater.yml'))).toBe(true);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.updater\.yml$/m);
+    expect(envOf(r.dir)).toContain(`OPENLDR_INSTALL_DIR=${realpathSync(r.dir)}`);
+  });
+
+  it('an existing install keeps its other .env lines and its other overlays', () => {
+    const existing = 'AUTH_ADAPTER=local\nKEEP_ME=yes\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\n';
+    const r = installSh(['--no-start', '--auth', 'local', '--self-update'], existing);
+    expect(r.code, r.out).toBe(0);
+    expect(envOf(r.dir)).toContain('KEEP_ME=yes');
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
+    const again = installSh(['--no-start', '--auth', 'local', '--self-update'], undefined, {}, r.dir);
+    expect(again.code, again.out).toBe(0);
+    expect(envOf(r.dir).match(/^COMPOSE_FILE=/gm)).toHaveLength(1);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
+  });
+
+  it('starts the stack with the overlay', () => {
+    const r = installSh(['--auth', 'local', '--self-update', '--ready-timeout', '0']);
+    expect(r.out).toMatch(/FAKE-DOCKER: compose .*-f docker-compose\.updater\.yml.* up -d/);
+  });
+
+  it('is refused on a host that is not Linux, and with a SQL Server or MySQL warehouse, before anything is written', () => {
+    const mac = installSh(['--no-start', '--auth', 'local', '--self-update'], undefined, { FAKE_UNAME: 'Darwin' });
+    expect(mac.code).not.toBe(0);
+    expect(mac.out).toContain('Self-update for Docker runs on Linux hosts only in this release.');
+    expect(existsSync(join(mac.dir, '.env'))).toBe(false);
+    const mssql = installSh(['--no-start', '--auth', 'local', '--self-update', '--mssql-demo']);
+    expect(mssql.code).not.toBe(0);
+    expect(mssql.out).toContain('Self-update needs the warehouse on the bundled Postgres');
   });
 });
 
