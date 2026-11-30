@@ -37,8 +37,11 @@ import {
 } from '../packages/release/src/registry';
 import { parseFailedTasks, formatFailedTask, tasksNeverFinished, GATE_TURBO_ARGS } from '../packages/release/src/gate';
 import { parseThirdPartyList } from '../packages/release/src/third-party';
+import { RELEASE_PUBLIC_KEYS } from '../packages/core/src/release-keys';
+import { releaseKeyRefusal, signedSums } from '../packages/release/src/release-key';
 import {
   SHA256SUMS_NAME,
+  SHA256SUMS_SIG_NAME,
   desktopArchiveNames,
   desktopPackRefusal,
   missingDesktopAssets,
@@ -319,6 +322,13 @@ async function main(): Promise<void> {
     console.error(`refusing to release: ${packRefusal}`);
     process.exit(1);
   }
+  // Central management slice 4: an installed copy trusts only releases whose SHA256SUMS is signed
+  // with a key it pins. Checked before anything is fetched, built or pushed. A dry run refuses too.
+  const keyRefusal = releaseKeyRefusal({ keyFile: process.env.OPENLDR_RELEASE_KEY_FILE, read: (p) => readFileSync(p), trusted: RELEASE_PUBLIC_KEYS });
+  if (keyRefusal !== null) {
+    console.error(`refusing to release: ${keyRefusal}`);
+    process.exit(1);
+  }
 
   console.log('+ git fetch origin');
   sh('git', ['fetch', 'origin', '--tags']);
@@ -377,6 +387,20 @@ async function main(): Promise<void> {
       onDisk = readdirSync(packDir);
     } catch {
       // No folder: every file counts as missing, and the message below names them.
+    }
+    // Sign SHA256SUMS now, before the check below counts the signature among the files.
+    if (onDisk.includes(SHA256SUMS_NAME)) {
+      try {
+        const sums = readFileSync(join(packDir, SHA256SUMS_NAME));
+        const sig = signedSums(sums, readFileSync(process.env.OPENLDR_RELEASE_KEY_FILE as string), RELEASE_PUBLIC_KEYS);
+        writeFileSync(join(packDir, SHA256SUMS_SIG_NAME), `${sig}\n`);
+        onDisk = readdirSync(packDir);
+        console.log(`signed ${SHA256SUMS_NAME} -> ${SHA256SUMS_SIG_NAME}`);
+      } catch (err) {
+        console.error(`\n${SHA256SUMS_NAME} could not be signed: ${err instanceof Error ? err.message : String(err)}`);
+        console.error('nothing was pushed, so the same version can be run again once the cause is fixed.');
+        process.exit(1);
+      }
     }
     const notPacked = missingDesktopFiles(version, onDisk);
     if (notPacked.length > 0) {
@@ -535,7 +559,7 @@ async function main(): Promise<void> {
   // The read-back is what counts, not the upload's exit code: only an asset in the "uploaded"
   // state is on the release. `sh()` runs even in a dry run, so the read-back is guarded.
   //
-  // SHA256SUMS goes first, in its own call, and the archives only once it is up. The install
+  // SHA256SUMS and its signature go first, in their own call, and the archives only once they are up. The install
   // script picks the newest release that lists an archive for its system and then needs
   // SHA256SUMS. gh may send the files of one call in any order, so with one call a listed archive
   // could have no SHA256SUMS beside it, and a person's install would fail on that release.
@@ -543,14 +567,14 @@ async function main(): Promise<void> {
   const tag = `v${version}`;
   const uploadPath = (name: string): string => `${DESKTOP_OUT}/${tag}/${name}`;
   try {
-    run('gh', ['release', 'upload', tag, uploadPath(SHA256SUMS_NAME)]);
+    run('gh', ['release', 'upload', tag, uploadPath(SHA256SUMS_NAME), uploadPath(SHA256SUMS_SIG_NAME)]);
     try {
       run('gh', ['release', 'upload', tag, ...desktopArchiveNames(version).map(uploadPath)]);
     } catch (err) {
       console.error(`gh release upload of the archives failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   } catch (err) {
-    console.error(`gh release upload of ${SHA256SUMS_NAME} failed, so the archives were not sent: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`gh release upload of ${SHA256SUMS_NAME} and ${SHA256SUMS_SIG_NAME} failed, so the archives were not sent: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (!DRY_RUN) {
     try {

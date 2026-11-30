@@ -55,6 +55,8 @@ import {
   plistString,
   POSTGRES_VERSION,
   postgresPackage,
+  releaseMarkerPath,
+  releaseMarkerText,
   renamePlist,
   sha256SumsText,
   staysInside,
@@ -356,6 +358,8 @@ async function packOne(system: DesktopSystem, version: string, outDir: string, c
     const appDir = join(staging, layout.appDir);
     mkdirSync(appDir, { recursive: true });
     writeFileSync(join(appDir, 'package.json'), `${JSON.stringify(packedPackageJson(version), null, 2)}\n`);
+    // Central management slice 4: an installed copy updates itself only when this file says it is a release.
+    writeFileSync(join(staging, releaseMarkerPath(system)), releaseMarkerText(version, system));
     for (const rel of APP_FILES) {
       mkdirSync(dirname(join(appDir, rel)), { recursive: true });
       cpSync(join(REPO, rel), join(appDir, rel), { recursive: true, verbatimSymlinks: true });

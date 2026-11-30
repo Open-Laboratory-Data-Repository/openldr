@@ -21,7 +21,7 @@ describe('desktopAssetNames', () => {
   // install script picks a release that lists an archive and then needs SHA256SUMS, so it must
   // never see an archive without it.
   it('gives SHA256SUMS, then the three archives', () => {
-    expect(desktopAssetNames('0.1.11')).toEqual(['SHA256SUMS', LINUX, MAC, WINDOWS]);
+    expect(desktopAssetNames('0.1.11')).toEqual(['SHA256SUMS', 'SHA256SUMS.sig', LINUX, MAC, WINDOWS]);
     expect(SHA256SUMS_NAME).toBe('SHA256SUMS');
   });
 
@@ -55,16 +55,16 @@ describe('missingDesktopFiles', () => {
   // After the pack and before the images are pushed, the release checks the folder holds all
   // four. A file missing here would only be found after the release is public.
   it('gives nothing when the folder holds all four', () => {
-    expect(missingDesktopFiles('0.1.11', [WINDOWS, 'SHA256SUMS', LINUX, MAC])).toEqual([]);
+    expect(missingDesktopFiles('0.1.11', [WINDOWS, 'SHA256SUMS', 'SHA256SUMS.sig', LINUX, MAC])).toEqual([]);
   });
 
   it('names each file the folder lacks', () => {
-    expect(missingDesktopFiles('0.1.11', [LINUX, `${MAC}.partial`])).toEqual(['SHA256SUMS', MAC, WINDOWS]);
+    expect(missingDesktopFiles('0.1.11', [LINUX, `${MAC}.partial`])).toEqual(['SHA256SUMS', 'SHA256SUMS.sig', MAC, WINDOWS]);
   });
 
   // Archives left over from an earlier version in the same folder do not count.
   it('does not count a file for another version', () => {
-    expect(missingDesktopFiles('0.1.11', ['SHA256SUMS', LINUX, MAC, 'openldr-desktop-0.1.10-win32-x64.zip'])).toEqual([WINDOWS]);
+    expect(missingDesktopFiles('0.1.11', ['SHA256SUMS', 'SHA256SUMS.sig', LINUX, MAC, 'openldr-desktop-0.1.10-win32-x64.zip'])).toEqual([WINDOWS]);
   });
 });
 
@@ -105,6 +105,19 @@ describe('uploadFailureMessage', () => {
     expect(both.indexOf(sums)).toBeLessThan(both.indexOf(archives));
   });
 
+  // Slice 4: the signature goes up with SHA256SUMS, in the first command, so an install never
+  // sees archives with a SHA256SUMS but no signature.
+  it('sends SHA256SUMS.sig with SHA256SUMS in the first command', () => {
+    const all = uploadFailureMessage('0.1.11', ['SHA256SUMS', 'SHA256SUMS.sig', MAC], 'dist/desktop');
+    const first = `gh release upload v0.1.11 ${DIR}/SHA256SUMS ${DIR}/SHA256SUMS.sig --clobber`;
+    const archives = `gh release upload v0.1.11 ${DIR}/${MAC} --clobber`;
+    expect(all).toContain(first);
+    expect(all.indexOf(first)).toBeLessThan(all.indexOf(archives));
+    const sigOnly = uploadFailureMessage('0.1.11', ['SHA256SUMS.sig'], 'dist/desktop');
+    expect(sigOnly).toContain(`gh release upload v0.1.11 ${DIR}/SHA256SUMS.sig --clobber`);
+    expect(sigOnly.match(/gh release upload/g)).toHaveLength(1);
+  });
+
   it('gives one command when only SHA256SUMS is missing', () => {
     const only = uploadFailureMessage('0.1.11', ['SHA256SUMS'], 'dist/desktop');
     expect(only).toContain(`gh release upload v0.1.11 ${DIR}/SHA256SUMS --clobber`);
@@ -131,8 +144,8 @@ describe('uploadUnconfirmedMessage', () => {
 
   // The same by-hand way to finish: all four, SHA256SUMS first. --clobber makes it safe to send
   // a file that did arrive.
-  it('gives the commands for all four, SHA256SUMS first', () => {
-    const sums = `gh release upload v0.1.11 ${DIR}/SHA256SUMS --clobber`;
+  it('gives the commands for all five, SHA256SUMS and its signature first', () => {
+    const sums = `gh release upload v0.1.11 ${DIR}/SHA256SUMS ${DIR}/SHA256SUMS.sig --clobber`;
     const archives = `gh release upload v0.1.11 ${DIR}/${LINUX} ${DIR}/${MAC} ${DIR}/${WINDOWS} --clobber`;
     expect(text).toContain(sums);
     expect(text).toContain(archives);
@@ -148,20 +161,20 @@ describe('uploadUnconfirmedMessage', () => {
 describe('missingDesktopAssets', () => {
   // The release's own files are on it too. Only the four desktop names matter here.
   it('gives nothing when all four are published', () => {
-    expect(missingDesktopAssets('0.1.11', ['latest.json', WINDOWS, 'SHA256SUMS', LINUX, 'docker-compose.yml', MAC])).toEqual([]);
+    expect(missingDesktopAssets('0.1.11', ['latest.json', WINDOWS, 'SHA256SUMS', 'SHA256SUMS.sig', LINUX, 'docker-compose.yml', MAC])).toEqual([]);
   });
 
   it('gives the names that are not published', () => {
-    expect(missingDesktopAssets('0.1.11', ['latest.json', LINUX, 'docker-compose.yml'])).toEqual(['SHA256SUMS', MAC, WINDOWS]);
+    expect(missingDesktopAssets('0.1.11', ['latest.json', LINUX, 'docker-compose.yml'])).toEqual(['SHA256SUMS', 'SHA256SUMS.sig', MAC, WINDOWS]);
   });
 
   // An archive from another version on the release does not count for this one.
   it('does not count an archive for another version', () => {
-    expect(missingDesktopAssets('0.1.11', [LINUX, MAC, 'openldr-desktop-0.1.10-win32-x64.zip', 'SHA256SUMS'])).toEqual([WINDOWS]);
+    expect(missingDesktopAssets('0.1.11', [LINUX, MAC, 'openldr-desktop-0.1.10-win32-x64.zip', 'SHA256SUMS', 'SHA256SUMS.sig'])).toEqual([WINDOWS]);
   });
 
   // Nothing read back: every file counts as missing.
   it('gives all four when nothing is published', () => {
-    expect(missingDesktopAssets('0.1.11', [])).toEqual(['SHA256SUMS', LINUX, MAC, WINDOWS]);
+    expect(missingDesktopAssets('0.1.11', [])).toEqual(['SHA256SUMS', 'SHA256SUMS.sig', LINUX, MAC, WINDOWS]);
   });
 });
