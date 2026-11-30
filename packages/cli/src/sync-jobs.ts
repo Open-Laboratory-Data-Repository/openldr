@@ -26,21 +26,39 @@ const fail = (json: boolean, message: string): number => {
   else process.stderr.write(safe(message) + '\n');
   return 1;
 };
-const KNOWN = new Set(['InvalidJobError', 'SiteNotFoundError', 'TooManyJobsError', 'JobNotFoundError', 'NotYourPasswordError', 'PasswordGoneError']);
+const KNOWN = new Set(['NoRequester', 'InvalidJobError', 'SiteNotFoundError', 'TooManyJobsError', 'JobNotFoundError', 'NotYourPasswordError', 'PasswordGoneError']);
 const jobError = (json: boolean, e: unknown): number => {
   if (e instanceof Error && KNOWN.has(e.name)) return fail(json, e.message);
   throw e;
 };
 
+class NoRequester extends Error {
+  constructor() { super('cannot tell which OS user runs this command, so a password could not be kept for you alone; run it as a named OS user, or through the served CLI'); this.name = 'NoRequester'; }
+}
+
+/** The OS user who runs the command, or null when it cannot be told. */
+function osUser(): string | null {
+  try { return os.userInfo().username.trim() || null; } catch { return null; }
+}
+
 /** Who asks. Served, the signed-in user. Locally, the OS user who runs the command: never the
- *  --actor display name, which anyone may type, so only that OS user can read the password. */
+ *  --actor display name, which anyone may type, so only that OS user can read the password. With no
+ *  OS user to tell, it refuses (Codex #678): one shared key would let any caller read any password. */
 function requester(): JobRequester {
   const audit = cliActor();
   const served = servedHandoff();
   if (served) return { key: `user:${served.caller.id}`, id: served.caller.id, name: served.caller.username, audit };
-  let osUser = 'cli';
-  try { osUser = os.userInfo().username || 'cli'; } catch { /* no OS user: keep 'cli' */ }
-  return { key: `cli:${osUser}`, id: null, name: audit.actorName ?? osUser, audit };
+  const user = osUser();
+  if (!user) throw new NoRequester();
+  return { key: `cli:${user}`, id: null, name: audit.actorName ?? user, audit };
+}
+
+/** The viewer key for a list: the same as requester(), or none when it cannot be told. */
+function viewerKey(): string | undefined {
+  const served = servedHandoff();
+  if (served) return `user:${served.caller.id}`;
+  const user = osUser();
+  return user ? `cli:${user}` : undefined;
 }
 
 async function withCtx(json: boolean, work: (ctx: Awaited<ReturnType<typeof createAppContext>>) => Promise<number>): Promise<number> {
@@ -82,16 +100,26 @@ export async function runSyncJobReset(siteId: string, username: string, opts: Js
   });
 }
 
-export async function runSyncJobList(siteId: string, opts: JsonOpt): Promise<number> {
+const WHOLE = /^\d{1,6}$/;
+
+export async function runSyncJobList(siteId: string, opts: JsonOpt & { offset?: string; limit?: string }): Promise<number> {
+  const offset = opts.offset === undefined ? 0 : WHOLE.test(opts.offset) ? Number(opts.offset) : null;
+  const limit = opts.limit === undefined ? 50 : WHOLE.test(opts.limit) ? Number(opts.limit) : null;
+  if (offset === null) return fail(opts.json, '--offset must be a whole number, 0 or more');
+  if (limit === null || limit < 1 || limit > 100) return fail(opts.json, '--limit must be a whole number from 1 to 100');
   return withCtx(opts.json, async (ctx) => {
-    const page = await listSiteJobs(ctx, siteId, { offset: 0, limit: 100 }, new Date(), requester().key);
+    const page = await listSiteJobs(ctx, siteId, { offset, limit }, new Date(), viewerKey());
     const lines = page.rows.map((r) => {
       const what = `${r.kind} ${r.username}${r.role ? ` as ${r.role}` : ''}`;
       const why = r.result?.error ? `: ${r.result.error}` : r.result?.note ? ` (${r.result.note})` : '';
       const pw = r.passwordWaiting ? `; a password waits for ${r.passwordFor}` : '';
       return safe(`${r.id}  ${what}  ${r.state}${why}  asked by ${r.requestedBy} at ${r.requestedAt}${pw}`);
     });
-    emit(opts.json, page, lines.length === 0 ? `no jobs for ${safe(siteId)}` : lines.join('\n'));
+    if (lines.length > 0) {
+      const last = offset + page.rows.length;
+      lines.push(`jobs ${offset + 1} to ${last} of ${page.total}${last < page.total ? `; next: --offset ${last}` : ''}`);
+    }
+    emit(opts.json, { ...page, offset, limit }, lines.length === 0 ? `no jobs for ${safe(siteId)}${offset > 0 ? ` from --offset ${offset}` : ''}` : lines.join('\n'));
     return 0;
   });
 }

@@ -1250,8 +1250,11 @@ export function buildProgram(): Command {
     });
   // Central management slice 3: user jobs IT asks one site to run. Each waits for that site's admin.
   const jobGroup = syncGroup.command('job').description("Central: ask a site to add, disable or reset a user; its admin approves each one there");
-  jobGroup.command('list <siteId>').description("List a site's user jobs and their results").option('--json', 'emit JSON', false)
-    .action(async (siteId: string, opts: { json: boolean }) => {
+  jobGroup.command('list <siteId>').description("List a site's user jobs and their results, newest first")
+    .option('--offset <n>', 'skip this many jobs (default 0)')
+    .option('--limit <n>', 'jobs to list, 1 to 100 (default 50)')
+    .option('--json', 'emit JSON', false)
+    .action(async (siteId: string, opts: { offset?: string; limit?: string; json: boolean }) => {
       try { process.exitCode = await runSyncJobList(siteId, opts); } catch (err) { process.stderr.write(`sync job list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   jobGroup.command('add-user <siteId> <username>').description('Ask the site to add a user with one role')

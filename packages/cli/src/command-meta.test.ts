@@ -368,7 +368,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'central decline': ['revision'],
   'central approve-job': ['jobId'],
   'central decline-job': ['jobId'],
-  'sync job list': ['siteId'],
+  'sync job list': ['siteId', '--offset', '--limit'],
   'sync job add-user': ['siteId', 'username', '--role', '--name', '--email'],
   'sync job disable-user': ['siteId', 'username'],
   'sync job reset-password': ['siteId', 'username'],
