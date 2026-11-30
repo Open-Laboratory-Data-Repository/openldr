@@ -129,7 +129,7 @@ describe('helperCommand and installLayout', () => {
 
   it('on Windows, writes the start arguments as JSON, spaces and all (Codex #731)', async () => {
     const { deps, input, dataDir } = setup();
-    const args = ['start', '--data-dir', 'C:\\Lab Data\\openldr', '--port', '3000', '--share'];
+    const args = ['start', '--data-dir', 'C:\\Données du labo\\openldr', '--port', '3000', '--share'];
     await runUpdate(deps, { ...input, platform: 'win32', start: { command: 'C:\\OpenLDR\\openldr-standalone.cmd', args } }, () => {});
     expect(JSON.parse(readFileSync(join(dataDir, 'update', 'helper', 'start-args.json'), 'utf8'))).toEqual(args);
   });

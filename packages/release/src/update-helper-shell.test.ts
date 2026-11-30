@@ -201,6 +201,13 @@ describe('update-helper.ps1 (read as text, not run)', () => {
     expect(text()).toContain('ConvertTo-WindowsArgument');
   });
 
+  // Codex #733: Windows PowerShell 5.1 reads a file with no byte order mark in the ANSI code page, so
+  // a path such as C:\\Données du labo would change. Node writes the file as UTF-8 with no mark.
+  it('reads the start arguments file as UTF-8 explicitly', () => {
+    expect(text()).toMatch(/ReadAllText\(\$StartArgsFile, \[System\.Text\.Encoding\]::UTF8\)/);
+    expect(text()).not.toMatch(/Get-Content -LiteralPath \$StartArgsFile -Raw \|/);
+  });
+
   it('writes its result without a byte order mark', () => {
     expect(text()).not.toMatch(/Set-Content[^\n]*-Encoding UTF8/);
   });

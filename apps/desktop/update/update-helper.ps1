@@ -95,7 +95,9 @@ function ConvertTo-WindowsArgument([string]$Arg) {
 # The start arguments come from a JSON array written by the app (Codex #731): a parameter would split
 # or merge them, and a data folder path may hold spaces.
 $StartArgs = @()
-if ($StartArgsFile -ne '') { $StartArgs = @(Get-Content -LiteralPath $StartArgsFile -Raw | ConvertFrom-Json) }
+# Read as UTF-8 explicitly: with no byte order mark, Windows PowerShell 5.1 would read the system code
+# page and change a path such as C:\Données du labo (Codex #733).
+if ($StartArgsFile -ne '') { $StartArgs = @([System.IO.File]::ReadAllText($StartArgsFile, [System.Text.Encoding]::UTF8) | ConvertFrom-Json) }
 
 function Start-Detached {
   if ($StartArgs.Count -gt 0) {
