@@ -17,8 +17,8 @@ const report = {
   bundles: Array.from({ length: 30 }, (_, i) => ({ id: i === 0 ? 'lab-bench' : `plugin-${i}`, version: i === 0 ? '0.6.7' : '1.0.0', type: 'plugin', status: 'enabled' })),
   sync: {
     mode: 'bidirectional',
-    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null },
-    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central responded 503' },
+    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
+    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central responded 503', lastAttemptAt: null },
     pendingPush: 3,
     oldestPendingAt: '2026-11-30T09:00:00.000Z',
     quarantined: 1,

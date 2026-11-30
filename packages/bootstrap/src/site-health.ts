@@ -34,8 +34,10 @@ const compareInstants = (a: string, b: string): number =>
 
 const failedLast = (d: SiteReportDirection | null): boolean => {
   if (!d || d.lastErrorAt === null) return false;
-  if (d.lastSuccessAt === null) return true;
-  return compareInstants(d.lastErrorAt, d.lastSuccessAt) > 0;
+  // A success or a later attempt after the error means the error is not the latest outcome.
+  if (d.lastSuccessAt !== null && compareInstants(d.lastErrorAt, d.lastSuccessAt) <= 0) return false;
+  if (d.lastAttemptAt !== null && compareInstants(d.lastErrorAt, d.lastAttemptAt) < 0) return false;
+  return true;
 };
 
 /** Pure. Staleness uses central's receive time, never the site's own reportedAt: a site's clock

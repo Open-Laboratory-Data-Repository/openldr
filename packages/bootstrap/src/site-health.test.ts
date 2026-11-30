@@ -14,8 +14,8 @@ function report(over: Partial<SiteReport> = {}, sync: Partial<SiteReport['sync']
     bundles: [],
     sync: {
       mode: 'bidirectional',
-      push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null },
-      pull: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null },
+      push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
+      pull: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
       pendingPush: 0,
       oldestPendingAt: null,
       quarantined: 0,
@@ -43,35 +43,47 @@ describe('siteHealth', () => {
   });
 
   it('is warning when a direction failed after its last success', () => {
-    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x' } });
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x', lastAttemptAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
   });
 
   it('is warning when a direction failed and never succeeded', () => {
-    const r = report({}, { push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x' } });
+    const r = report({}, { push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x', lastAttemptAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
   });
 
   it('is ok when the last error is older than the last success', () => {
-    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:30:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'x' } });
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:30:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'x', lastAttemptAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
   });
 
   it('compares times across zones as instants', () => {
     // 13:30+03:00 is 10:30Z, before the 11:00Z success.
-    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorAt: '2026-11-30T13:30:00+03:00', lastError: 'x' } });
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorAt: '2026-11-30T13:30:00+03:00', lastError: 'x', lastAttemptAt: null } });
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
   });
 
   it('keeps precision past the millisecond: later, earlier and equal instants', () => {
     const at = (success: string, error: string) =>
-      siteHealth(report({}, { pull: { lastSuccessAt: success, lastErrorAt: error, lastError: 'x' } }), minutesAgo(1), NOW);
+      siteHealth(report({}, { pull: { lastSuccessAt: success, lastErrorAt: error, lastError: 'x', lastAttemptAt: null } }), minutesAgo(1), NOW);
     expect(at('2026-11-30T10:00:00.123001Z', '2026-11-30T10:00:00.123999Z')).toBe('warning');
     expect(at('2026-11-30T10:00:00.123999Z', '2026-11-30T10:00:00.123001Z')).toBe('ok');
     expect(at('2026-11-30T10:00:00.123456789Z', '2026-11-30T10:00:00.123456789Z')).toBe('ok');
     expect(at('2026-11-30T10:00:00.1234Z', '2026-11-30T10:00:00.12341Z')).toBe('warning');
     // Same instant written two ways: an error at the very time of the success is not later.
     expect(at('2026-11-30T10:00:00Z', '2026-11-30T13:00:00.000000+03:00')).toBe('ok');
+  });
+
+  // Found in the live check: a quiet cycle that works records no success (only moved records do),
+  // so the last error must also be compared with the last attempt.
+  it('is ok when a clean attempt came after the last error, with no success since', () => {
+    const r = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:00:00Z', lastError: 'x', lastAttemptAt: '2026-11-30T11:05:00Z' } });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
+  });
+
+  it('is warning when the error came at or after the last attempt', () => {
+    const r = report({}, { pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:05:01Z', lastError: 'x', lastAttemptAt: '2026-11-30T11:05:00Z' } });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
   });
 
   it('is warning with a quarantined record or a divergence', () => {

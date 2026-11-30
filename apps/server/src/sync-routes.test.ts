@@ -992,7 +992,7 @@ function report(extra: Record<string, unknown> = {}) {
     sync: {
       mode: 'bidirectional',
       push: null,
-      pull: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null },
+      pull: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
       pendingPush: 0,
       oldestPendingAt: null,
       quarantined: 0,

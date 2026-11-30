@@ -488,8 +488,8 @@ describe('sync health|site commands', () => {
       bundles: [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
       sync: {
         mode: 'bidirectional',
-        push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null },
-        pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'central responded 503' },
+        push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
+        pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'central responded 503', lastAttemptAt: null },
         pendingPush: 3, oldestPendingAt: '2026-11-30T11:00:00.000Z', quarantined: 0, divergences: 0,
       },
       diskFreeBytes: 12_500_000_000,
@@ -555,7 +555,7 @@ describe('sync health|site commands', () => {
         ...row.report,
         version: '0.1.15\nlab-z  Lab Z  ok',
         bundles: [{ id: 'evil\u001b[2Jid', version: '1\r2', type: 'plugin', status: 'on\u0007' }],
-        sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'bad\nhealth      = ok' } },
+        sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'bad\nhealth      = ok', lastAttemptAt: null } },
       },
     };
     getSiteHealth.mockResolvedValueOnce(hostile);

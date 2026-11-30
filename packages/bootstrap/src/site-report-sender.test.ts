@@ -14,7 +14,7 @@ function sources(over: Partial<SiteReportSources> = {}): SiteReportSources {
     listBundles: async () => [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
     syncState: async () => ({
       mode: 'bidirectional',
-      push: { lastSuccessAt: '2026-11-30T11:59:00.000Z', lastErrorAt: null, lastError: null },
+      push: { lastSuccessAt: '2026-11-30T11:59:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
       pull: null,
       pendingPush: 2,
       oldestPendingAt: '2026-11-30T11:00:00.000Z',
@@ -38,7 +38,7 @@ describe('buildSiteReport', () => {
       bundles: [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
       sync: {
         mode: 'bidirectional',
-        push: { lastSuccessAt: '2026-11-30T11:59:00.000Z', lastErrorAt: null, lastError: null },
+        push: { lastSuccessAt: '2026-11-30T11:59:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
         pull: null,
         pendingPush: 2,
         oldestPendingAt: '2026-11-30T11:00:00.000Z',
@@ -77,7 +77,7 @@ describe('buildSiteReport', () => {
       listBundles: async () => many,
       syncState: async () => ({
         mode: 'push',
-        push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'e'.repeat(3000) },
+        push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'e'.repeat(3000), lastAttemptAt: null },
         pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0,
       }),
     }), logger());
@@ -131,13 +131,19 @@ describe('siteReportSourcesFrom', () => {
     const s = siteReportSourcesFrom(deps() as never);
     expect(await s.syncState()).toEqual({
       mode: 'bidirectional',
-      push: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: null, lastError: null },
+      push: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: null, lastError: null, lastAttemptAt: null },
       pull: null,
       pendingPush: 4,
       oldestPendingAt: '2026-11-30T09:00:00.000Z',
       quarantined: 1,
       divergences: 3,
     });
+  });
+
+  it('passes on when each direction last tried', async () => {
+    const base = deps();
+    const s = siteReportSourcesFrom({ ...base, sync: { ...base.sync, status: async () => ({ ...(await base.sync.status()), push: { running: true, lastSeq: 1, lastSyncedAt: null, lastAttemptAt: '2026-11-30T11:59:00.000Z', lastSuccessAt: null, lastErrorAt: null, lastError: null } }) } } as never);
+    expect((await s.syncState()).push?.lastAttemptAt).toBe('2026-11-30T11:59:00.000Z');
   });
 
   it('asks for the oldest waiting record only when something waits', async () => {
@@ -171,7 +177,7 @@ describe('siteReportSourcesFrom: one failing read does not hide the others', () 
     const r = await buildSiteReport(siteReportSourcesFrom({ ...base(), oldestPending: async () => { throw new Error('db'); } } as never), logger());
     expect(r.sync).toEqual({
       mode: 'push',
-      push: { lastSuccessAt: '2026-11-30T10:00:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'central responded 503' },
+      push: { lastSuccessAt: '2026-11-30T10:00:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'central responded 503', lastAttemptAt: null },
       pull: null, pendingPush: 5, oldestPendingAt: null, quarantined: 1, divergences: 1,
     });
   });

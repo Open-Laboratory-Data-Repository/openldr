@@ -113,7 +113,7 @@ export interface SiteReportSourceDeps {
 }
 
 const toDir = (d: SyncStatus['push']): SiteReportDirection | null =>
-  d ? { lastSuccessAt: d.lastSuccessAt, lastErrorAt: d.lastErrorAt, lastError: d.lastError } : null;
+  d ? { lastSuccessAt: d.lastSuccessAt, lastErrorAt: d.lastErrorAt, lastError: d.lastError, lastAttemptAt: d.lastAttemptAt } : null;
 
 export function siteReportSourcesFrom(deps: SiteReportSourceDeps): SiteReportSources {
   return {
