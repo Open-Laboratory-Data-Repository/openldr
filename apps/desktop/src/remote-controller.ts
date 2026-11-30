@@ -49,6 +49,24 @@ export interface RemoteDeps {
   strings: AppStrings;
   /** How often a server that does not answer is tried again. Default 10 000. */
   pollMs?: number;
+  /** Slice 4: this app's own version. */
+  ownVersion?: string;
+  /** Slice 4: the version the server says it runs (its public /api/config), or null. */
+  serverVersion?(address: string, pin: PinnedServer | undefined): Promise<string | null>;
+  /** Slice 4: the newer version to offer, or null for none. The tray offers it; nothing runs unasked. */
+  offerUpdate?(version: string | null): void;
+}
+
+const PLAIN = /^(\d{1,9})\.(\d{1,9})\.(\d{1,9})$/;
+/** True when `a` is a newer plain X.Y.Z than `b`. Anything else is not newer. */
+function newer(a: string, b: string): boolean {
+  const x = PLAIN.exec(a);
+  const y = PLAIN.exec(b);
+  if (!x || !y) return false;
+  for (let i = 1; i <= 3; i++) {
+    if (Number(x[i]) !== Number(y[i])) return Number(x[i]) > Number(y[i]);
+  }
+  return false;
 }
 
 /** A certificate the person is being asked about. */
@@ -68,6 +86,8 @@ export class RemoteController {
   private shown: string | undefined;
   private question: Question | undefined;
   private failedLoads = 0;
+  /** Slice 4: a newer server version to offer, or null. */
+  private offer: string | null = null;
   /**
    * The certificate the window has shown Studio with, accepted beyond what the system trusts.
    * Electron keeps that yes until the app ends, whatever the pin is set to later.
@@ -309,6 +329,25 @@ export class RemoteController {
     if (pin !== undefined) this.accepted = pin;
     this.shown = address;
     this.deps.show({ screen: 'studio', address });
+    void this.checkServerVersion(address, pin);
+  }
+
+  /** Slice 4: the newer version the server runs, offered in the tray, or null. */
+  updateOffer(): string | null {
+    return this.offer;
+  }
+
+  private async checkServerVersion(address: string, pin: PinnedServer | undefined): Promise<void> {
+    const own = this.deps.ownVersion;
+    if (!this.deps.serverVersion || !own) return;
+    let theirs: string | null = null;
+    try {
+      theirs = await this.deps.serverVersion(address, pin);
+    } catch {
+      theirs = null;
+    }
+    this.offer = theirs !== null && newer(theirs, own) ? theirs : null;
+    this.deps.offerUpdate?.(this.offer);
   }
 
   /** `fixed` marks a connect screen with no way back to the mode choice: a mode is already saved. */

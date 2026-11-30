@@ -18,6 +18,8 @@ export interface TrayState {
   server?: string;
   /** True when this PC is locked to OpenLDR. The menu then holds three items only. */
   locked?: boolean;
+  /** Slice 4, connect mode: the server runs this newer OpenLDR, so the app offers its own update. */
+  appUpdate?: string;
 }
 
 export interface TrayActions {
@@ -36,6 +38,8 @@ export interface TrayActions {
   lock(): void;
   /** Ask for the PIN and take the lock off. */
   unlock(): void;
+  /** Slice 4, connect mode: update this app to the server's version, then start again. */
+  updateApp(): void;
 }
 
 type Item = Electron.MenuItemConstructorOptions;
@@ -65,6 +69,7 @@ function connectTemplate(state: TrayState, s: AppStrings, act: TrayActions): Ite
     { label: s.trayOpen, click: () => act.open() },
     { label: s.trayStartAtSignIn, type: 'checkbox', checked: state.startAtSignIn, click: (item) => act.setStartAtSignIn(item.checked) },
     ...(state.server !== undefined ? [{ label: state.server, enabled: false } as Item] : []),
+    ...(state.appUpdate !== undefined ? [{ label: s.trayUpdateApp.replace('{version}', state.appUpdate), click: () => act.updateApp() } as Item] : []),
     { label: s.trayChangeServer, click: () => act.changeServer() },
     { label: s.trayUseLocal, click: () => act.switchMode('local') },
     { label: s.trayLock, click: () => act.lock() },

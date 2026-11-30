@@ -25,7 +25,8 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { pickLang, STRINGS } from './strings';
 import { createShareSwitch } from './share-switch';
 import { trayTemplate } from './tray-menu';
-import { currentSystem, defaultRunUpdateDeps, installLayout, runUpdate } from '@openldr/self-update';
+import { currentSystem, defaultRunUpdateDeps, installLayout, markAppStarted, runUpdate, writeAppOnlyRequest } from '@openldr/self-update';
+import { randomUUID } from 'node:crypto';
 
 export type MainWindow = BrowserWindow;
 
@@ -318,6 +319,13 @@ function main(): void {
   });
 
   void app.whenReady().then(() => {
+    // Central management slice 4: a connect-mode app that just updated itself says it started, so the
+    // helper waiting on it keeps this version. Nothing happens when there is no such request.
+    try {
+      if (markAppStarted(userDir, app.getVersion())) log(`This app started as ${app.getVersion()} after its update.`);
+    } catch (err) {
+      log(`Could not mark the app update as started: ${String(err)}`);
+    }
     // A quit that came before this point has already exited. Start nothing.
     if (exiting) return;
     const s = strings();
@@ -693,7 +701,11 @@ function main(): void {
             shareOnNetwork: now.shareOnNetwork === true,
             share: local()?.share(),
             busy: shareSwitch.busy(),
-            ...(connectMode() ? { mode: 'connect' as const, ...(serverNow !== undefined ? { server: serverNow } : {}) } : {}),
+            ...(connectMode() ? {
+              mode: 'connect' as const,
+              ...(serverNow !== undefined ? { server: serverNow } : {}),
+              ...(remote()?.updateOffer() ? { appUpdate: remote()!.updateOffer()! } : {}),
+            } : {}),
             ...(isLocked() ? { locked: true } : {}),
           }, s, {
             open: showWindow,
@@ -723,6 +735,7 @@ function main(): void {
             switchMode: (to) => void modeSwitch.request(to),
             lock: () => lockFlow?.ask('set'),
             unlock: () => lockFlow?.ask('unlock'),
+            updateApp: () => void updateThisApp(),
           }),
         ),
       );
@@ -827,8 +840,52 @@ function main(): void {
       }
     };
 
+    // Slice 4: the version the server runs, from its public /api/config, through the probe's own
+    // session so the pinned certificate is the one trusted.
+    const serverVersion = async (address: string, pin: PinnedServer | undefined): Promise<string | null> => {
+      const parsed = parseServerAddress(address);
+      if (!parsed.ok) return null;
+      try {
+        const res = await probeSession(pin).ses.fetch(`${parsed.origin}/api/config`, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+        if (!res.ok) return null;
+        const body = (await res.json()) as { version?: unknown };
+        return typeof body.version === 'string' ? body.version : null;
+      } catch {
+        return null;
+      }
+    };
+
+    // Slice 4: the person chose "Update this app" in connect mode. Only this app changes: the server
+    // has its own plan. The app writes its own request, starts the helper and exits.
+    const updateThisApp = async (): Promise<void> => {
+      const version = remote()?.updateOffer();
+      const system = currentSystem();
+      if (!version) return;
+      if (!app.isPackaged || system === null) {
+        void dialog.showMessageBox({ type: 'info', message: s.trayUpdateApp.replace('{version}', version), detail: 'This copy cannot update itself. Install the new version with the installer.' });
+        return;
+      }
+      const l = installLayout(system, app.getAppPath());
+      try {
+        writeAppOnlyRequest(userDir, { attempt: randomUUID(), version, from: app.getVersion(), at: new Date().toISOString() });
+        await runUpdate(defaultRunUpdateDeps(), {
+          version, system, platform: process.platform, dataDir: userDir,
+          installRoot: l.installRoot, helperDir: l.helperDir, markerRel: l.markerRel, appPid: process.pid,
+          start: { command: l.binary, args: [] }, stop: null, appOnly: true,
+        }, () => {});
+        log(`The update helper for ${version} started; the app exits.`);
+        exit(0);
+      } catch (err) {
+        log(`The app update to ${version} did not run: ${err instanceof Error ? err.message : String(err)}`);
+        void dialog.showMessageBox({ type: 'error', message: s.trayUpdateApp.replace('{version}', version), detail: err instanceof Error ? err.message : String(err) });
+      }
+    };
+
     const makeRemote = (): RemoteController => new RemoteController({
       probe,
+      ownVersion: app.getVersion(),
+      serverVersion,
+      offerUpdate: () => rebuildTray(),
       readCertificate: (host, port) => readServerCertificate(host, port),
       pin: (server) => {
         pinned = server;

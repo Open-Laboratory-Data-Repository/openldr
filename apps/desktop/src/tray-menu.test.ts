@@ -18,6 +18,7 @@ function actions(): TrayActions {
     switchMode: vi.fn(),
     lock: vi.fn(),
     unlock: vi.fn(),
+    updateApp: vi.fn(),
   };
 }
 
@@ -157,6 +158,19 @@ describe('trayTemplate in connect mode', () => {
   it('shows the server as a line that cannot be pressed, and leaves it out when there is none yet', () => {
     expect(item(state({ mode: 'connect', server: SERVER }), actions(), SERVER).enabled).toBe(false);
     expect(labels(state({ mode: 'connect' }))).toEqual([s.trayOpen, s.trayStartAtSignIn, s.trayChangeServer, s.trayUseLocal, s.trayLock, s.trayOpenLogs, '---', s.trayQuit]);
+  });
+
+  // Central management slice 4: the server runs a newer OpenLDR than this app.
+  it('offers to update this app when the server is newer, and the item calls the update', () => {
+    const act = actions();
+    const label = s.trayUpdateApp.replace('{version}', '0.1.16');
+    expect(labels(state({ mode: 'connect', server: SERVER, appUpdate: '0.1.16' }))).toContain(label);
+    click(item(state({ mode: 'connect', server: SERVER, appUpdate: '0.1.16' }), act, label));
+    expect(act.updateApp).toHaveBeenCalledTimes(1);
+    expect(labels(state({ mode: 'connect', server: SERVER }))).not.toContain(label);
+    // Never in local mode, and never while locked.
+    expect(labels(state({ appUpdate: '0.1.16' }))).not.toContain(label);
+    expect(labels(state({ mode: 'connect', locked: true, appUpdate: '0.1.16' }))).not.toContain(label);
   });
 
   it('Change server and Use this PC call their actions', () => {

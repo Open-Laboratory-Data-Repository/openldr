@@ -26,6 +26,8 @@ export interface AppStrings {
   updatingTitle: string;
   updatingDownload: string;
   updatingRestart: string;
+  /** Connect mode tray item (slice 4). {version} is the server's version. */
+  trayUpdateApp: string;
   /** The error page. */
   errorTitle: string;
   logsLabel: string;
@@ -132,6 +134,7 @@ const en: AppStrings = {
   updatingTitle: 'Updating OpenLDR to {version}',
   updatingDownload: 'Downloading the new version and checking it.',
   updatingRestart: 'Restarting into the new version.',
+  trayUpdateApp: 'Update this app to {version}',
   errorTitle: 'OpenLDR is not running',
   logsLabel: 'The logs are in:',
   retryLabel: 'Try again',
@@ -225,6 +228,7 @@ const fr: AppStrings = {
   updatingTitle: 'Mise à jour d’OpenLDR vers {version}',
   updatingDownload: 'Téléchargement et vérification de la nouvelle version.',
   updatingRestart: 'Redémarrage dans la nouvelle version.',
+  trayUpdateApp: 'Mettre à jour cette application vers {version}',
   errorTitle: "OpenLDR n'est pas en cours d'exécution",
   logsLabel: 'Les journaux se trouvent dans :',
   retryLabel: 'Réessayer',
@@ -318,6 +322,7 @@ const pt: AppStrings = {
   updatingTitle: 'A atualizar o OpenLDR para {version}',
   updatingDownload: 'A transferir e a verificar a nova versão.',
   updatingRestart: 'A reiniciar na nova versão.',
+  trayUpdateApp: 'Atualizar esta aplicação para {version}',
   errorTitle: 'O OpenLDR não está em execução',
   logsLabel: 'Os registos estão em:',
   retryLabel: 'Tentar novamente',
