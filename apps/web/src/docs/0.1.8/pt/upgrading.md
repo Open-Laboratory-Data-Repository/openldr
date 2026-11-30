@@ -18,31 +18,44 @@ O central pode planear uma versão mais recente do OpenLDR para um site. A aplic
 
 ## Voltar atrás à mão depois de uma atualização automática
 
-Use isto quando uma atualização correu bem e depois a nova versão deixou de funcionar. A cópia é a feita mesmo antes da atualização. O trabalho guardado desde então perde-se ao repô-la: pare primeiro todas as escritas e anote o que foi registado desde então.
+Use isto quando uma atualização correu bem e depois a nova versão deixou de funcionar. A cópia é a feita mesmo antes da atualização, por isso o trabalho guardado desde então perde-se ao repô-la. Execute cada passo a partir da pasta da instalação e pare no primeiro erro: os serviços ficam parados até ao último passo.
 
-1. Na pasta da instalação, pare os serviços da aplicação:
+1. Pare o assistente e todos os serviços da aplicação. Retire `keycloak` numa instalação com início de sessão local, aqui e no passo 8.
 
    ```sh
-   docker compose stop api studio web gateway keycloak
+   docker compose stop updater api studio web gateway keycloak
    ```
 
-   Retire `keycloak` aqui e no passo 6 numa instalação com início de sessão local.
+2. Faça uma cópia do que existe agora, para nada se perder se mudar de ideias. Retire `keycloak` com início de sessão local.
 
-2. Tire a cópia do volume do assistente. O nome é o nome do projeto seguido de `_updater-state`. `attempt.json` indica a tentativa:
+   ```sh
+   mkdir -p recovery/now && cp .env docker-compose*.yml recovery/now/
+   for db in openldr openldr_target keycloak; do docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "recovery/now/$db.dump" || break; done
+   ```
+
+3. Tire a cópia de antes da atualização do volume do assistente. O nome é o nome do projeto seguido de `_updater-state`; `attempt.json` indica a tentativa.
 
    ```sh
    P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
    docker run --rm -v "${P}_updater-state":/s -v "$PWD/recovery":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
    ```
 
-3. Reponha as definições antigas: copie `recovery/backup-<attempt>/old/.env` por cima de `.env`, e cada outro ficheiro de `old/` para o seu lugar (`garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` e `openldr-realm.json` vão para `config/`, o realm para `config/keycloak/`). Apague cada ficheiro listado em `old/absent.json`.
-4. Volte a etiquetar as imagens exatas de antes. `old/images.json` dá um identificador de imagem por serviço:
+4. Confirme que essa cópia está completa antes de mudar seja o que for. `recovery/backup-<attempt>/db/` tem de ter um `.dump` para cada base do passo 2, e `old/` tem de ter `.env` e `images.json`. Se faltar algum, pare: não use essa cópia.
+5. Reponha as definições antigas. Copie `old/.env` por cima de `.env`. Copie cada outro ficheiro de `old/` para o seu lugar segundo a tabela abaixo, exceto `images.json` e `absent.json`. Depois apague o ficheiro instalado de cada nome listado em `old/absent.json`.
+
+   | Ficheiro em `old/` | Vai para |
+   | --- | --- |
+   | `docker-compose.yml`, `docker-compose.updater.yml`, `renew-cert.sh` | a pasta da instalação |
+   | `garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` | `config/` |
+   | `openldr-realm.json` | `config/keycloak/` |
+
+6. Volte a etiquetar as imagens exatas de antes. `old/images.json` dá um identificador de imagem por serviço. Use o registo do `.env` reposto (`OPENLDR_REGISTRY`), ou `ghcr.io/open-laboratory-data-repository` se não tiver nenhum:
 
    ```sh
-   docker tag <id> ghcr.io/open-laboratory-data-repository/openldr-<serviço>:<versão antiga>
+   docker tag <id> <registo>/openldr-<serviço>:<versão antiga>
    ```
 
-5. Reponha cada base a partir de `recovery/backup-<attempt>/db/<nome>.dump` numa base vazia:
+7. Reponha cada base numa base vazia, e pare no primeiro erro:
 
    ```sh
    docker compose exec -T postgres dropdb -U openldr --if-exists --force <nome>
@@ -50,7 +63,12 @@ Use isto quando uma atualização correu bem e depois a nova versão deixou de f
    docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <nome> < recovery/backup-<attempt>/db/<nome>.dump
    ```
 
-6. Arranque a versão antiga sem descarregar: `docker compose up -d --pull never api studio web gateway keycloak`.
+8. Arranque a versão antiga sem descarregar, e depois o assistente:
+
+   ```sh
+   docker compose up -d --pull never api studio web gateway keycloak
+   docker compose up -d --pull never updater
+   ```
 
 ## Preparar a versão
 

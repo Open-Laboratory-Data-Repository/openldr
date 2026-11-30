@@ -18,31 +18,44 @@ Central can plan a newer OpenLDR for a site. The desktop app, its launcher, and 
 
 ## Recover from a self-update by hand
 
-Use this when an update applied, then the new version stopped working. The backup is the copy taken just before the update. Work saved since then is lost when you restore it, so stop every writer first and note what was entered since.
+Use this when an update applied, then the new version stopped working. The backup is the copy taken just before the update, so work saved since then is lost when you restore it. Run every step from the install folder, and stop at the first error: the services stay stopped until the last step.
 
-1. In the install folder, stop the app services:
+1. Stop the helper and every app service. Leave out `keycloak` on an install with local sign-in, here and in step 8.
 
    ```sh
-   docker compose stop api studio web gateway keycloak
+   docker compose stop updater api studio web gateway keycloak
    ```
 
-   Leave out `keycloak` here and in step 6 on an install with local sign-in.
+2. Back up what is there now, so nothing is lost if you change your mind. Leave out `keycloak` on local sign-in.
 
-2. Copy the backup out of the helper's volume. Its name is your project name followed by `_updater-state`. `attempt.json` names the attempt:
+   ```sh
+   mkdir -p recovery/now && cp .env docker-compose*.yml recovery/now/
+   for db in openldr openldr_target keycloak; do docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "recovery/now/$db.dump" || break; done
+   ```
+
+3. Copy the pre-update backup out of the helper's volume. Its name is your project name followed by `_updater-state`; `attempt.json` names the attempt.
 
    ```sh
    P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
    docker run --rm -v "${P}_updater-state":/s -v "$PWD/recovery":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
    ```
 
-3. Put the old settings back: copy `recovery/backup-<attempt>/old/.env` over `.env`, and each other file in `old/` to its place (`garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` and `openldr-realm.json` go under `config/`, the realm under `config/keycloak/`). Delete each file `old/absent.json` lists.
-4. Tag the exact old images again. `old/images.json` lists one image id per service:
+4. Check that backup is whole before anything is changed. `recovery/backup-<attempt>/db/` must hold a `.dump` for every database in step 2, and `old/` must hold `.env` and `images.json`. If any is missing, stop: do not use that backup.
+5. Put the old settings back. Copy `old/.env` over `.env`. Copy each other file in `old/` to its place, using the table below, but not `images.json` or `absent.json`. Then delete the installed file of each name `old/absent.json` lists.
+
+   | File in `old/` | Goes to |
+   | --- | --- |
+   | `docker-compose.yml`, `docker-compose.updater.yml`, `renew-cert.sh` | the install folder |
+   | `garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` | `config/` |
+   | `openldr-realm.json` | `config/keycloak/` |
+
+6. Tag the exact old images again. `old/images.json` lists one image id per service. Use the registry in the restored `.env` (`OPENLDR_REGISTRY`), or `ghcr.io/open-laboratory-data-repository` when it has none:
 
    ```sh
-   docker tag <id> ghcr.io/open-laboratory-data-repository/openldr-<service>:<old version>
+   docker tag <id> <registry>/openldr-<service>:<old version>
    ```
 
-5. Restore each database from `recovery/backup-<attempt>/db/<name>.dump` into a clean database:
+7. Restore each database into a clean one, and stop at the first error:
 
    ```sh
    docker compose exec -T postgres dropdb -U openldr --if-exists --force <name>
@@ -50,7 +63,12 @@ Use this when an update applied, then the new version stopped working. The backu
    docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <name> < recovery/backup-<attempt>/db/<name>.dump
    ```
 
-6. Start the old version without pulling: `docker compose up -d --pull never api studio web gateway keycloak`.
+8. Start the old version without pulling, then the helper:
+
+   ```sh
+   docker compose up -d --pull never api studio web gateway keycloak
+   docker compose up -d --pull never updater
+   ```
 
 ## Prepare the release
 
