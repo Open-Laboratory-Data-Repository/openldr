@@ -112,6 +112,8 @@ export function checkArchiveEntries(system: DesktopSystem, entries: readonly str
     `${a}/apps/desktop/dist/main.js`,
     `${a}/apps/desktop/dist/preload.cjs`,
     `${a}/apps/desktop/pages/page.html`,
+    `${a}/apps/desktop/update/update-helper.sh`,
+    `${a}/apps/desktop/update/update-helper.ps1`,
     `${a}/apps/standalone/package.json`,
     `${a}/apps/standalone/dist/index.js`,
     `${a}/apps/standalone/dist/cli.js`,

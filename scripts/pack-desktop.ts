@@ -86,6 +86,8 @@ const APP_FILES = [
   'apps/desktop/dist',
   'apps/desktop/pages',
   'apps/desktop/assets',
+  // Central management slice 4: the update helpers, copied out to the data folder before they run.
+  'apps/desktop/update',
   'apps/standalone/package.json',
   'apps/standalone/dist',
   'apps/standalone/fixtures',
