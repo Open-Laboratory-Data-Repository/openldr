@@ -111,4 +111,19 @@ describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', 
       expect([...a, ...b].sort(), String(round)).toEqual([...ids].sort());
     }
   });
+
+  it('claimSecret: two readers at once, exactly one gets the opened value; a failed open keeps it', async () => {
+    const until = new Date(Date.now() + 7 * 86_400_000);
+    for (let i = 0; i < 25; i++) {
+      const id = randomUUID();
+      await createSiteJobStore(dbs[0]!).addIfRoom('lab-a', { id, kind: 'reset_password' }, IT, 1000);
+      await createSiteJobStore(dbs[0]!).putResult('lab-a', id, { outcome: 'done' }, 'done', `sealed-${i}`, until);
+      await expect(createSiteJobStore(dbs[0]!).claimSecret('lab-a', id, IT.key, new Date(), () => { throw new Error('no key'); })).rejects.toThrow('no key');
+      const got = await Promise.all([
+        createSiteJobStore(dbs[0]!).claimSecret('lab-a', id, IT.key, new Date(), (s) => `open:${s}`),
+        createSiteJobStore(dbs[1]!).claimSecret('lab-a', id, IT.key, new Date(), (s) => `open:${s}`),
+      ]);
+      expect(got.filter((g) => g !== null), String(i)).toEqual([`open:sealed-${i}`]);
+    }
+  });
 });

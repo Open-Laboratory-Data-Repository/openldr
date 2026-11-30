@@ -381,11 +381,20 @@ export function registerSettingsRoutes(app: FastifyInstance<any, any, any, any>,
     if (name === 'PasswordGoneError') return reply.code(410).send({ error: (e as Error).message });
     throw e;
   };
+  const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  // A small whole number from the query, or the default when absent; null when it is anything else.
+  const wholeIn = (raw: string | undefined, dflt: number, min: number, max: number): number | null => {
+    if (raw === undefined) return dflt;
+    if (!/^\d{1,6}$/.test(raw)) return null;
+    const n = Number(raw);
+    return n >= min && n <= max ? n : null;
+  };
   app.get('/api/settings/sync/sites/:siteId/jobs', CENTRAL_MANAGE, async (req, reply) => {
     const { siteId } = req.params as { siteId: string };
     const q = req.query as { page?: string; pageSize?: string };
-    const pageSize = Math.min(Math.max(Number(q.pageSize) || 25, 1), 100);
-    const page = Math.max(Number(q.page) || 0, 0);
+    const pageSize = wholeIn(q.pageSize, 25, 1, 100);
+    const page = wholeIn(q.page, 0, 0, 10_000);
+    if (pageSize === null || page === null) return reply.code(400).send({ error: 'page and pageSize must be small whole numbers' });
     try { return await listSiteJobs(ctx, siteId, { offset: page * pageSize, limit: pageSize }, new Date(), `user:${req.user!.id}`); } catch (e) { return jobError(e, reply); }
   });
   app.post('/api/settings/sync/sites/:siteId/jobs', CENTRAL_MANAGE, async (req, reply) => {
@@ -395,6 +404,7 @@ export function registerSettingsRoutes(app: FastifyInstance<any, any, any, any>,
   app.post('/api/settings/sync/sites/:siteId/jobs/:jobId/password', CENTRAL_MANAGE, async (req, reply) => {
     const { siteId, jobId } = req.params as { siteId: string; jobId: string };
     reply.header('cache-control', 'no-store');
+    if (!JOB_ID.test(jobId)) return reply.code(400).send({ error: 'invalid job id' });
     try {
       const temporaryPassword = await revealJobPassword(ctx, siteId, jobId, requesterOf(req, actorFromRequest(req)));
       return reply.code(200).send({ temporaryPassword });

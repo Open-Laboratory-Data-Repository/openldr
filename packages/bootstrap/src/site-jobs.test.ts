@@ -108,6 +108,26 @@ describe('revealJobPassword', () => {
     expect((await listSiteJobs(ctx, 'lab-a', { offset: 0, limit: 10 }, later)).rows.every((r) => !r.passwordWaiting)).toBe(true);
   });
 
+  it('a failed decrypt keeps the password and records nothing; the next try shows it', async () => {
+    const { ctx, audit } = await setup();
+    const job = await addSiteJob(ctx, 'lab-a', { kind: 'reset_password', username: 'ana' }, IT, T0);
+    await takeJobResult(ctx, 'lab-a', done(job.id, 'Pass2wordFirst99'), T0);
+    const c = ctx as unknown as { decryptSecret: (b: string) => string };
+    const real = c.decryptSecret;
+    c.decryptSecret = () => { throw new Error('key not loaded'); };
+    await expect(revealJobPassword(ctx, 'lab-a', job.id, IT, T0)).rejects.toThrow('key not loaded');
+    expect(audit.mock.calls.some((call) => JSON.stringify(call).includes('password_shown'))).toBe(false);
+    c.decryptSecret = real;
+    expect(await revealJobPassword(ctx, 'lab-a', job.id, IT, T0)).toBe('Pass2wordFirst99');
+  });
+
+  it('the result audit leaves out the site\'s error text', async () => {
+    const { ctx, audit } = await setup();
+    const job = await addSiteJob(ctx, 'lab-a', { kind: 'disable_user', username: 'ana' }, IT, T0);
+    await takeJobResult(ctx, 'lab-a', { jobId: job.id, outcome: 'failed', by: 'site-admin', at: '2026-11-30T12:05:00.000Z', error: 'provider said: secret-ish text', temporaryPassword: null }, T0);
+    expect(JSON.stringify(audit.mock.calls)).not.toContain('secret-ish');
+  });
+
   it('a local CLI request is read by the same OS user from the CLI', async () => {
     const { ctx } = await setup();
     const job = await addSiteJob(ctx, 'lab-a', { kind: 'reset_password', username: 'ana' }, LOCAL_CLI, T0);

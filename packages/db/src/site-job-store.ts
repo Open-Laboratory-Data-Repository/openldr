@@ -41,6 +41,10 @@ export interface SiteJobStore {
   /** Hands back the sealed password and deletes it, in one statement, only for this requester and
    *  only before its deadline. Null otherwise; a refused request deletes nothing. */
   takeSecret(siteId: string, jobId: string, requesterKey: string, now: Date): Promise<string | null>;
+  /** Opens the password first and only then deletes it: if `open` throws, nothing was touched and
+   *  the password stays. The delete still names the requester, the deadline and the sealed value,
+   *  so of two readers only one gets a row back. Null when there is none to take. */
+  claimSecret<T>(siteId: string, jobId: string, requesterKey: string, now: Date, open: (sealed: string) => T): Promise<T | null>;
   deleteExpiredSecrets(now: Date): Promise<number>;
 }
 
@@ -134,6 +138,19 @@ export function createSiteJobStore(db: Kysely<InternalSchema>): SiteJobStore {
         .where('requester_key', '=', requesterKey).where('until', '>', now)
         .returning('secret').executeTakeFirst();
       return r?.secret ?? null;
+    },
+    async claimSecret(siteId, jobId, requesterKey, now, open) {
+      const found = await db.selectFrom('site_job_secrets').select('secret')
+        .where('job_id', '=', jobId).where('site_id', '=', siteId)
+        .where('requester_key', '=', requesterKey).where('until', '>', now)
+        .executeTakeFirst();
+      if (!found) return null;
+      const value = open(found.secret);
+      const r = await db.deleteFrom('site_job_secrets')
+        .where('job_id', '=', jobId).where('site_id', '=', siteId)
+        .where('requester_key', '=', requesterKey).where('until', '>', now).where('secret', '=', found.secret)
+        .returning('job_id').executeTakeFirst();
+      return r ? value : null;
     },
     async deleteExpiredSecrets(now) {
       const r = await db.deleteFrom('site_job_secrets').where('until', '<', now).executeTakeFirst();

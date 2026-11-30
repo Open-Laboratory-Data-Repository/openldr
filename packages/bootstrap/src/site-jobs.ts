@@ -129,7 +129,8 @@ export async function takeJobResult(ctx: Ctx, siteId: string, raw: unknown, now 
   if (stored === 'stored') {
     await recordAuditEvent(ctx, { actorType: 'system', actorId: null, actorName: `site ${siteId}` }, {
       action: 'central.job.result', entityType: 'sync_site', entityId: siteId,
-      metadata: { jobId: job.id, kind: job.kind, username: job.username, outcome: result.outcome, by: result.by, error: result.error },
+      // Not the site's error text: it may carry an identity provider's message. The job keeps it.
+      metadata: { jobId: job.id, kind: job.kind, username: job.username, outcome: result.outcome, by: result.by },
     });
   }
   return stored;
@@ -140,13 +141,14 @@ export async function revealJobPassword(ctx: Ctx, siteId: string, jobId: string,
   const row = await ctx.siteJobs.get(siteId, jobId);
   if (!row) throw new JobNotFoundError();
   if (row.requestedByKey !== by.key) throw new NotYourPasswordError(row.requestedByName);
-  // The claim checks the requester and the deadline again, in the same statement that deletes it.
-  const sealed = await ctx.siteJobs.takeSecret(siteId, jobId, by.key, now);
-  if (sealed === null) throw new PasswordGoneError();
+  // The claim checks the requester and the deadline again, in the same statement that deletes it,
+  // and opens the password inside that transaction: a failed open leaves it in place.
+  const password = await ctx.siteJobs.claimSecret(siteId, jobId, by.key, now, (sealed) => ctx.decryptSecret(sealed));
+  if (password === null) throw new PasswordGoneError();
   await recordAuditEvent(ctx, by.audit, {
     action: 'central.job.password_shown', entityType: 'sync_site', entityId: siteId, metadata: { jobId },
   });
-  return ctx.decryptSecret(sealed);
+  return password;
 }
 
 /** Deletes every password past its 7 days. The server runs this on a timer, so an idle central

@@ -903,4 +903,13 @@ describe('settings site job routes', () => {
     expect(shown.headers['cache-control']).toBe('no-store');
     expect((await mine.inject({ method: 'POST', url })).statusCode).toBe(410);
   });
+
+  it('400 for a job id that is not a UUID, and for paging that is not a small whole number', async () => {
+    const app = appAs(await jobsCtx(), 'it', ['central.manage']);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs/not-a-uuid/password' })).statusCode).toBe(400);
+    for (const q of ['page=1.5', 'pageSize=2.5', 'page=-1', 'pageSize=0', 'pageSize=101', 'page=1e9', 'page=abc']) {
+      expect((await app.inject({ method: 'GET', url: `/api/settings/sync/sites/lab-a/jobs?${q}` })).statusCode, q).toBe(400);
+    }
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/jobs?page=2&pageSize=10' })).statusCode).toBe(200);
+  });
 });
