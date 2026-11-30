@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, createWriteStream, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import AdmZip from 'adm-zip';
@@ -35,26 +38,41 @@ export interface PrepareUpdateInput {
 
 const run = promisify(execFile);
 
-async function download(get: typeof fetch, url: string, name: string, to: string): Promise<void> {
+/** Streams one file to `to` (through a .part file), hashing it on the way, so a large archive is
+ *  never held in memory. Returns its SHA-256. Content-Length counts the bytes on the wire, so it is
+ *  compared only for a body sent without a content encoding (Codex Task 6: a gzip mirror). The
+ *  signature and the hash are what prove a download whole either way. */
+async function download(get: typeof fetch, url: string, name: string, to: string): Promise<string> {
   let res: Response;
   try {
     res = await get(url);
   } catch (e) {
     throw new Error(`Could not download ${name}: ${e instanceof Error ? e.message : String(e)}`);
   }
-  if (!res.ok) throw new Error(`Could not download ${name}: the server answered ${res.status}.`);
-  let body: Buffer;
+  if (!res.ok || !res.body) throw new Error(`Could not download ${name}: the server answered ${res.status}.`);
+  const hash = createHash('sha256');
+  let size = 0;
+  const count = new Transform({
+    transform(chunk: Buffer, _enc, done) {
+      hash.update(chunk);
+      size += chunk.length;
+      done(null, chunk);
+    },
+  });
   try {
-    body = Buffer.from(await res.arrayBuffer());
+    await pipeline(Readable.fromWeb(res.body as unknown as WebReadableStream<Uint8Array>), count, createWriteStream(`${to}.part`));
   } catch (e) {
+    rmSync(`${to}.part`, { force: true });
     throw new Error(`The download of ${name} stopped part way: ${e instanceof Error ? e.message : String(e)}`);
   }
+  const encoding = (res.headers.get('content-encoding') ?? 'identity').trim().toLowerCase();
   const expected = Number(res.headers.get('content-length'));
-  if (Number.isFinite(expected) && expected > 0 && body.length !== expected) {
-    throw new Error(`The download of ${name} stopped part way (${body.length} of ${expected} bytes).`);
+  if (encoding === 'identity' && Number.isFinite(expected) && expected > 0 && size !== expected) {
+    rmSync(`${to}.part`, { force: true });
+    throw new Error(`The download of ${name} stopped part way (${size} of ${expected} bytes).`);
   }
-  writeFileSync(`${to}.part`, body);
   renameSync(`${to}.part`, to);
+  return hash.digest('hex');
 }
 
 /** The SHA-256 that SHA256SUMS gives `name`, or null. Lines are "<hex>  <name>" or "<hex> *<name>". */
@@ -119,8 +137,7 @@ export async function prepareUpdate(input: PrepareUpdateInput): Promise<{ newRoo
     // 2. The archive, against the line SHA256SUMS gives it.
     const want = listedSum(sums.toString('utf8'), name);
     if (!want) throw new Error(`SHA256SUMS of ${input.version} does not list ${name}.`);
-    await download(get, url(name), name, join(dl, name));
-    const got = createHash('sha256').update(readFileSync(join(dl, name))).digest('hex');
+    const got = await download(get, url(name), name, join(dl, name));
     if (got !== want) throw new Error(`The download of ${name} does not match SHA256SUMS, so it was not used.`);
 
     // 3. Unpack, then check what came out.

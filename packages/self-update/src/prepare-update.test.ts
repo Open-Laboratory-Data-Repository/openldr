@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServer, type Server } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { generateKeyPairSync, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -56,6 +57,7 @@ function publish(version: string, o: { marker?: string | null; sig?: 'good' | 'n
 let server: Server;
 let base = '';
 let cutShort = false;
+let gzipped = false;
 beforeAll(async () => {
   server = createServer((req, res) => {
     const m = /^\/v([^/]+)\/(.+)$/.exec(req.url ?? '');
@@ -65,6 +67,12 @@ beforeAll(async () => {
       res.writeHead(200, { 'content-length': String(file.length) });
       res.write(file.subarray(0, Math.floor(file.length / 2)));
       res.destroy();
+      return;
+    }
+    if (gzipped) {
+      // A mirror that compresses: Content-Length is the encoded size, fetch hands back the decoded bytes.
+      const body = gzipSync(file);
+      res.writeHead(200, { 'content-encoding': 'gzip', 'content-length': String(body.length) }).end(body);
       return;
     }
     res.writeHead(200, { 'content-length': String(file.length) }).end(file);
@@ -99,6 +107,19 @@ describe('prepareUpdate', () => {
     expect(JSON.parse(readFileSync(join(out.newRoot, '..', `${'openldr-desktop.new'}`, 'resources', 'openldr-release.json'), 'utf8'))).toEqual({ version: '0.1.16', system: SYSTEM });
     expect(readFileSync(join(at.installRoot, 'old-version'), 'utf8')).toBe('0.1.15');
     expect(existsSync(at.workDir) ? readdirSync(at.workDir) : []).toEqual([]);
+  });
+
+  // Codex Task 6 finding: Content-Length counts encoded bytes; only an unencoded body is compared.
+  it('a mirror that sends the files gzip-encoded still works', async () => {
+    publish('0.1.17');
+    const at = install();
+    gzipped = true;
+    try {
+      const out = await run('0.1.17', at);
+      expect(existsSync(out.newRoot)).toBe(true);
+    } finally {
+      gzipped = false;
+    }
   });
 
   it('an earlier .new from a failed run is replaced', async () => {
