@@ -53,7 +53,10 @@ const PackRemovalError = vi.hoisted(() => class PackRemovalError extends Error {
   }
 });
 
-vi.mock('@openldr/bootstrap', () => ({
+vi.mock('@openldr/bootstrap', async () => ({
+  // The real shared install call, so the assertions below still see the store calls it makes. Only
+  // its own file is loaded: it imports types alone, so the mocked marketplace package stays mocked.
+  installMarketplaceBundle: (await vi.importActual<typeof import('../../bootstrap/src/marketplace-install')>('../../bootstrap/src/marketplace-install')).installMarketplaceBundle,
   CE_VERSION: '0.1.12',
   createMarketplaceRegistries: vi.fn(() => mockRegs),
   createIngestContext: vi.fn(async () => mockCtx),

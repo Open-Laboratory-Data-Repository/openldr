@@ -2672,6 +2672,8 @@ export {
   MissingCentralUrlError,
 } from './enrollment';
 export type { EnrollResult } from './enrollment';
+export { installMarketplaceBundle } from './marketplace-install';
+export type { InstallStores, InstallBundleOptions, InstallBundleResult } from './marketplace-install';
 export { siteHealth, listSiteHealth, getSiteHealth, directionOutcome, NOT_HEARD_FROM_INTERVALS } from './site-health';
 export type { SiteHealth, SiteHealthRow, DirectionOutcome } from './site-health';
 export { CE_VERSION } from './plugin-registry';
