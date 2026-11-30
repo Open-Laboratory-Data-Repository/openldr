@@ -450,3 +450,31 @@ A 0644 file does not let the api remove it. The folder's owner decides that.
 - Task 7 adds a check with real containers: on an empty volume, the api image running as 10001
   creates `request.json` and `started-<attempt>`, and removes a result the helper wrote.
 - The first update on an empty volume is part of the Task 10 live check.
+
+### D2. Resume follows the helper's own checkpoint (relay #757, replaces D's resume rules)
+
+`finishUpdate` writes the started marker after listen and clears `request.json` once the plan is
+settled (`finish-update.ts:55-58`, `:72`, `:104`). So after a restart the request may rightly be
+gone. The helper's `attempt.json` and the matching `started-<attempt>` file decide, never the
+request and never the heartbeat age. The helper does not read the database.
+
+- **A new attempt starts only** when `request.json` is valid, names an attempt other than the one
+  in `attempt.json` (or `attempt.json` is `done`), and has no result. Nothing else ever starts a
+  swap.
+- **Resume by checkpoint:**
+  - `prepared`, `stopping`, `stopped`, `dumped`: put the old install files and `.env` back (the
+    same bytes, so a second run changes nothing), start the old services, write a failed result,
+    then `done`.
+  - `files-written`: the new services may or may not have been started. Start them now
+    (`up -d` is safe to repeat), record `started-new` with this time, then wait 600 s from it.
+    Never wait for a process that was not launched.
+  - `started-new`: when `started-<attempt>` exists, finish: remove the older backup, mark `done`,
+    then the hand-off. Otherwise wait out the 600 s from the recorded time, then roll back.
+  - `rb-*`: go on from the next rollback step. Each step can run again.
+  - `rb-started-old`: when the result is written and the old api answers its health check, mark
+    `done`.
+- **Each step writes its checkpoint after the step.** A restart between a step and its checkpoint
+  repeats the step, so every step must be safe to repeat. Tests: stop after each step and before
+  its checkpoint, resume twice, and check the end state, including after `files-written` before
+  any `up`, after a success whose request the api already cleared, and after the old api already
+  settled a rollback result.
