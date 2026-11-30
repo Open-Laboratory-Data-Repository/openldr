@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { IMAGES_NAME, IMAGES_SIG_NAME } from '@openldr/core/release-signature';
 import { IMAGE_NAMES } from './registry';
 import { imagesListText, INSTALL_FILES, parseImagesList, type ImagesList } from './images-list';
@@ -70,3 +72,49 @@ export function releaseImagesText(list: ImagesList): string {
   if (JSON.stringify(back) !== JSON.stringify(list)) throw new Error('IMAGES does not read back as the list that was written.');
   return text;
 }
+
+/** Copies one install file into the release folder and returns the SHA-256 of the bytes it wrote,
+ *  read once, so IMAGES always describes the file that is uploaded (Codex #765). */
+export function stageInstallFile(from: string, to: string): string {
+  const bytes = readFileSync(from);
+  writeFileSync(to, bytes);
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+/** The commands that upload Docker assets by hand: install files first, then IMAGES and its
+ *  signature, so a Docker install never finds IMAGES before the files it lists. */
+function dockerUploadCommands(version: string, names: readonly string[], outDir: string): string[] {
+  const tag = `v${version}`;
+  const command = (group: readonly string[]): string =>
+    `  gh release upload ${tag} ${group.map((name) => `${outDir}/${tag}/${name}`).join(' ')} --clobber`;
+  const order = dockerAssetNames();
+  const sorted = [...names].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const last = sorted.filter((n) => n === IMAGES_NAME || n === IMAGES_SIG_NAME);
+  const files = sorted.filter((n) => n !== IMAGES_NAME && n !== IMAGES_SIG_NAME);
+  return [files, last].filter((g) => g.length > 0).map(command);
+}
+
+const dockerFinishByHand = (version: string, names: readonly string[], outDir: string): string[] => [
+  'The release and its tag are public and are not rolled back. Upload the files already in the',
+  'Docker folder by hand, from the repo root. Do not run the release again first: new files would',
+  'not match an IMAGES already on the release.',
+  ...dockerUploadCommands(version, names, outDir),
+];
+
+/** What to print when Docker assets are missing from the published release. */
+export function dockerUploadFailureMessage(version: string, missing: readonly string[], outDir: string): string {
+  return [
+    `⛔ the release v${version} is public, but these Docker files are not on it:`,
+    ...missing.map((name) => `  ${name}`),
+    ...dockerFinishByHand(version, missing, outDir),
+  ].join('\n');
+}
+
+/** What to print when the release could not be read back: the commands for every Docker asset. */
+export function dockerUploadUnconfirmedMessage(version: string, outDir: string): string {
+  return [
+    `⛔ the release v${version} is public, but it could not be read back, so its Docker files could not be confirmed.`,
+    ...dockerFinishByHand(version, dockerAssetNames(), outDir),
+  ].join('\n');
+}
+

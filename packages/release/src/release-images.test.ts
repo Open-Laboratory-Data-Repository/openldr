@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { IMAGES_NAME, IMAGES_SIG_NAME } from '@openldr/core/release-signature';
 import { IMAGE_NAMES } from './registry';
 import { INSTALL_FILES, parseImagesList, imagesListText } from './images-list';
-import { digestFromInspect, dockerAssetNames, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText } from './release-images';
+import { digestFromInspect, dockerAssetNames, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText, dockerUploadFailureMessage, dockerUploadUnconfirmedMessage, stageInstallFile } from './release-images';
 
 // Central management slice 5: what the release adds for Docker installs after the images are pushed.
 
@@ -55,5 +59,29 @@ describe('release images for Docker installs', () => {
     const text = releaseImagesText(list);
     expect(parseImagesList(text)).toEqual(list);
     expect(() => releaseImagesText({ ...list, manual: 'two\nlines' })).toThrow(/read back/);
+  });
+
+  it('a failed or unconfirmed Docker upload names the Docker files, files first and IMAGES last (Codex #765)', () => {
+    const failed = dockerUploadFailureMessage('0.1.16', ['IMAGES.sig', 'garage.toml', 'IMAGES'], 'dist/docker');
+    expect(failed).toContain('Docker files');
+    const cmds = failed.split('\n').filter((l) => l.includes('gh release upload'));
+    expect(cmds).toEqual([
+      '  gh release upload v0.1.16 dist/docker/v0.1.16/garage.toml --clobber',
+      '  gh release upload v0.1.16 dist/docker/v0.1.16/IMAGES dist/docker/v0.1.16/IMAGES.sig --clobber',
+    ]);
+    const unconfirmed = dockerUploadUnconfirmedMessage('0.1.16', 'dist/docker');
+    expect(unconfirmed).toContain('could not be read back');
+    const all = unconfirmed.split('\n').filter((l) => l.includes('gh release upload'));
+    expect(all).toHaveLength(2);
+    expect(all[1]).toContain('IMAGES.sig');
+    for (const f of INSTALL_FILES) expect(all[0]).toContain(`/${f.asset}`);
+  });
+
+  it('stages an install file by writing the very bytes it hashes (Codex #765)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'openldr-stage-'));
+    const src = join(dir, 'garage.toml.src');
+    writeFileSync(src, 'replication_factor = 1\n');
+    const sha = stageInstallFile(src, join(dir, 'garage.toml'));
+    expect(sha).toBe(createHash('sha256').update(readFileSync(join(dir, 'garage.toml'))).digest('hex'));
   });
 });

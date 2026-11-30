@@ -17,8 +17,7 @@
 // tests" — keep that list honest when editing here.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, existsSync, writeFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { existsSync, writeFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +50,7 @@ import {
   uploadUnconfirmedMessage,
 } from '../packages/release/src/desktop-release';
 import { INSTALL_FILES } from '../packages/release/src/images-list';
-import { digestFromInspect, dockerAssetNames, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText } from '../packages/release/src/release-images';
+import { digestFromInspect, dockerAssetNames, dockerUploadFailureMessage, dockerUploadUnconfirmedMessage, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText, stageInstallFile } from '../packages/release/src/release-images';
 import { IMAGES_NAME, IMAGES_SIG_NAME } from '../packages/core/src/release-signature';
 
 const OWNER = 'Open-Laboratory-Data-Repository';
@@ -438,9 +437,8 @@ async function main(): Promise<void> {
       }
       const hashes: Record<string, string> = {};
       for (const f of INSTALL_FILES) {
-        const from = join(repoRoot, f.source);
-        hashes[f.asset] = createHash('sha256').update(readFileSync(from)).digest('hex');
-        copyFileSync(from, join(dockerDir, f.asset));
+        // One read: the hash is of the very bytes staged for upload (Codex #765).
+        hashes[f.asset] = stageInstallFile(join(repoRoot, f.source), join(dockerDir, f.asset));
       }
       const manualPath = join(repoRoot, MANUAL_FILE);
       const manual = existsSync(manualPath) ? readFileSync(manualPath, 'utf8') : null;
@@ -638,12 +636,13 @@ async function main(): Promise<void> {
       const missing = missingDesktopAssets(version, published);
       if (missing.length > 0) failures.push(uploadFailureMessage(version, missing, DESKTOP_OUT));
       const missingDocker = missingDockerAssets(published);
-      if (missingDocker.length > 0) failures.push(uploadFailureMessage(version, missingDocker, DOCKER_OUT));
+      if (missingDocker.length > 0) failures.push(dockerUploadFailureMessage(version, missingDocker, DOCKER_OUT));
     } catch (err) {
       // Cannot read the release back, so nobody knows which files arrived. The message says so and
       // gives the commands for all four.
       console.error(`could not read the assets of ${tag}: ${err instanceof Error ? err.message : String(err)}`);
       failures.push(uploadUnconfirmedMessage(version, DESKTOP_OUT));
+      failures.push(dockerUploadUnconfirmedMessage(version, DOCKER_OUT));
     }
   }
 
