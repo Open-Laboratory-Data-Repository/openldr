@@ -13,7 +13,7 @@
 # <data>\update\helper\, after the app has exited.
 #
 #   update-helper.ps1 -Install <dir> -Data <dir> -WaitPid <pid> -Version <v> -From <v> -Attempt <uuid>
-#                     -MarkerRel <path> -Start <command> [-StartArg <a>,<b>] [-Stop <command>]
+#                     -MarkerRel <path> -Start <command> [-StartArgsFile <json>] [-Stop <command>]
 #                     [-PgBackup <dir>] [-AppOnly] [-Timeout <seconds>]
 #   update-helper.ps1 -Recover -Install <dir>
 #
@@ -27,7 +27,7 @@ param(
   [string]$Attempt = '',
   [string]$MarkerRel = '',
   [string]$Start = '',
-  [string[]]$StartArg = @(),
+  [string]$StartArgsFile = '',
   [string]$Stop = '',
   [string]$PgBackup = '',
   [switch]$AppOnly,
@@ -78,8 +78,30 @@ function Write-Result([string]$Outcome, [string]$Message) {
   Write-Log "result ${Outcome}: $Message"
 }
 
+# One argument as the Windows command line reads it back: quoted when it holds a space, a tab or a
+# quote, with a quote escaped and the backslashes before it (or before the closing quote) doubled.
+function ConvertTo-WindowsArgument([string]$Arg) {
+  if ($Arg -ne '' -and $Arg -notmatch '[\s"]') { return $Arg }
+  $out = '"'
+  $slashes = 0
+  foreach ($c in $Arg.ToCharArray()) {
+    if ($c -eq '\') { $slashes++; continue }
+    if ($c -eq '"') { $out += ('\' * ($slashes * 2 + 1)) + '"' } else { $out += ('\' * $slashes) + $c }
+    $slashes = 0
+  }
+  return $out + ('\' * ($slashes * 2)) + '"'
+}
+
+# The start arguments come from a JSON array written by the app (Codex #731): a parameter would split
+# or merge them, and a data folder path may hold spaces.
+$StartArgs = @()
+if ($StartArgsFile -ne '') { $StartArgs = @(Get-Content -LiteralPath $StartArgsFile -Raw | ConvertFrom-Json) }
+
 function Start-Detached {
-  if ($StartArg.Count -gt 0) { return Start-Process -FilePath $Start -ArgumentList $StartArg -PassThru -WindowStyle Hidden }
+  if ($StartArgs.Count -gt 0) {
+    $line = ($StartArgs | ForEach-Object { ConvertTo-WindowsArgument ([string]$_) }) -join ' '
+    return Start-Process -FilePath $Start -ArgumentList $line -PassThru -WindowStyle Hidden
+  }
   return Start-Process -FilePath $Start -PassThru -WindowStyle Hidden
 }
 

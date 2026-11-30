@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { helperCommand, installLayout, runUpdate, type RunUpdateDeps, type RunUpdateInput } from './run-update';
+import { defaultRunUpdateDeps, helperCommand, installLayout, runUpdate, type RunUpdateDeps, type RunUpdateInput } from './run-update';
 
 const ATTEMPT = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
 
@@ -23,7 +23,7 @@ function setup(over: Partial<RunUpdateDeps> = {}, request: Record<string, unknow
   const deps: RunUpdateDeps = {
     prepare: vi.fn(async () => ({ newRoot: `${installRoot}.new` })),
     freeBytes: vi.fn(() => 10_000_000),
-    spawnDetached: vi.fn(),
+    spawnDetached: vi.fn(async () => {}),
     now: () => new Date('2026-11-30T13:00:00.000Z'),
     ...over,
   };
@@ -80,7 +80,8 @@ describe('runUpdate', () => {
   });
 
   it('a helper that cannot be started writes a failed result', async () => {
-    const { deps, input, dataDir } = setup({ spawnDetached: vi.fn(() => { throw new Error('spawn sh ENOENT'); }) });
+    // Codex #731: the error arrives after spawn() returns, so the start is awaited.
+    const { deps, input, dataDir } = setup({ spawnDetached: vi.fn(async () => { throw new Error('spawn sh ENOENT'); }) });
     await expect(runUpdate(deps, input, () => {})).rejects.toThrow(/ENOENT/);
     expect(result(dataDir)).toMatchObject({ outcome: 'failed' });
   });
@@ -117,12 +118,20 @@ describe('helperCommand and installLayout', () => {
     ] });
   });
 
-  it('runs PowerShell on Windows, with the same arguments by their PowerShell names', () => {
+  it('runs PowerShell on Windows, with the start arguments in a JSON file so none is split or merged', () => {
     const win = helperCommand('win32', 'C:\\d\\update\\helper', { ...a, appOnly: true, stop: null });
     expect(win.command).toBe('powershell.exe');
     expect(win.args.slice(0, 5)).toEqual(['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'C:\\d\\update\\helper\\update-helper.ps1']);
-    expect(win.args).toEqual(expect.arrayContaining(['-Install', '/i', '-WaitPid', '1', '-Attempt', ATTEMPT, '-StartArg', 'start,--port,3000', '-AppOnly']));
+    expect(win.args).toEqual(expect.arrayContaining(['-Install', '/i', '-WaitPid', '1', '-Attempt', ATTEMPT, '-StartArgsFile', 'C:\\d\\update\\helper\\start-args.json', '-AppOnly']));
+    expect(win.args).not.toContain('-StartArg');
     expect(win.args).not.toContain('-Stop');
+  });
+
+  it('on Windows, writes the start arguments as JSON, spaces and all (Codex #731)', async () => {
+    const { deps, input, dataDir } = setup();
+    const args = ['start', '--data-dir', 'C:\\Lab Data\\openldr', '--port', '3000', '--share'];
+    await runUpdate(deps, { ...input, platform: 'win32', start: { command: 'C:\\OpenLDR\\openldr-standalone.cmd', args } }, () => {});
+    expect(JSON.parse(readFileSync(join(dataDir, 'update', 'helper', 'start-args.json'), 'utf8'))).toEqual(args);
   });
 
   it('finds the install folder, the marker, the start and stop commands, and the helper from the app folder', () => {
@@ -137,3 +146,12 @@ describe('helperCommand and installLayout', () => {
       .toBe('/Applications/OpenLDR.app/Contents/Resources/openldr-standalone');
   });
 });
+
+describe('defaultRunUpdateDeps.spawnDetached (the real one)', () => {
+  it('rejects when the program cannot be started, and resolves once a real one has', async () => {
+    const spawnDetached = defaultRunUpdateDeps().spawnDetached;
+    await expect(spawnDetached('/nonexistent/openldr-no-such-helper', [])).rejects.toThrow(/ENOENT/);
+    await expect(spawnDetached('sh', ['-c', 'exit 0'])).resolves.toBeUndefined();
+  });
+});
+

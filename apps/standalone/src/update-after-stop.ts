@@ -14,6 +14,8 @@ export interface UpdateAfterStopDeps {
   /** Starts this launcher again, detached, with these arguments. */
   restart(argv: string[]): void;
   print(line: string): void;
+  /** Records a failed update for the server (recordUpdateFailure), so the launcher stops asking. */
+  recordFailure(dataDir: string, version: string, error: string): void;
 }
 
 export interface UpdateAfterStopInput {
@@ -32,7 +34,11 @@ export interface UpdateAfterStopInput {
 export async function updateAfterStop(deps: UpdateAfterStopDeps, input: UpdateAfterStopInput): Promise<'desktop' | 'updating' | 'restarted'> {
   if (input.installKind === 'desktop') return 'desktop';
   if (input.system === null) {
-    deps.print(`OpenLDR cannot update itself on this system, so it starts again on the version it has. Update it to ${input.version} by hand.`);
+    const why = `OpenLDR cannot update itself on this system, so it starts again on the version it has. Update it to ${input.version} by hand.`;
+    // Recorded first: the request is still there, and without a result the launcher would stop for
+    // it again on its next poll (Codex #731).
+    deps.recordFailure(input.dataDir, input.version, why);
+    deps.print(why);
     deps.restart(input.argv);
     return 'restarted';
   }

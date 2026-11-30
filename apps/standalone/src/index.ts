@@ -135,7 +135,7 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
     // Central management slice 4: a launcher on its own runs the update itself (the desktop app runs
     // it for a launcher it started). It then exits, and the helper starts the new version.
     if (update) {
-      const { currentSystem, defaultRunUpdateDeps, runUpdate } = await import('@openldr/self-update');
+      const { currentSystem, defaultRunUpdateDeps, recordUpdateFailure, runUpdate } = await import('@openldr/self-update');
       const { updateAfterStop } = await import('./update-after-stop.js');
       const standaloneDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
       const argv = process.argv.slice(2);
@@ -145,6 +145,7 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
           spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { detached: true, stdio: 'ignore', env: process.env }).unref();
         },
         print,
+        recordFailure: (dataDir, version, error) => recordUpdateFailure(dataDir, version, error),
       }, {
         version: update, installKind: installKindFrom(process.env), dataDir: launcher.dataDir, system: currentSystem(),
         platform: process.platform, standaloneDir, argv, pid: process.pid,

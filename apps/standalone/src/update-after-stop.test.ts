@@ -5,6 +5,7 @@ const deps = (over: Partial<UpdateAfterStopDeps> = {}): UpdateAfterStopDeps => (
   run: vi.fn(async () => {}),
   restart: vi.fn(),
   print: vi.fn(),
+  recordFailure: vi.fn(),
   ...over,
 });
 const base = {
@@ -39,10 +40,11 @@ describe('updateAfterStop (a launcher on its own, central management slice 4)', 
     expect(d.run).not.toHaveBeenCalled();
   });
 
-  it('a system no release is built for starts OpenLDR again', async () => {
+  it('a system no release is built for records the failure, then starts OpenLDR again (Codex #731)', async () => {
     const d = deps();
     expect(await updateAfterStop(d, { ...base, system: null })).toBe('restarted');
     expect(d.run).not.toHaveBeenCalled();
+    expect(d.recordFailure).toHaveBeenCalledWith('/data', '0.1.16', expect.stringContaining('cannot update itself on this system'));
     expect(d.restart).toHaveBeenCalled();
   });
 });

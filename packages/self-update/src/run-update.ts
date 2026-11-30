@@ -21,7 +21,8 @@ export interface RunUpdateDeps {
   prepare(input: PrepareUpdateInput): Promise<{ newRoot: string }>;
   /** Free bytes on the disk that holds `dir`. */
   freeBytes(dir: string): number;
-  spawnDetached(command: string, args: string[]): void;
+  /** Resolves once the operating system has started it; rejects when it could not (Codex #731). */
+  spawnDetached(command: string, args: string[]): Promise<void>;
   now(): Date;
 }
 
@@ -97,7 +98,9 @@ export function helperCommand(platform: NodeJS.Platform, helperCopy: string, a: 
       '-Install', a.install, '-Data', a.data, '-WaitPid', String(a.waitPid), '-Version', a.version, '-From', a.from,
       '-Attempt', a.attempt, '-MarkerRel', a.markerRel, '-Start', a.start.command,
     ];
-    if (a.start.args.length > 0) args.push('-StartArg', a.start.args.join(','));
+    // The start arguments go in a JSON file next to the helper: a PowerShell parameter would split or
+    // merge them, and a path in them may hold spaces (Codex #731). runUpdate writes that file.
+    if (a.start.args.length > 0) args.push('-StartArgsFile', `${helperCopy}\\start-args.json`);
     if (a.stop) args.push('-Stop', a.stop);
     if (a.pgBackup) args.push('-PgBackup', a.pgBackup);
     if (a.appOnly) args.push('-AppOnly');
@@ -164,6 +167,7 @@ export async function runUpdate(deps: RunUpdateDeps, input: RunUpdateInput, step
     const helperCopy = join(updateDir, 'helper');
     mkdirSync(helperCopy, { recursive: true });
     for (const f of ['update-helper.sh', 'update-helper.ps1']) copyFileSync(join(input.helperDir, f), join(helperCopy, f));
+    if (input.platform === 'win32') writeFileSync(join(helperCopy, 'start-args.json'), JSON.stringify(input.start.args));
 
     step('restart');
     const cmd = helperCommand(input.platform, helperCopy, {
@@ -171,7 +175,7 @@ export async function runUpdate(deps: RunUpdateDeps, input: RunUpdateInput, step
       attempt: req.attempt, markerRel: input.markerRel, start: input.start, stop: input.appOnly ? null : input.stop,
       pgBackup, appOnly: input.appOnly,
     });
-    deps.spawnDetached(cmd.command, cmd.args);
+    await deps.spawnDetached(cmd.command, cmd.args);
   } catch (e) {
     writeUpdateFailure(input.dataDir, {
       attempt: req.attempt, version: input.version, from: req.from,
@@ -179,6 +183,13 @@ export async function runUpdate(deps: RunUpdateDeps, input: RunUpdateInput, step
     });
     throw e;
   }
+}
+
+/** Records a failed update for the approved request to `version`, when there is one, so the
+ *  server fails the plan and the launcher stops asking for it. */
+export function recordUpdateFailure(dataDir: string, version: string, error: string, now = new Date()): void {
+  const req = readUpdateAttempt(dataDir, version);
+  if (req) writeUpdateFailure(dataDir, { attempt: req.attempt, version, from: req.from, error, at: now.toISOString() });
 }
 
 /** runUpdate against this machine. */
@@ -189,10 +200,14 @@ export function defaultRunUpdateDeps(): RunUpdateDeps {
       const s = statfsSync(dir);
       return Number(s.bavail) * Number(s.bsize);
     },
-    spawnDetached: (command, args) => {
+    spawnDetached: (command, args) => new Promise<void>((done, fail) => {
       const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
-      child.unref();
-    },
+      child.once('error', fail);
+      child.once('spawn', () => {
+        child.unref();
+        done();
+      });
+    }),
     now: () => new Date(),
   };
 }

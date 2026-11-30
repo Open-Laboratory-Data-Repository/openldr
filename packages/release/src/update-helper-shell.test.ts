@@ -190,11 +190,17 @@ describe('update-helper.sh', () => {
 describe('update-helper.ps1 (read as text, not run)', () => {
   const text = (): string => readFileSync(PS1, 'utf8');
   it('takes the same arguments as the sh helper', () => {
-    for (const name of ['Install', 'Data', 'WaitPid', 'Version', 'From', 'Attempt', 'MarkerRel', 'Start', 'StartArg', 'Stop', 'PgBackup', 'AppOnly', 'Recover', 'Timeout']) {
+    for (const name of ['Install', 'Data', 'WaitPid', 'Version', 'From', 'Attempt', 'MarkerRel', 'Start', 'StartArgsFile', 'Stop', 'PgBackup', 'AppOnly', 'Recover', 'Timeout']) {
       expect(text()).toMatch(new RegExp(`\\$${name}\\b`));
     }
   });
   // Codex #727: Set-Content -Encoding UTF8 writes a byte order mark on Windows PowerShell 5.1.
+  // Codex #731: the start arguments come from a JSON file and each is quoted for Start-Process.
+  it('reads the start arguments from a JSON file and quotes each one', () => {
+    expect(text()).toContain('ConvertFrom-Json');
+    expect(text()).toContain('ConvertTo-WindowsArgument');
+  });
+
   it('writes its result without a byte order mark', () => {
     expect(text()).not.toMatch(/Set-Content[^\n]*-Encoding UTF8/);
   });
