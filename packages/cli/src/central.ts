@@ -1,9 +1,10 @@
 import {
   applyDeps, applySitePlan, createAppContext, declineSitePlan, planDifference, planDifferenceDeps, StalePlanError, type AuditActor,
+  approveSiteJob, declineSiteJob, jobDeps,
 } from '@openldr/bootstrap';
 import { createHash } from 'node:crypto';
 import { loadConfig } from '@openldr/config';
-import { parseSitePlan } from '@openldr/sync';
+import { parseSitePlan, parseSiteJob, type SiteJob } from '@openldr/sync';
 import { cliActor } from './cli-actor';
 import { servedCaller } from './served-caller';
 
@@ -40,6 +41,10 @@ export function seenFingerprint(steps: Step[]): string {
   return createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 12);
 }
 
+/** A job in plain words: "add user ana as tech", "disable user ben", "reset the password of cy". */
+const jobWords = (j: SiteJob): string =>
+  j.kind === 'add_user' ? `add user ${j.username} as ${j.role}` : j.kind === 'disable_user' ? `disable user ${j.username}` : `reset the password of ${j.username}`;
+
 type Step = { kind: string; id: string; from: string | null; to: string; capabilities?: string[]; problem: string | null };
 const stepLine = (s: Step): string => {
   const head = s.kind === 'setting'
@@ -64,19 +69,27 @@ export async function runCentralChanges(opts: JsonOpt): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
     const row = await ctx.receivedPlan.get();
+    // Slice 3: the user jobs this site received, each approved or declined on its own.
+    const jobs = (await ctx.receivedJobs.list()).map((r) => ({ id: r.id, job: parseSiteJob(r.job), receivedAt: r.receivedAt.toISOString(), state: r.state, result: r.result }));
+    const jobLines = jobs.map((j) => {
+      const head = j.job ? `${jobWords(j.job)}, asked by ${j.job.requestedBy}` : 'a job this site cannot read';
+      const line = `- job ${j.id}: ${safe(head)}, ${j.state}`;
+      return j.state === 'waiting' ? `${line}\n    to approve: openldr central approve-job ${j.id}` : line;
+    });
     if (!row) {
-      emit(opts.json, { revision: null }, 'central has not sent changes');
+      emit(opts.json, { revision: null, jobs }, jobs.length === 0 ? 'central has not sent changes' : ['central has sent no plan', ...jobLines].join('\n'));
       return 0;
     }
     const plan = parseSitePlan(row.plan);
     const open = row.state === 'waiting' || row.state === 'failed';
     const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
     // seen: the fingerprint `central approve --seen` needs, for scripts that read --json.
-    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, ...(open ? { seen: seenFingerprint(steps as Step[]) } : {}) };
+    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, ...(open ? { seen: seenFingerprint(steps as Step[]) } : {}), jobs };
     const human = [
       `revision ${row.revision}, ${row.state}, received ${row.receivedAt.toISOString()}`,
       ...(open ? (steps.length === 0 ? ['no changes: this site already matches'] : steps.map((s) => stepLine(s as Step))) : []),
       ...(open ? [`to approve these changes: openldr central approve ${row.revision} --seen ${seenFingerprint(steps as Step[])}`] : []),
+      ...jobLines,
     ].join('\n');
     emit(opts.json, payload, human);
     return 0;
@@ -134,6 +147,54 @@ export async function runCentralDecline(revisionRaw: string, opts: JsonOpt): Pro
   } catch (e) {
     if (e instanceof StalePlanError || (e as Error)?.name === 'StalePlanError') return fail(opts.json, 'this revision is no longer the current one, or an apply is running');
     throw e;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// Slice 3: one user job from central. The local operator may approve anything; a served caller
+// needs the site's own user permission for the job, which the job checks.
+const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const jobRefusal = (json: boolean, e: unknown): number => {
+  const name = (e as Error)?.name;
+  if (name === 'StaleJobError') return fail(json, 'this job is no longer waiting; run openldr central changes');
+  if (name === 'JobBusyError') return fail(json, 'another job from central is running; try again in a moment');
+  if (name === 'JobNotAllowedError') return fail(json, (e as Error).message);
+  throw e;
+};
+
+export async function runCentralApproveJob(jobId: string, opts: JsonOpt): Promise<number> {
+  if (!JOB_ID.test(jobId)) return fail(opts.json, `not a job id: ${safe(jobId)}`);
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const out = await approveSiteJob(jobDeps(ctx), jobId.toLowerCase(), await approver(ctx));
+    if (out.result.outcome !== 'done') {
+      if (opts.json) emit(true, out, '');
+      else process.stderr.write(`the job failed: ${safe(out.result.error ?? '')}\n`);
+      return 1;
+    }
+    const lines = [`job ${jobId} done`];
+    if (out.result.note) lines.push(`note: ${safe(out.result.note)}`);
+    if (out.temporaryPassword) lines.push(`temporary password: ${out.temporaryPassword}`, 'it will not be shown again here; the user must change it at first sign-in');
+    emit(opts.json, out, lines.join('\n'));
+    return 0;
+  } catch (e) {
+    return jobRefusal(opts.json, e);
+  } finally {
+    await ctx.close();
+  }
+}
+
+export async function runCentralDeclineJob(jobId: string, opts: JsonOpt): Promise<number> {
+  if (!JOB_ID.test(jobId)) return fail(opts.json, `not a job id: ${safe(jobId)}`);
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const a = cliActor();
+    const result = await declineSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: a.actorId ?? null, name: a.actorName ?? 'cli', auditActor: a });
+    emit(opts.json, result, `job ${jobId} declined`);
+    return 0;
+  } catch (e) {
+    return jobRefusal(opts.json, e);
   } finally {
     await ctx.close();
   }
