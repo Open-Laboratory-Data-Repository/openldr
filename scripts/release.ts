@@ -17,7 +17,8 @@
 // tests" — keep that list honest when editing here.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { writeFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, writeFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +50,9 @@ import {
   uploadFailureMessage,
   uploadUnconfirmedMessage,
 } from '../packages/release/src/desktop-release';
+import { INSTALL_FILES } from '../packages/release/src/images-list';
+import { digestFromInspect, dockerAssetNames, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText } from '../packages/release/src/release-images';
+import { IMAGES_NAME, IMAGES_SIG_NAME } from '../packages/core/src/release-signature';
 
 const OWNER = 'Open-Laboratory-Data-Repository';
 const REPO = 'openldr';
@@ -56,6 +60,11 @@ const DRY_RUN = process.argv.includes('--dry-run');
 /** Where the pack writes `v<version>/` and the upload reads it, relative to the repo root. The pack
  *  gets it as `--out`, and resolves it against the repo root, where pnpm runs root scripts. */
 const DESKTOP_OUT = 'dist/desktop';
+/** Central management slice 5: where IMAGES, its signature and the install files are written
+ *  (`v<version>/`) and uploaded from, relative to the repo root. */
+const DOCKER_OUT = 'dist/docker';
+/** The registry path build-and-push.sh pushes to (DOCKER_REGISTRY there). */
+const IMAGE_REGISTRY = process.env.DOCKER_REGISTRY ?? 'ghcr.io/open-laboratory-data-repository';
 
 // ⛔ Not the literal 'bash'. On Windows with WSL installed that is the WSL launcher,
 // which cannot run these scripts — it stopped a release dead at step 7 with every
@@ -413,6 +422,43 @@ async function main(): Promise<void> {
   // 7. Build and push all six images. This also tags :<version> alongside :latest.
   run(BASH, ['scripts/build-and-push.sh', '--tag', 'latest']);
 
+  // 7b. Central management slice 5: IMAGES for Docker installs. The digests exist only now that
+  // the images are pushed. Written, read back and signed before step 10, so a failure here leaves
+  // no tag and no lab ever sees a release without it. A dry run pushed nothing, so it has no
+  // digests and skips this.
+  const dockerDir = join(repoRoot, DOCKER_OUT, `v${version}`);
+  if (DRY_RUN) {
+    console.log('+ (dry run) skipping IMAGES: nothing was pushed, so there are no digests to list');
+  } else {
+    try {
+      mkdirSync(dockerDir, { recursive: true });
+      const digests: Record<string, string> = {};
+      for (const name of IMAGE_NAMES) {
+        digests[name] = digestFromInspect(sh('docker', ['buildx', 'imagetools', 'inspect', `${IMAGE_REGISTRY}/${name}:${version}`, '--format', '{{json .Manifest}}']));
+      }
+      const hashes: Record<string, string> = {};
+      for (const f of INSTALL_FILES) {
+        const from = join(repoRoot, f.source);
+        hashes[f.asset] = createHash('sha256').update(readFileSync(from)).digest('hex');
+        copyFileSync(from, join(dockerDir, f.asset));
+      }
+      const manualPath = join(repoRoot, MANUAL_FILE);
+      const manual = existsSync(manualPath) ? readFileSync(manualPath, 'utf8') : null;
+      const text = releaseImagesText(releaseImagesList(version, digests, hashes, manual));
+      writeFileSync(join(dockerDir, IMAGES_NAME), text);
+      const sig = signedSums(Buffer.from(text), readFileSync(process.env.OPENLDR_RELEASE_KEY_FILE as string), RELEASE_PUBLIC_KEYS);
+      writeFileSync(join(dockerDir, IMAGES_SIG_NAME), `${sig}\n`);
+      console.log(`wrote and signed ${IMAGES_NAME}${manual?.trim() ? ' (marked: update by hand)' : ''}`);
+    } catch (err) {
+      console.error(`\n${IMAGES_NAME} could not be written: ${err instanceof Error ? err.message : String(err)}`);
+      // The images are pushed, so the registry precondition refuses this version on a re-run.
+      console.error(`no tag was made, but the ${IMAGE_NAMES.length} images at :${version} are pushed, so a re-run refuses on the registry check.`);
+      console.error('bump the version, or (only if this version was never announced) re-push by hand with');
+      console.error('  bash scripts/build-and-push.sh --allow-overwrite');
+      process.exit(1);
+    }
+  }
+
   // 8. CHECK every package is public. One private image 401s and aborts the whole pull.
   //
   // ⛔ There is NO API to set container package visibility. Measured 2026-08-17:
@@ -573,6 +619,16 @@ async function main(): Promise<void> {
     } catch (err) {
       console.error(`gh release upload of the archives failed: ${err instanceof Error ? err.message : String(err)}`);
     }
+    // Slice 5: the Docker install files, then IMAGES and its signature, in their own call so a
+    // Docker install never finds IMAGES before the files it lists.
+    try {
+      const dockerPath = (name: string): string => `${DOCKER_OUT}/${tag}/${name}`;
+      const names = dockerAssetNames();
+      run('gh', ['release', 'upload', tag, ...names.slice(0, -2).map(dockerPath)]);
+      run('gh', ['release', 'upload', tag, ...names.slice(-2).map(dockerPath)]);
+    } catch (err) {
+      console.error(`gh release upload of the Docker files failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
   } catch (err) {
     console.error(`gh release upload of ${SHA256SUMS_NAME} and ${SHA256SUMS_SIG_NAME} failed, so the archives were not sent: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -581,6 +637,8 @@ async function main(): Promise<void> {
       const published = sh('gh', ['release', 'view', tag, '--json', 'assets', '--jq', '.assets[] | select(.state == "uploaded") | .name']).split('\n');
       const missing = missingDesktopAssets(version, published);
       if (missing.length > 0) failures.push(uploadFailureMessage(version, missing, DESKTOP_OUT));
+      const missingDocker = missingDockerAssets(published);
+      if (missingDocker.length > 0) failures.push(uploadFailureMessage(version, missingDocker, DOCKER_OUT));
     } catch (err) {
       // Cannot read the release back, so nobody knows which files arrived. The message says so and
       // gives the commands for all four.

@@ -6,6 +6,7 @@ export * from './images-list';
 export * from './manifest';
 export * from './preconditions';
 export * from './registry';
+export * from './release-images';
 export * from './release-key';
 export * from './third-party';
 export * from './third-party-files';

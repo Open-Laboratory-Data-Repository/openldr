@@ -113,4 +113,6 @@ build_one openldr-studio  apps/studio/Dockerfile .
 build_one openldr-web     apps/web/Dockerfile    .
 build_one openldr-gateway  deploy/nginx/Dockerfile     deploy/nginx
 build_one openldr-keycloak deploy/keycloak/Dockerfile  deploy/keycloak
-echo "Done. Images: $REGISTRY/openldr-{api,studio,web,gateway,keycloak}:{$TAG,$VERSION}"
+# Central management slice 5: the Docker self-update helper.
+build_one openldr-updater  apps/updater/Dockerfile    .
+echo "Done. Images: $REGISTRY/openldr-{api,studio,web,gateway,keycloak,updater}:{$TAG,$VERSION}"
