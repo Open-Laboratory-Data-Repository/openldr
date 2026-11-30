@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { makeMigratedDb } from '@openldr/db/testing';
 import { createReceivedJobStore } from '@openldr/db';
-import { approveSiteJob, declineSiteJob, recoverInterruptedJobs, StaleJobError, JobNotAllowedError, JobBusyError, type JobDeps } from './run-site-job';
+import { approveSiteJob, declineSiteJob, recoverInterruptedJobs, findDirectoryAccount, StaleJobError, JobNotAllowedError, JobBusyError, type JobDeps } from './run-site-job';
+import { parseJobResult } from '@openldr/sync';
 
 const ADD = '11111111-1111-4111-8111-111111111111';
 const DIS = '22222222-2222-4222-8222-222222222222';
@@ -113,6 +114,55 @@ describe('approveSiteJob', () => {
     expect(out.result.outcome).toBe('failed');
     expect(out.temporaryPassword).toBeNull();
     expect(JSON.stringify([out, (deps.audit as ReturnType<typeof vi.fn>).mock.calls, logger.warn.mock.calls, logger.error.mock.calls])).not.toContain('Pass2word');
+  });
+});
+
+// Codex #673.
+describe('approveSiteJob, provider failures', () => {
+  it('a reset the provider refuses never carries the candidate password anywhere', async () => {
+    const { deps, store, logger } = await setup({ resetPassword: vi.fn(async () => { throw new Error('policy: Pass2wordFirst99 is too weak'); }) });
+    const out = await approveSiteJob(deps, RES, ADMIN);
+    expect(out.result.outcome).toBe('failed');
+    expect(out.temporaryPassword).toBeNull();
+    expect(JSON.stringify([out, await store.get(RES), await store.outbound(), (deps.audit as ReturnType<typeof vi.fn>).mock.calls, logger.warn.mock.calls])).not.toContain('Pass2word');
+  });
+
+  it('a multi-line, over-long provider message still makes a result the site can send', async () => {
+    const long = `line one\nline two\u202e ${'x'.repeat(3000)}`;
+    const failed = await setup({ createAccount: vi.fn(async () => { throw new Error(long); }) });
+    const a = await approveSiteJob(failed.deps, ADD, ADMIN);
+    expect(parseJobResult(a.result)).not.toBeNull();
+    const partial = await setup({ signOut: vi.fn(async () => { throw new Error(long); }) });
+    const b = await approveSiteJob(partial.deps, RES, ADMIN);
+    expect(b.result.outcome).toBe('done');
+    expect(parseJobResult(b.result)).not.toBeNull();
+    expect(b.result.note!.length).toBeLessThanOrEqual(2000);
+  });
+
+  it('a password that cannot be sealed changes nothing and fails the job', async () => {
+    const { deps, store } = await setup({ seal: () => { throw new Error('key not loaded'); } });
+    const out = await approveSiteJob(deps, RES, ADMIN);
+    expect(out.result.outcome).toBe('failed');
+    expect(deps.resetPassword).not.toHaveBeenCalled();
+    expect((await store.get(RES))!.state).toBe('failed');
+    const add = await setup({ seal: () => { throw new Error('key not loaded'); } });
+    await approveSiteJob(add.deps, ADD, ADMIN);
+    expect(add.deps.createAccount).not.toHaveBeenCalled();
+  });
+});
+
+describe('findDirectoryAccount', () => {
+  it('pages past partial matches to an exact one, and stops when the directory runs out', async () => {
+    // Page one is 100 partial matches; the real user is the last row of page two.
+    const page = (first: number, max: number) => Array.from({ length: max }, (_, i) => ({ id: `id-${first + i}`, username: `ana${first + i}` }));
+    const list = vi.fn(async ({ first = 0, max = 100 }: { first?: number; max?: number }) => {
+      const rows = page(first, max);
+      return first === 100 ? [...rows.slice(0, 99), { id: 'id-real', username: 'ana' }] : rows;
+    });
+    expect(await findDirectoryAccount(list as never, 'ana')).toEqual({ subject: 'id-real', localId: null });
+    expect(list.mock.calls.length).toBe(2);
+    const none = vi.fn(async () => [{ id: 'x', username: 'anabel' }]);
+    expect(await findDirectoryAccount(none as never, 'ana')).toBeNull();
   });
 });
 

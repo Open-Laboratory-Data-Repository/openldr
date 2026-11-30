@@ -49,12 +49,19 @@ export interface JobDeps {
 }
 
 const actorOf = (a: JobDecliner): AuditActor => a.auditActor ?? { actorType: 'user', actorId: a.id, actorName: a.name };
-const clip = (s: string, max: number): string => (s.length === 0 ? 'failed with no message' : s.slice(0, max));
-/** A plain message for the site admin and central: redacted, never holding the password. */
-const plain = (e: unknown, password: string | null): string => {
+// Characters the result parser refuses (it travels to central): controls, separators, bidi.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g;
+/** One line of text, at most `max` long, never empty: fit for a result field. */
+const field = (s: string, max: number, empty = 'failed with no message'): string => {
+  const one = s.replace(CONTROL, ' ').trim();
+  return one.length === 0 ? empty : one.slice(0, max);
+};
+/** A provider's message for the site admin and central: redacted, never holding the candidate
+ *  password, one line. The caller bounds the final text. */
+const plain = (e: unknown, candidate: string | null): string => {
   let m = redact(e instanceof Error ? e.message : String(e));
-  if (password) m = m.split(password).join('[password]');
-  return clip(m, 2000);
+  if (candidate) m = m.split(candidate).join('[password]');
+  return m;
 };
 
 class Refused extends Error {}
@@ -74,45 +81,50 @@ export async function approveSiteJob(deps: JobDeps, jobId: string, approver: Job
     if (!(await deps.store.start(jobId))) throw new StaleJobError(jobId);
 
     const actor = actorOf(approver);
+    // An add or a reset makes its password first and seals it before anything changes: a seal
+    // that fails then changes no account, and the candidate is known to scrub provider text.
+    const candidate = job.kind === 'disable_user' ? null : deps.newPassword();
+    let sealed: string | null = null;
     let password: string | null = null;
     let note: string | null = null;
     let error: string | null = null;
     try {
+      if (candidate !== null) sealed = deps.seal(candidate);
       if (job.kind === 'add_user') {
         if (!(await deps.roleExists(job.role!))) throw new Refused(`there is no role ${job.role} at this site`);
         if (await deps.findAccount(job.username)) throw new Refused(`a user named ${job.username} already exists at this site`);
-        password = deps.newPassword();
-        await deps.createAccount({ username: job.username, name: job.name, email: job.email, role: job.role!, password }, actor);
+        await deps.createAccount({ username: job.username, name: job.name, email: job.email, role: job.role!, password: candidate! }, actor);
+        password = candidate;
       } else {
         const account = await deps.findAccount(job.username);
         if (!account) throw new Refused(`there is no user named ${job.username} at this site`);
         if (job.kind === 'disable_user') {
           await deps.disableAccount(account, actor);
         } else {
-          const fresh = deps.newPassword();
-          await deps.resetPassword(account, fresh, actor);
-          password = fresh;
+          await deps.resetPassword(account, candidate!, actor);
+          password = candidate;
           // The password is set. A failed sign-out does not undo that: report it, never re-run.
           try {
             await deps.signOut(account);
           } catch (e) {
-            note = `the password was reset, but signing the user out failed: ${plain(e, password)}`;
+            note = field(`the password was reset, but signing the user out failed: ${plain(e, candidate)}`, 2000);
           }
         }
       }
     } catch (e) {
       // A failed add or reset made no password the user can use.
-      error = e instanceof Refused ? e.message : plain(e, password);
+      error = field(e instanceof Refused ? e.message : plain(e, candidate), 2000);
       password = null;
+      sealed = null;
       deps.logger.warn({ jobId, kind: job.kind, err: error }, 'site job failed');
     }
 
     const at = deps.now().toISOString();
-    const by = clip(approver.name, 200);
+    const by = field(approver.name, 200, 'unknown');
     const result: JobResult = error === null
       ? { jobId, outcome: 'done', by, at, error: null, temporaryPassword: null, note }
       : { jobId, outcome: 'failed', by, at, error, temporaryPassword: null, note: null };
-    const stored = await deps.store.finish(jobId, result.outcome, result, at, password === null ? null : deps.seal(password));
+    const stored = await deps.store.finish(jobId, result.outcome, result, at, password === null ? null : sealed);
     await deps.audit('central.job.approve', { jobId, kind: job.kind, username: job.username, outcome: result.outcome, requestedBy: job.requestedBy }, actor);
     if (!stored) throw new StaleJobError(jobId);
     return { result, temporaryPassword: password };
@@ -125,7 +137,7 @@ export async function declineSiteJob(deps: JobDeps, jobId: string, decliner: Job
   const job = row ? parseSiteJob(row.job) : null;
   if (!row || !job) throw new StaleJobError(jobId);
   const at = deps.now().toISOString();
-  const result: JobResult = { jobId, outcome: 'declined', by: clip(decliner.name, 200), at, error: null, temporaryPassword: null, note: null };
+  const result: JobResult = { jobId, outcome: 'declined', by: field(decliner.name, 200, 'unknown'), at, error: null, temporaryPassword: null, note: null };
   if (!(await deps.store.finish(jobId, 'declined', result, at, null))) throw new StaleJobError(jobId);
   await deps.audit('central.job.decline', { jobId, kind: job.kind, username: job.username, requestedBy: job.requestedBy }, actorOf(decliner));
   return result;
@@ -160,6 +172,22 @@ export function jobRunLock(db: Kysely<any>): JobDeps['exclusive'] {
   };
 }
 
+/** The directory entry with exactly this username, paging past partial matches until it is found
+ *  or the directory runs out (at most 50 pages of 100). */
+export async function findDirectoryAccount(
+  list: (opts: { search: string; first: number; max: number }) => Promise<{ id: string; username: string }[]>,
+  username: string,
+): Promise<SiteAccount | null> {
+  const want = username.toLowerCase();
+  for (let page = 0; page < 50; page++) {
+    const hits = await list({ search: username, first: page * 100, max: 100 });
+    const exact = hits.find((u) => u.username.toLowerCase() === want);
+    if (exact) return { subject: exact.id, localId: null };
+    if (hits.length < 100) return null;
+  }
+  return null;
+}
+
 /** Jobs against this install, through the ports the Users page uses. */
 export function jobDeps(ctx: AppContext): JobDeps {
   const subjectOf = (a: SiteAccount): string => (a.subject ?? a.localId)!;
@@ -174,9 +202,7 @@ export function jobDeps(ctx: AppContext): JobDeps {
       // A Keycloak user who has not signed in here yet has no local row: ask the directory, and
       // take only an exact username match. A provider that cannot be listed is a failure, not "none".
       if (!(ctx.cfg ? resolveAuthCapabilities(ctx.cfg).identityAdmin : true)) return null;
-      const hits = await ctx.auth.directory.list({ search: username, max: 20 });
-      const exact = hits.find((u) => u.username.toLowerCase() === username.toLowerCase());
-      return exact ? { subject: exact.id, localId: null } : null;
+      return findDirectoryAccount((o) => ctx.auth.directory.list(o), username);
     },
     async createAccount(input, actor) {
       const user = await ctx.auth.directory.create({
