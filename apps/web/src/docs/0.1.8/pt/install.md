@@ -498,6 +498,7 @@ Espere `mysql`, também para MariaDB. Verifique estado real e registos. Isto con
 | `--staging` | Indisponível | desligada | Usar a AC de testes do Let's Encrypt (para testes, evita os limites de pedidos). |
 | `--no-start` | `-NoStart` | desligada | Apenas criar e configurar, sem arrancar a pilha. |
 | `--no-pull` | `-NoPull` | desligada | Não descarregar imagens (usa as que já existem localmente). |
+| `--self-update` | Indisponível | desligada | Apenas Linux. Acrescenta o assistente `updater`, que aplica as atualizações do OpenLDR que um administrador do site aprova a partir do central. Tem acesso ao socket do Docker, o que é acesso root neste anfitrião. Não com um armazém SQL Server ou MySQL. Funciona numa pasta de instalação existente com `--dir`. |
 | `--seedless` | `-Seedless` | desligada (com dados) | Primeiro arranque vazio: não cria o painel de exemplo nem os dados de demonstração (por omissão, são criados). Windows: `-Seedless`. Apenas numa instalação nova. |
 | `--auth <mode>` | `-Auth` | pergunta, senão `local` | Início de sessão de uma instalação nova: `local` ou `keycloak`. `local` mantém as contas próprias do OpenLDR e não executa o Keycloak. Sem a opção, o instalador pergunta quando tem um terminal e, caso contrário, usa `local`. Uma nova execução mantém o modo com que a instalação foi feita. Windows: `-Auth`. |
 | `--target-db <db>` | `-TargetDb` | `postgres` | Base de dados analítica externa: `postgres`, `mssql` ou `mysql`. |

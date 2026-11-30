@@ -69,6 +69,17 @@ Uma transferência que falha, uma versão cuja assinatura esta instalação não
 
 Se a cópia da base de dados não puder ser reposta, o OpenLDR fica parado e o erro di-lo. Reponha a cópia à mão antes de arrancar a versão antiga. Está na pasta `update` dentro da pasta de dados.
 
+## Num servidor Docker
+
+Um servidor Docker atualiza-se da mesma forma depois de a informática ligar a atualização automática (`install.sh --self-update`). A nova versão pode levar até 10 minutos a arrancar, porque uma base de dados grande pode precisar de tempo. Se não arrancar a tempo, a versão antiga e as bases de dados são repostas.
+
+Sem atualização automática, o passo de atualização mostra um destes problemas:
+
+- `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` A informática não a ligou.
+- `The self-update helper on this server is not running.` Está ligada, mas o contentor do assistente parou. Peça à informática para o arrancar de novo.
+
+Se o assistente parar durante uma atualização, **Estado** mostra **Falhou** com `The self-update helper stopped during the update. OpenLDR still runs the version it had.`
+
 ## Aprovar um pedido de utilizador
 
 A informática do central pode pedir a este site que adicione um utilizador, o desative ou lhe dê uma nova palavra-passe. Cada pedido é uma linha em **Alterações do central**, por exemplo `Adicionar o utilizador ana como lab-technician`. Para aprovar um, precisa também de **Gerir utilizadores**, ou de **Repor palavras-passe** para um pedido de palavra-passe.
@@ -103,7 +114,7 @@ pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 
 ## Limites
 
-- Um servidor Docker, ou uma cópia a correr a partir do código-fonte, não se atualiza sozinho. O passo de atualização mostra um problema. Atualize-o à mão.
+- Um servidor Docker só se atualiza sozinho com a atualização automática ligada, e só no Linux. Uma cópia a correr a partir do código-fonte nunca o faz. O passo de atualização mostra um problema; atualize-os à mão.
 - Um plano nunca faz o OpenLDR voltar a uma versão mais antiga.
 - Um plano não pode remover um plugin nem um pacote. Tirá-lo do plano deixa-o instalado.
 - Um plano só define o intervalo de sincronização e a verificação de atualizações.

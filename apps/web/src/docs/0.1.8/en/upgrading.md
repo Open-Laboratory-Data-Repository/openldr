@@ -6,9 +6,14 @@ Run maintenance on the OpenLDR host, from your installed Compose folder. The exa
 
 ## Updates planned by central
 
-Central can plan a newer OpenLDR for a site. Only the desktop app and its launcher apply it by themselves, once the site's administrator approves it.
+Central can plan a newer OpenLDR for a site. The desktop app, its launcher, and a Docker server with self-update turned on apply it by themselves, once the site's administrator approves it.
 
-- A Docker server does not update itself. Its update step shows `This server runs in Docker. Update it by hand, as the upgrading guide says.` Follow this guide.
+- **Turn self-update on** for a Docker server on Linux by running the installer in the install folder with `--dir <folder> --self-update`. It adds a helper container, `updater`, that has the Docker socket: that is root on this host. Windows and macOS hosts are not supported yet.
+- **What the helper does.** It downloads the release's signed `IMAGES` list and checks it, pulls each image by its digest, stops the app services, dumps the internal, warehouse and Keycloak databases, swaps the images and install files, and starts the new version. If the new version does not start within 10 minutes, it puts back the old files, the old images and the databases, and starts the old version. The site sees the reason under Central changes.
+- **Where the backups are.** The helper keeps the last database dumps in its own Docker volume, `updater-state`, under `backup-<attempt>/`. The api cannot read or write that volume.
+- **What it cannot do.** It backs up only databases on the bundled Postgres: a SQL Server, MySQL or other warehouse is refused, and stays a hand update with this guide. It does not back up object storage. A release marked "update by hand" (it needs a new `.env` key or another hand step) is refused, and the reason shows on the site: follow this guide for it.
+- **A new version that started, then failed.** The helper rolls back only when the new version never starts. If it started and then stopped working, nothing is rolled back. Restore the databases from `updater-state` with the restore steps below, and pin the old version.
+- Without self-update, a Docker server's update step shows `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Follow this guide.
 - A copy run from source code shows `This copy runs from source code. Update it with git.` Check out the new release tag, install, and start it again.
 
 ## Prepare the release

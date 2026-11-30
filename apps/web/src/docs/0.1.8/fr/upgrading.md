@@ -6,9 +6,14 @@ Effectuez la maintenance sur l'hôte OpenLDR, dans le dossier Compose installé.
 
 ## Mises à jour prévues par le central
 
-Le central peut prévoir une version plus récente d'OpenLDR pour un site. Seuls l'application de bureau et son lanceur l'appliquent d'eux-mêmes, une fois que l'administrateur du site l'a approuvée.
+Le central peut prévoir une version plus récente d'OpenLDR pour un site. L'application de bureau, son lanceur et un serveur Docker avec la mise à jour automatique activée l'appliquent d'eux-mêmes, une fois que l'administrateur du site l'a approuvée.
 
-- Un serveur Docker ne se met pas à jour seul. Son étape de mise à jour affiche `This server runs in Docker. Update it by hand, as the upgrading guide says.` Suivez ce guide.
+- **Activer la mise à jour automatique** pour un serveur Docker sous Linux : lancez l'installateur dans le dossier d'installation avec `--dir <dossier> --self-update`. Il ajoute un conteneur d'assistance, `updater`, qui a accès au socket Docker : c'est un accès root sur cet hôte. Les hôtes Windows et macOS ne sont pas encore pris en charge.
+- **Ce que fait l'assistant.** Il télécharge la liste signée `IMAGES` de la version et la vérifie, télécharge chaque image par son empreinte, arrête les services de l'application, copie les bases interne, analytique et Keycloak, remplace les images et les fichiers d'installation, puis démarre la nouvelle version. Si elle ne démarre pas en 10 minutes, il remet les anciens fichiers, les anciennes images et les bases de données, et démarre l'ancienne version. Le site voit la raison dans Changements du central.
+- **Où sont les copies.** L'assistant garde les dernières copies des bases dans son propre volume Docker, `updater-state`, sous `backup-<attempt>/`. L'API ne peut ni lire ni écrire ce volume.
+- **Ce qu'il ne fait pas.** Il ne copie que les bases du Postgres inclus : un entrepôt SQL Server, MySQL ou autre est refusé et reste une mise à jour à la main avec ce guide. Il ne copie pas le stockage d'objets. Une version marquée « mise à jour à la main » (elle demande une nouvelle clé `.env` ou une autre étape manuelle) est refusée, et la raison s'affiche sur le site : suivez ce guide pour elle.
+- **Une nouvelle version qui a démarré, puis a échoué.** L'assistant ne revient en arrière que si la nouvelle version ne démarre jamais. Si elle a démarré puis a cessé de fonctionner, rien n'est remis. Restaurez les bases depuis `updater-state` avec les étapes de restauration ci-dessous, et fixez l'ancienne version.
+- Sans mise à jour automatique, l'étape de mise à jour d'un serveur Docker affiche `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Suivez ce guide.
 - Une copie lancée depuis le code source affiche `This copy runs from source code. Update it with git.` Passez sur l'étiquette de la nouvelle version, installez, puis redémarrez.
 
 ## Préparer la version

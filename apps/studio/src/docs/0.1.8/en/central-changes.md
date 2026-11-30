@@ -69,6 +69,17 @@ A download that fails, a release whose signature this install does not trust, or
 
 If the copy of the database cannot be put back, OpenLDR stays stopped and the error says so. Put the copy back by hand before you start the old version. It is in the `update` folder inside the data folder.
 
+## On a Docker server
+
+A Docker server updates itself the same way once IT has turned self-update on (`install.sh --self-update`). The new version can take up to 10 minutes to start, because a large database may need time to change. If it does not start in time, the old version and its databases are put back.
+
+Without self-update, the update step shows one of these problems:
+
+- `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` IT has not turned it on.
+- `The self-update helper on this server is not running.` It is on, but its helper container has stopped. Ask IT to start it again.
+
+If the helper stops during an update, **State** shows **Failed** with `The self-update helper stopped during the update. OpenLDR still runs the version it had.`
+
 ## Approve a user request
 
 IT at central can ask this site to add a user, turn a user off, or give a user a new password. Each request is its own row on **Central changes**, such as `Add user ana as lab-technician`. To approve one, you also need **Manage users**, or **Reset passwords** for a password request.
@@ -103,7 +114,7 @@ pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 
 ## Limits
 
-- A Docker server, or a copy run from source code, cannot update itself. Its update step shows a problem. Update it by hand.
+- A Docker server updates itself only with self-update turned on, and only on Linux. A copy run from source code never does. Their update step shows a problem; update them by hand.
 - A plan never moves OpenLDR back to an older version.
 - A plan cannot remove a plugin or a pack. Taking one out of the plan leaves it installed.
 - A plan sets only the sync interval and the update check.

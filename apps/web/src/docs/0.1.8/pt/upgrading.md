@@ -6,9 +6,14 @@ Faça a manutenção no anfitrião OpenLDR, na pasta Compose instalada. Os exemp
 
 ## Atualizações planeadas pelo central
 
-O central pode planear uma versão mais recente do OpenLDR para um site. Só a aplicação de ambiente de trabalho e o lançador a aplicam sozinhos, depois de o administrador do site a aprovar.
+O central pode planear uma versão mais recente do OpenLDR para um site. A aplicação de ambiente de trabalho, o lançador e um servidor Docker com a atualização automática ligada aplicam-na sozinhos, depois de o administrador do site a aprovar.
 
-- Um servidor Docker não se atualiza sozinho. O passo de atualização mostra `This server runs in Docker. Update it by hand, as the upgrading guide says.` Siga este guia.
+- **Ligar a atualização automática** num servidor Docker em Linux: execute o instalador na pasta da instalação com `--dir <pasta> --self-update`. Acrescenta um contentor assistente, `updater`, com acesso ao socket do Docker: isso é acesso root neste anfitrião. Anfitriões Windows e macOS ainda não são suportados.
+- **O que o assistente faz.** Descarrega a lista assinada `IMAGES` da versão e verifica-a, descarrega cada imagem pela sua impressão digital, para os serviços da aplicação, copia as bases interna, analítica e do Keycloak, troca as imagens e os ficheiros da instalação, e arranca a nova versão. Se a nova versão não arrancar em 10 minutos, repõe os ficheiros antigos, as imagens antigas e as bases de dados, e arranca a versão antiga. O site vê a razão em Alterações do central.
+- **Onde ficam as cópias.** O assistente guarda as últimas cópias das bases no seu próprio volume Docker, `updater-state`, em `backup-<attempt>/`. A API não pode ler nem escrever nesse volume.
+- **O que não faz.** Só copia bases do Postgres incluído: um armazém SQL Server, MySQL ou outro é recusado e continua a ser atualizado à mão com este guia. Não copia o armazenamento de objetos. Uma versão marcada «atualizar à mão» (precisa de uma nova chave no `.env` ou de outro passo manual) é recusada, e a razão aparece no site: siga este guia para ela.
+- **Uma nova versão que arrancou e depois falhou.** O assistente só volta atrás se a nova versão nunca arrancar. Se arrancou e depois deixou de funcionar, nada é reposto. Reponha as bases a partir de `updater-state` com os passos de reposição abaixo, e fixe a versão antiga.
+- Sem atualização automática, o passo de atualização de um servidor Docker mostra `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Siga este guia.
 - Uma cópia a correr a partir do código-fonte mostra `This copy runs from source code. Update it with git.` Mude para a etiqueta da nova versão, instale e arranque de novo.
 
 ## Preparar a versão
