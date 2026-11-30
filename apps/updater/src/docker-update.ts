@@ -1,0 +1,382 @@
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
+import { readUpdateRequestFile, readUpdateResult } from '@openldr/bootstrap/update-files';
+import { writeHelperResult, type FileOwner } from '@openldr/self-update';
+
+// Central management slice 5: one OpenLDR update on a Docker server, run by the self-update helper.
+// Design: docs/superpowers/specs/2026-11-30-central-management-slice-5-docker-update-design.md, and
+// the plan's amendments A to G, D2 and D3.
+//
+// Nothing stops until the release is fetched and checked, the databases fit on disk twice over, and
+// every image is pulled by digest. Then the app services stop (never the updater, Postgres or
+// Garage), the bundled databases are dumped and checked, the install files and OPENLDR_VERSION are
+// swapped, and the services start again. The new api writes started-<attempt> once it listens. With
+// no started file within 600 s, everything goes back: files, databases (dropped and restored from
+// the dumps), and the old version.
+//
+// attempt.json in the helper's own volume (updater-state, which the api cannot write) records the
+// step reached, after each step. A helper that restarts resumes from it, never from the request or
+// the api's files: the api clears request.json once it has settled the plan.
+
+export interface DockerUpdateDeps {
+  /** The install folder, mounted at the same path inside the helper as on the host. */
+  installDir: string;
+  /** The helper's own volume. */
+  stateDir: string;
+  /** The folder whose update/ the helper shares with the api. */
+  dataDir: string;
+  /** Where the images come from, as in docker-compose.yml. */
+  registry: string;
+  /** docker compose, run against the install folder's project. */
+  compose(args: string[]): Promise<void>;
+  docker(args: string[]): Promise<void>;
+  /** A PostgreSQL client tool against the bundled `postgres` service. */
+  pg(tool: 'pg_dump' | 'pg_restore' | 'dropdb' | 'createdb', args: string[]): Promise<void>;
+  freeBytes(dir: string): number;
+  /** The total size in bytes of these databases. */
+  dbSizes(dbs: string[]): Promise<number>;
+  /** True when the old api answers its health check. */
+  oldApiHealthy(): Promise<boolean>;
+  prepare(input: { version: string; running: string; workDir: string }): Promise<{ list: ImagesList; filesDir: string }>;
+  /** The api's user, given each file the helper writes in the shared folder. */
+  owner?: FileOwner;
+  now(): Date;
+  sleep(ms: number): Promise<void>;
+  log(line: string): void;
+}
+
+export type DockerUpdateOutcome = 'none' | 'applied' | 'rolled_back' | 'failed';
+
+type Step =
+  | 'prepared' | 'stopping' | 'stopped' | 'dumped' | 'files-written' | 'started-new'
+  | 'rb-stopped' | 'rb-files-restored' | 'rb-db-restored' | 'rb-result-written' | 'rb-started-old' | 'done';
+
+interface Attempt { attempt: string; version: string; from: string; revision: number; step: Step; startedNewAt?: string }
+
+const APP_SERVICES = ['api', 'studio', 'web', 'gateway'];
+const WAIT_MS = 600_000;
+const POLL_MS = 5_000;
+const KEEP_FINISHED = 50;
+
+// ---- the install's .env ------------------------------------------------------------------------
+
+const envPath = (d: DockerUpdateDeps) => join(d.installDir, '.env');
+const readEnv = (d: DockerUpdateDeps) => readFileSync(envPath(d), 'utf8');
+
+function envValue(text: string, key: string): string | null {
+  for (const line of text.split('\n')) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.replace(/\r$/, ''));
+    if (m && m[1] === key) return m[2]!.replace(/^"(.*)"$/, '$1');
+  }
+  return null;
+}
+
+/** The .env text with OPENLDR_VERSION set, every other line kept. */
+function withVersion(text: string, version: string): string {
+  const lines = text.split('\n');
+  const i = lines.findIndex((l) => l.startsWith('OPENLDR_VERSION='));
+  if (i >= 0) lines[i] = `OPENLDR_VERSION=${version}`;
+  else lines.splice(lines.length && lines.at(-1) === '' ? lines.length - 1 : lines.length, 0, `OPENLDR_VERSION=${version}`);
+  return lines.join('\n');
+}
+
+/** The app services this install runs: Keycloak too when its profile is on. Never the updater. */
+function services(env: string): string[] {
+  const profiles = (envValue(env, 'COMPOSE_PROFILES') ?? '').split(',').map((p) => p.trim());
+  return profiles.includes('keycloak') ? [...APP_SERVICES, 'keycloak'] : APP_SERVICES;
+}
+
+const WAREHOUSE_ELSEWHERE = "The warehouse database is not on this server's own Postgres, so OpenLDR cannot update itself. Update it by hand, as the upgrading guide says.";
+
+/** The databases the helper dumps. Throws when one is not on the bundled `postgres` service. */
+function databases(env: string): string[] {
+  const dbs: string[] = [];
+  for (const key of ['INTERNAL_DATABASE_URL', 'TARGET_DATABASE_URL']) {
+    const raw = envValue(env, key);
+    if (!raw) continue;
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      throw new Error(WAREHOUSE_ELSEWHERE);
+    }
+    if (!/^postgres(ql)?:$/.test(url.protocol) || url.hostname !== 'postgres') throw new Error(WAREHOUSE_ELSEWHERE);
+    const name = decodeURIComponent(url.pathname.replace(/^\//, ''));
+    if (!/^[A-Za-z0-9_]+$/.test(name)) throw new Error(WAREHOUSE_ELSEWHERE);
+    dbs.push(name);
+  }
+  if (services(env).includes('keycloak')) dbs.push('keycloak');
+  return dbs;
+}
+
+// ---- the helper's own state --------------------------------------------------------------------
+
+const attemptPath = (d: DockerUpdateDeps) => join(d.stateDir, 'attempt.json');
+const finishedPath = (d: DockerUpdateDeps) => join(d.stateDir, 'finished.json');
+const backupDir = (d: DockerUpdateDeps, attempt: string) => join(d.stateDir, `backup-${attempt}`);
+
+function writeJson(path: string, value: unknown): void {
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(value)}\n`);
+  renameSync(tmp, path);
+}
+
+function readCheckpoint(d: DockerUpdateDeps): Attempt | null {
+  try {
+    const a = JSON.parse(readFileSync(attemptPath(d), 'utf8')) as Attempt;
+    return typeof a.attempt === 'string' && typeof a.step === 'string' ? a : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(d: DockerUpdateDeps, a: Attempt, step: Step, extra: Partial<Attempt> = {}): Attempt {
+  const next = { ...a, ...extra, step };
+  writeJson(attemptPath(d), next);
+  d.log(`update ${a.attempt}: ${step}`);
+  return next;
+}
+
+function readFinished(d: DockerUpdateDeps): string[] {
+  try {
+    const v = JSON.parse(readFileSync(finishedPath(d), 'utf8')) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function finish(d: DockerUpdateDeps, a: Attempt): void {
+  save(d, a, 'done');
+  writeJson(finishedPath(d), [...readFinished(d).filter((x) => x !== a.attempt), a.attempt].slice(-KEEP_FINISHED));
+}
+
+const started = (d: DockerUpdateDeps, attempt: string) => existsSync(join(d.dataDir, 'update', `started-${attempt}`));
+
+function result(d: DockerUpdateDeps, a: Attempt, outcome: 'failed' | 'rolled_back', error: string): void {
+  writeHelperResult(d.dataDir, { attempt: a.attempt, version: a.version, from: a.from, outcome, error, at: d.now().toISOString() }, d.owner);
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// ---- install files -----------------------------------------------------------------------------
+
+/** Copies the install files and .env as they are now into the attempt's backup. */
+function saveOldFiles(d: DockerUpdateDeps, attempt: string): void {
+  const old = join(backupDir(d, attempt), 'old');
+  mkdirSync(old, { recursive: true });
+  for (const f of INSTALL_FILES) {
+    const from = join(d.installDir, f.installed);
+    if (existsSync(from)) copyFileSync(from, join(old, f.asset));
+  }
+  copyFileSync(envPath(d), join(old, '.env'));
+}
+
+/** Puts the saved install files and .env back. The same bytes each time, so it can run again. */
+function restoreOldFiles(d: DockerUpdateDeps, attempt: string): void {
+  const old = join(backupDir(d, attempt), 'old');
+  for (const f of INSTALL_FILES) {
+    const from = join(old, f.asset);
+    if (!existsSync(from)) continue;
+    const to = join(d.installDir, f.installed);
+    copyFileSync(from, to);
+    chmodSync(to, f.mode);
+  }
+  if (existsSync(join(old, '.env'))) copyFileSync(join(old, '.env'), envPath(d));
+}
+
+function writeNewFiles(d: DockerUpdateDeps, filesDir: string, version: string): void {
+  for (const f of INSTALL_FILES) {
+    const to = join(d.installDir, f.installed);
+    mkdirSync(join(to, '..'), { recursive: true });
+    copyFileSync(join(filesDir, f.asset), to);
+    chmodSync(to, f.mode);
+  }
+  writeFileSync(envPath(d), withVersion(readEnv(d), version));
+}
+
+// ---- the update --------------------------------------------------------------------------------
+
+/** Runs the update request.json asks for, or goes on with one a restart interrupted. */
+export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdateOutcome> {
+  const active = readCheckpoint(d);
+  // An attempt under way is finished first; a new request waits for it (Codex #759).
+  if (active && active.step !== 'done') return resumeDockerUpdate(d);
+
+  const file = readUpdateRequestFile(d.dataDir);
+  if (file.kind !== 'ok') return 'none';
+  const req = file.req;
+  if (readFinished(d).includes(req.attempt)) return 'none';
+  const env = readEnv(d);
+  const running = envValue(env, 'OPENLDR_VERSION');
+  if (!running || req.version === running) return 'none';
+  const existing = readUpdateResult(d.dataDir);
+  if (existing && existing.attempt === req.attempt) return 'none';
+
+  const a: Attempt = { attempt: req.attempt, version: req.version, from: running, revision: req.revision, step: 'prepared' };
+  const refuse = (why: string): DockerUpdateOutcome => {
+    result(d, a, 'failed', why);
+    finish(d, a);
+    return 'failed';
+  };
+
+  // Before anything stops.
+  let dbs: string[];
+  try {
+    dbs = databases(env);
+  } catch (e) {
+    return refuse(message(e));
+  }
+  let prepared: { list: ImagesList; filesDir: string };
+  try {
+    prepared = await d.prepare({ version: req.version, running, workDir: join(d.stateDir, 'download') });
+  } catch (e) {
+    return refuse(message(e));
+  }
+  const need = Math.ceil((await d.dbSizes(dbs)) * 1.2);
+  const free = d.freeBytes(d.stateDir);
+  if (free < need) {
+    const mb = (n: number) => `${Math.ceil(n / 1024 / 1024)} MB`;
+    return refuse(`Not enough free disk space for a copy of the databases: ${mb(need)} needed, ${mb(free)} free.`);
+  }
+  try {
+    for (const image of prepared.list.images) {
+      const byDigest = `${d.registry}/${image.name}@${image.digest}`;
+      await d.docker(['pull', byDigest]);
+      await d.docker(['tag', byDigest, `${d.registry}/${image.name}:${req.version}`]);
+    }
+  } catch (e) {
+    return refuse(`The images for OpenLDR ${req.version} could not be pulled: ${message(e)}`);
+  }
+
+  saveOldFiles(d, a.attempt);
+  let at = save(d, a, 'prepared');
+  const svc = services(env);
+  at = save(d, at, 'stopping');
+  await d.compose(['stop', ...svc]);
+  at = save(d, at, 'stopped');
+
+  const dbDir = join(backupDir(d, at.attempt), 'db');
+  mkdirSync(dbDir, { recursive: true });
+  try {
+    for (const db of dbs) await d.pg('pg_dump', ['-Fc', '-f', join(dbDir, `${db}.dump`), db]);
+    for (const db of dbs) await d.pg('pg_restore', ['--list', join(dbDir, `${db}.dump`)]);
+  } catch (e) {
+    // Nothing was swapped yet: the old version starts again. Older backups stay (Codex #755 E).
+    restoreOldFiles(d, at.attempt);
+    await d.compose(['up', '-d', '--pull', 'never', ...svc]);
+    result(d, at, 'failed', `A copy of the databases could not be made, so the update was not run: ${message(e)} OpenLDR ${at.from} was started again.`);
+    finish(d, at);
+    return 'failed';
+  }
+  at = save(d, at, 'dumped');
+  // Only now, with this dump checked, do older backups go.
+  for (const n of readdirSync(d.stateDir)) {
+    if (n.startsWith('backup-') && n !== `backup-${at.attempt}`) rmSync(join(d.stateDir, n), { recursive: true, force: true });
+  }
+
+  writeNewFiles(d, prepared.filesDir, at.version);
+  rmSync(join(d.stateDir, 'download'), { recursive: true, force: true });
+  at = save(d, at, 'files-written');
+  return startNewAndWait(d, at);
+}
+
+async function startNewAndWait(d: DockerUpdateDeps, a: Attempt): Promise<DockerUpdateOutcome> {
+  await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
+  const at = save(d, a, 'started-new', { startedNewAt: d.now().toISOString() });
+  return waitForStart(d, at);
+}
+
+async function waitForStart(d: DockerUpdateDeps, a: Attempt): Promise<DockerUpdateOutcome> {
+  const deadline = Date.parse(a.startedNewAt ?? d.now().toISOString()) + WAIT_MS;
+  for (;;) {
+    if (started(d, a.attempt)) {
+      finish(d, a);
+      return 'applied';
+    }
+    const left = deadline - d.now().getTime();
+    if (left <= 0) return rollBack(d, a, 'rb-stopped');
+    await d.sleep(Math.min(POLL_MS, left));
+  }
+}
+
+/** Rolls back from `from`, the first rollback step not yet done. */
+async function rollBack(d: DockerUpdateDeps, a: Attempt, from: Step): Promise<DockerUpdateOutcome> {
+  const order: Step[] = ['rb-stopped', 'rb-files-restored', 'rb-db-restored', 'rb-result-written', 'rb-started-old'];
+  let at = a;
+  const todo = (s: Step) => order.indexOf(s) >= order.indexOf(from);
+  if (todo('rb-stopped')) {
+    await d.compose(['stop', ...services(readEnv(d))]);
+    at = save(d, at, 'rb-stopped');
+  }
+  if (todo('rb-files-restored')) {
+    restoreOldFiles(d, at.attempt);
+    at = save(d, at, 'rb-files-restored');
+  }
+  if (todo('rb-db-restored')) {
+    const dbDir = join(backupDir(d, at.attempt), 'db');
+    for (const db of databases(readEnv(d))) {
+      try {
+        // Into a clean database: pg_restore --clean would leave tables a new migration added.
+        await d.pg('dropdb', ['--if-exists', '--force', db]);
+        await d.pg('createdb', [db]);
+        await d.pg('pg_restore', ['--exit-on-error', '-d', db, join(dbDir, `${db}.dump`)]);
+      } catch (e) {
+        result(d, at, 'failed', `OpenLDR ${at.version} did not start, and the database ${db} could not be put back (${message(e)}), so OpenLDR was left stopped. Restore the backup in updater-state by hand before you start ${at.from}.`);
+        finish(d, at);
+        return 'failed';
+      }
+    }
+    at = save(d, at, 'rb-db-restored');
+  }
+  if (todo('rb-result-written')) {
+    result(d, at, 'rolled_back', `OpenLDR ${at.version} did not start within ${WAIT_MS / 1000} seconds, so ${at.from} was put back.`);
+    at = save(d, at, 'rb-result-written');
+  }
+  if (todo('rb-started-old')) {
+    // On a resume from here the old api may already be up and have settled the result (Codex #759):
+    // then it is left alone. In a rollback just made it is stopped, so it always starts.
+    const resumedHere = from === 'rb-started-old';
+    if (!resumedHere || !(await d.oldApiHealthy())) await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
+    at = save(d, at, 'rb-started-old');
+  }
+  finish(d, at);
+  return 'rolled_back';
+}
+
+/** Goes on with an attempt a restart interrupted, from its checkpoint (Codex #757, #759). */
+export async function resumeDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdateOutcome> {
+  const a = readCheckpoint(d);
+  if (!a || a.step === 'done') return 'none';
+  d.log(`update ${a.attempt}: resuming at ${a.step}`);
+  switch (a.step) {
+    case 'prepared':
+    case 'stopping':
+    case 'stopped':
+    case 'dumped':
+      restoreOldFiles(d, a.attempt);
+      await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
+      result(d, a, 'failed', `The update was interrupted before OpenLDR ${a.version} started. OpenLDR ${a.from} was started again.`);
+      finish(d, a);
+      return 'failed';
+    case 'files-written':
+      // The new services may never have been started: start them now and wait from now.
+      return startNewAndWait(d, a);
+    case 'started-new':
+      return waitForStart(d, a);
+    case 'rb-stopped':
+      return rollBack(d, a, 'rb-files-restored');
+    case 'rb-files-restored':
+      return rollBack(d, a, 'rb-db-restored');
+    case 'rb-db-restored':
+      return rollBack(d, a, 'rb-result-written');
+    case 'rb-result-written':
+      return rollBack(d, a, 'rb-started-old');
+    case 'rb-started-old':
+      finish(d, a);
+      return 'rolled_back';
+    default:
+      return 'none';
+  }
+}

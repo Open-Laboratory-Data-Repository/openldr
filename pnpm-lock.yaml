@@ -454,6 +454,34 @@ importers:
         specifier: 2.1.8
         version: 2.1.8(@types/node@25.9.3)(jsdom@25.0.1(supports-color@7.2.0))(lightningcss@1.32.0)(supports-color@7.2.0)
 
+  apps/updater:
+    dependencies:
+      '@openldr/bootstrap':
+        specifier: workspace:*
+        version: link:../../packages/bootstrap
+      '@openldr/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@openldr/release':
+        specifier: workspace:*
+        version: link:../../packages/release
+      '@openldr/self-update':
+        specifier: workspace:*
+        version: link:../../packages/self-update
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.19.21
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.15)(supports-color@7.2.0)(tsx@4.22.4)(typescript@5.7.2)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.7.2
+      vitest:
+        specifier: 2.1.8
+        version: 2.1.8(@types/node@22.19.21)(jsdom@25.0.1(supports-color@7.2.0))(lightningcss@1.32.0)(supports-color@7.2.0)
+
   apps/web:
     dependencies:
       '@radix-ui/react-select':

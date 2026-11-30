@@ -1,0 +1,255 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
+import { IMAGE_NAMES } from '@openldr/release';
+import { writeUpdateRequest, type UpdateRequest } from '@openldr/bootstrap/update-files';
+import { resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
+
+// Central management slice 5: the Docker helper's update, with fake docker, compose and Postgres
+// tools on a real temporary install folder, state volume and shared update folder.
+
+const ATTEMPT = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
+const NEXT = '22222222-2222-4222-8222-222222222222';
+const T0 = new Date('2026-11-30T18:00:00.000Z');
+const ENV = [
+  'OPENLDR_VERSION=0.1.15',
+  'COMPOSE_PROFILES=keycloak',
+  'INTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr',
+  'TARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target',
+  'POSTGRES_PASSWORD=pw',
+  '',
+].join('\n');
+const request = (over: Partial<UpdateRequest> = {}): UpdateRequest => ({
+  attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', revision: 3,
+  approver: { id: 'u1', name: 'site-admin', capabilities: ['central.approve'] },
+  reviewed: {}, done: [], then: 'finish', requestedAt: T0.toISOString(), ...over,
+});
+
+interface Options { startsNew?: boolean; failPg?: (tool: string, args: string[]) => boolean; prepareError?: string; free?: number; env?: string }
+
+function setup(o: Options = {}) {
+  const top = mkdtempSync(join(tmpdir(), 'openldr-docker-update-'));
+  const installDir = join(top, 'install');
+  const stateDir = join(top, 'state');
+  const dataDir = join(top, 'data');
+  mkdirSync(join(installDir, 'config', 'keycloak'), { recursive: true });
+  mkdirSync(stateDir);
+  mkdirSync(join(dataDir, 'update'), { recursive: true });
+  writeFileSync(join(installDir, '.env'), o.env ?? ENV);
+  for (const f of INSTALL_FILES) writeFileSync(join(installDir, f.installed), `old ${f.asset}\n`);
+  const filesDir = join(top, 'new-files');
+  mkdirSync(filesDir);
+  for (const f of INSTALL_FILES) writeFileSync(join(filesDir, f.asset), `new ${f.asset}\n`);
+  const list: ImagesList = { version: '0.1.16', images: IMAGE_NAMES.map((name) => ({ name, digest: `sha256:${'1'.repeat(64)}` })), files: INSTALL_FILES.map((f) => ({ asset: f.asset, sha256: '0'.repeat(64) })), manual: null };
+  const log: string[] = [];
+  let clock = T0.getTime();
+  let prepares = 0;
+  const deps: DockerUpdateDeps = {
+    installDir, stateDir, dataDir, registry: 'ghcr.io/x',
+    compose: async (args) => {
+      log.push(`compose ${args.join(' ')}`);
+      const env = readFileSync(join(installDir, '.env'), 'utf8');
+      // The new api says it started once it listens; a broken one never does.
+      if (args[0] === 'up' && env.includes('OPENLDR_VERSION=0.1.16') && o.startsNew !== false) {
+        const req = JSON.parse(readFileSync(join(stateDir, 'attempt.json'), 'utf8')) as { attempt: string };
+        writeFileSync(join(dataDir, 'update', `started-${req.attempt}`), 'x');
+      }
+    },
+    docker: async (args) => { log.push(`docker ${args.join(' ')}`); },
+    pg: async (tool, args) => {
+      log.push(`${tool} ${args.join(' ')}`);
+      if (o.failPg?.(tool, args)) throw new Error(`${tool} failed`);
+      if (tool === 'pg_dump') writeFileSync(args[args.indexOf('-f') + 1]!, 'dump');
+    },
+    freeBytes: () => o.free ?? 10_000_000,
+    dbSizes: async () => 1_000_000,
+    oldApiHealthy: async () => true,
+    prepare: async () => {
+      prepares++;
+      if (o.prepareError) throw new Error(o.prepareError);
+      return { list, filesDir };
+    },
+    now: () => new Date(clock),
+    sleep: async (ms) => { clock += ms; },
+    log: () => {},
+  };
+  const env = () => readFileSync(join(installDir, '.env'), 'utf8');
+  const result = () => existsSync(join(dataDir, 'update', 'result.json')) ? JSON.parse(readFileSync(join(dataDir, 'update', 'result.json'), 'utf8')) as Record<string, string> : null;
+  const step = () => (JSON.parse(readFileSync(join(stateDir, 'attempt.json'), 'utf8')) as { step: string }).step;
+  const checkpoint = (attempt: Record<string, unknown>) => writeFileSync(join(stateDir, 'attempt.json'), JSON.stringify({ attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', revision: 3, ...attempt }));
+  const installed = (asset: string) => readFileSync(join(installDir, INSTALL_FILES.find((f) => f.asset === asset)!.installed), 'utf8');
+  return { deps, log, installDir, stateDir, dataDir, env, result, step, checkpoint, installed, prepares: () => prepares, clock: () => clock };
+}
+const first = (log: string[], prefix: string) => log.findIndex((l) => l.startsWith(prefix));
+const last = (log: string[], prefix: string) => log.map((l, i) => (l.startsWith(prefix) ? i : -1)).filter((i) => i >= 0).at(-1) ?? -1;
+
+describe('runDockerUpdate', () => {
+  it('a good update: prepare, pull by digest, stop the app services, dump, swap, start, applied', async () => {
+    const s = setup();
+    mkdirSync(join(s.stateDir, 'backup-11111111-1111-4111-8111-111111111111'), { recursive: true });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('applied');
+    expect(s.log).toContain(`docker pull ghcr.io/x/openldr-api@sha256:${'1'.repeat(64)}`);
+    expect(s.log).toContain(`docker tag ghcr.io/x/openldr-api@sha256:${'1'.repeat(64)} ghcr.io/x/openldr-api:0.1.16`);
+    expect(s.log).toContain('compose stop api studio web gateway keycloak');
+    expect(s.log.filter((l) => l.startsWith('pg_dump'))).toHaveLength(3);
+    expect(s.log.filter((l) => l.startsWith('pg_restore --list'))).toHaveLength(3);
+    expect(s.log).toContain('compose up -d --pull never api studio web gateway keycloak');
+    expect(s.log.join('\n')).not.toMatch(/compose.*updater/);
+    expect(first(s.log, 'docker pull')).toBeLessThan(first(s.log, 'compose stop'));
+    expect(first(s.log, 'compose stop')).toBeLessThan(first(s.log, 'pg_dump'));
+    expect(last(s.log, 'pg_restore --list')).toBeLessThan(first(s.log, 'compose up'));
+    expect(s.env()).toContain('OPENLDR_VERSION=0.1.16');
+    expect(s.env()).toContain('COMPOSE_PROFILES=keycloak');
+    expect(s.installed('garage.toml')).toBe('new garage.toml\n');
+    expect(statSync(join(s.installDir, 'renew-cert.sh')).mode & 0o777).toBe(0o755);
+    expect(s.step()).toBe('done');
+    expect(readdirSync(s.stateDir).filter((n) => n.startsWith('backup-'))).toEqual([`backup-${ATTEMPT}`]);
+  });
+
+  it('no started file within 600 s: services stopped, old files and databases back, old version started, rolled back', async () => {
+    const s = setup({ startsNew: false });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('rolled_back');
+    expect(s.clock() - T0.getTime()).toBeGreaterThanOrEqual(600_000);
+    expect(s.env()).toContain('OPENLDR_VERSION=0.1.15');
+    expect(s.installed('garage.toml')).toBe('old garage.toml\n');
+    for (const db of ['openldr', 'openldr_target', 'keycloak']) {
+      expect(s.log).toContain(`dropdb --if-exists --force ${db}`);
+      expect(s.log).toContain(`createdb ${db}`);
+      expect(s.log.some((l) => l.startsWith('pg_restore --exit-on-error') && l.includes(` ${db} `))).toBe(true);
+    }
+    expect(s.result()).toMatchObject({ attempt: ATTEMPT, outcome: 'rolled_back', error: 'OpenLDR 0.1.16 did not start within 600 seconds, so 0.1.15 was put back.' });
+    expect(last(s.log, 'pg_restore --exit-on-error')).toBeLessThan(last(s.log, 'compose up'));
+    expect(s.step()).toBe('done');
+  });
+
+  it('a restore that fails leaves the services stopped, with a result saying so', async () => {
+    const s = setup({ startsNew: false, failPg: (tool) => tool === 'createdb' });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()!.error).toMatch(/left stopped/);
+    const ups = s.log.filter((l) => l.startsWith('compose up'));
+    expect(ups).toHaveLength(1);
+  });
+
+  it('a refusal before anything stops writes a failed result and stops nothing', async () => {
+    for (const o of [{ prepareError: 'IMAGES for 0.1.16 is not signed by a key this install trusts, so it was not used.' }, { free: 1 }]) {
+      const s = setup(o);
+      writeUpdateRequest(s.dataDir, request());
+      expect(await runDockerUpdate(s.deps)).toBe('failed');
+      expect(s.log.filter((l) => l.startsWith('compose'))).toEqual([]);
+      expect(s.result()).toMatchObject({ attempt: ATTEMPT, outcome: 'failed' });
+    }
+  });
+
+  it('a warehouse on another server is refused before anything stops', async () => {
+    const s = setup({ env: ENV.replace('@postgres:5432/openldr_target', '@warehouse.lab:5432/openldr_target') });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()!.error).toMatch(/not on this server's own Postgres/);
+    expect(s.prepares()).toBe(0);
+  });
+
+  it('no request, a request that does not read, or one for the running version: nothing happens', async () => {
+    const s = setup();
+    expect(await runDockerUpdate(s.deps)).toBe('none');
+    writeFileSync(join(s.dataDir, 'update', 'request.json'), JSON.stringify({ ...request(), version: '1234567890.0.0' }));
+    expect(await runDockerUpdate(s.deps)).toBe('none');
+    writeUpdateRequest(s.dataDir, request({ version: '0.1.15', from: '0.1.14' }));
+    expect(await runDockerUpdate(s.deps)).toBe('none');
+    expect(s.prepares()).toBe(0);
+    expect(s.result()).toBeNull();
+  });
+
+  it('a finished attempt id is never run again, and a new one waits for an active attempt (Codex #759)', async () => {
+    const s = setup();
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('applied');
+    writeFileSync(join(s.installDir, '.env'), ENV);
+    expect(await runDockerUpdate(s.deps)).toBe('none');
+    expect(s.prepares()).toBe(1);
+    const t = setup({ startsNew: false });
+    t.checkpoint({ step: 'started-new', startedNewAt: T0.toISOString() });
+    writeUpdateRequest(t.dataDir, request({ attempt: NEXT }));
+    expect(await runDockerUpdate(t.deps)).toBe('rolled_back');
+    expect(t.prepares()).toBe(0);
+    expect(t.result()!.attempt).toBe(ATTEMPT);
+  });
+
+  it('a second approval removes the first backup only once the new dump checks out, and the first started file does not count', async () => {
+    const s = setup({ startsNew: false });
+    mkdirSync(join(s.stateDir, `backup-${NEXT}`, 'db'), { recursive: true });
+    writeFileSync(join(s.dataDir, 'update', `started-${NEXT}`), 'x');
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('rolled_back');
+    expect(readdirSync(s.stateDir).filter((n) => n.startsWith('backup-'))).toEqual([`backup-${ATTEMPT}`]);
+    const u = setup({ failPg: (tool, args) => tool === 'pg_restore' && args[0] === '--list' });
+    mkdirSync(join(u.stateDir, `backup-${NEXT}`), { recursive: true });
+    writeUpdateRequest(u.dataDir, request());
+    expect(await runDockerUpdate(u.deps)).toBe('failed');
+    expect(existsSync(join(u.stateDir, `backup-${NEXT}`))).toBe(true);
+  });
+});
+
+describe('resumeDockerUpdate (Codex #757, #759)', () => {
+  it('with no checkpoint, or one marked done, there is nothing to resume', async () => {
+    const s = setup();
+    expect(await resumeDockerUpdate(s.deps)).toBe('none');
+    s.checkpoint({ step: 'done' });
+    expect(await resumeDockerUpdate(s.deps)).toBe('none');
+  });
+
+  it('stopped before the files were written: the old version starts again with a failed result, twice safely', async () => {
+    for (const step of ['prepared', 'stopping', 'stopped', 'dumped']) {
+      const s = setup();
+      mkdirSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old'), { recursive: true });
+      writeFileSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old', '.env'), ENV);
+      s.checkpoint({ step });
+      expect(await resumeDockerUpdate(s.deps)).toBe('failed');
+      expect(await resumeDockerUpdate(s.deps)).toBe('none');
+      expect(s.env()).toContain('OPENLDR_VERSION=0.1.15');
+      expect(s.log.filter((l) => l.startsWith('compose up'))).toHaveLength(1);
+      expect(s.result()).toMatchObject({ outcome: 'failed', error: 'The update was interrupted before OpenLDR 0.1.16 started. OpenLDR 0.1.15 was started again.' });
+    }
+  });
+
+  it('files written but maybe not started: it starts the new services now and waits from now, not from before', async () => {
+    const s = setup();
+    writeFileSync(join(s.installDir, '.env'), ENV.replace('0.1.15', '0.1.16'));
+    s.checkpoint({ step: 'files-written' });
+    expect(await resumeDockerUpdate(s.deps)).toBe('applied');
+    expect(s.log).toContain('compose up -d --pull never api studio web gateway keycloak');
+    expect(s.clock() - T0.getTime()).toBeLessThan(600_000);
+  });
+
+  it('started-new with the started file there finishes, even with the request already cleared', async () => {
+    const s = setup();
+    s.checkpoint({ step: 'started-new', startedNewAt: T0.toISOString() });
+    writeFileSync(join(s.dataDir, 'update', `started-${ATTEMPT}`), 'x');
+    expect(await resumeDockerUpdate(s.deps)).toBe('applied');
+    expect(s.step()).toBe('done');
+    expect(s.log.filter((l) => l.startsWith('compose'))).toEqual([]);
+  });
+
+  it('started-new without the file waits only what is left of the 600 s, then rolls back', async () => {
+    const s = setup({ startsNew: false });
+    mkdirSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old'), { recursive: true });
+    writeFileSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old', '.env'), ENV);
+    s.checkpoint({ step: 'started-new', startedNewAt: new Date(T0.getTime() - 500_000).toISOString() });
+    expect(await resumeDockerUpdate(s.deps)).toBe('rolled_back');
+    expect(s.clock() - T0.getTime()).toBeLessThanOrEqual(110_000);
+  });
+
+  it('after the rollback result was written (and maybe settled by the old api), it starts the old version and finishes', async () => {
+    for (const step of ['rb-result-written', 'rb-started-old']) {
+      const s = setup();
+      s.checkpoint({ step });
+      expect(await resumeDockerUpdate(s.deps)).toBe('rolled_back');
+      expect(s.step()).toBe('done');
+      expect(s.result()).toBeNull();
+    }
+  });
+});
