@@ -13,6 +13,7 @@ import { Facilities } from './pages/Facilities';
 import { TestCatalog } from './pages/TestCatalog';
 import { Patients } from '@/pages/Patients';
 import { Sites } from './pages/settings/Sites';
+import { CentralChanges } from './pages/settings/CentralChanges';
 import { SettingsShell, SettingsIndexRedirect } from '@/pages/settings/SettingsShell';
 import { General } from '@/pages/settings/General';
 import { NotificationPreferences } from '@/pages/settings/NotificationPreferences';
@@ -80,6 +81,7 @@ export function App() {
         <Route path="general" element={<RequireCapability cap="settings.view"><General /></RequireCapability>} />
         <Route path="notifications" element={<RequireCapability cap="notifications.view"><NotificationPreferences /></RequireCapability>} />
         <Route path="sites" element={<RequireCapability caps={['sync.manage', 'central.manage']}><Sites /></RequireCapability>} />
+        <Route path="central-changes" element={<RequireCapability cap="central.approve"><CentralChanges /></RequireCapability>} />
         <Route path="sync" element={<RequireCapability cap="sync.view"><DistributedSync /></RequireCapability>} />
         <Route path="marketplace" element={<RequireCapability cap="marketplace.view"><Marketplace /></RequireCapability>} />
         <Route path="connectors" element={<RequireCapability cap="connectors.manage"><Connectors /></RequireCapability>} />

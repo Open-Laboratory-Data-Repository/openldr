@@ -729,6 +729,54 @@ export async function copySitePlan(siteId: string, fromSiteId: string): Promise<
   return res.json() as Promise<SitePlanView>;
 }
 
+// ── Central management slice 2: central's changes, at the site ──────────────────
+// Studio MIRRORS PlanStep (@openldr/bootstrap plan-difference) and the /api/central-changes body.
+// All three routes need central.approve.
+export interface CentralChangeStep {
+  kind: 'plugin' | 'pack' | 'setting';
+  id: string;
+  from: string | null;
+  to: string;
+  capabilities?: string[];
+  problem: string | null;
+}
+export type CentralChangesState = 'waiting' | 'applying' | 'applied' | 'declined' | 'failed';
+export interface CentralChangesView {
+  revision: number | null;
+  receivedAt?: string;
+  state?: CentralChangesState;
+  steps?: CentralChangeStep[];
+  result?: PlanResult | null;
+}
+
+export async function fetchCentralChanges(): Promise<CentralChangesView> {
+  const res = await authFetch('/api/central-changes');
+  if (!res.ok) throw await statusError(res, "load central's changes");
+  return res.json() as Promise<CentralChangesView>;
+}
+
+/** A 409 carries why: a newer revision arrived ('stale'), or an apply is running ('busy'). */
+async function centralChangesError(res: Response, what: string): Promise<Error> {
+  if (res.status === 409) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    return Object.assign(new Error(body.error ?? 'stale'), { status: 409, conflict: body.error === 'busy' ? 'busy' : 'stale' });
+  }
+  return statusError(res, what);
+}
+
+/** reviewed: for each plugin, the permissions the approver was shown. */
+export async function approveCentralChanges(revision: number, reviewed: Record<string, string[]>): Promise<PlanResult> {
+  const res = await authFetch(`/api/central-changes/${revision}/approve`, jbody({ reviewed }, 'POST'));
+  if (!res.ok) throw await centralChangesError(res, "approve central's changes");
+  return res.json() as Promise<PlanResult>;
+}
+
+export async function declineCentralChanges(revision: number): Promise<PlanResult> {
+  const res = await authFetch(`/api/central-changes/${revision}/decline`, { method: 'POST' });
+  if (!res.ok) throw await centralChangesError(res, "decline central's changes");
+  return res.json() as Promise<PlanResult>;
+}
+
 export async function enrollSite(body: { siteId: string; name?: string; centralUrl: string }): Promise<EnrollResult> {
   const res = await authFetch('/api/settings/sync/enroll', jbody(body, 'POST'));
   if (!res.ok) throw await statusError(res, 'enroll site');
