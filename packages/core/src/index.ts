@@ -11,4 +11,5 @@ export * from './canonical-hash';
 export * from './param-format';
 export * from './semver';
 export * from './release-manifest';
+export * from './release-signature';
 export * from './similarity';
