@@ -1,5 +1,5 @@
 import {
-  applyDeps, applySitePlan, createAppContext, declineSitePlan, planDifference, planDifferenceDeps, StalePlanError,
+  applyDeps, applySitePlan, createAppContext, declineSitePlan, planDifference, planDifferenceDeps, StalePlanError, type AuditActor,
 } from '@openldr/bootstrap';
 import { createHash } from 'node:crypto';
 import { loadConfig } from '@openldr/config';
@@ -52,11 +52,12 @@ const stepLine = (s: Step): string => {
 };
 
 /** Who approves: the local operator may grant anything; a served caller, their own capabilities. */
-async function approver(ctx: Parameters<typeof servedCaller>[0]): Promise<{ id: string | null; name: string; capabilities: string[] | 'all' }> {
+async function approver(ctx: Parameters<typeof servedCaller>[0]): Promise<{ id: string | null; name: string; capabilities: string[] | 'all'; auditActor: AuditActor }> {
   const a = cliActor();
   const caller = await servedCaller(ctx);
   const capabilities = caller === 'local' ? 'all' : caller?.capabilities ?? [];
-  return { id: a.actorId ?? null, name: a.actorName ?? 'cli', capabilities };
+  // The whole CLI actor goes to the audit: actor type cli locally, the served origin otherwise.
+  return { id: a.actorId ?? null, name: a.actorName ?? 'cli', capabilities, auditActor: a };
 }
 
 export async function runCentralChanges(opts: JsonOpt): Promise<number> {
@@ -122,7 +123,7 @@ export async function runCentralDecline(revisionRaw: string, opts: JsonOpt): Pro
   const ctx = await createAppContext(loadConfig());
   try {
     const a = cliActor();
-    const result = await declineSitePlan(applyDeps(ctx), revision, { id: a.actorId ?? null, name: a.actorName ?? 'cli' });
+    const result = await declineSitePlan(applyDeps(ctx), revision, { id: a.actorId ?? null, name: a.actorName ?? 'cli', auditActor: a });
     emit(opts.json, result, `revision ${revision} declined`);
     return 0;
   } catch (e) {

@@ -67,7 +67,7 @@ import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, ty
 import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { createSitePlanRunner } from './site-plan-runner';
-import { recoverInterruptedApply } from './apply-site-plan';
+import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
@@ -2109,10 +2109,10 @@ const reporting: ReportingApi = {
     activity: syncActivityTracker,
     ensureStarted: opts.startSyncWorkers ? undefined : ensureSyncStarted,
   });
-  // Central management slice 2: in the long-running server no apply can be running yet, so a plan
-  // still marked applying was cut short by a restart. It becomes failed, to be approved again.
+  // Central management slice 2: a plan still marked applying while no process holds the apply lock
+  // was cut short by a stop. It becomes failed, to be approved again. A CLI apply holds the lock.
   if (opts.startSyncWorkers) {
-    await recoverInterruptedApply(receivedPlan, new Date()).catch((err: unknown) => {
+    await recoverInterruptedApply(receivedPlan, new Date(), planApplyLock(internal.db)).catch((err: unknown) => {
       logger.warn({ err }, 'central plan: could not recover an interrupted apply');
     });
   }
@@ -2724,7 +2724,7 @@ export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
 export { planDifference, planDifferenceDeps } from './plan-difference';
-export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply } from './apply-site-plan';
+export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
 export type { ReviewedCapabilities } from './apply-site-plan';
 export type { ApplyDeps, Approver } from './apply-site-plan';
 export { createSitePlanRunner } from './site-plan-runner';

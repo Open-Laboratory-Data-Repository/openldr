@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { ReceivedPlanRow } from '@openldr/db';
 import type { SitePlan } from '@openldr/sync';
-import { applySitePlan, declineSitePlan, StalePlanError, type ApplyDeps } from './apply-site-plan';
+import { applySitePlan, declineSitePlan, recoverInterruptedApply, auditActorOf, ApplyBusyError, StalePlanError, type ApplyDeps } from './apply-site-plan';
 import type { PlanStep } from './plan-difference';
 
 const NOW = new Date('2026-11-30T12:00:00.000Z');
@@ -43,6 +43,7 @@ function deps(over: Partial<ApplyDeps> = {}, state: ReceivedPlanRow['state'] = '
     setSyncInterval: vi.fn(async () => undefined),
     setUpdateCheck: vi.fn(async () => undefined),
     audit: vi.fn(async () => undefined),
+    exclusive: (work) => work(),
     now: () => NOW,
     ...over,
   };
@@ -202,13 +203,75 @@ describe('recoverInterruptedApply', () => {
     const { recoverInterruptedApply } = await import('./apply-site-plan');
     const applying = deps({}, 'applying');
     applying.d.store.recoverInterrupted = vi.fn(async () => true);
-    expect(await recoverInterruptedApply(applying.d.store, NOW)).toBe(true);
+    expect(await recoverInterruptedApply(applying.d.store, NOW, (w) => w())).toBe(true);
     expect(applying.d.store.recoverInterrupted).toHaveBeenCalledWith(expect.objectContaining({
       revision: 3, outcome: 'failed', by: 'system',
       steps: [{ kind: 'plan', id: 'changes', to: '3', ok: false, error: 'the apply was interrupted by a restart; approve again to finish it' }],
     }), NOW.toISOString());
     const waiting = deps({}, 'waiting');
-    expect(await recoverInterruptedApply(waiting.d.store, NOW)).toBe(false);
+    expect(await recoverInterruptedApply(waiting.d.store, NOW, (w) => w())).toBe(false);
     expect(waiting.d.store.recoverInterrupted).not.toHaveBeenCalled();
+  });
+});
+
+// Codex Task 8 finding 5: the CLI applies in its own process, so a server start must not mark a
+// live apply failed. Both hold one database lock; these fakes stand in for it (runExclusive is
+// proved on real PostgreSQL in exclusive.live.test.ts).
+describe('the apply lock', () => {
+  function lock() {
+    let held = false;
+    return async <T>(work: () => Promise<T>): Promise<T> => {
+      if (held) throw new ApplyBusyError();
+      held = true;
+      try { return await work(); } finally { held = false; }
+    };
+  }
+
+  it('a recovery while an apply runs changes nothing, and the apply ends applied', async () => {
+    const exclusive = lock();
+    let recovered: boolean | undefined;
+    const { d, row } = deps({
+      exclusive,
+      setSyncInterval: vi.fn(async () => {
+        // A server starts mid-apply.
+        recovered = await recoverInterruptedApply(d.store, NOW, exclusive);
+      }),
+    });
+    (d.store.recoverInterrupted as ReturnType<typeof vi.fn>).mockImplementation(async () => { throw new Error('must not run'); });
+    const r = await applySitePlan(d, 3, approver, reviewed);
+    expect(recovered).toBe(false);
+    expect(r.outcome).toBe('applied');
+    expect(row().state).toBe('applied');
+  });
+
+  it('a second apply while one runs is refused before anything starts', async () => {
+    const { d } = deps({ exclusive: async () => { throw new ApplyBusyError(); } });
+    await expect(applySitePlan(d, 3, approver, reviewed)).rejects.toBeInstanceOf(StalePlanError);
+    expect(d.store.startApply).not.toHaveBeenCalled();
+  });
+
+  it('with no apply running, recovery takes the lock and marks applying failed', async () => {
+    const { d } = deps({}, 'applying');
+    (d.store.recoverInterrupted as ReturnType<typeof vi.fn>).mockResolvedValue(true);
+    expect(await recoverInterruptedApply(d.store, NOW, lock())).toBe(true);
+    expect(d.store.recoverInterrupted).toHaveBeenCalled();
+  });
+
+  it('an apply whose finish is refused is audited and then reported stale, not as applied', async () => {
+    const { d } = deps();
+    (d.store.finish as ReturnType<typeof vi.fn>).mockResolvedValue(false);
+    await expect(applySitePlan(d, 3, approver, reviewed)).rejects.toBeInstanceOf(StalePlanError);
+    expect(d.audit).toHaveBeenCalledWith('central.plan.apply', expect.objectContaining({ revision: 3, stored: false }), approver);
+  });
+});
+
+// Codex Task 8 finding 2: a CLI approval is audited as the CLI actor, not as a user.
+describe('auditActorOf', () => {
+  it('keeps the caller\'s own audit actor', () => {
+    const cli = { actorType: 'cli' as const, actorId: null, actorName: 'fred' };
+    expect(auditActorOf({ id: null, name: 'fred', auditActor: cli })).toBe(cli);
+  });
+  it('without one, a Studio user', () => {
+    expect(auditActorOf({ id: 'u1', name: 'site-admin' })).toEqual({ actorType: 'user', actorId: 'u1', actorName: 'site-admin' });
   });
 });

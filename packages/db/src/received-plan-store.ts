@@ -32,7 +32,8 @@ export interface ReceivedPlanStore {
   /** Central has this result. Only the result with this revision and time is marked. */
   markResultSent(revision: number, resultAt: string): Promise<void>;
   /** An apply cut short (a restart) becomes failed with this result, so a site admin can approve it
-   *  again. Only an applying revision changes. Call it where no apply can be running: at start. */
+   *  again. Only an applying revision changes. Call it only while holding the apply lock
+   *  (planApplyLock in bootstrap), so a live apply in another process is never marked failed. */
   recoverInterrupted(result: unknown, resultAt: string): Promise<boolean>;
 }
 

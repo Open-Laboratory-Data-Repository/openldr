@@ -703,4 +703,15 @@ describe('sync plan show|set|copy commands', () => {
     planFns.copySitePlan.mockRejectedValueOnce(Object.assign(new Error('site has no plan: lab-a'), { name: 'NoPlanError' }));
     await expect(runSyncPlanCopy('lab-a', 'lab-b', { json: false })).resolves.toBe(1);
   });
+
+  // Codex Task 8 finding 4: a typed site id in an error goes to a terminal escaped, and exact in --json.
+  it('an error naming a site id escapes control characters, and --json keeps the id exact', async () => {
+    planFns.copySitePlan.mockRejectedValueOnce(Object.assign(new Error('site not found: a\u001b[2Jb'), { name: 'SiteNotFoundError' }));
+    await expect(runSyncPlanCopy('a\u001b[2Jb', 'lab-b', { json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('site not found: a\\u001b[2Jb');
+    expect(stderr()).not.toContain('\u001b');
+    planFns.copySitePlan.mockRejectedValueOnce(Object.assign(new Error('site not found: a\u001b[2Jb'), { name: 'SiteNotFoundError' }));
+    await expect(runSyncPlanCopy('a\u001b[2Jb', 'lab-b', { json: true })).resolves.toBe(1);
+    expect(JSON.parse(stdout().trim().split('\n').slice(-3).join('\n'))).toEqual({ error: 'site not found: a\u001b[2Jb' });
+  });
 });

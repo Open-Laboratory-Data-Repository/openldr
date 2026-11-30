@@ -474,7 +474,8 @@ export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number
 const planError = (json: boolean, e: unknown): number => {
   const name = e instanceof Error ? e.name : '';
   if (name === 'InvalidPlanError') return fail(json, 'that plan is not valid');
-  if (name === 'SiteNotFoundError' || name === 'NoPlanError') return fail(json, (e as Error).message);
+  // The message names a site id the caller typed: escaped for a terminal, exact in --json.
+  if (name === 'SiteNotFoundError' || name === 'NoPlanError') return fail(json, json ? (e as Error).message : safe((e as Error).message));
   throw e;
 };
 

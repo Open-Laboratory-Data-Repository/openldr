@@ -70,7 +70,7 @@ describe('openldr central approve and decline', () => {
   it('approve applies with the permissions it shows, as the local operator', async () => {
     mocks.applySitePlan.mockResolvedValue(result);
     await expect(runCentralApprove('3', { json: false, seen: seenFingerprint(steps as never) })).resolves.toBe(0);
-    expect(mocks.applySitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: null, name: 'fred', capabilities: 'all' }, { 'lab-bench': ['fhir:read'] });
+    expect(mocks.applySitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: null, name: 'fred', capabilities: 'all', auditActor: { actorType: 'cli', actorId: null, actorName: 'fred' } }, { 'lab-bench': ['fhir:read'] });
     expect(stdout()).toContain('applied');
   });
 
@@ -101,7 +101,7 @@ describe('openldr central approve and decline', () => {
   it('decline declines', async () => {
     mocks.declineSitePlan.mockResolvedValue({ ...result, outcome: 'declined' });
     await expect(runCentralDecline('3', { json: false })).resolves.toBe(0);
-    expect(mocks.declineSitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: null, name: 'fred' });
+    expect(mocks.declineSitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: null, name: 'fred', auditActor: { actorType: 'cli', actorId: null, actorName: 'fred' } });
   });
 });
 
