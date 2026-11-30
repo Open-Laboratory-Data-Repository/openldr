@@ -6,6 +6,132 @@
       "version": null,
       "entries": [
         {
+          "hash": "3b63f30d6",
+          "type": "fix",
+          "scope": "central",
+          "title": "Capability labels can never match for different permissions; prove first results written at once on real PostgreSQL"
+        },
+        {
+          "hash": "07af92d70",
+          "type": "fix",
+          "scope": "central",
+          "title": "Seen in JSON, stale approve before registry reads, plan order kept, late replies ignored, bounded permission list"
+        },
+        {
+          "hash": "28b1d4538",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Keep the Central changes row menu on a phone screen, and drop list bullets in the sheet"
+        },
+        {
+          "hash": "2c7c515a4",
+          "type": "fix",
+          "scope": "central",
+          "title": "Show and acknowledge a plugin's capability objects, not [object Object]"
+        },
+        {
+          "hash": "ecbe08871",
+          "type": "feat",
+          "scope": "studio",
+          "title": "A site admin approves central's changes"
+        },
+        {
+          "hash": "ca32d95c3",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Edit a site's plan at central"
+        },
+        {
+          "hash": "20dd98a46",
+          "type": "fix",
+          "scope": "central",
+          "title": "One apply lock shared with recovery, the CLI's own audit actor, escaped site ids"
+        },
+        {
+          "hash": "5b5d07a5e",
+          "type": "fix",
+          "scope": "central",
+          "title": "Cap the revision at the column's range, and bind CLI approval to the changes seen"
+        },
+        {
+          "hash": "102b0a112",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Site plans at central and central changes at a site"
+        },
+        {
+          "hash": "5ef17fd12",
+          "type": "fix",
+          "scope": "central",
+          "title": "Bounded results, interrupted applies, reviewed permissions, interval only, checked revisions"
+        },
+        {
+          "hash": "20cc3be22",
+          "type": "feat",
+          "scope": "central",
+          "title": "A site admin sees, approves or declines central's changes"
+        },
+        {
+          "hash": "80829bac4",
+          "type": "fix",
+          "scope": "marketplace",
+          "title": "Check the version asked for, and the bundle's own type, id and range"
+        },
+        {
+          "hash": "8b3d93e74",
+          "type": "feat",
+          "scope": "sync",
+          "title": "A site fetches its plan, applies it on approval and reports back"
+        },
+        {
+          "hash": "63694120b",
+          "type": "fix",
+          "scope": "db",
+          "title": "A first plan result is written with its real revision"
+        },
+        {
+          "hash": "f7fe29e13",
+          "type": "feat",
+          "scope": "central",
+          "title": "What a site plan would change, and who may approve it"
+        },
+        {
+          "hash": "b56f46e5a",
+          "type": "fix",
+          "scope": "central",
+          "title": "Take a site's plan result only for a revision central issued"
+        },
+        {
+          "hash": "0dfb69dfa",
+          "type": "fix",
+          "scope": "db",
+          "title": "Guard plan results and the received plan against late or crossing updates"
+        },
+        {
+          "hash": "617a71341",
+          "type": "feat",
+          "scope": "central",
+          "title": "Save a plan per site and serve it to the site"
+        },
+        {
+          "hash": "3ecf25315",
+          "type": "fix",
+          "scope": "marketplace",
+          "title": "A content pack install must say what the installer may grant"
+        },
+        {
+          "hash": "bc44e9acc",
+          "type": "feat",
+          "scope": "db",
+          "title": "Site plans at central and the received plan at a site"
+        },
+        {
+          "hash": "4702ca62c",
+          "type": "feat",
+          "scope": "sync",
+          "title": "The site plan and its result"
+        },
+        {
           "hash": "00f98ea88",
           "type": "fix",
           "scope": "central",
