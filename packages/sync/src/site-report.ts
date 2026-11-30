@@ -1,3 +1,5 @@
+import { isIsoTime } from './iso-time';
+
 // Central management slice 1: what a site tells central about itself on each sync call.
 // The site posts it to POST /api/sync/report. It crosses a trust boundary, so central parses it
 // with parseSiteReport and stores only what parses. Unknown keys drop, so a newer site can add a
@@ -64,19 +66,9 @@ const str = (v: unknown, max: number): string => {
   if (typeof v !== 'string' || v.length === 0 || v.length > max) throw new Bad();
   return v;
 };
-// ISO 8601 date and time with a zone: Z or +hh:mm. Date.parse alone is too loose: it takes "0",
-// "11/30/2026" and rolls 30 February over to 2 March.
-const ISO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?(Z|[+-](\d{2}):(\d{2}))$/;
 const date = (v: unknown): string => {
   const s = str(v, SHORT);
-  const m = ISO.exec(s);
-  if (!m) throw new Bad();
-  const [y, mo, d, h, mi, se] = m.slice(1, 7).map(Number) as [number, number, number, number, number, number];
-  // A real calendar day: build it in UTC and check nothing rolled over.
-  const day = new Date(Date.UTC(y, mo - 1, d));
-  if (day.getUTCFullYear() !== y || day.getUTCMonth() !== mo - 1 || day.getUTCDate() !== d) throw new Bad();
-  if (h > 23 || mi > 59 || se > 59) throw new Bad();
-  if (m[9] !== undefined && (Number(m[9]) > 23 || Number(m[10]) > 59)) throw new Bad();
+  if (!isIsoTime(s)) throw new Bad();
   return s;
 };
 const nullable = <T>(v: unknown, read: (x: unknown) => T): T | null => (v === null ? null : read(v));
