@@ -6,6 +6,120 @@
       "version": null,
       "entries": [
         {
+          "hash": "40a2402e9",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Central approve-job prints a failed job's reason once, without the raw JSON warning line"
+        },
+        {
+          "hash": "fdc01c491",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Central changes headings fit plan and user requests: Request column, Plan revision N, no change count on a user request"
+        },
+        {
+          "hash": "8f0749ebb",
+          "type": "fix",
+          "scope": "studio",
+          "title": "On a phone the Users tab shows the username under the request, so each row's menu stays on screen"
+        },
+        {
+          "hash": "01e509d1b",
+          "type": "fix",
+          "scope": "central",
+          "title": "A user search that stops at its cap fails the job instead of reading as no such user"
+        },
+        {
+          "hash": "813751cc9",
+          "type": "fix",
+          "scope": "studio",
+          "title": "A late job answer never lands on another site or page, and Copy says copied only when it worked"
+        },
+        {
+          "hash": "08c76c7f2",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Sync job refuses with no OS user it can tell, and job list pages with --offset and --limit"
+        },
+        {
+          "hash": "e53599fe3",
+          "type": "fix",
+          "scope": "central",
+          "title": "A job's password is sealed before any change, provider text is scrubbed and fit to send, and the directory is searched to an exact match"
+        },
+        {
+          "hash": "ae63b09c9",
+          "type": "feat",
+          "scope": "studio",
+          "title": "A site admin approves user jobs from central"
+        },
+        {
+          "hash": "a474d90b3",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Ask a site to add, disable or reset a user"
+        },
+        {
+          "hash": "19b00eeef",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Each job result is sent on its own, and only a 204 or an already answer clears it"
+        },
+        {
+          "hash": "a498c433c",
+          "type": "feat",
+          "scope": "cli",
+          "title": "User jobs at central and at the site"
+        },
+        {
+          "hash": "335715c19",
+          "type": "feat",
+          "scope": "central",
+          "title": "A site admin approves a user job and it runs"
+        },
+        {
+          "hash": "fbf91d09b",
+          "type": "fix",
+          "scope": "central",
+          "title": "A password is opened before it is used up, job ids and paging are checked, and the audit leaves out site error text"
+        },
+        {
+          "hash": "06cc2cf06",
+          "type": "feat",
+          "scope": "sync",
+          "title": "A site fetches its user jobs and reports each outcome"
+        },
+        {
+          "hash": "eb6c95d10",
+          "type": "fix",
+          "scope": "central",
+          "title": "A job is added only to an active site checked under the lock, ids read as lowercase, and a received job counts as new only when inserted"
+        },
+        {
+          "hash": "e5298bd66",
+          "type": "feat",
+          "scope": "central",
+          "title": "User jobs for a site, served to it, and their results"
+        },
+        {
+          "hash": "746cefe4a",
+          "type": "fix",
+          "scope": "db",
+          "title": "A password is taken only by its requester before its deadline, the job limit holds under concurrent adds, and site rows never carry the password"
+        },
+        {
+          "hash": "bab3fc4c2",
+          "type": "feat",
+          "scope": "db",
+          "title": "Central's job list and the site's received jobs"
+        },
+        {
+          "hash": "205f15084",
+          "type": "feat",
+          "scope": "sync",
+          "title": "The shape of a user job and its result"
+        },
+        {
           "hash": "3b63f30d6",
           "type": "fix",
           "scope": "central",
