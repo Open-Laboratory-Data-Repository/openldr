@@ -47,7 +47,7 @@ function uploadCommands(version: string, names: readonly string[], outDir: strin
   const tag = `v${version}`;
   const command = (group: readonly string[]): string =>
     `  gh release upload ${tag} ${group.map((name) => `${outDir}/${tag}/${name}`).join(' ')} --clobber`;
-  const first = names.filter((name) => name === SHA256SUMS_NAME || name === SHA256SUMS_SIG_NAME);
+  const first: string[] = names.filter((name) => name === SHA256SUMS_NAME || name === SHA256SUMS_SIG_NAME);
   const archives = names.filter((name) => !first.includes(name));
   if (first.length === 0) return [command(archives)];
   if (archives.length === 0) return [command(first)];
