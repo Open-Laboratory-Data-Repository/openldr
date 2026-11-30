@@ -49,21 +49,21 @@ export function createSitePlanStore(db: Kysely<InternalSchema>): SitePlanStore {
     },
     async putResult(siteId, revision, result) {
       const body = JSON.stringify(result);
-      return db.transaction().execute(async (trx) => {
-        const existing = await trx.selectFrom('site_plan_results').select('revision').where('site_id', '=', siteId).executeTakeFirst();
-        if (!existing) {
-          await trx.insertInto('site_plan_results').values({ site_id: siteId, revision, result: body }).execute();
-          return true;
-        }
-        // Conditional on the stored revision, so a late result for an older revision changes nothing.
-        const u = await trx
-          .updateTable('site_plan_results')
-          .set({ revision, result: body, received_at: sql`now()` })
-          .where('site_id', '=', siteId)
-          .where('revision', '<=', revision)
-          .executeTakeFirst();
-        return Number(u.numUpdatedRows) > 0;
-      });
+      // Two statements, each atomic. The insert makes sure a row exists and never fails when two
+      // first results arrive at once. The conditional update then keeps this result only when no
+      // newer revision is stored; its row count says whether it was kept.
+      await db
+        .insertInto('site_plan_results')
+        .values({ site_id: siteId, revision: 0, result: body })
+        .onConflict((oc) => oc.column('site_id').doNothing())
+        .execute();
+      const u = await db
+        .updateTable('site_plan_results')
+        .set({ revision, result: body, received_at: sql`now()` })
+        .where('site_id', '=', siteId)
+        .where('revision', '<=', revision)
+        .executeTakeFirst();
+      return Number(u.numUpdatedRows) > 0;
     },
   };
 }

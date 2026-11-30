@@ -33,7 +33,8 @@ describe('received-plan-store (site)', () => {
     expect(await store.startApply(1)).toBe(true);
     expect(await store.receive(2, plan('0.6.7'))).toBe(false);
     expect(await store.get()).toMatchObject({ revision: 1, state: 'applying' });
-    await store.finish(1, 'applied', { outcome: 'applied' });
+    await store.finish(1, 'applied', { outcome: 'applied' }, 't1');
+    await store.markResultSent(1, 't1'); // central has the result, so a newer plan may replace it
     expect(await store.receive(2, plan('0.6.7'))).toBe(true);
     await db.destroy();
   });
@@ -45,9 +46,12 @@ describe('received-plan-store (site)', () => {
     expect(await store.startApply(1)).toBe(false); // not the current revision
     expect(await store.startApply(2)).toBe(true);
     expect(await store.startApply(2)).toBe(false); // already applying
-    await store.finish(2, 'failed', { outcome: 'failed' });
+    await store.finish(2, 'failed', { outcome: 'failed' }, 't1');
+    await store.markResultSent(2, 't1');
     expect(await store.startApply(2)).toBe(true); // approve again after a failure
-    await store.finish(2, 'declined', { outcome: 'declined' });
+    await store.finish(2, 'failed', { outcome: 'failed' }, 't2');
+    await store.markResultSent(2, 't2');
+    expect(await store.finish(2, 'declined', { outcome: 'declined' }, 't3')).toBe(true); // decline after a failure
     expect(await store.startApply(2)).toBe(false); // declined stays declined
     await db.destroy();
   });
@@ -57,11 +61,11 @@ describe('received-plan-store (site)', () => {
     const store = createReceivedPlanStore(db as never);
     await store.receive(1, plan('0.6.2'));
     await store.startApply(1);
-    await store.finish(1, 'applied', { outcome: 'applied', steps: [] });
-    expect(await store.get()).toMatchObject({ state: 'applied', result: { outcome: 'applied', steps: [] }, resultSent: false });
-    await store.markResultSent(1);
-    expect((await store.get())!.resultSent).toBe(true);
-    await store.markResultSent(0); // another revision changes nothing
+    await store.finish(1, 'applied', { outcome: 'applied', steps: [] }, 't1');
+    expect(await store.get()).toMatchObject({ state: 'applied', result: { outcome: 'applied', steps: [] }, resultSent: false, resultAt: 't1' });
+    await store.markResultSent(0, 't1'); // another revision changes nothing
+    expect((await store.get())!.resultSent).toBe(false);
+    await store.markResultSent(1, 't1');
     expect((await store.get())!.resultSent).toBe(true);
     await db.destroy();
   });
@@ -70,8 +74,48 @@ describe('received-plan-store (site)', () => {
     const db = await makeMigratedDb();
     const store = createReceivedPlanStore(db as never);
     await store.receive(1, plan('0.6.2'));
-    await store.finish(1, 'declined', { outcome: 'declined' });
+    expect(await store.finish(1, 'declined', { outcome: 'declined' }, 't1')).toBe(true);
     expect(await store.get()).toMatchObject({ state: 'declined' });
+    await db.destroy();
+  });
+
+  // Codex Task 3 findings 2 to 4.
+  it('keeps an unsent result: a newer plan waits until central has it', async () => {
+    const db = await makeMigratedDb();
+    const store = createReceivedPlanStore(db as never);
+    await store.receive(1, plan('0.6.2'));
+    await store.startApply(1);
+    await store.finish(1, 'applied', { outcome: 'applied' }, 't1');
+    expect(await store.receive(2, plan('0.6.7'))).toBe(false);
+    await store.markResultSent(1, 't1');
+    expect(await store.receive(2, plan('0.6.7'))).toBe(true);
+    await db.destroy();
+  });
+
+  it('a late acknowledgement for an earlier failure does not mark the retry as sent', async () => {
+    const db = await makeMigratedDb();
+    const store = createReceivedPlanStore(db as never);
+    await store.receive(1, plan('0.6.2'));
+    await store.startApply(1);
+    await store.finish(1, 'failed', { outcome: 'failed' }, 't-fail');
+    await store.startApply(1); // approved again before the failure's send was acknowledged
+    await store.finish(1, 'applied', { outcome: 'applied' }, 't-ok');
+    await store.markResultSent(1, 't-fail'); // the delayed acknowledgement
+    expect(await store.get()).toMatchObject({ state: 'applied', resultSent: false, resultAt: 't-ok' });
+    await db.destroy();
+  });
+
+  it('finish refuses a transition that does not fit the state', async () => {
+    const db = await makeMigratedDb();
+    const store = createReceivedPlanStore(db as never);
+    await store.receive(1, plan('0.6.2'));
+    expect(await store.finish(1, 'applied', { outcome: 'applied' }, 't1')).toBe(false); // not applying
+    expect(await store.finish(1, 'failed', { outcome: 'failed' }, 't1')).toBe(false);
+    await store.startApply(1);
+    expect(await store.finish(1, 'declined', { outcome: 'declined' }, 't1')).toBe(false); // cannot decline mid-apply
+    expect(await store.finish(1, 'applied', { outcome: 'applied' }, 't2')).toBe(true);
+    expect(await store.finish(1, 'applied', { outcome: 'applied' }, 't3')).toBe(false); // already finished
+    expect(await store.finish(2, 'declined', { outcome: 'declined' }, 't4')).toBe(false); // another revision
     await db.destroy();
   });
 });

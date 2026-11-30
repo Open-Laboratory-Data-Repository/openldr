@@ -152,6 +152,7 @@ export interface ReceivedPlanTable {
   received_at: Generated<Date>;
   state: string;
   result: ColumnType<unknown | null, string | null, string | null>;
+  result_at: string | null;
   result_sent: Generated<boolean>;
 }
 

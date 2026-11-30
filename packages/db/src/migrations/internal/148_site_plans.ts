@@ -32,6 +32,9 @@ export async function up(db: Kysely<any>): Promise<void> {
     .addColumn('received_at', 'timestamptz', (c) => c.notNull().defaultTo(sql`now()`))
     .addColumn('state', 'text', (c) => c.notNull())
     .addColumn('result', 'jsonb')
+    // The result's own time: an acknowledgement names it, so a late one for an earlier result
+    // cannot mark a newer result of the same revision as sent.
+    .addColumn('result_at', 'text')
     .addColumn('result_sent', 'boolean', (c) => c.notNull().defaultTo(false))
     .execute();
 }

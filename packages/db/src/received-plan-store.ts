@@ -14,18 +14,23 @@ export interface ReceivedPlanRow {
   receivedAt: Date;
   state: ReceivedPlanState;
   result: unknown | null;
+  /** The result's own time, which an acknowledgement must name. */
+  resultAt: string | null;
   resultSent: boolean;
 }
 
 export interface ReceivedPlanStore {
   get(): Promise<ReceivedPlanRow | undefined>;
-  /** Stores a newer revision as waiting, unless an apply is running. False when it did not store it. */
+  /** Stores a newer revision as waiting. Refused while an apply runs, and while a result is not yet
+   *  acknowledged by central. False when it did not store it. */
   receive(revision: number, plan: unknown): Promise<boolean>;
   /** waiting or failed to applying, for this revision only. False for another state or revision. */
   startApply(revision: number): Promise<boolean>;
-  /** Ends this revision as applied, declined or failed, with a result not yet sent to central. */
-  finish(revision: number, state: 'applied' | 'declined' | 'failed', result: unknown): Promise<void>;
-  markResultSent(revision: number): Promise<void>;
+  /** Ends this revision with a result not yet sent to central. applied and failed only from
+   *  applying; declined only from waiting or failed. False when the state does not fit. */
+  finish(revision: number, state: 'applied' | 'declined' | 'failed', result: unknown, resultAt: string): Promise<boolean>;
+  /** Central has this result. Only the result with this revision and time is marked. */
+  markResultSent(revision: number, resultAt: string): Promise<void>;
 }
 
 const ID = 'current';
@@ -42,6 +47,7 @@ export function createReceivedPlanStore(db: Kysely<InternalSchema>): ReceivedPla
         receivedAt: r.received_at,
         state: r.state as ReceivedPlanState,
         result: r.result == null ? null : json(r.result),
+        resultAt: r.result_at ?? null,
         resultSent: Boolean(r.result_sent),
       };
     },
@@ -59,10 +65,12 @@ export function createReceivedPlanStore(db: Kysely<InternalSchema>): ReceivedPla
       }
       const u = await db
         .updateTable('received_plan')
-        .set({ revision, plan: body, received_at: sql`now()`, state: 'waiting', result: null, result_sent: false })
+        .set({ revision, plan: body, received_at: sql`now()`, state: 'waiting', result: null, result_at: null, result_sent: false })
         .where('id', '=', ID)
         .where('revision', '<', revision)
         .where('state', '!=', 'applying')
+        // A result central has not acknowledged stays until it has: a waiting plan has none.
+        .where((eb) => eb.or([eb('state', '=', 'waiting'), eb('result_sent', '=', true)]))
         .executeTakeFirst();
       return Number(u.numUpdatedRows) > 0;
     },
@@ -76,16 +84,25 @@ export function createReceivedPlanStore(db: Kysely<InternalSchema>): ReceivedPla
         .executeTakeFirst();
       return Number(u.numUpdatedRows) > 0;
     },
-    async finish(revision, state, result) {
-      await db
+    async finish(revision, state, result, resultAt) {
+      const from: ReceivedPlanState[] = state === 'declined' ? ['waiting', 'failed'] : ['applying'];
+      const u = await db
         .updateTable('received_plan')
-        .set({ state, result: JSON.stringify(result), result_sent: false })
+        .set({ state, result: JSON.stringify(result), result_at: resultAt, result_sent: false })
         .where('id', '=', ID)
         .where('revision', '=', revision)
-        .execute();
+        .where('state', 'in', from)
+        .executeTakeFirst();
+      return Number(u.numUpdatedRows) > 0;
     },
-    async markResultSent(revision) {
-      await db.updateTable('received_plan').set({ result_sent: true }).where('id', '=', ID).where('revision', '=', revision).execute();
+    async markResultSent(revision, resultAt) {
+      await db
+        .updateTable('received_plan')
+        .set({ result_sent: true })
+        .where('id', '=', ID)
+        .where('revision', '=', revision)
+        .where('result_at', '=', resultAt)
+        .execute();
     },
   };
 }

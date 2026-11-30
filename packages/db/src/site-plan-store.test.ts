@@ -41,4 +41,14 @@ describe('site-plan-store (central)', () => {
     expect(await createSitePlanStore(db as never).getResult('nope')).toBeUndefined();
     await db.destroy();
   });
+
+  // Codex Task 3 finding 1: two first results at once must not fail on the insert.
+  it('two first results at once both resolve, and the newer revision is kept', async () => {
+    const db = await makeMigratedDb();
+    const store = createSitePlanStore(db as never);
+    const [a, b] = await Promise.all([store.putResult('lab-a', 1, { r: 1 }), store.putResult('lab-a', 2, { r: 2 })]);
+    expect(a || b).toBe(true);
+    expect((await store.getResult('lab-a'))!.revision).toBe(2);
+    await db.destroy();
+  });
 });
