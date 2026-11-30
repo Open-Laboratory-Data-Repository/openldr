@@ -21,10 +21,21 @@ export interface SiteHealthRow {
 /** A site is "not heard from" after this many of its own sync intervals with no report. */
 export const NOT_HEARD_FROM_INTERVALS = 3;
 
+// The digits past the millisecond, as nanoseconds (0 to 999999). The wire allows up to nine
+// fractional digits, and Date.parse drops all but three.
+const subMillisecond = (iso: string): number => {
+  const m = /\.(\d+)/.exec(iso);
+  return m ? Number(m[1].slice(3, 9).padEnd(6, '0')) : 0;
+};
+
+/** Negative, zero or positive as instant a is before, at or after instant b. Zones are honoured. */
+const compareInstants = (a: string, b: string): number =>
+  Date.parse(a) - Date.parse(b) || subMillisecond(a) - subMillisecond(b);
+
 const failedLast = (d: SiteReportDirection | null): boolean => {
   if (!d || d.lastErrorAt === null) return false;
   if (d.lastSuccessAt === null) return true;
-  return Date.parse(d.lastErrorAt) > Date.parse(d.lastSuccessAt);
+  return compareInstants(d.lastErrorAt, d.lastSuccessAt) > 0;
 };
 
 /** Pure. Staleness uses central's receive time, never the site's own reportedAt: a site's clock

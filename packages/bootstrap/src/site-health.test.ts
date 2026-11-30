@@ -63,6 +63,17 @@ describe('siteHealth', () => {
     expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
   });
 
+  it('keeps precision past the millisecond: later, earlier and equal instants', () => {
+    const at = (success: string, error: string) =>
+      siteHealth(report({}, { pull: { lastSuccessAt: success, lastErrorAt: error, lastError: 'x' } }), minutesAgo(1), NOW);
+    expect(at('2026-11-30T10:00:00.123001Z', '2026-11-30T10:00:00.123999Z')).toBe('warning');
+    expect(at('2026-11-30T10:00:00.123999Z', '2026-11-30T10:00:00.123001Z')).toBe('ok');
+    expect(at('2026-11-30T10:00:00.123456789Z', '2026-11-30T10:00:00.123456789Z')).toBe('ok');
+    expect(at('2026-11-30T10:00:00.1234Z', '2026-11-30T10:00:00.12341Z')).toBe('warning');
+    // Same instant written two ways: an error at the very time of the success is not later.
+    expect(at('2026-11-30T10:00:00Z', '2026-11-30T13:00:00.000000+03:00')).toBe('ok');
+  });
+
   it('is warning with a quarantined record or a divergence', () => {
     expect(siteHealth(report({}, { quarantined: 1 }), minutesAgo(1), NOW)).toBe('warning');
     expect(siteHealth(report({}, { divergences: 2 }), minutesAgo(1), NOW)).toBe('warning');
