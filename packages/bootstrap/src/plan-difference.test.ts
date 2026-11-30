@@ -8,7 +8,9 @@ function deps(over: Partial<PlanDifferenceDeps> = {}): PlanDifferenceDeps {
     listPacks: async () => [],
     syncIntervalMinutes: async () => 15,
     updateCheckEnabled: async () => true,
-    findBundle: vi.fn(async ({ id }: { id: string }) => ({ manifest: { capabilities: id === 'lab-bench' ? ['fhir:read', 'fhir:write'] : [] } })),
+    findBundle: vi.fn(async ({ id }: { id: string }) => ({
+      manifest: { type: id === 'lab-profile' ? 'content-pack' : 'plugin', capabilities: id === 'lab-bench' ? ['fhir:read', 'fhir:write'] : [] },
+    })),
     ...over,
   };
 }
@@ -68,6 +70,15 @@ describe('planDifference', () => {
       ['missing', 'missing@9.9.9 is not in any enabled registry'],
       ['too-new', 'too-new 2.0.0 needs CE >=0.1.20; this CE is 0.1.15'],
       ['fine', null],
+    ]);
+  });
+
+  it("a bundle of another type than the plan says is that step's problem (Codex Task 5 finding 1)", async () => {
+    const d = deps({ findBundle: vi.fn(async ({ id }: { id: string }) => ({ manifest: { type: id === 'a-pack' ? 'content-pack' : 'plugin', capabilities: [] } })) });
+    const steps = await planDifference(d, plan({ plugins: [{ id: 'a-pack', version: '1.0.0' }], packs: [{ id: 'a-plugin', version: '1.0.0' }] }));
+    expect(steps.map((s) => [s.id, s.problem])).toEqual([
+      ['a-pack', 'a-pack is a content-pack, not a plugin'],
+      ['a-plugin', 'a-plugin is a plugin, not a content pack'],
     ]);
   });
 

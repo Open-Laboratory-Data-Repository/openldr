@@ -84,13 +84,26 @@ export function createMarketplaceRegistries(deps: MarketplaceRegistriesDeps) {
       throw new Error(`${name} is in more than one registry: ${names}. Choose one with --registry <name>.`);
     }
     const listing = matches[0];
-    if (listing.compatible === false) {
+    const chosen = spec.version ?? listing.version;
+    // The listing's range describes its newest version only, so it decides only when that is the one
+    // wanted: an incompatible newest version must not hide a compatible older one asked for.
+    if (chosen === listing.version && listing.compatible === false) {
       throw new Error(`${listing.id} ${listing.version} needs CE ${listing.ceVersion}; this CE is ${ceVersion}`);
     }
-    const ref = spec.version && spec.version !== listing.version
-      ? (listing.versions ?? []).find((v) => v.version === spec.version)!.ref
+    const ref = chosen !== listing.version
+      ? (listing.versions ?? []).find((v) => v.version === chosen)!.ref
       : listing.ref;
     const bundle = await (await sourceFor(listing.registry)).getBundle(ref);
+    // The downloaded manifest is what will be installed: it must be the bundle asked for, and its own
+    // range must include this CE (a listing may carry no range, and an older version has its own).
+    const m = bundle.manifest as { id?: unknown; version?: unknown; compatibility?: { ceVersion?: unknown } };
+    if (m.id !== spec.id || m.version !== chosen) {
+      throw new Error(`the registry gave ${String(m.id)}@${String(m.version)} for ${spec.id}@${chosen}`);
+    }
+    const range = m.compatibility?.ceVersion;
+    if (typeof range === 'string' && !isCompatible(range, ceVersion)) {
+      throw new Error(`${spec.id} ${chosen} needs CE ${range}; this CE is ${ceVersion}`);
+    }
     return { bundle, listing };
   }
 

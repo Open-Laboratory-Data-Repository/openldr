@@ -28,7 +28,16 @@ export interface PlanDifferenceDeps {
   syncIntervalMinutes(): Promise<number>;
   updateCheckEnabled(): Promise<boolean>;
   /** The bundle in the site's enabled registries. Throws with the reason when it cannot be had. */
-  findBundle(spec: { id: string; version: string }): Promise<{ manifest: { capabilities?: unknown } }>;
+  findBundle(spec: { id: string; version: string }): Promise<{ manifest: { type?: unknown; capabilities?: unknown } }>;
+}
+
+/** Throws when the bundle is not the kind the plan names. The installer goes by the bundle's own
+ *  type, so a pack listed as a plugin would otherwise preview as one thing and install as another.
+ *  Shared by the preview and the apply. */
+export function checkBundleKind(kind: 'plugin' | 'pack', id: string, manifest: { type?: unknown }): void {
+  const type = typeof manifest.type === 'string' ? manifest.type : 'plugin';
+  if (kind === 'pack' && type !== 'content-pack') throw new Error(`${id} is a ${type}, not a content pack`);
+  if (kind === 'plugin' && (type === 'content-pack' || type === 'form-template')) throw new Error(`${id} is a ${type}, not a plugin`);
 }
 
 const onOff = (b: boolean): string => (b ? 'on' : 'off');
@@ -45,6 +54,7 @@ export async function planDifference(deps: PlanDifferenceDeps, plan: SitePlan): 
   const bundleStep = async (kind: 'plugin' | 'pack', id: string, from: string | null, to: string): Promise<PlanStep> => {
     try {
       const b = await deps.findBundle({ id, version: to });
+      checkBundleKind(kind, id, b.manifest);
       const caps = kind === 'plugin' && Array.isArray(b.manifest.capabilities)
         ? b.manifest.capabilities.filter((c): c is string => typeof c === 'string')
         : [];

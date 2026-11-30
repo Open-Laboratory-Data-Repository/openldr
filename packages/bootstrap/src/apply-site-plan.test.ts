@@ -99,6 +99,13 @@ describe('applySitePlan', () => {
     expect(d.install).not.toHaveBeenCalled();
   });
 
+  it('refuses to install a bundle of another type than the plan says, at its step', async () => {
+    const { d } = deps({ findBundle: vi.fn(async () => ({ manifest: { id: 'lab-bench', type: 'content-pack', capabilities: [] } }) as never) });
+    const r = await applySitePlan(d, 3, approver);
+    expect(r.steps[0]).toEqual({ kind: 'plugin', id: 'lab-bench', to: '0.6.7', ok: false, error: 'lab-bench is a content-pack, not a plugin' });
+    expect(d.install).not.toHaveBeenCalled();
+  });
+
   it('a stale revision throws StalePlanError and changes nothing', async () => {
     const { d } = deps();
     await expect(applySitePlan(d, 2, approver)).rejects.toBeInstanceOf(StalePlanError);

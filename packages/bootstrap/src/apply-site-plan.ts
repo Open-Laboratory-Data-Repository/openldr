@@ -4,7 +4,7 @@ import { parseSitePlan, type PlanResult, type PlanStepResult, type SitePlan } fr
 import type { InstallerCapabilities } from './content-pack-profile';
 import { installMarketplaceBundle, type InstallBundleOptions, type InstallBundleResult } from './marketplace-install';
 import { createMarketplaceRegistries } from './marketplace-registries';
-import { planDifference, planDifferenceDeps, type PlanStep } from './plan-difference';
+import { checkBundleKind, planDifference, planDifferenceDeps, type PlanStep } from './plan-difference';
 import { CE_VERSION } from './plugin-registry';
 import { recordAuditEvent } from './record-audit';
 import { getSyncConfig, setSyncConfig } from './sync-settings';
@@ -44,6 +44,7 @@ async function runStep(deps: ApplyDeps, step: PlanStep, approver: Approver): Pro
       return done(true, null);
     }
     const bundle = await deps.findBundle({ id: step.id, version: step.to });
+    checkBundleKind(step.kind, step.id, bundle.manifest);
     const caps = Array.isArray(bundle.manifest.capabilities) ? bundle.manifest.capabilities : [];
     const result = await deps.install(bundle, {
       actor: { id: approver.id, name: approver.name },
