@@ -646,6 +646,48 @@ async function statusError(res: Response, what: string): Promise<Error & { statu
 export const fetchSites = (): Promise<SyncSiteRow[]> =>
   authFetch('/api/settings/sync/sites').then((r) => okJson<SyncSiteRow[]>(r, 'list sites'));
 
+// ── Central management slice 1: site reports ──────────────────────────────────
+// Studio MIRRORS the server shapes: SiteReport (@openldr/sync site-report) and SiteHealthRow
+// (@openldr/bootstrap site-health). Both routes need central.manage.
+export interface SiteReportDirection { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null }
+export interface SiteReportBundle { id: string; version: string; type: 'plugin' | 'content-pack' | 'form-template'; status: string }
+export interface SiteReport {
+  reportedAt: string;
+  version: string;
+  installKind: 'desktop' | 'launcher' | 'server';
+  intervalMinutes: number;
+  bundles: SiteReportBundle[];
+  sync: {
+    mode: 'push' | 'pull' | 'bidirectional';
+    push: SiteReportDirection | null;
+    pull: SiteReportDirection | null;
+    pendingPush: number;
+    oldestPendingAt: string | null;
+    quarantined: number;
+    divergences: number;
+  };
+  diskFreeBytes: number | null;
+}
+export type SiteHealth = 'ok' | 'warning' | 'not-heard-from' | 'never';
+export interface SiteHealthRow {
+  siteId: string;
+  name: string | null;
+  status: string;
+  health: SiteHealth;
+  /** When central received the latest report (central's clock), or null. */
+  receivedAt: string | null;
+  report: SiteReport | null;
+}
+
+export const fetchSiteHealth = (): Promise<SiteHealthRow[]> =>
+  authFetch('/api/settings/sync/site-health').then((r) => okJson<SiteHealthRow[]>(r, 'list site health'));
+
+export async function fetchSiteHealthOne(siteId: string): Promise<SiteHealthRow> {
+  const res = await authFetch(`/api/settings/sync/site-health/${encodeURIComponent(siteId)}`);
+  if (!res.ok) throw await statusError(res, 'load site report');
+  return res.json() as Promise<SiteHealthRow>;
+}
+
 export async function enrollSite(body: { siteId: string; name?: string; centralUrl: string }): Promise<EnrollResult> {
   const res = await authFetch('/api/settings/sync/enroll', jbody(body, 'POST'));
   if (!res.ok) throw await statusError(res, 'enroll site');

@@ -1,0 +1,66 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import '@/i18n';
+
+vi.mock('@/api', async (orig) => {
+  const actual = await orig<typeof import('@/api')>();
+  return { ...actual, fetchSiteHealthOne: vi.fn() };
+});
+import * as api from '@/api';
+import { SiteReportSheet } from './SiteReportSheet';
+
+const report = {
+  reportedAt: '2026-11-30T10:00:00.000Z',
+  version: '0.1.15',
+  installKind: 'desktop',
+  intervalMinutes: 15,
+  bundles: Array.from({ length: 30 }, (_, i) => ({ id: i === 0 ? 'lab-bench' : `plugin-${i}`, version: i === 0 ? '0.6.7' : '1.0.0', type: 'plugin', status: 'enabled' })),
+  sync: {
+    mode: 'bidirectional',
+    push: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null },
+    pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T09:58:00.000Z', lastError: 'central responded 503' },
+    pendingPush: 3,
+    oldestPendingAt: '2026-11-30T09:00:00.000Z',
+    quarantined: 1,
+    divergences: 0,
+  },
+  diskFreeBytes: 12_500_000_000,
+};
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('SiteReportSheet', () => {
+  it('shows the report: version, kind, sync state, free disk, and a plugin row', async () => {
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: 'Northern Lab', status: 'active', health: 'warning', receivedAt: '2026-11-30T10:00:00.000Z', report });
+    render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
+    expect(await screen.findByText('0.1.15')).toBeTruthy();
+    expect(api.fetchSiteHealthOne).toHaveBeenCalledWith('lab-north');
+    expect(screen.getByText('Desktop app')).toBeTruthy();
+    expect(screen.getByText('Needs a look')).toBeTruthy();
+    expect(screen.getByText(/central responded 503/)).toBeTruthy();
+    expect(screen.getByText('11.6 GB')).toBeTruthy();
+    expect(screen.getByText('lab-bench')).toBeTruthy();
+    expect(screen.getByText('0.6.7')).toBeTruthy();
+  });
+
+  it('pages the plugins table', async () => {
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: null, status: 'active', health: 'ok', receivedAt: '2026-11-30T10:00:00.000Z', report });
+    render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
+    await screen.findByText('lab-bench');
+    // 30 bundles, 25 to a page by default: the last ones are on page 2.
+    expect(screen.queryByText('plugin-29')).toBeNull();
+    expect(screen.getByText(/of 30/)).toBeTruthy();
+  });
+
+  it('shows the empty state for a site that has not reported', async () => {
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-south', name: null, status: 'active', health: 'never', receivedAt: null, report: null });
+    render(<SiteReportSheet siteId="lab-south" open onOpenChange={() => {}} />);
+    expect(await screen.findByText('This site has not reported yet.')).toBeTruthy();
+  });
+
+  it('says so when the report cannot load', async () => {
+    (api.fetchSiteHealthOne as any).mockRejectedValue(new Error('500'));
+    render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
+    expect(await screen.findByText('Could not load the report.')).toBeTruthy();
+  });
+});

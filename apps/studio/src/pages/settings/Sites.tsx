@@ -18,7 +18,9 @@ import {
   ActiveFilterChips, DataTableToolbar, applyTableState, useTableState, type ColumnDef,
 } from '@/components/data-table';
 import { SettingsHeader } from './SettingsHeader';
-import { fetchSites, enrollSite, rotateSite, revokeSite, downloadCentralCertificate, type SyncSiteRow, type EnrollResult } from '@/api';
+import { fetchSites, fetchSiteHealth, enrollSite, rotateSite, revokeSite, downloadCentralCertificate, type SyncSiteRow, type EnrollResult, type SiteHealthRow } from '@/api';
+import { SiteHealthBadge } from './SiteHealthBadge';
+import { SiteReportSheet } from './SiteReportSheet';
 
 function formatDate(iso: string | null): string {
   if (!iso) return '-';
@@ -43,8 +45,12 @@ interface Reveal {
 
 export function Sites() {
   const { t } = useTranslation();
-  const { authCapabilities } = useAuth();
+  const { authCapabilities, hasCapability } = useAuth();
   const syncClientAdmin = authCapabilities?.syncClientAdmin ?? true;
+  // Central management slice 1: each site's health and report, for IT at central.
+  const canCentral = hasCapability?.('central.manage') ?? false;
+  const [health, setHealth] = useState<Map<string, SiteHealthRow>>(new Map());
+  const [reportSite, setReportSite] = useState<string | null>(null);
   const [rows, setRows] = useState<SyncSiteRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errored, setErrored] = useState(false);
@@ -70,10 +76,17 @@ export function Sites() {
   const load = useCallback(async () => {
     setLoading(true);
     setErrored(false);
+    // Health is extra: if it fails to load, the sites still show, without it.
+    const healthLoad = canCentral
+      ? fetchSiteHealth().then(
+        (h) => setHealth(new Map(h.map((r) => [r.siteId, r]))),
+        () => { setHealth(new Map()); toast.error(t('sites.healthLoadFailed')); },
+      )
+      : Promise.resolve();
     try { setRows(await fetchSites()); }
     catch (e) { setErrored(true); showError(e); }
-    finally { setLoading(false); }
-  }, [showError]);
+    finally { await healthLoad; setLoading(false); }
+  }, [showError, canCentral, t]);
   useEffect(() => { void load(); }, [load]);
 
   const openEnroll = () => { setSiteId(''); setName(''); setCentralUrl(''); setEnrollOpen(true); };
@@ -147,7 +160,27 @@ export function Sites() {
       id: 'enrolledAt', labelKey: 'sites.enrolledAt', type: 'date', defaultVisible: true, headClassName: 'w-40',
       cellClassName: 'text-xs text-muted-foreground', accessor: (s) => formatDate(s.enrolledAt),
     },
-  ], [t]);
+    ...(canCentral ? [
+      {
+        id: 'health', labelKey: 'sites.health', type: 'enum', defaultVisible: true, headClassName: 'w-32',
+        accessor: (s) => <SiteHealthBadge health={health.get(s.siteId)?.health ?? 'never'} />,
+        enumOptions: [
+          { value: 'ok', label: t('sites.healthOk') },
+          { value: 'warning', label: t('sites.healthWarning') },
+          { value: 'not-heard-from', label: t('sites.healthNotHeardFrom') },
+          { value: 'never', label: t('sites.healthNever') },
+        ],
+      },
+      {
+        id: 'version', labelKey: 'sites.version', type: 'text', defaultVisible: true, cellClassName: 'font-mono text-xs',
+        accessor: (s) => health.get(s.siteId)?.report?.version ?? <span className="text-muted-foreground">-</span>,
+      },
+      {
+        id: 'lastReport', labelKey: 'sites.lastReport', type: 'date', defaultVisible: true, headClassName: 'w-40',
+        cellClassName: 'text-xs text-muted-foreground', accessor: (s) => formatDate(health.get(s.siteId)?.receivedAt ?? null),
+      },
+    ] satisfies ColumnDef<SyncSiteRow>[] : []),
+  ], [t, canCentral, health]);
 
   // The accessors render nodes and locale-formatted dates; filtering and sorting must compare the
   // raw values, which is what these getters supply.
@@ -157,7 +190,10 @@ export function Sites() {
     clientId: (s: SyncSiteRow) => s.clientId,
     status: (s: SyncSiteRow) => s.status,
     enrolledAt: (s: SyncSiteRow) => s.enrolledAt,
-  }), []);
+    health: (s: SyncSiteRow) => health.get(s.siteId)?.health ?? 'never',
+    version: (s: SyncSiteRow) => health.get(s.siteId)?.report?.version ?? '',
+    lastReport: (s: SyncSiteRow) => health.get(s.siteId)?.receivedAt ?? '',
+  }), [health]);
 
   const table = useTableState({ columns, defaultPageSize: 25 });
 
@@ -229,20 +265,21 @@ export function Sites() {
                   <TableRow key={s.siteId}>
                     {table.visibleColumns.map((c) => <TableCell key={c.id} className={c.cellClassName}>{c.accessor(s)}</TableCell>)}
                     <TableCell>
-                      {syncClientAdmin && <div className="flex items-center justify-end">
+                      {(syncClientAdmin || canCentral) && <div className="flex items-center justify-end">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label={t('sites.actionsFor', { siteId: s.siteId })}><MoreHorizontal className="h-4 w-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setPendingRotate(s)}>{t('sites.rotate')}</DropdownMenuItem>
-                            <DropdownMenuItem
+                            {canCentral && <DropdownMenuItem onClick={() => setReportSite(s.siteId)}>{t('sites.viewReport')}</DropdownMenuItem>}
+                            {syncClientAdmin && <DropdownMenuItem onClick={() => setPendingRotate(s)}>{t('sites.rotate')}</DropdownMenuItem>}
+                            {syncClientAdmin && <DropdownMenuItem
                               disabled={s.status === 'revoked'}
                               className="text-destructive focus:text-destructive"
                               onClick={() => { if (s.status !== 'revoked') setPendingRevoke(s); }}
                             >
                               {t('sites.revoke')}
-                            </DropdownMenuItem>
+                            </DropdownMenuItem>}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>}
@@ -345,6 +382,10 @@ export function Sites() {
         destructive
         onConfirm={() => { void doRevoke(); }}
       />
+
+      {canCentral && (
+        <SiteReportSheet siteId={reportSite} open={reportSite !== null} onOpenChange={(o) => { if (!o) setReportSite(null); }} />
+      )}
     </>
   );
 }
