@@ -627,6 +627,7 @@ export const en = {
       },
       central: {
         manage: { label: 'Manage sites from central', description: "See each enrolled site's report, and later its plan and jobs." },
+        approve: { label: 'Approve changes from central', description: 'See and approve or decline the changes central plans for this site.' },
       },
     },
   },

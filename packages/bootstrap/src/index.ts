@@ -2683,6 +2683,8 @@ export type { EnrollResult } from './enrollment';
 export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
+export { planDifference, planDifferenceDeps } from './plan-difference';
+export type { PlanStep, PlanDifferenceDeps } from './plan-difference';
 export type { InstallStores, InstallBundleOptions, InstallBundleResult } from './marketplace-install';
 export { siteHealth, listSiteHealth, getSiteHealth, directionOutcome, NOT_HEARD_FROM_INTERVALS } from './site-health';
 export type { SiteHealth, SiteHealthRow, DirectionOutcome } from './site-health';

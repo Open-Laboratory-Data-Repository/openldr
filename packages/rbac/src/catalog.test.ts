@@ -21,9 +21,21 @@ describe('capability catalog', () => {
   // (design 2026-11-27-trusted-certificates-and-workflow-hosts).
   // 51 -> 52: central.manage, for IT at central to see each site's report
   // (design 2026-11-30-central-management).
-  it('exposes 52 unique capability keys', () => {
-    expect(CAPABILITY_KEYS.length).toBe(52);
-    expect(new Set(CAPABILITY_KEYS).size).toBe(52);
+  // 52 -> 53: central.approve, for a site admin to approve central's changes (central management slice 2).
+  it('exposes 53 unique capability keys', () => {
+    expect(CAPABILITY_KEYS.length).toBe(53);
+    expect(new Set(CAPABILITY_KEYS).size).toBe(53);
+  });
+
+  it('has central.approve in the Central group, held by the Administrator preset only', () => {
+    expect(CAPABILITIES.find((c) => c.key === 'central.approve')).toEqual({
+      key: 'central.approve',
+      group: 'central',
+      label: 'Approve changes from central',
+      description: 'See and approve or decline the changes central plans for this site.',
+    });
+    expect(SYSTEM_ROLES.find((r) => r.slug === 'lab_admin')?.capabilities).toContain('central.approve');
+    for (const role of SYSTEM_ROLES.filter((r) => r.slug !== 'lab_admin')) expect(role.capabilities).not.toContain('central.approve');
   });
 
   it('has central.manage in its own group, named Central', () => {

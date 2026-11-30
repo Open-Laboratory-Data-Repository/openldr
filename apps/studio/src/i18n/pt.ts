@@ -623,6 +623,7 @@ export const pt: EnShape = {
       },
       central: {
         manage: { label: 'Gerir os sites a partir do central', description: 'Ver o relatório de cada site inscrito e, mais tarde, o seu plano e tarefas.' },
+        approve: { label: 'Aprovar as alterações do central', description: 'Ver, aprovar ou recusar as alterações que o central planeia para este site.' },
       },
     },
   },

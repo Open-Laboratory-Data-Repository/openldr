@@ -190,6 +190,18 @@ describe('RoleStore', () => {
     await db.destroy();
   });
 
+  it('gives an existing Administrator role central.approve at the next start', async () => {
+    const db = await makeMigratedDb();
+    const store = createRoleStore(db);
+    await seedStaleAdmin(db, ['central.approve']);
+
+    const result = await store.seedSystemRoles();
+
+    expect((await store.getBySlug('lab_admin'))!.capabilities).toContain('central.approve');
+    expect(result.granted).toContainEqual({ slug: 'lab_admin', roleId: 'r-admin', capability: 'central.approve' });
+    await db.destroy();
+  });
+
   it('gives an existing Administrator role central.manage at the next start', async () => {
     const db = await makeMigratedDb();
     const store = createRoleStore(db);
