@@ -122,6 +122,15 @@ describe('handOffCommand (Codex #788)', () => {
     // The verified pin travels with the one-off, overriding a changed or missing .env pin (Codex #792).
     expect(cmd).toContain(`OPENLDR_UPDATER_IMAGE=ghcr.io/x/openldr-updater@sha256:${'1'.repeat(64)}`);
   });
+
+  it('waits for the one-off instead of detaching, so the old helper stays busy and never starts a second hand-off (live check)', () => {
+    // With -d the old helper's next tick still saw itself old and started a second one-off two seconds
+    // later. The two `compose up` runs raced and left the new helper in "Created", never started.
+    const cmd = handOffCommand('ghcr.io/x', '/srv/openldr', `sha256:${'1'.repeat(64)}`);
+    expect(cmd).not.toContain('-d');
+    expect(cmd).not.toContain('--detach');
+    expect(cmd.slice(0, 2)).toEqual(['run', '--rm']);
+  });
 });
 
 describe('composeInvocation (live check, slice 5)', () => {
