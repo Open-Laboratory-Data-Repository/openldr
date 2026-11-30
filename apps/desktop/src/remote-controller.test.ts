@@ -29,6 +29,8 @@ interface Options {
   saveFails?: { now: boolean };
   /** Slice 4: what the server says its version is. */
   serverVersion?: string | null;
+  /** Slice 4: a version check of its own, for a test that holds one open. */
+  serverVersionCall?: (address: string) => Promise<string | null>;
 }
 
 function harness(o: Options = {}) {
@@ -73,7 +75,7 @@ function harness(o: Options = {}) {
     strings: STRINGS.en,
     pollMs: 10_000,
     ownVersion: '0.1.15',
-    serverVersion: async () => (o.serverVersion === undefined ? '0.1.15' : o.serverVersion),
+    serverVersion: o.serverVersionCall ?? (async () => (o.serverVersion === undefined ? '0.1.15' : o.serverVersion)),
     offerUpdate: (v) => void offers.push(v),
   };
   const controller = new RemoteController(deps);
@@ -608,5 +610,33 @@ describe('RemoteController and a newer server', () => {
       expect(h.offers.every((o) => o === null)).toBe(true);
     }
   });
-});
 
+  it('clears the offer when the person changes server (Codex #737)', async () => {
+    const h = harness({ settings: saved, serverVersion: '0.1.16' });
+    await h.controller.start();
+    await settle();
+    h.controller.changeServer();
+    expect(h.controller.updateOffer()).toBeNull();
+    expect(h.offers.at(-1)).toBeNull();
+  });
+
+  it('drops a slow answer from the old server, so it cannot replace the new server\'s offer (Codex #737)', async () => {
+    let answerA: (v: string | null) => void = () => {};
+    const h = harness({
+      settings: saved,
+      serverVersionCall: (address) => (address.includes('labpc')
+        ? new Promise<string | null>((done) => { answerA = done; })
+        : Promise.resolve('0.1.17')),
+    });
+    await h.controller.start();
+    await settle();
+    h.controller.changeServer();
+    await h.controller.connect('https://other:3443');
+    await settle();
+    expect(h.controller.updateOffer()).toBe('0.1.17');
+    answerA('0.1.16');
+    await settle();
+    expect(h.controller.updateOffer()).toBe('0.1.17');
+    expect(h.offers.at(-1)).toBe('0.1.17');
+  });
+});

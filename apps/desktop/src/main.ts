@@ -25,6 +25,7 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { pickLang, STRINGS } from './strings';
 import { createShareSwitch } from './share-switch';
 import { trayTemplate } from './tray-menu';
+import { appStartMarker, createAppUpdater } from './app-update';
 import { currentSystem, defaultRunUpdateDeps, installLayout, markAppStarted, runUpdate, writeAppOnlyRequest } from '@openldr/self-update';
 import { randomUUID } from 'node:crypto';
 
@@ -121,6 +122,9 @@ function main(): void {
     beforeExit(code);
     app.exit(code);
   };
+
+  /** Slice 4: marks an app-only update started on the first page the main window loads. */
+  const startMark = appStartMarker(() => markAppStarted(userDir, app.getVersion()), log);
 
   /** The lock, once the app is ready. Before that nothing is locked and nothing asks for a PIN. */
   let lockFlow: LockFlow | undefined;
@@ -319,13 +323,6 @@ function main(): void {
   });
 
   void app.whenReady().then(() => {
-    // Central management slice 4: a connect-mode app that just updated itself says it started, so the
-    // helper waiting on it keeps this version. Nothing happens when there is no such request.
-    try {
-      if (markAppStarted(userDir, app.getVersion())) log(`This app started as ${app.getVersion()} after its update.`);
-    } catch (err) {
-      log(`Could not mark the app update as started: ${String(err)}`);
-    }
     // A quit that came before this point has already exited. Start nothing.
     if (exiting) return;
     const s = strings();
@@ -407,6 +404,10 @@ function main(): void {
     );
 
     w.webContents.on('did-finish-load', () => {
+      // Slice 4: a connect-mode app that just updated itself says it started once its window has
+      // loaded a page, so the helper keeps this version. A window that never loads gets it rolled
+      // back (Codex #737). Nothing happens when there is no such request.
+      if (!exiting) startMark.loaded();
       const url = w.webContents.getURL();
       if (onOwnPage()) {
         pageLoading = false;
@@ -857,29 +858,23 @@ function main(): void {
 
     // Slice 4: the person chose "Update this app" in connect mode. Only this app changes: the server
     // has its own plan. The app writes its own request, starts the helper and exits.
-    const updateThisApp = async (): Promise<void> => {
-      const version = remote()?.updateOffer();
-      const system = currentSystem();
-      if (!version) return;
-      if (!app.isPackaged || system === null) {
-        void dialog.showMessageBox({ type: 'info', message: s.trayUpdateApp.replace('{version}', version), detail: 'This copy cannot update itself. Install the new version with the installer.' });
-        return;
-      }
-      const l = installLayout(system, app.getAppPath());
-      try {
+    const updateThisApp = createAppUpdater({
+      offer: () => remote()?.updateOffer(),
+      run: async (version) => {
+        const system = currentSystem();
+        if (!app.isPackaged || system === null) throw new Error('This copy cannot update itself. Install the new version with the installer.');
+        const l = installLayout(system, app.getAppPath());
         writeAppOnlyRequest(userDir, { attempt: randomUUID(), version, from: app.getVersion(), at: new Date().toISOString() });
         await runUpdate(defaultRunUpdateDeps(), {
           version, system, platform: process.platform, dataDir: userDir,
           installRoot: l.installRoot, helperDir: l.helperDir, markerRel: l.markerRel, appPid: process.pid,
           start: { command: l.binary, args: [] }, stop: null, appOnly: true,
         }, () => {});
-        log(`The update helper for ${version} started; the app exits.`);
-        exit(0);
-      } catch (err) {
-        log(`The app update to ${version} did not run: ${err instanceof Error ? err.message : String(err)}`);
-        void dialog.showMessageBox({ type: 'error', message: s.trayUpdateApp.replace('{version}', version), detail: err instanceof Error ? err.message : String(err) });
-      }
-    };
+      },
+      exit: () => exit(0),
+      failed: (version, why) => void dialog.showMessageBox({ type: 'error', message: s.trayUpdateApp.replace('{version}', version), detail: why }),
+      log,
+    });
 
     const makeRemote = (): RemoteController => new RemoteController({
       probe,

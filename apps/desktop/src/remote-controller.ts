@@ -113,7 +113,7 @@ export class RemoteController {
   async connect(input: string): Promise<void> {
     const run = ++this.run;
     this.question = undefined;
-    this.shown = undefined;
+    this.forgetShown();
     const parsed = parseServerAddress(input);
     if (!parsed.ok) {
       this.showConnect({ value: input, problem: parsed.reason });
@@ -179,7 +179,7 @@ export class RemoteController {
   changeServer(): void {
     this.run++;
     this.question = undefined;
-    this.shown = undefined;
+    this.forgetShown();
     const old = this.deps.loadSettings().server?.address;
     const saved = this.saveServer(undefined);
     this.deps.pin(undefined);
@@ -192,7 +192,7 @@ export class RemoteController {
    */
   async studioFailed(why: 'certificate' | 'other' = 'other'): Promise<void> {
     const run = ++this.run;
-    this.shown = undefined;
+    this.forgetShown();
     if (why === 'certificate' && !this.deps.relaunched) {
       // The window's session refused a certificate. If a check with the saved pin passes, that
       // session is holding an answer from before the person accepted it, and only a new process
@@ -319,7 +319,7 @@ export class RemoteController {
     if (this.accepted !== undefined && (pin === undefined || pin.host.toLowerCase() !== this.accepted.host.toLowerCase() || pin.fingerprint !== this.accepted.fingerprint)) {
       // The window still accepts a certificate that the person has since left or replaced. Only a
       // new process forgets it. The server to show is already saved, so that process goes to it.
-      this.shown = undefined;
+      this.forgetShown();
       this.deps.log('an accepted certificate was withdrawn or replaced: starting again');
       this.deps.show({ screen: 'starting', note: 'checking' });
       this.deps.relaunch();
@@ -337,22 +337,33 @@ export class RemoteController {
     return this.offer;
   }
 
+  /** No server is shown any more, so its offer goes too (Codex #737). */
+  private forgetShown(): void {
+    this.shown = undefined;
+    if (this.offer === null) return;
+    this.offer = null;
+    this.deps.offerUpdate?.(null);
+  }
+
   private async checkServerVersion(address: string, pin: PinnedServer | undefined): Promise<void> {
     const own = this.deps.ownVersion;
     if (!this.deps.serverVersion || !own) return;
+    const run = this.run;
     let theirs: string | null = null;
     try {
       theirs = await this.deps.serverVersion(address, pin);
     } catch {
       theirs = null;
     }
+    // An answer from a server no longer shown, or from before a change, is dropped (Codex #737).
+    if (run !== this.run || this.shown !== address) return;
     this.offer = theirs !== null && newer(theirs, own) ? theirs : null;
     this.deps.offerUpdate?.(this.offer);
   }
 
   /** `fixed` marks a connect screen with no way back to the mode choice: a mode is already saved. */
   private showConnect(parts: { value?: string; problem?: Extract<Screen, { screen: 'connect' }>['problem'] }): void {
-    this.shown = undefined;
+    this.forgetShown();
     const fixed = this.deps.loadSettings().mode !== undefined;
     this.deps.show({ screen: 'connect', ...parts, ...(fixed ? { fixed: true } : {}) });
   }
