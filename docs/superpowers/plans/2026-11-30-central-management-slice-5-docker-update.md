@@ -342,3 +342,111 @@ in Task 6, 4 in Task 9.
   stopped mid-update (the api fails the revision after 10 minutes); the helper's own update.
 - [ ] **Step 4: Tear down** by container name and port. Remove the scratch volumes and the
   registry.
+
+---
+
+## Changes after Codex's plan review (relay #755)
+
+These override the tasks above where they differ.
+
+### A. A refusal before anything stops reaches central while the api runs (Task 4)
+
+`finishUpdate` reads `result.json` only at boot (`packages/bootstrap/src/finish-update.ts:49-50`).
+With a healthy helper that refuses in preflight, the api never restarts, so the revision would stay
+`updating`.
+
+- Task 4 becomes `checkUpdateWhileRunning(deps, now)`, run under `deps.exclusive` (the apply lock)
+  every 60 s on a server install. It first settles a `result.json` whose attempt matches the
+  request (the same `failed` ending as boot), then the quiet-helper rule.
+- The helper never acts twice on an attempt that has a result (Task 6 reads the result first).
+- Tests: one download, one failure, the revision `failed` and its result queued for central,
+  with no api restart. A second tick changes nothing.
+- On a rollback the helper writes `result.json` before it starts the old api, so the old api's
+  boot settles it.
+
+### B. A bad request file (Review Focus 1)
+
+`readUpdateRequest` turns a malformed file into `null` (`update-files.ts:121-122`), and a failure
+result needs a valid version (`:143-144`). So the helper does not answer a bad request at all.
+
+- Task 5 adds `readUpdateRequestFile(dataDir): { kind: 'absent' } | { kind: 'invalid' } | { kind: 'ok'; req: UpdateRequest }`.
+  On `invalid` the helper makes no request and writes nothing.
+- The api's 60 s check (A) treats `updating` with no valid request as the existing "The update did
+  not start." failure, so the revision ends.
+- Test with a real request file whose version has a ten-digit part, and one with `../0.1.16`:
+  zero fetches, no result written, and the api check ends the revision.
+
+### C. Compose runs only the application services (Tasks 6 and 7)
+
+An unqualified `docker compose up` would recreate the `updater` whose tag just changed, in the
+middle of its own run.
+
+- Every stop and start names the services: `api studio web gateway` and `keycloak` when
+  `COMPOSE_PROFILES` in `.env` has it. The project name and profiles come from `.env` in the
+  install folder (`--project-directory "$OPENLDR_INSTALL_DIR"`), so the stack keeps its identity.
+- The `updater` is left alone until the hand-off after `applied`.
+- The heartbeat runs on its own timer, not inside the update tick. Ticks never overlap (one at a
+  time). Test: a pull or dump that takes 11 minutes keeps the heartbeat current, and no second
+  tick starts.
+- A failed hand-off is recoverable: the old helper keeps running. At its next start or tick it
+  sees its own version is older than `OPENLDR_VERSION` in `.env`, and tries the hand-off again.
+  Test that.
+
+### D. Checkpoints for a restart at any point (Review Focus 3)
+
+`attempt.json` in `updater-state` is written, through a temporary file and a rename, at each of:
+`prepared`, `stopping`, `stopped`, `dumped`, `files-written`, `started-new`, then on rollback
+`rb-stopped`, `rb-files-restored`, `rb-db-restored`, `rb-started-old`, and finally `done`.
+
+- `resumeDockerUpdate` checks first that the request still names this attempt and the revision is
+  still `updating`, and stops if not. It never decides which version runs from the heartbeat age.
+- Before `files-written` it puts the old state back and starts the old services. From
+  `files-written` to `started-new` it keeps waiting out the 600 s from the recorded time. Each
+  rollback step can run again safely.
+- Test: stop after each checkpoint, resume twice, and check the end state each time.
+
+### E. Restore into a clean database (Task 6)
+
+`pg_restore --clean` leaves tables a new migration added.
+
+- The rollback drops and recreates each database, then runs `pg_restore --exit-on-error`, and stops
+  at the first error.
+- The previous good backup stays until the new dump has passed `pg_restore --list`. An incomplete
+  new dump never removes it.
+- Live check (Task 10): a 0.1.98 migration that creates a table and changes an existing row. After
+  the rollback the table is gone and the old row is back.
+
+### F. A complete manifest, and where each file goes (Tasks 1, 2, 5)
+
+- `parseImagesList` requires each name in `IMAGE_NAMES` once, each install file once, and one
+  `version` line. Tests for a missing and a duplicate entry. A signed list with a path outside the
+  allowed set is refused through `prepareDockerUpdate` too.
+- `INSTALL_FILES` becomes a table of repo source, release asset name and installed path, from
+  `install/install.sh:887-898`:
+
+  | Repo source | Asset | Installed path | Mode |
+  |---|---|---|---|
+  | `deploy/install/docker-compose.yml` | `docker-compose.yml` | `docker-compose.yml` | 0644 |
+  | `deploy/install/docker-compose.updater.yml` | `docker-compose.updater.yml` | `docker-compose.updater.yml` | 0644 |
+  | `infra/keycloak/openldr-realm.json` | `openldr-realm.json` | `config/keycloak/openldr-realm.json` | 0644 |
+  | `scripts/init-target-db.sql` | `init-target-db.sql` | `config/init-target-db.sql` | 0644 |
+  | `scripts/init-keycloak-db.sql` | `init-keycloak-db.sql` | `config/init-keycloak-db.sql` | 0644 |
+  | `deploy/install/garage.toml` | `garage.toml` | `config/garage.toml` | 0644 |
+  | `deploy/install/renew-cert.sh` | `renew-cert.sh` | `renew-cert.sh` | 0755 |
+
+  The manifest lists the asset name. The helper maps it to the installed path from this table and
+  never takes a path from the manifest. The mssql and mysql overlays are not in it: a site that
+  uses them is refused as in the design (warehouse not on the bundled Postgres).
+- Test from publication to install: the release writes these assets, the helper writes them to
+  their paths with their modes, and `COMPOSE_FILE` in `.env` (with any other overlay already
+  there) is kept.
+
+### G. The shared volume on a fresh install (Task 7)
+
+A 0644 file does not let the api remove it. The folder's owner decides that.
+
+- At start, the helper (root) makes `update` owned by uid 10001 with mode 0770, and gives each
+  file it writes to uid 10001.
+- Task 7 adds a check with real containers: on an empty volume, the api image running as 10001
+  creates `request.json` and `started-<attempt>`, and removes a result the helper wrote.
+- The first update on an empty volume is part of the Task 10 live check.
