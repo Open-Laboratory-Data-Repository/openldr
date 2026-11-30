@@ -70,6 +70,7 @@ import { createSitePlanRunner } from './site-plan-runner';
 import { createSiteJobRunner } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
+import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
@@ -2147,6 +2148,13 @@ const reporting: ReportingApi = {
       logger.warn({ err }, 'central plan: could not recover an interrupted apply');
     });
   }
+  // Slice 3: the same for a user job left running by a stop, under the job lock, so a job a CLI
+  // command is running right now is left alone.
+  if (opts.startSyncWorkers) {
+    await recoverInterruptedJobs(receivedJobs, new Date(), jobRunLock(internal.db)).catch((err: unknown) => {
+      logger.warn({ err }, 'central jobs: could not recover an interrupted job');
+    });
+  }
   if (opts.startSyncWorkers) await ensureSyncStarted();
   // Central management slice 3: a temporary password a site sent back is deleted 7 days after it
   // arrived even when nobody opens the jobs page. Hourly, in the long-running server only.
@@ -2770,6 +2778,10 @@ export {
   InvalidJobError, TooManyJobsError, JobNotFoundError, NotYourPasswordError, PasswordGoneError,
 } from './site-jobs';
 export type { JobRequester, SiteJobView } from './site-jobs';
+export {
+  approveSiteJob, declineSiteJob, recoverInterruptedJobs, jobRunLock, jobDeps, StaleJobError, JobBusyError, JobNotAllowedError,
+} from './run-site-job';
+export type { JobApprover, JobDecliner, JobDeps, SiteAccount } from './run-site-job';
 export { planDifference, planDifferenceDeps } from './plan-difference';
 export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
 export type { ReviewedCapabilities } from './apply-site-plan';

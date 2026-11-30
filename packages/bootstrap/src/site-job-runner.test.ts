@@ -48,7 +48,7 @@ describe('site job runner', () => {
     await runner.runCycle();
     expect((await store.outbound()).length).toBe(1);
     await runner.runCycle();
-    expect(send).toHaveBeenLastCalledWith({ jobId: ID1, outcome: 'done', by: 'site-admin', at: AT, error: null, temporaryPassword: 'Pass2wordFirst99' }, 'tok');
+    expect(send).toHaveBeenLastCalledWith({ jobId: ID1, outcome: 'done', by: 'site-admin', at: AT, error: null, temporaryPassword: 'Pass2wordFirst99', note: null }, 'tok');
     expect(await store.outbound()).toEqual([]);
     expect(await store.get(ID1)).toMatchObject({ resultSent: true });
   });

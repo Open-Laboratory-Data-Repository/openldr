@@ -57,7 +57,7 @@ describe('parseSiteJob', () => {
 
 describe('parseJobResult', () => {
   it('reads done, declined and failed', () => {
-    expect(parseJobResult(result())).toEqual(result());
+    expect(parseJobResult(result())).toEqual({ ...result(), note: null });
     expect(parseJobResult(result({ outcome: 'done', temporaryPassword: null }))).toMatchObject({ temporaryPassword: null });
     expect(parseJobResult(result({ outcome: 'declined', temporaryPassword: null }))).toMatchObject({ outcome: 'declined' });
     expect(parseJobResult(result({ outcome: 'failed', error: 'no role lab-technician at this site', temporaryPassword: null }))).toMatchObject({ outcome: 'failed' });
@@ -68,6 +68,13 @@ describe('parseJobResult', () => {
     expect(parseJobResult(result({ outcome: 'failed', error: 'x' }))).toBeNull();
     expect(parseJobResult(result({ error: 'x' }))).toBeNull();
     expect(parseJobResult(result({ outcome: 'failed', error: null, temporaryPassword: null }))).toBeNull();
+  });
+
+  it('a note only on done, for a partial outcome; older senders without one read as null', () => {
+    expect(parseJobResult(result({ note: 'signed out failed: provider unreachable' }))).toMatchObject({ note: 'signed out failed: provider unreachable' });
+    expect(parseJobResult(result())).toMatchObject({ note: null });
+    expect(parseJobResult(result({ outcome: 'failed', error: 'x', temporaryPassword: null, note: 'y' }))).toBeNull();
+    expect(parseJobResult(result({ note: 'x'.repeat(2001) }))).toBeNull();
   });
 
   it('refuses an error over 2000 characters and a bad time or id', () => {

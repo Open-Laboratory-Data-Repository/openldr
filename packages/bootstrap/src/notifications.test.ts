@@ -131,5 +131,14 @@ describe('centralChangesToNotification', () => {
 
   it('is null when nothing waits', () => {
     expect(centralChangesToNotification(null)).toBeNull();
+    expect(centralChangesToNotification({ revision: null, jobs: 0, receivedAt: '2026-11-30T12:00:00.000Z' })).toBeNull();
+  });
+
+  // Slice 3: waiting user jobs from central count too, with or without a waiting revision.
+  it('counts waiting user jobs, alone or beside a revision', () => {
+    const jobsOnly = centralChangesToNotification({ revision: null, jobs: 2, receivedAt: '2026-11-30T12:00:00.000Z' })!;
+    expect(jobsOnly).toMatchObject({ id: 'central-changes:jobs:2', body: '2 user requests from central wait for a site administrator.', metadata: { revision: null, jobs: 2 } });
+    const both = centralChangesToNotification({ revision: 4, jobs: 1, receivedAt: '2026-11-30T12:00:00.000Z' })!;
+    expect(both).toMatchObject({ id: 'central-changes:4:1', body: 'Revision 4 and 1 user request from central wait for a site administrator.', metadata: { revision: 4, jobs: 1 } });
   });
 });

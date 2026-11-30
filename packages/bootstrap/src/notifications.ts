@@ -150,18 +150,28 @@ export function updateStateToNotification(state: UpdateState): Notification | nu
 /** Central management slice 2: a plan revision from central waits for a site administrator. Built
  *  from the received plan's state, like the update notice; the route passes it only to holders of
  *  central.approve, and only while the revision waits. */
-export function centralChangesToNotification(waiting: { revision: number; receivedAt: string } | null): Notification | null {
+export function centralChangesToNotification(waiting: { revision: number | null; jobs?: number; receivedAt: string } | null): Notification | null {
   if (!waiting) return null;
+  // Slice 3: waiting user jobs count too, alone or beside a waiting revision.
+  const jobs = waiting.jobs ?? 0;
+  if (waiting.revision === null && jobs === 0) return null;
+  const requests = `${jobs} user request${jobs === 1 ? '' : 's'} from central`;
+  const body = waiting.revision === null
+    ? `${requests} wait${jobs === 1 ? 's' : ''} for a site administrator.`
+    : jobs === 0
+      ? `Revision ${waiting.revision} waits for a site administrator.`
+      : `Revision ${waiting.revision} and ${requests} wait for a site administrator.`;
+  const id = waiting.revision === null ? `central-changes:jobs:${jobs}` : jobs === 0 ? `central-changes:${waiting.revision}` : `central-changes:${waiting.revision}:${jobs}`;
   return {
-    id: `central-changes:${waiting.revision}`,
+    id,
     type: 'central_changes_waiting',
     priority: 'warning',
     title: 'Changes from central wait for approval',
-    body: `Revision ${waiting.revision} waits for a site administrator.`,
+    body,
     linkTo: '/settings/central-changes',
     createdAt: waiting.receivedAt,
     readAt: null,
-    metadata: { revision: waiting.revision },
+    metadata: jobs === 0 ? { revision: waiting.revision } : { revision: waiting.revision, jobs },
   };
 }
 
@@ -180,7 +190,7 @@ export interface NotificationCtx {
    *  means the bell simply has no update entry. */
   updateState?: UpdateState;
   /** A waiting plan revision, set only for a user who may approve it. Absent means no entry. */
-  centralChanges?: { revision: number; receivedAt: string } | null;
+  centralChanges?: { revision: number | null; jobs?: number; receivedAt: string } | null;
 }
 
 const AUDIT_ACTIONS = ['auth.failed', 'plugin.crash', 'system.crash', 'system.crash_loop', 'settings.sync.revoke', 'terminology.import.completed', 'terminology.import.failed'];

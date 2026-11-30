@@ -175,6 +175,13 @@ describe('notification routes: changes from central', () => {
     expect(types(res)).not.toContain('central_changes_waiting');
   });
 
+  it('shows it for a waiting user job even with no waiting revision', async () => {
+    const ctx = await ctxWith('applied');
+    ctx.receivedJobs = { list: async () => [{ id: 'j1', job: {}, receivedAt: new Date('2026-11-30T12:00:00.000Z'), state: 'waiting', result: null, resultAt: null, resultSent: false }] };
+    const res = await appWithUser([], ctx, ['notifications.view', 'central.approve']).inject({ method: 'GET', url: '/api/notifications' });
+    expect(types(res)).toContain('central_changes_waiting');
+  });
+
   it('not once the revision is applied', async () => {
     const res = await appWithUser([], await ctxWith('applied'), ['notifications.view', 'central.approve']).inject({ method: 'GET', url: '/api/notifications' });
     expect(types(res)).not.toContain('central_changes_waiting');

@@ -34,6 +34,8 @@ export interface JobResult {
   error: string | null;
   /** done only, for add_user and reset_password. Sealed at rest on both sides. */
   temporaryPassword: string | null;
+  /** done only: what did not finish, when the main change did (a reset whose sign-out failed). */
+  note: string | null;
 }
 
 export const SITE_JOBS_MAX_OPEN = 50;
@@ -101,7 +103,9 @@ export function parseJobResult(raw: unknown): JobResult | null {
     const temporaryPassword = r.temporaryPassword === null ? null : str(r.temporaryPassword, SHORT);
     if ((outcome === 'failed') !== (error !== null)) throw new Bad();
     if (temporaryPassword !== null && outcome !== 'done') throw new Bad();
-    return { jobId: uuid(r.jobId), outcome, by: str(r.by, SHORT), at: time(r.at), error, temporaryPassword };
+    const note = r.note === undefined || r.note === null ? null : str(r.note, LONG);
+    if (note !== null && outcome !== 'done') throw new Bad();
+    return { jobId: uuid(r.jobId), outcome, by: str(r.by, SHORT), at: time(r.at), error, temporaryPassword, note };
   } catch (e) {
     if (e instanceof Bad) return null;
     throw e;
