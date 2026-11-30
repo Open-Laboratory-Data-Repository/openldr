@@ -412,6 +412,7 @@ export const en = {
       hint: 'Give it to the user. They must change it at first sign-in. It is not shown again after you close this.',
       copy: 'Copy',
       copied: 'Copied.',
+      copyByHand: 'Copy did not work here. Select the password and copy it by hand.',
     },
     subtitle: 'Changes central plans for this site. Nothing changes until you approve them.',
     loading: 'Loading changes…',
@@ -656,10 +657,7 @@ export const en = {
       showPassword: 'Show password',
       passwordWaitsFor: 'The password waits for {{name}}',
       noActions: 'No actions',
-      passwordTitle: 'Temporary password for {{username}}',
       passwordHint: 'Give it to the user. They must change it at first sign-in. It is not shown again after you close this.',
-      copy: 'Copy',
-      copied: 'Copied.',
       state: {
         waiting: 'Waiting at the site',
         done: 'Done',

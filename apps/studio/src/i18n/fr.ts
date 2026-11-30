@@ -410,6 +410,7 @@ export const fr: EnShape = {
       hint: 'Donnez-le à l\'utilisateur. Il doit le changer à la première connexion. Il n\'est plus affiché après la fermeture.',
       copy: 'Copier',
       copied: 'Copié.',
+      copyByHand: "La copie n'a pas fonctionné ici. Sélectionnez le mot de passe et copiez-le à la main.",
     },
     subtitle: 'Les changements que le central prévoit pour ce site. Rien ne change sans votre approbation.',
     loading: 'Chargement des changements…',
@@ -654,10 +655,7 @@ export const fr: EnShape = {
       showPassword: 'Afficher le mot de passe',
       passwordWaitsFor: 'Le mot de passe attend {{name}}',
       noActions: 'Aucune action',
-      passwordTitle: 'Mot de passe temporaire de {{username}}',
       passwordHint: 'Donnez-le à l\'utilisateur. Il doit le changer à la première connexion. Il n\'est plus affiché après la fermeture.',
-      copy: 'Copier',
-      copied: 'Copié.',
       state: {
         waiting: 'En attente sur le site',
         done: 'Fait',

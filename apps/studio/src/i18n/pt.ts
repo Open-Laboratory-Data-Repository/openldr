@@ -410,6 +410,7 @@ export const pt: EnShape = {
       hint: 'Dê-a ao utilizador. Ele tem de a mudar no primeiro início de sessão. Não volta a ser mostrada depois de fechar.',
       copy: 'Copiar',
       copied: 'Copiado.',
+      copyByHand: 'A cópia não funcionou aqui. Selecione a palavra-passe e copie-a à mão.',
     },
     subtitle: 'Alterações que o central planeia para este site. Nada muda até as aprovar.',
     loading: 'A carregar alterações…',
@@ -654,10 +655,7 @@ export const pt: EnShape = {
       showPassword: 'Mostrar palavra-passe',
       passwordWaitsFor: 'A palavra-passe aguarda {{name}}',
       noActions: 'Sem ações',
-      passwordTitle: 'Palavra-passe temporária de {{username}}',
       passwordHint: 'Dê-a ao utilizador. Ele tem de a mudar no primeiro início de sessão. Não volta a ser mostrada depois de fechar.',
-      copy: 'Copiar',
-      copied: 'Copiado.',
       state: {
         waiting: 'A aguardar no site',
         done: 'Feito',

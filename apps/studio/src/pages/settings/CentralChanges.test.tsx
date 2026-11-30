@@ -148,7 +148,7 @@ describe('CentralChanges jobs', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(api.approveCentralJob).toHaveBeenCalledWith(JOB));
-    expect(await screen.findByText('Pass2wordFirst99')).toBeTruthy();
+    expect(await screen.findByDisplayValue('Pass2wordFirst99')).toBeTruthy();
   });
 
   it('a 403 says the user permission is also needed; a 409 reloads; decline toasts', async () => {

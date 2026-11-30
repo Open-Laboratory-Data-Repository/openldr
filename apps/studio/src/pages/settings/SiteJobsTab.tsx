@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { addSiteJob, fetchSiteJobs, revealSiteJobPassword, type SiteJobKind, type SiteJobView } from '@/api';
 import { useSiteTime } from './useSiteTime';
+import { TemporaryPasswordSheet } from './TemporaryPasswordSheet';
 
 // Central management slice 3, central side: ask a site to add, disable or reset a user. Each
 // request waits for that site's administrator. A new or reset password comes back once, to the
@@ -38,47 +39,56 @@ export function useSiteJobsEditor(siteId: string | null, open: boolean) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState<{ username: string; password: string } | null>(null);
-  // The sheet is reused for another site: an answer for the old one never lands on the new one.
+  // The sheet is reused for another site: an answer for the old one never lands on the new one,
+  // and of two page requests only the later one may fill the table.
   const shownSite = useRef(siteId);
   shownSite.current = siteId;
+  const lastLoad = useRef(0);
+  const currentDraft = useRef(draft);
+  currentDraft.current = draft;
 
   const reload = useCallback(async () => {
     if (!siteId) return;
     const asked = siteId;
+    const mine = ++lastLoad.current;
+    const current = () => shownSite.current === asked && lastLoad.current === mine;
     setLoading(true);
     setFailed(false);
     try {
       const r = await fetchSiteJobs(asked, page, pageSize);
-      if (shownSite.current !== asked) return;
+      if (!current()) return;
       setRows(r.rows);
       setTotal(r.total);
     } catch {
-      if (shownSite.current === asked) setFailed(true);
+      if (current()) setFailed(true);
     } finally {
-      if (shownSite.current === asked) setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [siteId, page, pageSize]);
 
   useEffect(() => { if (open && siteId) void reload(); }, [open, siteId, reload]);
-  useEffect(() => { setDraft(null); setConfirming(false); setShown(null); setPage(0); }, [siteId]);
+  useEffect(() => { setDraft(null); setConfirming(false); setShown(null); setPage(0); setRows([]); setTotal(0); setFailed(false); }, [siteId]);
 
   const start = (kind: SiteJobKind) => setDraft({ kind, username: '', role: '', name: '', email: '' });
 
   const submit = async () => {
     if (!siteId || !draft) return;
-    const body = draft.kind === 'add_user'
-      ? { kind: draft.kind, username: draft.username.trim(), role: draft.role.trim(), name: draft.name.trim() || null, email: draft.email.trim() || null }
-      : { kind: draft.kind, username: draft.username.trim() };
+    const asked = siteId;
+    const sent = draft;
+    const body = sent.kind === 'add_user'
+      ? { kind: sent.kind, username: sent.username.trim(), role: sent.role.trim(), name: sent.name.trim() || null, email: sent.email.trim() || null }
+      : { kind: sent.kind, username: sent.username.trim() };
     setBusy(true);
     try {
-      await addSiteJob(siteId, body);
+      await addSiteJob(asked, body);
       toast.success(t('sites.jobs.sent'));
-      setDraft(null);
-      setConfirming(false);
+      // A late answer clears only the draft it sent, on the site it was sent to.
+      if (shownSite.current !== asked) return;
+      if (currentDraft.current === sent) { setDraft(null); setConfirming(false); }
       void reload();
     } catch (e) {
       toast.error((e as Error).message);
-      setConfirming(false);
+      if (shownSite.current === asked) setConfirming(false);
     } finally {
       setBusy(false);
     }
@@ -95,13 +105,15 @@ export function useSiteJobsEditor(siteId: string | null, open: boolean) {
 
   const reveal = async (row: SiteJobView) => {
     if (!siteId) return;
+    const asked = siteId;
     try {
-      const password = await revealSiteJobPassword(siteId, row.id);
-      setShown({ username: row.username, password });
+      const password = await revealSiteJobPassword(asked, row.id);
+      // The password is spent at central either way; it is shown only on the site it belongs to.
+      if (shownSite.current === asked) setShown({ username: row.username, password });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
-      void reload();
+      if (shownSite.current === asked) void reload();
     }
   };
 
@@ -166,28 +178,6 @@ function RequestSheet({ editor }: { editor: SiteJobsEditor }) {
               {field('job-email', t('sites.jobs.email'), d.email, (v) => set({ email: v }))}
             </>
           )}
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function PasswordSheet({ editor }: { editor: SiteJobsEditor }) {
-  const { t } = useTranslation();
-  const s = editor.shown;
-  if (!s) return null;
-  return (
-    <Sheet open onOpenChange={(o) => { if (!o) editor.setShown(null); }}>
-      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border px-6 py-4">
-          <SheetTitle>{t('sites.jobs.passwordTitle', { username: s.username })}</SheetTitle>
-          <SheetDescription>{t('sites.jobs.passwordHint')}</SheetDescription>
-        </SheetHeader>
-        <div className="flex items-center justify-between gap-3 px-6 py-4">
-          <code className="break-all rounded bg-muted px-2 py-1 font-mono text-base">{s.password}</code>
-          <Button variant="outline" size="sm" onClick={() => { void navigator.clipboard?.writeText(s.password); toast.success(t('sites.jobs.copied')); }}>
-            {t('sites.jobs.copy')}
-          </Button>
         </div>
       </SheetContent>
     </Sheet>
@@ -270,7 +260,7 @@ export function SiteJobsTab({ editor }: { editor: SiteJobsEditor }) {
         />
       )}
       <RequestSheet editor={editor} />
-      <PasswordSheet editor={editor} />
+      <TemporaryPasswordSheet shown={editor.shown} onClose={() => editor.setShown(null)} hint={t('sites.jobs.passwordHint')} />
       <ConfirmDialog
         open={editor.confirming && d !== null}
         onOpenChange={(o) => { if (!o) editor.setConfirming(false); }}
