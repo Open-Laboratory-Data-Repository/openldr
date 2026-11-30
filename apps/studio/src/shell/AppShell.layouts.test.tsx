@@ -197,6 +197,16 @@ describe('plugin pages under a layout', () => {
     expect(sidebar()).not.toContain('/x/lab');
   });
 
+  it('the Start page submenu offers a plugin page the sidebar shows, and saves it', async () => {
+    // 2026-11-30, lab server: lab-tech's sidebar showed Laboratory, but Start page offered only Docs.
+    await loadWith({}, [withLab, data], [entry('lab')]);
+    shell();
+    await waitFor(() => expect(sidebar()).toContain('/x/lab'));
+    await openUserSub('start-page-menu');
+    fireEvent.click(await screen.findByTestId('start-page-/x/lab'));
+    await waitFor(() => expect(api.saveMyPreferences).toHaveBeenCalledWith({ startPage: '/x/lab' }));
+  });
+
   it('with no layout every plugin entry shows, as before', async () => {
     await loadWith({}, [], [entry('lab'), entry('other')]);
     shell();

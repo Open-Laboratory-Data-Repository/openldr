@@ -55,6 +55,15 @@ describe('Settings, Layouts', () => {
     expect(screen.getByLabelText('Next page')).toBeTruthy();
   });
 
+  it('names a plugin start page by its sidebar label, not "-"', async () => {
+    // 2026-11-30, lab server: the Laboratory layout starts on the lab-bench page, and the column read "-".
+    vi.mocked(api.listPluginUis).mockResolvedValue([pluginEntry('lab-bench', 'Laboratory')] as never);
+    vi.mocked(api.listLayouts).mockResolvedValue({ layouts: [{ ...bench, startPage: '/x/lab-bench', pages: ['/x/lab-bench', '/patients'] }], roleOrder: ['tech'] });
+    page();
+    const row = (await screen.findByText('Bench')).closest('tr')!;
+    await waitFor(() => expect(within(row).getByText('Laboratory')).toBeTruthy());
+  });
+
   it('shows the striped empty state when there are no layouts', async () => {
     vi.mocked(api.listLayouts).mockResolvedValue({ layouts: [], roleOrder: [] });
     page();

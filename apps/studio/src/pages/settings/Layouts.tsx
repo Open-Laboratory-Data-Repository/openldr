@@ -12,7 +12,8 @@ import { LoadingState } from '@/components/ui/spinner';
 import { TruncatedText } from '@/components/ui/truncated-text';
 import { NAV } from '@/shell/AppShell';
 import { loadLayouts } from '@/shell/layouts';
-import { deleteLayout, listLayouts, listRoles, saveLayout, type LayoutInput, type LayoutPreset, type RoleRecord } from '@/api';
+import { deleteLayout, listLayouts, listPluginUis, listRoles, saveLayout, type LayoutInput, type LayoutPreset, type PluginUiEntry, type RoleRecord } from '@/api';
+import { pluginPagePath } from '@/plugins/pluginAccess';
 import { SettingsHeader } from './SettingsHeader';
 import { LayoutSheet } from './LayoutSheet';
 
@@ -41,12 +42,17 @@ export function Layouts() {
   // Roles name the role defaults. A user without roles.view cannot read them: the editor then
   // hides the role checkboxes and a layout keeps the defaults it has.
   useEffect(() => { void listRoles().then(setRoles, () => setRoles(null)); }, []);
+  // Plugin pages, so a layout that starts on one shows its sidebar label. Unreadable: "-" as before.
+  const [plugins, setPlugins] = useState<PluginUiEntry[]>([]);
+  useEffect(() => { void listPluginUis().then((l) => setPlugins(Array.isArray(l) ? l : []), () => setPlugins([])); }, []);
 
   const roleName = useCallback((slug: string) => roles?.find((r) => r.slug === slug)?.name ?? slug, [roles]);
   const pageName = useCallback((to: string | null) => {
     const n = NAV.find((x) => x.to === to);
-    return n ? t(n.labelKey) : '-';
-  }, [t]);
+    if (n) return t(n.labelKey);
+    const p = plugins.find((x) => pluginPagePath(x.id) === to);
+    return p ? p.nav.label : '-';
+  }, [t, plugins]);
 
   // After any change the user menu and the sidebar must see it too, not only this table.
   const refresh = useCallback(async () => { await loadLayouts(); await load(); }, [load]);

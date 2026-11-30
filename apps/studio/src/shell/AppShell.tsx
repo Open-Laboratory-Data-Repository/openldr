@@ -239,7 +239,11 @@ export function AppShell({
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger data-testid="start-page-menu">{t('layout.startPage')}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="max-h-[70dvh] overflow-y-auto">
-                  {nav.map((n) => (
+                  {/* CE pages, then the plugin pages in this user's sidebar (StartPageGate opens those too). */}
+                  {[
+                    ...nav.map((n) => ({ to: n.to, label: t(n.labelKey) })),
+                    ...pluginNav.map((p) => ({ to: pluginPagePath(p.id), label: p.nav.label })),
+                  ].map((n) => (
                     <DropdownMenuItem
                       key={n.to}
                       data-testid={`start-page-${n.to}`}
@@ -248,12 +252,12 @@ export function AppShell({
                         // Dashboard clears the saved page, unless a layout start page would then
                         // take over: then '/' is saved, so the Dashboard really opens first.
                         void setUserPreference({ startPage: n.to === '/' && !layout?.startPage ? null : n.to }).then((ok) => {
-                          if (ok) toast.success(t('layout.startPageSaved', { page: t(n.labelKey) }));
+                          if (ok) toast.success(t('layout.startPageSaved', { page: n.label }));
                           else toast.error(t('layout.startPageNotSaved'));
                         });
                       }}
                     >
-                      {t(n.labelKey)}
+                      {n.label}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuSubContent>
