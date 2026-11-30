@@ -87,6 +87,36 @@ describe('SitePlanTab', () => {
     expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('revision 4'));
   });
 
+  // Central management slice 4.
+  it('sets, shows and clears the OpenLDR version the site should run', async () => {
+    (api.saveSitePlan as any).mockResolvedValue(view({ revision: 4 }));
+    await openPlan();
+    expect(screen.getByText('OpenLDR version', { selector: 'dt' })).toBeTruthy();
+    expect(screen.getByText('Not set')).toBeTruthy();
+
+    await menu('Set OpenLDR version');
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: 'latest' } });
+    await done();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    // At most nine digits a part, as the plan parser allows (Codex #711).
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: '1234567890.1.1' } });
+    await done();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByText('1234567890.1.1', { selector: 'dd' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: '0.1.16' } });
+    await done();
+    expect(await screen.findByText('0.1.16')).toBeTruthy();
+
+    await menu('Save plan');
+    await waitFor(() => expect(api.saveSitePlan).toHaveBeenCalledWith('lab-north', expect.objectContaining({ openldrVersion: '0.1.16' })));
+
+    await menu('Set OpenLDR version');
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: '' } });
+    await done();
+    await menu('Save plan');
+    await waitFor(() => expect((api.saveSitePlan as any).mock.calls.at(-1)[1]).not.toHaveProperty('openldrVersion'));
+  });
+
   it('refuses a bad id and an interval outside 1 to 1440 without closing', async () => {
     await openPlan();
     await menu('Add plugin');

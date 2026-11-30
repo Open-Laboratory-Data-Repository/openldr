@@ -211,3 +211,62 @@ describe('openldr central changes, approve-job and decline-job', () => {
     expect(mocks.declineSiteJob).toHaveBeenCalledWith(expect.anything(), JOB, expect.objectContaining({ name: 'fred' }));
   });
 });
+
+// Central management slice 4: an OpenLDR update in the plan, in the same words as Studio.
+describe('openldr central and an OpenLDR update', () => {
+  const update = (first: boolean) => ({ kind: 'openldr', id: 'openldr', from: '0.1.14', to: '0.1.16', first, problem: null });
+
+  it('lists the update last, and warns that approval restarts OpenLDR', async () => {
+    mocks.planDifference.mockResolvedValue([...steps, update(false)]);
+    await runCentralChanges({ json: false });
+    const text = stdout();
+    expect(text).toContain('- Update OpenLDR 0.1.14 to 0.1.16');
+    expect(text).not.toContain('then the rest after the restart');
+    expect(text).toContain('OpenLDR will restart. Sign-ins end for a few minutes.');
+    expect(text.indexOf('Update OpenLDR')).toBeGreaterThan(text.indexOf('set syncIntervalMinutes'));
+  });
+
+  it('an update that must come first says the rest follows the restart', async () => {
+    mocks.planDifference.mockResolvedValue([update(true), ...steps]);
+    await runCentralChanges({ json: false });
+    expect(stdout()).toContain('- Update OpenLDR 0.1.14 to 0.1.16, then the rest after the restart');
+  });
+
+  it('while the update runs, the revision line names the version', async () => {
+    mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan: { ...plan, openldrVersion: '0.1.16' }, receivedAt: new Date('2026-11-30T11:00:00.000Z'), state: 'updating', result: null, resultAt: null, resultSent: false });
+    await runCentralChanges({ json: false });
+    expect(stdout()).toContain('revision 3, Updating to 0.1.16, received');
+    expect(mocks.planDifference).not.toHaveBeenCalled();
+  });
+
+  it('--json carries updatingTo while the update runs, as the route does (Codex #741)', async () => {
+    mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan: { ...plan, openldrVersion: '0.1.16' }, receivedAt: new Date('2026-11-30T11:00:00.000Z'), state: 'updating', result: null, resultAt: null, resultSent: false });
+    await runCentralChanges({ json: true });
+    expect(JSON.parse(stdout())).toMatchObject({ revision: 3, state: 'updating', updatingTo: '0.1.16', steps: [] });
+  });
+
+  it('a failed revision prints the failing step and its reason before the steps to retry (Codex #741)', async () => {
+    const failed = { revision: 3, outcome: 'failed', by: 'fred', at: '2026-11-30T12:00:00.000Z', steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.14 was put back.' }] };
+    mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan, receivedAt: new Date('2026-11-30T11:00:00.000Z'), state: 'failed', result: failed, resultAt: failed.at, resultSent: false });
+    mocks.planDifference.mockResolvedValue([update(false)]);
+    await runCentralChanges({ json: false });
+    const text = stdout();
+    expect(text).toContain('failed at OpenLDR 0.1.16: OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.14 was put back.');
+    expect(text.indexOf('failed at OpenLDR')).toBeLessThan(text.indexOf('- Update OpenLDR'));
+  });
+
+  it('approve that starts an update says the rest already ran, unless the update came first', async () => {
+    mocks.planDifference.mockResolvedValue([...steps, update(false)]);
+    mocks.applySitePlan.mockResolvedValue({ revision: 3, outcome: 'updating', version: '0.1.16', at: '2026-11-30T12:00:00.000Z' });
+    await expect(runCentralApprove('3', { json: false, seen: seenFingerprint([...steps, update(false)] as never) })).resolves.toBe(0);
+    expect(stdout()).toContain('OpenLDR updates to 0.1.16 and restarts');
+    expect(stdout()).not.toContain('after the restart');
+  });
+
+  it('a failed update names OpenLDR and the error', async () => {
+    mocks.planDifference.mockResolvedValue([update(false)]);
+    mocks.applySitePlan.mockResolvedValue({ ...result, outcome: 'failed', steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'not signed' }] });
+    await expect(runCentralApprove('3', { json: false, seen: seenFingerprint([update(false)] as never) })).resolves.toBe(1);
+    expect(stderr()).toContain('failed at OpenLDR 0.1.16: not signed');
+  });
+});

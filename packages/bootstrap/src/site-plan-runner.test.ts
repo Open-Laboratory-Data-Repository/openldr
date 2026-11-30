@@ -15,12 +15,13 @@ function fakeStore(row?: Partial<ReceivedPlanRow>) {
     receive: vi.fn(async (revision: number, p: unknown) => {
       // The real store's rules (received-plan-store.ts): newer only, never mid-apply, never over an
       // unacknowledged result.
-      if (current && (current.revision >= revision || current.state === 'applying'
+      if (current && (current.revision >= revision || current.state === 'applying' || current.state === 'updating'
         || (current.state !== 'waiting' && !current.resultSent))) return false;
       current = { revision, plan: p, receivedAt: new Date(), state: 'waiting', result: null, resultAt: null, resultSent: false };
       return true;
     }),
     startApply: vi.fn(async () => false),
+    startUpdate: vi.fn(async () => false),
     finish: vi.fn(async () => false),
     markResultSent: vi.fn(async (revision: number, at: string) => {
       if (current && current.revision === revision && current.resultAt === at) current = { ...current, resultSent: true };

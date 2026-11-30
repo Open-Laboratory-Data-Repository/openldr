@@ -1240,8 +1240,9 @@ export function buildProgram(): Command {
     .option('--pack <id@version>', 'a content pack the site should have (repeat)', collect, [])
     .option('--sync-interval <minutes>', 'the sync interval, 1 to 1440 minutes')
     .option('--update-check <on|off>', 'whether the site checks for new OpenLDR versions')
+    .option('--openldr <version>', 'the OpenLDR version the site should run, such as 0.1.16')
     .option('--json', 'emit JSON', false)
-    .action(async (siteId: string, opts: { plugin: string[]; pack: string[]; syncInterval?: string; updateCheck?: string; json: boolean }) => {
+    .action(async (siteId: string, opts: { plugin: string[]; pack: string[]; syncInterval?: string; updateCheck?: string; openldr?: string; json: boolean }) => {
       try { process.exitCode = await runSyncPlanSet(siteId, opts); } catch (err) { process.stderr.write(`sync plan set failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   planGroup.command('copy <fromSiteId> <toSiteId>').description("Give a site a copy of another site's plan").option('--json', 'emit JSON', false)

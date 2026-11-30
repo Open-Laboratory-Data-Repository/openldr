@@ -663,6 +663,19 @@ describe('sync plan show|set|copy commands', () => {
     }
   });
 
+  it('show prints the OpenLDR version the plan names (Codex #711)', async () => {
+    planFns.getSitePlan.mockResolvedValueOnce({ ...view, plan: { ...view.plan, openldrVersion: '0.1.16' } });
+    await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('OpenLDR 0.1.16');
+  });
+
+  it('show names a failed OpenLDR update as OpenLDR, as the site does (slice 4 live check)', async () => {
+    planFns.getSitePlan.mockResolvedValueOnce({ ...view, result: { ...view.result, steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.98', ok: false, error: 'did not start' }] } });
+    await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('  OpenLDR 0.1.98: did not start');
+    expect(stdout()).not.toContain('openldr openldr');
+  });
+
   it('show of a site with no plan says so', async () => {
     planFns.getSitePlan.mockResolvedValueOnce({ ...view, revision: null, plan: null, result: null });
     await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
@@ -677,6 +690,18 @@ describe('sync plan show|set|copy commands', () => {
       settings: { syncIntervalMinutes: 30, updateCheckEnabled: false },
     }, expect.objectContaining({ actorType: expect.any(String) }));
     expect(stdout()).toContain('saved revision 3');
+  });
+
+  it('set takes --openldr for the OpenLDR version, and refuses one that is not a plain version', async () => {
+    planFns.saveSitePlan.mockResolvedValueOnce({ ...view, revision: 4 });
+    await expect(runSyncPlanSet('lab-a', { openldr: '0.1.16', json: false })).resolves.toBe(0);
+    expect(planFns.saveSitePlan).toHaveBeenCalledWith(expect.anything(), 'lab-a', { plugins: [], packs: [], settings: {}, openldrVersion: '0.1.16' }, expect.anything());
+    planFns.saveSitePlan.mockClear();
+    await expect(runSyncPlanSet('lab-a', { openldr: 'latest', json: false })).resolves.toBe(1);
+    // The parser allows at most nine digits a part (Codex #711): refused here, not at save.
+    await expect(runSyncPlanSet('lab-a', { openldr: '1234567890.1.1', json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('--openldr takes a version such as 0.1.16');
+    expect(planFns.saveSitePlan).not.toHaveBeenCalled();
   });
 
   it('set refuses a bad id@version, a bad interval and a bad on|off, saving nothing', async () => {

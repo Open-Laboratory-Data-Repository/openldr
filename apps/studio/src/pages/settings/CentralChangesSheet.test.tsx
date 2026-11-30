@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@/i18n';
+import type * as api from '@/api';
 import type { CentralChangesView } from '@/api';
 import { CentralChangesSheet } from './CentralChangesSheet';
 
@@ -50,3 +51,34 @@ describe('CentralChangesSheet', () => {
     expect(screen.getByText('pack lab-profile 0.1.0: failed: not found')).toBeTruthy();
   });
 });
+
+// Central management slice 4: an OpenLDR update in the plan.
+describe('CentralChangesSheet and an OpenLDR update', () => {
+  const update = (first: boolean): api.CentralChangeStep => ({ kind: 'openldr', id: 'openldr', from: '0.1.14', to: '0.1.16', first, problem: null });
+
+  it('lists the update in the order the server sends: last, or first with the rest after the restart', () => {
+    const last = render(<CentralChangesSheet view={{ ...waiting, steps: [...waiting.steps!, update(false)] }} open onOpenChange={() => {}} />);
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    expect(items.at(-1)).toBe('Update OpenLDR 0.1.14 to 0.1.16');
+    last.unmount();
+    render(<CentralChangesSheet view={{ ...waiting, steps: [update(true), ...waiting.steps!] }} open onOpenChange={() => {}} />);
+    expect(screen.getAllByRole('listitem')[0]!.textContent).toBe('Update OpenLDR 0.1.14 to 0.1.16, then the rest after the restart');
+  });
+
+  it('while the update runs, says so', () => {
+    render(<CentralChangesSheet view={{ ...waiting, state: 'updating', updatingTo: '0.1.16', steps: [] }} open onOpenChange={() => {}} />);
+    expect(screen.getByText('OpenLDR is updating to 0.1.16. It restarts by itself. Sign in again in a few minutes.')).toBeTruthy();
+  });
+
+  it('after it, the update step names OpenLDR, done or failed with its error', () => {
+    const done: CentralChangesView = {
+      ...waiting, state: 'failed',
+      result: { revision: 3, outcome: 'failed', by: 'site-admin', at: '2026-11-30T12:00:00.000Z', steps: [
+        { kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'The update did not start.' },
+      ] },
+    };
+    render(<CentralChangesSheet view={done} open onOpenChange={() => {}} />);
+    expect(screen.getByText('OpenLDR 0.1.16: failed: The update did not start.')).toBeTruthy();
+  });
+});
+

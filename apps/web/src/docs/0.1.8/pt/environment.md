@@ -125,6 +125,8 @@ correspondem aos contentores incluídos. Altere-os apenas para usar infraestrutu
 | `BLOB_ADAPTER` | `minio` | Armazenamento de objetos para ficheiros carregados e artefactos. `minio` seleciona o adaptador S3, que também funciona com o Garage. `fs` guarda os ficheiros numa pasta desta máquina, indicada por `BLOB_DIR`. |
 | `BLOB_DIR` | não definido | Pasta que guarda os ficheiros armazenados. Obrigatório quando `BLOB_ADAPTER` é `fs`. |
 | `OPENLDR_INSTALL_KIND` | `server` | O tipo de instalação: `desktop`, `launcher` ou `server`. A aplicação de ambiente de trabalho e o lançador definem-no. Um site com a sincronização ativa comunica-o ao central. Deixe-o vazio numa instalação Docker. |
+| `OPENLDR_DATA_DIR` | vazio | A pasta de dados do lançador. Uma atualização do OpenLDR aprovada escreve aqui o pedido. A aplicação de ambiente de trabalho e o lançador definem-no. Deixe-o vazio numa instalação Docker. |
+| `OPENLDR_RELEASE_DIR` | vazio | A pasta que contém `openldr-release.json`. O lançador define-o só quando corre a partir de uma versão publicada. Sem ele, o OpenLDR não se atualiza sozinho. |
 | `EVENTING_ADAPTER` | `pg` | Armazém de eventos usado pelos gatilhos dos fluxos de trabalho. |
 | `TARGET_STORE_ADAPTER` | `pg` | Motor do armazém analítico: `pg`, `mssql` ou `mysql`. |
 

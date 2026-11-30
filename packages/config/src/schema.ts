@@ -55,6 +55,11 @@ export const ConfigSchema = z
     // Which kind of install this is, so a site can tell central (central management slice 1).
     // The desktop app and the launcher set it; a Docker install sets nothing and reads `server`.
     OPENLDR_INSTALL_KIND: z.enum(['desktop', 'launcher', 'server']).default('server'),
+    // Central management slice 4. The launcher sets both. OPENLDR_DATA_DIR is its data folder, where
+    // an approved update writes update/request.json. OPENLDR_RELEASE_DIR is the folder holding
+    // openldr-release.json, set only when the launcher runs from a release (not from source code).
+    OPENLDR_DATA_DIR: z.string().min(1).optional(),
+    OPENLDR_RELEASE_DIR: z.string().min(1).optional(),
     EVENTING_ADAPTER: z.enum(['pg']).default('pg'),
     TARGET_STORE_ADAPTER: z.enum(['pg', 'mssql', 'mysql']).default('pg'),
 

@@ -124,6 +124,8 @@ bundled containers. Change them only when pointing at external infrastructure.
 | `BLOB_ADAPTER` | `minio` | Object-storage backend for uploads and artifacts. `minio` selects the S3 adapter, which also works with Garage. `fs` keeps the files in a folder on this machine, named by `BLOB_DIR`. |
 | `BLOB_DIR` | unset | Folder that holds the stored files. Required when `BLOB_ADAPTER` is `fs`. |
 | `OPENLDR_INSTALL_KIND` | `server` | Which kind of install this is: `desktop`, `launcher` or `server`. The desktop app and the launcher set it. A site with sync on reports it to central. Leave it unset on a Docker install. |
+| `OPENLDR_DATA_DIR` | unset | The launcher's data folder. An approved OpenLDR update writes its request here. The desktop app and the launcher set it. Leave it unset on a Docker install. |
+| `OPENLDR_RELEASE_DIR` | unset | The folder that holds `openldr-release.json`. The launcher sets it only when it runs from a release. Without it, OpenLDR cannot update itself. |
 | `EVENTING_ADAPTER` | `pg` | Event store used by workflow triggers. |
 | `TARGET_STORE_ADAPTER` | `pg` | Analytics warehouse engine: `pg`, `mssql`, or `mysql`. |
 

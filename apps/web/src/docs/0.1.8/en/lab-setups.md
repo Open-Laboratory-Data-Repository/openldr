@@ -61,6 +61,7 @@ To let people use Studio on this PC as well, add the desktop app set to **Connec
 - With sync on, each site reports its OpenLDR version, plugins and sync state to central. IT at central sees them under Settings, Sites.
 - Central can also plan a site's plugins, content packs and sync settings. The site's administrator approves every change, under Settings, Central changes.
 - Central can also ask a site to add, disable or reset a user. The site's administrator approves each request, and a new password is shown once to each side.
+- Central can also plan a newer OpenLDR for a site. The desktop app and its launcher update themselves once the site's administrator approves. A Docker server is still updated by hand.
 
 ## Limits
 

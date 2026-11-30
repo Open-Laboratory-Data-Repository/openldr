@@ -3,6 +3,9 @@ import { describe, it, expect } from 'vitest';
 import {
   archiveName,
   checkArchiveEntries,
+  releaseMarkerPath,
+  releaseMarkerText,
+  RELEASE_MARKER_NAME,
   commandScript,
   DESKTOP_SYSTEMS,
   desktopLayout,
@@ -104,6 +107,8 @@ function requiredEntries(system: DesktopSystem): string[] {
     `${a}/apps/desktop/dist/main.js`,
     `${a}/apps/desktop/dist/preload.cjs`,
     `${a}/apps/desktop/pages/page.html`,
+    `${a}/apps/desktop/update/update-helper.sh`,
+    `${a}/apps/desktop/update/update-helper.ps1`,
     `${a}/apps/standalone/package.json`,
     `${a}/apps/standalone/dist/index.js`,
     `${a}/apps/standalone/dist/cli.js`,
@@ -115,6 +120,7 @@ function requiredEntries(system: DesktopSystem): string[] {
     `${pg}/initdb${exe}`,
   ];
   if (system === 'linux-x64') list.push('openldr-desktop/chrome-sandbox');
+  list.push(releaseMarkerPath(system));
   const licences = system === 'darwin-arm64' ? 'OpenLDR.app/Contents/Resources' : l.root;
   list.push(`${licences}/LICENSE`, `${licences}/LICENSES.chromium.html`);
   return list;
@@ -649,5 +655,26 @@ describe('launcherImportsMissing', () => {
 
   it('is empty when everything is carried', () => {
     expect(launcherImportsMissing('import { generate } from "selfsigned";', ['selfsigned'], builtins)).toEqual([]);
+  });
+});
+
+// Central management slice 4: a release folder knows it is one, so an install can update itself.
+describe('the release marker', () => {
+  it('sits beside the app folder on every system', () => {
+    expect(RELEASE_MARKER_NAME).toBe('openldr-release.json');
+    expect(releaseMarkerPath('linux-x64')).toBe('openldr-desktop/resources/openldr-release.json');
+    expect(releaseMarkerPath('win32-x64')).toBe('OpenLDR/resources/openldr-release.json');
+    expect(releaseMarkerPath('darwin-arm64')).toBe('OpenLDR.app/Contents/Resources/openldr-release.json');
+  });
+
+  it('names the version and the system', () => {
+    expect(JSON.parse(releaseMarkerText('0.1.16', 'linux-x64'))).toEqual({ version: '0.1.16', system: 'linux-x64' });
+  });
+
+  it('an archive without it fails the check', () => {
+    for (const s of DESKTOP_SYSTEMS) {
+      const without = fullList(s).filter((e) => e !== releaseMarkerPath(s));
+      expect(checkArchiveEntries(s, without)).toContain(`Missing: ${releaseMarkerPath(s)}`);
+    }
   });
 });

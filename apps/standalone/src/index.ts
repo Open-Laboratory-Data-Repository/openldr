@@ -1,6 +1,9 @@
 // The openldr-standalone command. Runs from the built bundle, never under the tsx command.
 
+import { spawn } from 'node:child_process';
 import { writeSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   STOPPED,
   STOPPED_FORCED,
@@ -17,6 +20,7 @@ import {
   runStop,
   type Launcher,
 } from './commands.js';
+import { installKindFrom } from './environment.js';
 import { eventSink } from './events.js';
 import { startPostgres, stopLeftoverPostgres } from './postgres.js';
 import { ensureTrustFile, startAgain, trustStart, TRUST_RESTARTED } from './trust-start.js';
@@ -83,6 +87,7 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
   const emit = eventsFd === undefined ? undefined : eventSink(eventsFd);
 
   let launcher: Launcher;
+  const files = launcherFiles();
   try {
     launcher = await runStart(startOpts, {
       startPostgres,
@@ -103,9 +108,13 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
       print,
       printNow,
       now: () => new Date(),
-      ...launcherFiles(),
+      ...files,
       cliEntry: cliEntryFile(),
       ...(emit ? { emit } : {}),
+      // Central management slice 4. Loaded only when asked, after the environment is set.
+      update: {
+        pending: async (dataDir) => (await import('@openldr/bootstrap')).pendingUpdateVersion(dataDir, files.appVersion),
+      },
     });
   } catch (err) {
     // An error from runStart's main try has been through hideSecrets. Its checks before that try
@@ -121,7 +130,27 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
   try {
     const result = await launcher.done;
     print(result === 'clean' ? STOPPED : STOPPED_FORCED);
-    emit?.({ event: 'stopped', result });
+    const update = launcher.updateTo();
+    emit?.({ event: 'stopped', result, ...(update ? { update } : {}) });
+    // Central management slice 4: a launcher on its own runs the update itself (the desktop app runs
+    // it for a launcher it started). It then exits, and the helper starts the new version.
+    if (update) {
+      const { currentSystem, defaultRunUpdateDeps, recordUpdateFailure, runUpdate } = await import('@openldr/self-update');
+      const { updateAfterStop } = await import('./update-after-stop.js');
+      const standaloneDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+      const argv = process.argv.slice(2);
+      await updateAfterStop({
+        run: (input) => runUpdate(defaultRunUpdateDeps(), input, () => {}),
+        restart: (args) => {
+          spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { detached: true, stdio: 'ignore', env: process.env }).unref();
+        },
+        print,
+        recordFailure: (dataDir, version, error) => recordUpdateFailure(dataDir, version, error),
+      }, {
+        version: update, installKind: installKindFrom(process.env), dataDir: launcher.dataDir, system: currentSystem(),
+        platform: process.platform, standaloneDir, argv, pid: process.pid,
+      });
+    }
   } catch (err) {
     // A stop that left something behind is a failure, not a clean stop.
     printError(messageOf(err));

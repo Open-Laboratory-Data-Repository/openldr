@@ -79,6 +79,18 @@ export interface LauncherDeps {
    * Optional: without it a failed start leaves the record, as before.
    */
   pendingMigrations?: (cfg: Config) => Promise<string[]>;
+  /** Slice 4: the folder holding openldr-release.json (launcherFiles), when running from a release. */
+  releaseDir?: string;
+  /**
+   * Slice 4: an OpenLDR update a site admin approved. `pending` is polled after `ready`, with the
+   * data folder: a version there makes the launcher stop itself for the update. The server itself
+   * tells the update helper it started, once it listens (finishUpdateAtStart, Codex #719).
+   */
+  update?: {
+    pending(dataDir: string): string | null | Promise<string | null>;
+  };
+  /** How often `update.pending` is asked. Default 5 seconds. */
+  updatePollMs?: number;
 }
 
 export interface Launcher {
@@ -97,9 +109,15 @@ export interface Launcher {
    * a signal, or a `stop` request on the control port.
    */
   done: Promise<StopResult>;
+  /** Slice 4: the OpenLDR version this launcher stopped itself to update to, or null. */
+  updateTo(): string | null;
+  /** The data folder this launcher runs on. */
+  dataDir: string;
 }
 
 export const STOP_WAIT_MS = 60_000;
+/** Slice 4: how often a running launcher looks for an approved update. */
+export const UPDATE_POLL_MS = 5_000;
 /**
  * How long the read of pending migrations after a failed start may take. Past it the version
  * record stays as it is. The first read has no limit: it pays the cold import of the bootstrap
@@ -192,10 +210,25 @@ function manifestVersion(file: string): string | undefined {
  */
 export function launcherFiles(
   appDir = resolve(dirname(fileURLToPath(import.meta.url)), '..'),
-): { studioDist: string; appVersion: string } {
+): { studioDist: string; appVersion: string; releaseDir?: string } {
   const appVersion =
     manifestVersion(resolve(appDir, '..', '..', 'package.json')) ?? manifestVersion(join(appDir, 'package.json')) ?? '0.0.0';
-  return { studioDist: resolve(appDir, '..', 'studio', 'dist'), appVersion };
+  const releaseDir = releaseDirBeside(appDir, appVersion);
+  return { studioDist: resolve(appDir, '..', 'studio', 'dist'), appVersion, ...(releaseDir ? { releaseDir } : {}) };
+}
+
+/** Central management slice 4: a release puts openldr-release.json beside its app folder
+ *  (packages/release desktop-pack.ts releaseMarkerPath). From apps/standalone that is three folders
+ *  up. Only a marker naming this very version counts: a copy from source code has none, and a
+ *  marker left by another version must not let this copy replace itself. */
+function releaseDirBeside(standaloneDir: string, appVersion: string): string | undefined {
+  const dir = resolve(standaloneDir, '..', '..', '..');
+  try {
+    const m = JSON.parse(readFileSync(join(dir, 'openldr-release.json'), 'utf8')) as { version?: unknown };
+    return m.version === appVersion ? dir : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -401,6 +434,9 @@ export async function runStart(
   let front: ShareProxy | undefined;
   let pg: RunningPostgres | undefined;
   let lockTaken = false;
+  /** Slice 4: the version an approved update asked for, once this launcher stops itself for it. */
+  let updateTo: string | null = null;
+  let updatePoll: NodeJS.Timeout | undefined;
   /** Removes each process listener this start added, apart from the two kinds of crash handler. */
   const removers: Array<() => void> = [];
   /** Removes the real crash handlers, which write a marker and exit. */
@@ -469,6 +505,7 @@ export async function runStart(
   const teardown = async (): Promise<StopResult> => {
     // A stop asked for while the start is still running waits for it, so nothing starts after it.
     await started;
+    if (updatePoll) clearInterval(updatePoll);
     let result: StopResult = 'clean';
     const problems: string[] = [];
     const note = (what: string, err: unknown) => problems.push(`${what}: ${hideSecrets(err, secrets).message}`);
@@ -678,6 +715,7 @@ export async function runStart(
         appVersion: deps.appVersion,
         cliEntry: deps.cliEntry,
         installKind: installKindFrom(process.env),
+        ...(deps.releaseDir ? { releaseDir: deps.releaseDir } : {}),
         ...(shareCert ? { share: { certFile: shareCert.certFile } } : {}),
         ...(opts.trustFile !== undefined ? { trustFile: opts.trustFile } : {}),
       }),
@@ -784,12 +822,33 @@ export async function runStart(
       deps.print('Another PC warns about the certificate the first time. Compare the fingerprint before you accept it.');
     }
     deps.emit?.({ event: 'ready', address, ...(shareInfo ? { share: shareInfo } : {}) });
+    // Slice 4: an update a site admin approves is written to update/request.json, by the server or
+    // by a CLI command in another process. This launcher outlives the server, so it is the one that
+    // stops for it. An unreadable request is no update.
+    if (deps.update) {
+      const watch = deps.update;
+      let asking = false;
+      updatePoll = setInterval(() => {
+        if (asking || updateTo !== null || stopping) return;
+        asking = true;
+        void Promise.resolve()
+          .then(() => watch.pending(paths.root))
+          .then((version) => {
+            if (version && updateTo === null && !stopping) {
+              updateTo = version;
+              void stop().catch(() => {});
+            }
+          }, () => {})
+          .finally(() => { asking = false; });
+      }, deps.updatePollMs ?? UPDATE_POLL_MS);
+      updatePoll.unref();
+    }
     deps.print(`Server log: ${paths.serverLog}`);
     if (!shareInfo && !LOCAL_HOSTS.has(opts.host)) {
       deps.print(`Listening on ${opts.host}. Sign-in travels over plain HTTP on this network.`);
     }
     markStarted();
-    return { address, ...(shareInfo ? { share: shareInfo } : {}), stop, done };
+    return { address, ...(shareInfo ? { share: shareInfo } : {}), stop, done, updateTo: () => updateTo, dataDir: paths.root };
   } catch (err) {
     // Server, Postgres, lock, listeners, then the control port.
     markStarted();

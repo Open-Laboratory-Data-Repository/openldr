@@ -223,7 +223,9 @@ Open the dots menu beside the tabs and choose **Save plan**.
 
 To give a site the same plan as another, choose **Copy plan from another site** and pick the site.
 
-A plan cannot change the OpenLDR version, and it cannot remove a plugin or a pack. Taking one out of the plan leaves it installed at the site.
+To update OpenLDR at the site, open the dots menu beside the tabs and choose **Set OpenLDR version**. Type a version such as `0.1.16`, or leave it empty for none. The site updates only after its administrator approves. A plan never moves OpenLDR back.
+
+A plan cannot remove a plugin or a pack. Taking one out of the plan leaves it installed at the site.
 
 ## Ask a site to add or reset a user
 
@@ -279,6 +281,7 @@ On central, sync plan sets and reads a site's plan. Set replaces the whole plan.
 pnpm openldr sync plan show lab-a
 pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
 pnpm openldr sync plan copy lab-a lab-b
+pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --openldr 0.1.16
 ```
 
 On central, sync job sends and reads user requests. Disable and reset need --force.

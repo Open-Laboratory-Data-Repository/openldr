@@ -61,6 +61,7 @@ Para que as pessoas usem também o Studio neste PC, junte a aplicação de compu
 - Com a sincronização ativa, cada site envia ao central a versão do OpenLDR, os plugins e o estado da sincronização. A informática do central vê-os em Definições, Sites.
 - O central também pode planear os plugins, os pacotes de conteúdo e as definições de sincronização de um site. O administrador do site aprova cada alteração, em Definições, Alterações do central.
 - O central também pode pedir a um site que adicione, desative ou reponha um utilizador. O administrador do site aprova cada pedido, e uma nova palavra-passe é mostrada uma vez a cada lado.
+- O central também pode planear uma versão mais recente do OpenLDR para um site. A aplicação de ambiente de trabalho e o lançador atualizam-se sozinhos depois de o administrador do site aprovar. Um servidor Docker continua a ser atualizado à mão.
 
 ## Limites
 

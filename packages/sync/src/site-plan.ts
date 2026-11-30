@@ -3,7 +3,8 @@ import { isIsoTime } from './iso-time';
 // Central management slice 2: the plan IT at central keeps for one site, and what the site sends
 // back about one revision of it. Both cross a trust boundary, so each side parses what it receives.
 // Unknown keys drop. Central sends ids and versions only; the site fetches bundles from its own
-// registries. There is no OpenLDR version and no removal in this slice (plan calls 1 and 2).
+// registries. A plan never removes anything (plan call 2). Slice 4 adds the OpenLDR version the
+// site should run: a plain X.Y.Z, so the release archive's name is exact.
 
 export interface PlanBundle { id: string; version: string }
 
@@ -11,6 +12,8 @@ export interface SitePlan {
   plugins: PlanBundle[];
   packs: PlanBundle[];
   settings: { syncIntervalMinutes?: number; updateCheckEnabled?: boolean };
+  /** The OpenLDR version this site should run. Absent: central has no view. */
+  openldrVersion?: string;
 }
 
 export const SITE_PLAN_MAX_BUNDLES = 100;
@@ -19,7 +22,7 @@ export type PlanOutcome = 'applied' | 'declined' | 'failed';
 
 export interface PlanStepResult {
   /** 'plan' is the whole revision: used when the changes could not be worked out at all. */
-  kind: 'plugin' | 'pack' | 'setting' | 'plan';
+  kind: 'plugin' | 'pack' | 'setting' | 'plan' | 'openldr';
   id: string;
   to: string;
   ok: boolean;
@@ -40,6 +43,8 @@ const LONG = 2000;
 // The marketplace's bundle id shape (packages/cli/src/market.ts parseBundleSpec).
 const BUNDLE_ID = /^[a-z0-9][a-z0-9._-]*$/;
 const SETTING_KEYS = ['syncIntervalMinutes', 'updateCheckEnabled'] as const;
+/** A plain release version. No leading v and no release candidate. */
+const PLAIN_VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
 class Bad extends Error {}
 
@@ -88,7 +93,12 @@ const settings = (v: unknown): SitePlan['settings'] => {
 export function parseSitePlan(raw: unknown): SitePlan | null {
   try {
     const p = obj(raw);
-    return { plugins: bundles(p.plugins), packs: bundles(p.packs), settings: settings(p.settings) };
+    const out: SitePlan = { plugins: bundles(p.plugins), packs: bundles(p.packs), settings: settings(p.settings) };
+    if (p.openldrVersion !== undefined) {
+      if (typeof p.openldrVersion !== 'string' || !PLAIN_VERSION.test(p.openldrVersion)) throw new Bad();
+      out.openldrVersion = p.openldrVersion;
+    }
+    return out;
   } catch (e) {
     if (e instanceof Bad) return null;
     throw e;
@@ -99,7 +109,7 @@ const step = (raw: unknown): PlanStepResult => {
   const s = obj(raw);
   if (typeof s.ok !== 'boolean') throw new Bad();
   return {
-    kind: oneOf(s.kind, ['plugin', 'pack', 'setting', 'plan'] as const),
+    kind: oneOf(s.kind, ['plugin', 'pack', 'setting', 'plan', 'openldr'] as const),
     id: str(s.id, SHORT),
     to: str(s.to, SHORT),
     ok: s.ok,
@@ -115,7 +125,7 @@ export function parsePlanResult(raw: unknown): PlanResult | null {
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) throw new Bad();
     const at = str(r.at, SHORT);
     if (!isIsoTime(at)) throw new Bad();
-    if (!Array.isArray(r.steps) || r.steps.length > 2 * SITE_PLAN_MAX_BUNDLES + SETTING_KEYS.length) throw new Bad();
+    if (!Array.isArray(r.steps) || r.steps.length > 2 * SITE_PLAN_MAX_BUNDLES + SETTING_KEYS.length + 1) throw new Bad();
     return {
       revision,
       outcome: oneOf(r.outcome, ['applied', 'declined', 'failed'] as const),

@@ -79,6 +79,20 @@ export function desktopLayout(system: DesktopSystem): DesktopLayout {
   };
 }
 
+/** Central management slice 4: the file that tells an installed copy it came from a release, and
+ *  which. It sits beside the app folder, so the launcher finds it at `<appDir>/../` on every system,
+ *  and it stays out of the top of the macOS app bundle. A copy without it runs from source code. */
+export const RELEASE_MARKER_NAME = 'openldr-release.json';
+
+export function releaseMarkerPath(system: DesktopSystem): string {
+  const app = desktopLayout(system).appDir;
+  return `${app.slice(0, app.lastIndexOf('/'))}/${RELEASE_MARKER_NAME}`;
+}
+
+export function releaseMarkerText(version: string, system: DesktopSystem): string {
+  return `${JSON.stringify({ version, system }, null, 2)}\n`;
+}
+
 /** Problems found in an archive's list of entries. Empty means it passed. */
 export function checkArchiveEntries(system: DesktopSystem, entries: readonly string[]): string[] {
   const l = desktopLayout(system);
@@ -98,6 +112,8 @@ export function checkArchiveEntries(system: DesktopSystem, entries: readonly str
     `${a}/apps/desktop/dist/main.js`,
     `${a}/apps/desktop/dist/preload.cjs`,
     `${a}/apps/desktop/pages/page.html`,
+    `${a}/apps/desktop/update/update-helper.sh`,
+    `${a}/apps/desktop/update/update-helper.ps1`,
     `${a}/apps/standalone/package.json`,
     `${a}/apps/standalone/dist/index.js`,
     `${a}/apps/standalone/dist/cli.js`,
@@ -108,6 +124,7 @@ export function checkArchiveEntries(system: DesktopSystem, entries: readonly str
     `${pgBin}/initdb${exe}`,
   ];
   if (system === 'linux-x64') required.push(`${l.root}/chrome-sandbox`);
+  required.push(releaseMarkerPath(system));
   // Electron's licence files. The macOS zip has them beside Electron.app; the pack moves them into the app.
   const licences = system === 'darwin-arm64' ? `${l.root}/Contents/Resources` : l.root;
   required.push(`${licences}/LICENSE`, `${licences}/LICENSES.chromium.html`);

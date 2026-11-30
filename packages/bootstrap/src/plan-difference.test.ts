@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SitePlan } from '@openldr/sync';
-import { planDifference, type PlanDifferenceDeps } from './plan-difference';
+import { planDifference, updateSupport, type PlanDifferenceDeps } from './plan-difference';
 
 function deps(over: Partial<PlanDifferenceDeps> = {}): PlanDifferenceDeps {
   return {
@@ -8,6 +8,8 @@ function deps(over: Partial<PlanDifferenceDeps> = {}): PlanDifferenceDeps {
     listPacks: async () => [],
     syncIntervalMinutes: async () => 15,
     updateCheckEnabled: async () => true,
+    runningVersion: '0.1.15',
+    updateSupport: () => null,
     findBundle: vi.fn(async ({ id }: { id: string }) => ({
       manifest: { type: id === 'lab-profile' ? 'content-pack' : 'plugin', capabilities: id === 'lab-bench' ? ['fhir:read', 'fhir:write'] : [] },
     })),
@@ -102,5 +104,82 @@ describe('planDifference', () => {
       findBundle: async () => ({ manifest: { type: 'plugin', capabilities: [{ kind: 'host:db' }, { kind: 'emit-fhir', resourceTypes: ['Patient'] }] } }),
     }), plan({ plugins: [{ id: 'lab-bench', version: '0.6.2' }] }));
     expect((steps[0] as { capabilities: string[] }).capabilities).toEqual(['host:db', 'emit-fhir (resourceTypes: ["Patient"])']);
+  });
+
+  // Central management slice 4: the OpenLDR version the site should run.
+  describe('the OpenLDR update step', () => {
+    it('the same version gives no step; a newer one gives a step at the end', async () => {
+      expect(await planDifference(deps(), plan({ openldrVersion: '0.1.15' }))).toEqual([]);
+      const steps = await planDifference(deps(), plan({ plugins: [{ id: 'other', version: '1.0.0' }], openldrVersion: '0.1.16' }));
+      expect(steps.map((s) => s.kind)).toEqual(['plugin', 'openldr']);
+      expect(steps[1]).toEqual({ kind: 'openldr', id: 'openldr', from: '0.1.15', to: '0.1.16', first: false, problem: null });
+    });
+
+    it('an older version is a step with a problem: a plan never moves OpenLDR back', async () => {
+      const [s] = await planDifference(deps(), plan({ openldrVersion: '0.1.14' }));
+      expect(s).toMatchObject({ kind: 'openldr', from: '0.1.15', to: '0.1.14', problem: 'A plan never moves OpenLDR back: this site runs 0.1.15 and the plan names 0.1.14.' });
+    });
+
+    it('an install that cannot update itself says why', async () => {
+      const why = 'This server runs in Docker. Update it by hand, as the upgrading guide says.';
+      const [s] = await planDifference(deps({ updateSupport: () => why }), plan({ openldrVersion: '0.1.16' }));
+      expect(s).toMatchObject({ kind: 'openldr', problem: why });
+    });
+
+    it('a running version that is not a plain version cannot update', async () => {
+      const [s] = await planDifference(deps({ runningVersion: '0.1.16-dev' }), plan({ openldrVersion: '0.1.16' }));
+      expect(s).toMatchObject({ kind: 'openldr', problem: 'This copy runs from source code. Update it with git.' });
+    });
+
+    it('a plugin the running version cannot have, but the plan version can, makes the update go first', async () => {
+      // Not listed for 0.1.15 at all, listed for 0.1.16.
+      const findBundle = vi.fn(async ({ id }: { id: string }, ce?: string) => {
+        if (id === 'lab-bench' && ce !== '0.1.16') throw new Error('lab-bench@0.7.0 was not found in any enabled registry');
+        return { manifest: { type: 'plugin', capabilities: ['fhir:read'] } };
+      });
+      const steps = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }], openldrVersion: '0.1.16' }));
+      expect(steps.map((s) => s.kind)).toEqual(['openldr', 'plugin']);
+      expect(steps[0]).toMatchObject({ first: true, problem: null });
+      expect(steps[1]).toMatchObject({ id: 'lab-bench', problem: null, capabilities: ['fhir:read'], afterUpdate: true });
+    });
+
+    // The real registry refuses a bundle whose range leaves out the OpenLDR it is asked for, with
+    // this wording (marketplace-registries.ts). Codex Task 4 finding 2: test that path, not a mock.
+    const registryRefusal = (ce: string) => new Error(`lab-bench 0.7.0 needs CE >=0.1.16; this CE is ${ce}`);
+
+    it('a plugin the registry refuses for the running version, but gives for the plan version, waits for the update', async () => {
+      const findBundle = vi.fn(async (_s: { id: string }, ce?: string) => {
+        if (ce !== '0.1.16') throw registryRefusal(ce ?? '0.1.15');
+        return { manifest: { type: 'plugin', capabilities: [] } };
+      });
+      const steps = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }], openldrVersion: '0.1.16' }));
+      expect(steps.map((s) => s.kind)).toEqual(['openldr', 'plugin']);
+      expect(steps[1]).toMatchObject({ problem: null, afterUpdate: true });
+    });
+
+    it('with no update in the plan, such a plugin shows the registry\'s reason', async () => {
+      const findBundle = vi.fn(async () => { throw registryRefusal('0.1.15'); });
+      const [s] = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }] }));
+      expect(s.problem).toBe('lab-bench 0.7.0 needs CE >=0.1.16; this CE is 0.1.15');
+      expect(findBundle).toHaveBeenCalledTimes(1);
+    });
+
+    it('a plugin the plan version cannot have either keeps the first reason', async () => {
+      const findBundle = vi.fn(async (_s: { id: string }, ce?: string) => { throw registryRefusal(ce ?? '0.1.15'); });
+      const steps = await planDifference(deps({ findBundle }), plan({ plugins: [{ id: 'lab-bench', version: '0.7.0' }], openldrVersion: '0.1.16' }));
+      expect(steps.map((s) => s.kind)).toEqual(['plugin', 'openldr']);
+      expect(steps[0].problem).toBe('lab-bench 0.7.0 needs CE >=0.1.16; this CE is 0.1.15');
+    });
+  });
+});
+
+describe('updateSupport', () => {
+  it('only a desktop or launcher install running from a release, with its data folder known, can update', () => {
+    const ok = { OPENLDR_INSTALL_KIND: 'desktop' as const, OPENLDR_DATA_DIR: '/d', OPENLDR_RELEASE_DIR: '/r' };
+    expect(updateSupport(ok)).toBeNull();
+    expect(updateSupport({ ...ok, OPENLDR_INSTALL_KIND: 'launcher' })).toBeNull();
+    expect(updateSupport({ ...ok, OPENLDR_INSTALL_KIND: 'server' })).toBe('This server runs in Docker. Update it by hand, as the upgrading guide says.');
+    expect(updateSupport({ ...ok, OPENLDR_RELEASE_DIR: undefined })).toBe('This copy runs from source code. Update it with git.');
+    expect(updateSupport({ ...ok, OPENLDR_DATA_DIR: undefined })).toBe('This server cannot restart itself.');
   });
 });

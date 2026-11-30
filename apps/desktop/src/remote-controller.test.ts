@@ -27,6 +27,10 @@ interface Options {
   certificate?: ServerCertificate;
   /** Makes saveSettings throw while it is true. */
   saveFails?: { now: boolean };
+  /** Slice 4: what the server says its version is. */
+  serverVersion?: string | null;
+  /** Slice 4: a version check of its own, for a test that holds one open. */
+  serverVersionCall?: (address: string) => Promise<string | null>;
 }
 
 function harness(o: Options = {}) {
@@ -44,6 +48,7 @@ function harness(o: Options = {}) {
   /** Waits the controller is in. A test lets one go by calling tick(). */
   const sleeps: Array<() => void> = [];
   const answers = [...(o.probes ?? ['ok'])];
+  const offers: Array<string | null> = [];
   const deps: RemoteDeps = {
     probe: o.probe ?? (async (address, pin) => {
       probed.push(address);
@@ -69,6 +74,9 @@ function harness(o: Options = {}) {
     log: (line) => void logs.push(line),
     strings: STRINGS.en,
     pollMs: 10_000,
+    ownVersion: '0.1.15',
+    serverVersion: o.serverVersionCall ?? (async () => (o.serverVersion === undefined ? '0.1.15' : o.serverVersion)),
+    offerUpdate: (v) => void offers.push(v),
   };
   const controller = new RemoteController(deps);
   /** Lets every wait that is open now end, as a clock moving on by one poll would. */
@@ -76,7 +84,7 @@ function harness(o: Options = {}) {
     for (const done of sleeps.splice(0)) done();
     await settle();
   };
-  return { controller, screens, pins, probed, probePins, read, exits, logs, saves, sleeps, tick, settings: () => settings, last: () => screens.at(-1), relaunches: () => relaunches };
+  return { controller, screens, pins, probed, probePins, read, exits, logs, saves, sleeps, tick, offers, settings: () => settings, last: () => screens.at(-1), relaunches: () => relaunches };
 }
 
 const saved = (fingerprint?: string): Settings => ({ startAtSignIn: false, mode: 'connect', server: { address: ADDRESS, ...(fingerprint ? { fingerprint } : {}) } });
@@ -578,5 +586,57 @@ describe('RemoteController, an accepted certificate that is withdrawn or replace
     h.controller.changeServer();
     await h.controller.connect('https://other:3443');
     expect(h.relaunches()).toBe(1);
+  });
+});
+
+// Central management slice 4: in connect mode the app updates itself, and only when asked.
+describe('RemoteController and a newer server', () => {
+  const saved: Settings = { startAtSignIn: false, mode: 'connect', server: { address: 'https://labpc:3443/studio/' } };
+
+  it('offers an update once Studio shows from a server that runs a newer version', async () => {
+    const h = harness({ settings: saved, serverVersion: '0.1.16' });
+    await h.controller.start();
+    await settle();
+    expect(h.offers).toEqual(['0.1.16']);
+    expect(h.controller.updateOffer()).toBe('0.1.16');
+  });
+
+  it('offers nothing when the server runs the same or an older version, or does not say', async () => {
+    for (const v of ['0.1.15', '0.1.14', null, 'latest']) {
+      const h = harness({ settings: saved, serverVersion: v });
+      await h.controller.start();
+      await settle();
+      expect(h.controller.updateOffer()).toBeNull();
+      expect(h.offers.every((o) => o === null)).toBe(true);
+    }
+  });
+
+  it('clears the offer when the person changes server (Codex #737)', async () => {
+    const h = harness({ settings: saved, serverVersion: '0.1.16' });
+    await h.controller.start();
+    await settle();
+    h.controller.changeServer();
+    expect(h.controller.updateOffer()).toBeNull();
+    expect(h.offers.at(-1)).toBeNull();
+  });
+
+  it('drops a slow answer from the old server, so it cannot replace the new server\'s offer (Codex #737)', async () => {
+    let answerA: (v: string | null) => void = () => {};
+    const h = harness({
+      settings: saved,
+      serverVersionCall: (address) => (address.includes('labpc')
+        ? new Promise<string | null>((done) => { answerA = done; })
+        : Promise.resolve('0.1.17')),
+    });
+    await h.controller.start();
+    await settle();
+    h.controller.changeServer();
+    await h.controller.connect('https://other:3443');
+    await settle();
+    expect(h.controller.updateOffer()).toBe('0.1.17');
+    answerA('0.1.16');
+    await settle();
+    expect(h.controller.updateOffer()).toBe('0.1.17');
+    expect(h.offers.at(-1)).toBe('0.1.17');
   });
 });

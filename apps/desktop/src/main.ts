@@ -25,6 +25,9 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 import { pickLang, STRINGS } from './strings';
 import { createShareSwitch } from './share-switch';
 import { trayTemplate } from './tray-menu';
+import { appStartMarker, createAppUpdater } from './app-update';
+import { currentSystem, defaultRunUpdateDeps, installLayout, markAppStarted, runUpdate, writeAppOnlyRequest } from '@openldr/self-update';
+import { randomUUID } from 'node:crypto';
 
 export type MainWindow = BrowserWindow;
 
@@ -119,6 +122,9 @@ function main(): void {
     beforeExit(code);
     app.exit(code);
   };
+
+  /** Slice 4: marks an app-only update started on the first page the main window loads. */
+  const startMark = appStartMarker(() => markAppStarted(userDir, app.getVersion()), log);
 
   /** The lock, once the app is ready. Before that nothing is locked and nothing asks for a PIN. */
   let lockFlow: LockFlow | undefined;
@@ -398,6 +404,10 @@ function main(): void {
     );
 
     w.webContents.on('did-finish-load', () => {
+      // Slice 4: a connect-mode app that just updated itself says it started once its window has
+      // loaded a page, so the helper keeps this version. A window that never loads gets it rolled
+      // back (Codex #737). Nothing happens when there is no such request.
+      if (!exiting) startMark.loaded();
       const url = w.webContents.getURL();
       if (onOwnPage()) {
         pageLoading = false;
@@ -692,7 +702,11 @@ function main(): void {
             shareOnNetwork: now.shareOnNetwork === true,
             share: local()?.share(),
             busy: shareSwitch.busy(),
-            ...(connectMode() ? { mode: 'connect' as const, ...(serverNow !== undefined ? { server: serverNow } : {}) } : {}),
+            ...(connectMode() ? {
+              mode: 'connect' as const,
+              ...(serverNow !== undefined ? { server: serverNow } : {}),
+              ...(remote()?.updateOffer() ? { appUpdate: remote()!.updateOffer()! } : {}),
+            } : {}),
             ...(isLocked() ? { locked: true } : {}),
           }, s, {
             open: showWindow,
@@ -722,6 +736,7 @@ function main(): void {
             switchMode: (to) => void modeSwitch.request(to),
             lock: () => lockFlow?.ask('set'),
             unlock: () => lockFlow?.ask('unlock'),
+            updateApp: () => void updateThisApp(),
           }),
         ),
       );
@@ -740,6 +755,19 @@ function main(): void {
         return launcher.startLauncher(target, port, on, undefined, share, dir !== undefined ? launcher.trustFileIn(dir) : undefined);
       },
       requestStop: () => launcher.requestStop(target),
+      // Central management slice 4: an approved OpenLDR update. Only a packaged app on a system a
+      // release is built for updates itself; a copy run from source code leaves it out.
+      ...(app.isPackaged && currentSystem() !== null ? {
+        runUpdate: (version: string, dataDir: string, step: (s: 'download' | 'restart') => void) => {
+          const system = currentSystem()!;
+          const l = installLayout(system, app.getAppPath());
+          return runUpdate(defaultRunUpdateDeps(), {
+            version, system, platform: process.platform, dataDir,
+            installRoot: l.installRoot, helperDir: l.helperDir, markerRel: l.markerRel, appPid: process.pid,
+            start: { command: l.binary, args: [] }, stop: l.command, appOnly: false,
+          }, step);
+        },
+      } : {}),
       answers: async (address) => {
         try {
           const res = await fetch(address, { redirect: 'manual', signal: AbortSignal.timeout(2000) });
@@ -813,8 +841,46 @@ function main(): void {
       }
     };
 
+    // Slice 4: the version the server runs, from its public /api/config, through the probe's own
+    // session so the pinned certificate is the one trusted.
+    const serverVersion = async (address: string, pin: PinnedServer | undefined): Promise<string | null> => {
+      const parsed = parseServerAddress(address);
+      if (!parsed.ok) return null;
+      try {
+        const res = await probeSession(pin).ses.fetch(`${parsed.origin}/api/config`, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+        if (!res.ok) return null;
+        const body = (await res.json()) as { version?: unknown };
+        return typeof body.version === 'string' ? body.version : null;
+      } catch {
+        return null;
+      }
+    };
+
+    // Slice 4: the person chose "Update this app" in connect mode. Only this app changes: the server
+    // has its own plan. The app writes its own request, starts the helper and exits.
+    const updateThisApp = createAppUpdater({
+      offer: () => remote()?.updateOffer(),
+      run: async (version) => {
+        const system = currentSystem();
+        if (!app.isPackaged || system === null) throw new Error('This copy cannot update itself. Install the new version with the installer.');
+        const l = installLayout(system, app.getAppPath());
+        writeAppOnlyRequest(userDir, { attempt: randomUUID(), version, from: app.getVersion(), at: new Date().toISOString() });
+        await runUpdate(defaultRunUpdateDeps(), {
+          version, system, platform: process.platform, dataDir: userDir,
+          installRoot: l.installRoot, helperDir: l.helperDir, markerRel: l.markerRel, appPid: process.pid,
+          start: { command: l.binary, args: [] }, stop: null, appOnly: true,
+        }, () => {});
+      },
+      exit: () => exit(0),
+      failed: (version, why) => void dialog.showMessageBox({ type: 'error', message: s.trayUpdateApp.replace('{version}', version), detail: why }),
+      log,
+    });
+
     const makeRemote = (): RemoteController => new RemoteController({
       probe,
+      ownVersion: app.getVersion(),
+      serverVersion,
+      offerUpdate: () => rebuildTray(),
       readCertificate: (host, port) => readServerCertificate(host, port),
       pin: (server) => {
         pinned = server;

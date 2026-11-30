@@ -3,22 +3,26 @@
 // say when an upload failed. scripts/release.ts builds, packs, uploads and reads the release back.
 // Everything here is pure and tested.
 
+import { RELEASE_SIG_NAME } from '@openldr/core';
 import { DESKTOP_SYSTEMS, archiveName } from './desktop-pack';
 
 export const SHA256SUMS_NAME = 'SHA256SUMS';
+/** Central management slice 4: the release key's signature over SHA256SUMS. */
+export const SHA256SUMS_SIG_NAME = RELEASE_SIG_NAME;
 
 /** The three archive names, one per system. */
 export function desktopArchiveNames(version: string): string[] {
   return DESKTOP_SYSTEMS.map((s) => archiveName(version, s));
 }
 
-/** The four file names a release carries for the desktop app, SHA256SUMS first.
+/** The five file names a release carries for the desktop app: SHA256SUMS, its signature, then the
+ *  archives.
  *
  *  The install script picks the newest release that lists an archive for its system, then needs
- *  SHA256SUMS. So SHA256SUMS goes onto a release before any archive, and everything that lists
- *  the four keeps that order. */
+ *  SHA256SUMS. An installed copy that updates itself also needs SHA256SUMS.sig. So both go onto a
+ *  release before any archive, and everything that lists the files keeps that order. */
 export function desktopAssetNames(version: string): string[] {
-  return [SHA256SUMS_NAME, ...desktopArchiveNames(version)];
+  return [SHA256SUMS_NAME, SHA256SUMS_SIG_NAME, ...desktopArchiveNames(version)];
 }
 
 /** Why the desktop packages cannot be built on this host, or null.
@@ -31,22 +35,23 @@ export function desktopPackRefusal(platform: NodeJS.Platform): string | null {
   return 'The desktop packages are built on Linux. Other systems cannot make them: the macOS and Linux packages need symbolic links, file modes and GNU tar. Run the release on the Linux release machine.';
 }
 
-/** Which of the four files the pack folder lacks, from the names found in it. */
+/** Which of the five files the pack folder lacks, from the names found in it. */
 export function missingDesktopFiles(version: string, namesOnDisk: readonly string[]): string[] {
   const found = new Set(namesOnDisk);
   return desktopAssetNames(version).filter((name) => !found.has(name));
 }
 
 /** The commands that upload `names` by hand. gh may send the files of one call in any order, so
- *  SHA256SUMS gets its own command, first, when an archive goes too. */
+ *  SHA256SUMS and its signature get their own command, first, when an archive goes too. */
 function uploadCommands(version: string, names: readonly string[], outDir: string): string[] {
   const tag = `v${version}`;
   const command = (group: readonly string[]): string =>
     `  gh release upload ${tag} ${group.map((name) => `${outDir}/${tag}/${name}`).join(' ')} --clobber`;
-  const archives = names.filter((name) => name !== SHA256SUMS_NAME);
-  if (!names.includes(SHA256SUMS_NAME)) return [command(archives)];
-  if (archives.length === 0) return [command([SHA256SUMS_NAME])];
-  return [command([SHA256SUMS_NAME]), command(archives)];
+  const first: string[] = names.filter((name) => name === SHA256SUMS_NAME || name === SHA256SUMS_SIG_NAME);
+  const archives = names.filter((name) => !first.includes(name));
+  if (first.length === 0) return [command(archives)];
+  if (archives.length === 0) return [command(first)];
+  return [command(first), command(archives)];
 }
 
 /** The lines both upload messages end with: why the tag stays, and how to finish. */
@@ -77,7 +82,7 @@ export function uploadFailureMessage(version: string, missing: readonly string[]
 /** What to print when the release could not be read back after the upload.
  *
  *  Nobody knows which files arrived, so this does not claim any is missing. It gives the commands
- *  for all four; `--clobber` makes sending one that did arrive safe. */
+ *  for all five; `--clobber` makes sending one that did arrive safe. */
 export function uploadUnconfirmedMessage(version: string, outDir: string): string {
   return [
     `⛔ the release v${version} is public, but it could not be read back, so its desktop files could not be confirmed.`,

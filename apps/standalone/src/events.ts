@@ -10,7 +10,8 @@ export type LauncherEvent =
   | { event: 'recovering' }
   | { event: 'ready'; address: string; share?: ShareInfo }
   | { event: 'stopping' }
-  | { event: 'stopped'; result: 'clean' | 'forced' }
+  /** `update` (slice 4): this launcher stopped itself so OpenLDR can update to that version. */
+  | { event: 'stopped'; result: 'clean' | 'forced'; update?: string }
   | { event: 'error'; message: string };
 
 /** Writes one JSON object and a newline per event to the descriptor. A failed write is ignored. */

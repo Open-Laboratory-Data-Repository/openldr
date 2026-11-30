@@ -488,6 +488,7 @@ export async function runSyncPlanShow(siteId: string, opts: JsonOpt): Promise<nu
     const p = v.plan;
     const lines = [
       `site ${safe(siteId)}, revision ${v.revision}, saved ${v.savedAt ?? '-'} by ${safe(v.savedBy ?? '-')}`,
+      ...(p.openldrVersion !== undefined ? [`  OpenLDR ${safe(p.openldrVersion)}`] : []),
       ...p.plugins.map((b) => `  plugin ${safe(b.id)} ${safe(b.version)}`),
       ...p.packs.map((b) => `  pack ${safe(b.id)} ${safe(b.version)}`),
       ...(p.settings.syncIntervalMinutes !== undefined ? [`  sync interval ${p.settings.syncIntervalMinutes} min`] : []),
@@ -496,7 +497,7 @@ export async function runSyncPlanShow(siteId: string, opts: JsonOpt): Promise<nu
     const r = v.result;
     if (r) {
       lines.push(`last result: revision ${r.revision} ${r.outcome} by ${safe(r.by)} at ${r.at}`);
-      for (const st of r.steps.filter((x) => !x.ok)) lines.push(`  ${safe(`${st.kind} ${st.id} ${st.to}: ${st.error ?? ''}`)}`);
+      for (const st of r.steps.filter((x) => !x.ok)) lines.push(`  ${safe(`${st.kind === 'openldr' ? `OpenLDR ${st.to}` : `${st.kind} ${st.id} ${st.to}`}: ${st.error ?? ''}`)}`);
     } else {
       lines.push('last result: none yet');
     }
@@ -512,7 +513,7 @@ export async function runSyncPlanShow(siteId: string, opts: JsonOpt): Promise<nu
 const SPEC = /^([a-z0-9][a-z0-9._-]*)@(\S+)$/;
 export async function runSyncPlanSet(
   siteId: string,
-  opts: JsonOpt & { plugin?: string[]; pack?: string[]; syncInterval?: string; updateCheck?: string },
+  opts: JsonOpt & { plugin?: string[]; pack?: string[]; syncInterval?: string; updateCheck?: string; openldr?: string },
 ): Promise<number> {
   const bundles = (specs: string[] | undefined): { id: string; version: string }[] | string => {
     const out: { id: string; version: string }[] = [];
@@ -536,9 +537,11 @@ export async function runSyncPlanSet(
     if (opts.updateCheck !== 'on' && opts.updateCheck !== 'off') return fail(opts.json, '--update-check takes on or off');
     settings.updateCheckEnabled = opts.updateCheck === 'on';
   }
+  if (opts.openldr !== undefined && !/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(opts.openldr)) return fail(opts.json, '--openldr takes a version such as 0.1.16');
   const ctx = await createAppContext(loadConfig());
   try {
-    const v = await saveSitePlan(ctx, siteId, { plugins, packs, settings }, cliActor());
+    const plan = { plugins, packs, settings, ...(opts.openldr !== undefined ? { openldrVersion: opts.openldr } : {}) };
+    const v = await saveSitePlan(ctx, siteId, plan, cliActor());
     emit(opts.json, v, `saved revision ${v.revision} for ${safe(siteId)}; it waits there for a site administrator`);
     return 0;
   } catch (e) {

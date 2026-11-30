@@ -261,6 +261,27 @@ Le chemin du message est la commande `openldr-standalone` de votre installation.
 
 Si l'installateur refuse encore, une base de données laissée par un OpenLDR arrêté de force tourne peut-être toujours. `stop` dit alors `OpenLDR is not running.`, car seule la base de données reste. Démarrez l'application une fois et attendez Studio. Quand l'application démarre OpenLDR, OpenLDR arrête d'abord une base de données restée en marche sur le même dossier de données. Sélectionnez ensuite **Quitter** dans le menu de la zone de notification, puis relancez la ligne d'installation.
 
+### Une mise à jour approuvée depuis le central
+
+Avec la synchronisation active, le central peut prévoir une version plus récente d'OpenLDR pour ce site. Quand un administrateur du site l'approuve sous **Paramètres**, **Changements du central**, l'application fait la mise à jour d'elle-même :
+
+1. Elle arrête OpenLDR. Les connexions sont interrompues jusqu'au démarrage de la nouvelle version.
+2. Elle télécharge la version et vérifie sa signature. Une version que cette installation ne reconnaît pas n'est pas utilisée. Sur une liaison lente, c'est la partie la plus longue de l'arrêt.
+3. Elle fait une copie de la base de données. Il faut un espace disque libre de 1,2 fois la taille de la base de données.
+4. Elle met la nouvelle version en place et la démarre. La fenêtre affiche **Mise à jour d’OpenLDR vers 0.1.16**.
+
+Si le téléchargement, la vérification de la signature ou la copie échoue, OpenLDR redémarre sur l'ancienne version, et le site voit la raison sous **Changements du central**.
+
+L'ancienne version reste à côté de la nouvelle, dans un dossier dont le nom finit par `.old`, jusqu'à la mise à jour suivante.
+
+Si la nouvelle version ne démarre pas en 3 minutes, l'application remet l'ancienne version et la copie de la base de données, puis démarre l'ancienne version. Le site voit l'erreur sous **Changements du central**. Corrigez la cause, puis approuvez de nouveau la mise à jour. Si la copie de la base de données ne peut pas être remise, OpenLDR reste arrêté et l'erreur le dit. Remettez la copie à la main depuis le dossier `update` du dossier de données avant de démarrer l'ancienne version.
+
+Un lanceur utilisé seul, sans l'application, fait de même. Il s'arrête, se met à jour et redémarre avec les options qu'il avait.
+
+### Mettre à jour un PC en mode connexion
+
+Un PC en mode connexion affiche le Studio du serveur, donc la mise à jour du serveur ne l'atteint pas. Quand le serveur a une version plus récente, le menu de la zone de notification propose **Mettre à jour cette application vers 0.1.16**. Rien ne se fait tant que vous ne le choisissez pas. L'application ne met alors à jour qu'elle-même.
+
 ## Désinstaller
 
 Quittez d'abord OpenLDR. Si l'installateur refuse avec `OpenLDR is running.`, suivez les étapes de **Mettre à jour**. Sous Linux et macOS :
@@ -351,7 +372,8 @@ Pas encore signalé :
 ## Limites
 
 - Cet ordinateur seulement, sauf si **Partager sur le réseau du laboratoire** est coché. L'application démarre OpenLDR sur `127.0.0.1`. Le partage ouvre un second port, chiffré, pour les autres PC du réseau du laboratoire.
-- L'application ne se met pas à jour elle-même. Relancez la ligne d'installation.
+- L'application se met à jour d'elle-même seulement pour une mise à jour approuvée depuis le central, ou depuis la zone de notification en mode connexion. Sinon, relancez la ligne d'installation.
+- Les mises à jour depuis le central sont prouvées sur Linux pour le lanceur utilisé seul : une mise à jour, un retour en arrière et un téléchargement refusé. La mise à jour lancée par la fenêtre de l'application, et celle de la zone de notification en mode connexion, ne sont pas encore prouvées sur une installation empaquetée. Sur Windows et macOS, l'assistant de mise à jour n'a jamais tourné.
 - L'application ne porte la signature d'aucun éditeur sous macOS ni sous Windows.
 - Sous macOS, la fenêtre peut s'ouvrir quand l'application démarre à la connexion. Ce n'est pas prouvé.
 - `desktop.log` grossit sans limite, comme `server.log` et `postgres.log`. Supprimez-le après avoir sélectionné **Quitter**.

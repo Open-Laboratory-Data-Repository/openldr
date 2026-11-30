@@ -16,7 +16,8 @@ export type LauncherEvent =
   | { event: 'recovering' }
   | { event: 'ready'; address: string; share?: ShareInfo }
   | { event: 'stopping' }
-  | { event: 'stopped'; result: 'clean' | 'forced' }
+  /** `update` (slice 4): the launcher stopped itself so OpenLDR can update to that version. */
+  | { event: 'stopped'; result: 'clean' | 'forced'; update?: string }
   | { event: 'error'; message: string };
 
 /**
@@ -80,7 +81,10 @@ export function parseEventLine(line: string): LauncherEvent | undefined {
     case 'stopping':
       return { event: 'stopping' };
     case 'stopped':
-      return v.result === 'clean' || v.result === 'forced' ? { event: 'stopped', result: v.result } : undefined;
+      if (v.result !== 'clean' && v.result !== 'forced') return undefined;
+      return typeof v.update === 'string' && /^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(v.update)
+        ? { event: 'stopped', result: v.result, update: v.update }
+        : { event: 'stopped', result: v.result };
     case 'error':
       return typeof v.message === 'string' ? { event: 'error', message: v.message } : undefined;
     default:

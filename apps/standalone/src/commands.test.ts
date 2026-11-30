@@ -691,6 +691,50 @@ describe('runStart events', () => {
   });
 });
 
+// Central management slice 4: an approved OpenLDR update.
+describe('runStart and an approved update', () => {
+  it('stops itself when a request names another version, and says which', async () => {
+    const f = fakes();
+    let pending: string | null = null;
+    f.deps.update = { pending: () => pending };
+    f.deps.updatePollMs = 10;
+    const l = await start(f.deps);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(l.updateTo()).toBeNull();
+    pending = '0.1.16';
+    const result = await l.done;
+    launchers.splice(launchers.indexOf(l), 1);
+    expect(result).toBe('clean');
+    expect(l.updateTo()).toBe('0.1.16');
+    expect(f.server.closed).toBe(true);
+  });
+
+  it('a request that cannot be read is no update', async () => {
+    const f = fakes();
+    f.deps.update = { pending: () => { throw new Error('unreadable'); } };
+    f.deps.updatePollMs = 10;
+    const l = await start(f.deps);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(l.updateTo()).toBeNull();
+    expect(f.server.closed).not.toBe(true);
+  });
+});
+
+describe('launcherFiles and the release marker', () => {
+  it('finds the release folder only beside a marker naming its own version', async () => {
+    const top = await mkdtemp(join(tmpdir(), 'openldr-release-'));
+    const standalone = join(top, 'resources', 'app', 'apps', 'standalone');
+    await mkdir(standalone, { recursive: true });
+    await writeFile(join(top, 'resources', 'app', 'package.json'), JSON.stringify({ version: '0.1.16' }));
+    expect(launcherFiles(standalone).releaseDir).toBeUndefined();
+    await writeFile(join(top, 'resources', 'openldr-release.json'), JSON.stringify({ version: '0.1.15', system: 'linux-x64' }));
+    expect(launcherFiles(standalone).releaseDir).toBeUndefined();
+    await writeFile(join(top, 'resources', 'openldr-release.json'), JSON.stringify({ version: '0.1.16', system: 'linux-x64' }));
+    expect(launcherFiles(standalone).releaseDir).toBe(join(top, 'resources'));
+    await rm(top, { recursive: true, force: true });
+  });
+});
+
 describe('runStart and the version that last used the data folder', () => {
   it('refuses a folder a newer version used, before it reads the state file or starts Postgres', async () => {
     // No state file, so a start that went past the check would create one.
@@ -2024,6 +2068,8 @@ describe('handleSignals', () => {
     const calls: boolean[] = [];
     const launcher: Launcher = {
       address: ADDRESS,
+      updateTo: () => null,
+      dataDir: root,
       stop: async (force?: boolean) => {
         calls.push(Boolean(force));
         return 'clean';
@@ -2149,7 +2195,7 @@ describe('handleSignals', () => {
     const onUnhandled = (e: unknown) => unhandled.push(e);
     process.on('unhandledRejection', onUnhandled);
     try {
-      signals.attach({ address: ADDRESS, stop: () => Promise.reject(new Error('stop boom')), done: Promise.resolve('clean') });
+      signals.attach({ address: ADDRESS, stop: () => Promise.reject(new Error('stop boom')), done: Promise.resolve('clean'), updateTo: () => null, dataDir: root });
       at(0, 'SIGINT');
       await new Promise((r) => setTimeout(r, 20));
       expect(unhandled).toEqual([]);

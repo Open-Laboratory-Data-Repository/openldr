@@ -43,9 +43,16 @@ describe('saveSitePlan', () => {
     expect((await saveSitePlan(ctx, 'lab-a', plan('0.6.8'), actor)).revision).toBe(2);
   });
 
+  it('saves the OpenLDR version a site should run', async () => {
+    const { ctx } = fakeCtx();
+    const v = await saveSitePlan(ctx, 'lab-a', { ...plan('0.6.7'), openldrVersion: '0.1.16' }, actor);
+    expect(v.plan).toMatchObject({ openldrVersion: '0.1.16' });
+  });
+
   it('refuses an invalid plan', async () => {
     const { ctx, plans } = fakeCtx();
     await expect(saveSitePlan(ctx, 'lab-a', { plugins: 'x' }, actor)).rejects.toBeInstanceOf(InvalidPlanError);
+    await expect(saveSitePlan(ctx, 'lab-a', { ...plan('0.6.7'), openldrVersion: 'latest' }, actor)).rejects.toBeInstanceOf(InvalidPlanError);
     expect(plans.size).toBe(0);
   });
 

@@ -4,6 +4,13 @@
 
 Run maintenance on the OpenLDR host, from your installed Compose folder. The examples use `~/Downloads/openldr_ce` on Linux/macOS and `C:\openldr_ce` in PowerShell. Replace these paths with your installation. The blue prompt is already shown by the terminal. Type the command only. Configuration snippets name the file to edit; they are not terminal commands. Pictures are examples, not proof that maintenance succeeded. Sample data is optional.
 
+## Updates planned by central
+
+Central can plan a newer OpenLDR for a site. Only the desktop app and its launcher apply it by themselves, once the site's administrator approves it.
+
+- A Docker server does not update itself. Its update step shows `This server runs in Docker. Update it by hand, as the upgrading guide says.` Follow this guide.
+- A copy run from source code shows `This copy runs from source code. Update it with git.` Check out the new release tag, install, and start it again.
+
 ## Prepare the release
 
 Schedule downtime. Keep the same project name, environment file and overlays throughout. Preserve the database engine versions. Read release notes before choosing the application release.

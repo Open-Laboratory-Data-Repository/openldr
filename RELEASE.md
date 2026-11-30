@@ -189,6 +189,39 @@ Two separate credentials are needed here, and they are not interchangeable:
   It prints `Login Succeeded`. It reuses the `gh` token, so no PAT needs pasting. Measured
   2026-10-14.
 
+### The release key
+
+Desktop installs update themselves from a release only when its `SHA256SUMS` carries a signature
+they trust. `pnpm release` signs `SHA256SUMS` and uploads the signature as `SHA256SUMS.sig`.
+It refuses to start when it cannot sign:
+
+- `OPENLDR_RELEASE_KEY_FILE` is not set, or the file is not an Ed25519 key.
+- `packages/core/src/release-keys.ts` is empty.
+- The key in the file is not one listed in `release-keys.ts`.
+
+Make the key once, on a machine kept offline:
+
+```
+pnpm release:keygen <out-folder>
+```
+
+It writes `<out-folder>/openldr-release-key.pkcs8`, readable only by you, and prints the public
+key and its fingerprint. It refuses to overwrite a key file that is already there.
+
+1. Paste the public key into `packages/core/src/release-keys.ts`, then commit and release that
+   change like any other. Installs trust only the keys built into them.
+2. Keep the private file offline, with a second copy somewhere safe. Never commit it, copy it to
+   a server, or use it as a marketplace publisher key.
+3. Before `pnpm release`, set `OPENLDR_RELEASE_KEY_FILE` to the private file's path.
+
+A lost key cannot sign for installs that trust only it. To change keys:
+
+1. Add the new public key beside the old one in `release-keys.ts`.
+2. Sign that release with the **old** private key. Installs in the field trust only the old key,
+   so they cannot check a release signed with the new key alone.
+3. Sign later releases with the new key. Remove the old public key only once installs run a
+   release that trusts the new one.
+
 ### First release
 
 `package.json` is currently at `0.1.0`, and `0.1.0` is already published: all five images

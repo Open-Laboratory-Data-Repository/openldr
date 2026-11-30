@@ -186,3 +186,48 @@ describe('CentralChanges jobs', () => {
     expect(await jobMenu()).toEqual(['No actions']);
   });
 });
+
+// Central management slice 4: an OpenLDR update, before, while and after it runs.
+describe('CentralChanges and an OpenLDR update', () => {
+  const update: api.CentralChangeStep = { kind: 'openldr', id: 'openldr', from: '0.1.14', to: '0.1.16', first: false, problem: null };
+
+  it('while it runs, the state names the version and the row menu holds only View changes', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view({ state: 'updating', updatingTo: '0.1.16', steps: [] }));
+    renderPage();
+    expect(await screen.findByText('Updating to 0.1.16')).toBeTruthy();
+    // The changes column has nothing to count while the update runs (live check showed 0).
+    expect(screen.queryByText('0')).toBeNull();
+    expect(await rowMenu()).toEqual(['View changes']);
+  });
+
+  it('a failed update shows its error under the state', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view({
+      state: 'failed', steps: [update],
+      result: { ...applied, outcome: 'failed', steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'The update did not start.' }] },
+    }));
+    renderPage();
+    expect(await screen.findByText('Failed')).toBeTruthy();
+    expect(screen.getByText('OpenLDR 0.1.16: The update did not start.')).toBeTruthy();
+  });
+
+  it('the confirm warns of the restart, and an approval that starts the update says so in a toast', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view({ steps: [...steps, update] }));
+    (api.approveCentralChanges as any).mockResolvedValue({ revision: 3, outcome: 'updating', version: '0.1.16', at: '2026-11-30T12:00:00.000Z' });
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    expect(await screen.findByText('OpenLDR will restart. Sign-ins end for a few minutes.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('OpenLDR is updating to 0.1.16. It restarts by itself. Sign in again in a few minutes.'));
+  });
+
+  it('a confirm with no update has no restart warning', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue(view());
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    await screen.findByText(/lab-bench: fhir:read/);
+    expect(screen.queryByText(/OpenLDR will restart/)).toBeNull();
+  });
+});
+
