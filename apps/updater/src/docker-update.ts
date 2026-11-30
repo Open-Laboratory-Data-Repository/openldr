@@ -61,6 +61,7 @@ const WAIT_MS = 600_000;
 const POLL_MS = 5_000;
 const KEEP_FINISHED = 50;
 const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
+const IMAGE_ID = /^sha256:[0-9a-f]{64}$/;
 
 // ---- the install's .env ------------------------------------------------------------------------
 
@@ -196,11 +197,26 @@ function readOldJson<T>(d: DockerUpdateDeps, attempt: string, name: string, fall
 /** Tags the exact images that ran before as the old version again, so `up` starts those and not
  *  whatever a moving tag now names (Codex #780). Safe to repeat. */
 async function restoreOldImages(d: DockerUpdateDeps, a: Attempt): Promise<void> {
-  const images = readOldJson<Record<string, string>>(d, a.attempt, 'images.json', {});
-  for (const [service, id] of Object.entries(images)) {
-    if (!/^sha256:[0-9a-z-]+$/.test(id) || !/^[a-z]+$/.test(service)) continue;
+  // Fails closed: a missing or damaged record, or a service without its id, is an error, never a
+  // skipped tag that would let `up` start whatever the tag names now (Codex #782).
+  let images: Record<string, unknown>;
+  try {
+    images = JSON.parse(readFileSync(join(backupDir(d, a.attempt), 'old', 'images.json'), 'utf8')) as Record<string, unknown>;
+  } catch (e) {
+    throw new Error(`the record of the images ${a.from} ran could not be read (${message(e)})`);
+  }
+  for (const service of services(readEnv(d))) {
+    const id = images[service];
+    if (typeof id !== 'string' || !IMAGE_ID.test(id)) throw new Error(`the record has no image for the ${service} service`);
     await d.docker(['tag', id, `${d.registry}/openldr-${service}:${a.from}`]);
   }
+}
+
+/** The result when the old version cannot be started as it was: everything stays stopped. */
+function leftStopped(d: DockerUpdateDeps, a: Attempt, why: string): DockerUpdateOutcome {
+  result(d, a, 'failed', `OpenLDR ${a.version} was not kept, and ${why}, so OpenLDR was left stopped. Restore the backup in updater-state by hand before you start ${a.from}.`);
+  finish(d, a);
+  return 'failed';
 }
 
 /** Puts the saved install files and .env back. The same bytes each time, so it can run again. */
@@ -244,22 +260,35 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
   if (file.kind !== 'ok') return 'none';
   const req = file.req;
   if (readFinished(d).includes(req.attempt)) return 'none';
-  const env = readEnv(d);
-  const running = envValue(env, 'OPENLDR_VERSION');
-  if (running === req.version) return 'none';
   const existing = readUpdateResult(d.dataDir);
   if (existing && existing.attempt === req.attempt) return 'none';
 
   // `from` is the version the api wrote, which the api's reader accepts in a result (Codex #780).
   const a: Attempt = { attempt: req.attempt, version: req.version, from: req.from, revision: req.revision, step: 'prepared' };
   const refuse = (why: string): DockerUpdateOutcome => {
-    rmSync(join(d.stateDir, 'download'), { recursive: true, force: true });
+    // The result first: a cleanup that fails must not hide the refusal (Codex #782).
     result(d, a, 'failed', why);
     finish(d, a);
+    try {
+      rmSync(join(d.stateDir, 'download'), { recursive: true, force: true });
+    } catch (e) {
+      d.log(`update ${a.attempt}: could not remove the download: ${message(e)}`);
+    }
     return 'failed';
   };
+  let env: string;
+  try {
+    env = readEnv(d);
+  } catch (e) {
+    return refuse(`This server's .env could not be read, so the update was not run: ${message(e)}`);
+  }
+  const running = envValue(env, 'OPENLDR_VERSION');
+  if (running === req.version) return 'none';
   if (!running || !VERSION.test(running)) {
     return refuse(`This server runs the image tag "${(running ?? '').slice(0, 40)}", not a version, so it cannot update itself. Pin a version in .env as the upgrading guide says, then approve again.`);
+  }
+  if (running !== req.from) {
+    return refuse(`This server runs OpenLDR ${running}, but the update was asked from ${req.from}, so it was not run. Approve the plan again.`);
   }
 
   // Before anything stops. Any error here is a failed result, and nothing has stopped (Codex #780).
@@ -279,7 +308,12 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
       await d.docker(['pull', byDigest]);
       await d.docker(['tag', byDigest, `${d.registry}/${image.name}:${req.version}`]);
     }
-    saveOldState(d, a.attempt, await d.serviceImages(svc));
+    // Every service needs its real image id before anything stops (Codex #782).
+    const images = await d.serviceImages(svc);
+    for (const service of svc) {
+      if (!IMAGE_ID.test(images[service] ?? '')) throw new Error(`No image id was found for the ${service} service, so the update was not run.`);
+    }
+    saveOldState(d, a.attempt, images);
   } catch (e) {
     return refuse(message(e));
   }
@@ -298,7 +332,11 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
   } catch (e) {
     // Nothing was swapped yet: the old version starts again. Older backups stay (Codex #755 E).
     restoreOldFiles(d, at.attempt);
-    await restoreOldImages(d, at);
+    try {
+      await restoreOldImages(d, at);
+    } catch (imgErr) {
+      return leftStopped(d, at, message(imgErr));
+    }
     await d.compose(['up', '-d', '--pull', 'never', ...svc]);
     result(d, at, 'failed', `A copy of the databases could not be made, so the update was not run: ${message(e)} OpenLDR ${at.from} was started again.`);
     finish(d, at);
@@ -352,7 +390,11 @@ async function rollBack(d: DockerUpdateDeps, a: Attempt, from: Step, why?: strin
   }
   if (todo('rb-files-restored')) {
     restoreOldFiles(d, at.attempt);
-    await restoreOldImages(d, at);
+    try {
+      await restoreOldImages(d, at);
+    } catch (e) {
+      return leftStopped(d, at, message(e));
+    }
     at = save(d, at, 'rb-files-restored');
   }
   if (todo('rb-db-restored')) {
@@ -397,7 +439,11 @@ export async function resumeDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpd
     case 'stopped':
     case 'dumped':
       restoreOldFiles(d, a.attempt);
-      await restoreOldImages(d, a);
+      try {
+        await restoreOldImages(d, a);
+      } catch (e) {
+        return leftStopped(d, a, message(e));
+      }
       await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
       result(d, a, 'failed', `The update was interrupted before OpenLDR ${a.version} started. OpenLDR ${a.from} was started again.`);
       finish(d, a);

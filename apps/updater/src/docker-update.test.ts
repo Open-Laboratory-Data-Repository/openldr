@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
 import { IMAGE_NAMES } from '@openldr/release';
@@ -28,7 +29,7 @@ const request = (over: Partial<UpdateRequest> = {}): UpdateRequest => ({
   reviewed: {}, done: [], then: 'finish', requestedAt: T0.toISOString(), ...over,
 });
 
-interface Options { startsNew?: boolean; failPg?: (tool: string, args: string[]) => boolean; prepareError?: string; free?: number; env?: string; failNewUp?: boolean; sizesError?: string; noRealm?: boolean }
+interface Options { startsNew?: boolean; failPg?: (tool: string, args: string[]) => boolean; prepareError?: string; free?: number; env?: string; failNewUp?: boolean; sizesError?: string; noRealm?: boolean; images?: (svc: string[]) => Record<string, string> }
 
 function setup(o: Options = {}) {
   const top = mkdtempSync(join(tmpdir(), 'openldr-docker-update-'));
@@ -67,7 +68,7 @@ function setup(o: Options = {}) {
     },
     freeBytes: () => o.free ?? 10_000_000,
     dbSizes: async () => { if (o.sizesError) throw new Error(o.sizesError); return 1_000_000; },
-    serviceImages: async (svc) => Object.fromEntries(svc.map((n) => [n, `sha256:old-${n}`])),
+    serviceImages: async (svc) => (o.images ? o.images(svc) : Object.fromEntries(svc.map((n) => [n, imageId(n)]))),
     oldApiHealthy: async () => true,
     prepare: async () => {
       prepares++;
@@ -83,8 +84,16 @@ function setup(o: Options = {}) {
   const step = () => (JSON.parse(readFileSync(join(stateDir, 'attempt.json'), 'utf8')) as { step: string }).step;
   const checkpoint = (attempt: Record<string, unknown>) => writeFileSync(join(stateDir, 'attempt.json'), JSON.stringify({ attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', revision: 3, ...attempt }));
   const installed = (asset: string) => readFileSync(join(installDir, INSTALL_FILES.find((f) => f.asset === asset)!.installed), 'utf8');
-  return { deps, log, installDir, stateDir, dataDir, env, result, step, checkpoint, installed, prepares: () => prepares, clock: () => clock };
+  /** The backup a checkpoint past `prepared` has: the old .env and the old images' ids. */
+  const seedOld = () => {
+    mkdirSync(join(stateDir, `backup-${ATTEMPT}`, 'old'), { recursive: true });
+    writeFileSync(join(stateDir, `backup-${ATTEMPT}`, 'old', '.env'), o.env ?? ENV);
+    writeFileSync(join(stateDir, `backup-${ATTEMPT}`, 'old', 'images.json'), JSON.stringify(Object.fromEntries(['api', 'studio', 'web', 'gateway', 'keycloak'].map((n) => [n, imageId(n)]))));
+  };
+  return { deps, log, installDir, stateDir, dataDir, env, result, step, checkpoint, installed, seedOld, prepares: () => prepares, clock: () => clock };
 }
+/** A real-looking image id per service, 64 hex digits. */
+const imageId = (svc: string) => `sha256:${createHash('sha256').update(svc).digest('hex')}`;
 const first = (log: string[], prefix: string) => log.findIndex((l) => l.startsWith(prefix));
 const last = (log: string[], prefix: string) => log.map((l, i) => (l.startsWith(prefix) ? i : -1)).filter((i) => i >= 0).at(-1) ?? -1;
 
@@ -175,6 +184,7 @@ describe('runDockerUpdate', () => {
     expect(await runDockerUpdate(s.deps)).toBe('none');
     expect(s.prepares()).toBe(1);
     const t = setup({ startsNew: false });
+    t.seedOld();
     t.checkpoint({ step: 'started-new', startedNewAt: T0.toISOString() });
     writeUpdateRequest(t.dataDir, request({ attempt: NEXT }));
     expect(await runDockerUpdate(t.deps)).toBe('rolled_back');
@@ -208,8 +218,7 @@ describe('resumeDockerUpdate (Codex #757, #759)', () => {
   it('stopped before the files were written: the old version starts again with a failed result, twice safely', async () => {
     for (const step of ['prepared', 'stopping', 'stopped', 'dumped']) {
       const s = setup();
-      mkdirSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old'), { recursive: true });
-      writeFileSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old', '.env'), ENV);
+      s.seedOld();
       s.checkpoint({ step });
       expect(await resumeDockerUpdate(s.deps)).toBe('failed');
       expect(await resumeDockerUpdate(s.deps)).toBe('none');
@@ -239,8 +248,7 @@ describe('resumeDockerUpdate (Codex #757, #759)', () => {
 
   it('started-new without the file waits only what is left of the 600 s, then rolls back', async () => {
     const s = setup({ startsNew: false });
-    mkdirSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old'), { recursive: true });
-    writeFileSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old', '.env'), ENV);
+    s.seedOld();
     s.checkpoint({ step: 'started-new', startedNewAt: new Date(T0.getTime() - 500_000).toISOString() });
     expect(await resumeDockerUpdate(s.deps)).toBe('rolled_back');
     expect(s.clock() - T0.getTime()).toBeLessThanOrEqual(110_000);
@@ -301,10 +309,49 @@ describe('runDockerUpdate, Codex #780', () => {
     const s = setup({ startsNew: false, noRealm: true });
     writeUpdateRequest(s.dataDir, request());
     expect(await runDockerUpdate(s.deps)).toBe('rolled_back');
-    expect(s.log).toContain('docker tag sha256:old-api ghcr.io/x/openldr-api:0.1.15');
-    expect(s.log).toContain('docker tag sha256:old-keycloak ghcr.io/x/openldr-keycloak:0.1.15');
-    expect(last(s.log, 'docker tag sha256:old-api')).toBeLessThan(last(s.log, 'compose up'));
+    expect(s.log).toContain(`docker tag ${imageId('api')} ghcr.io/x/openldr-api:0.1.15`);
+    expect(s.log).toContain(`docker tag ${imageId('keycloak')} ghcr.io/x/openldr-keycloak:0.1.15`);
+    expect(last(s.log, `docker tag ${imageId('api')}`)).toBeLessThan(last(s.log, 'compose up'));
     expect(existsSync(join(s.installDir, 'config', 'keycloak', 'openldr-realm.json'))).toBe(false);
+  });
+});
+
+describe('runDockerUpdate, Codex #782', () => {
+  it('an unreadable .env is a failed result, not a request left waiting', async () => {
+    const s = setup();
+    writeUpdateRequest(s.dataDir, request());
+    rmSync(join(s.installDir, '.env'));
+    mkdirSync(join(s.installDir, '.env'));
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()).toMatchObject({ outcome: 'failed', from: '0.1.15' });
+    expect(s.prepares()).toBe(0);
+  });
+
+  it('an update asked from another version than the one installed is refused before anything stops', async () => {
+    const s = setup();
+    writeUpdateRequest(s.dataDir, request({ from: '0.1.14' }));
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()!.error).toMatch(/0\.1\.15.*0\.1\.14|0\.1\.14.*0\.1\.15/);
+    expect(s.log.filter((l) => l.startsWith('compose'))).toEqual([]);
+  });
+
+  it('a service with no real image id is refused before anything stops', async () => {
+    const s = setup({ images: (svc) => Object.fromEntries(svc.filter((n) => n !== 'web').map((n) => [n, imageId(n)])) });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()!.error).toMatch(/web/);
+    expect(s.log.filter((l) => l.startsWith('compose'))).toEqual([]);
+  });
+
+  it('a rollback without its image record fails closed: left stopped, with a result saying so', async () => {
+    const s = setup({ startsNew: false });
+    s.checkpoint({ step: 'started-new', startedNewAt: new Date(T0.getTime() - 700_000).toISOString() });
+    mkdirSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old'), { recursive: true });
+    writeFileSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old', '.env'), ENV);
+    writeFileSync(join(s.stateDir, `backup-${ATTEMPT}`, 'old', 'images.json'), '{ not json');
+    expect(await resumeDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()!.error).toMatch(/left stopped/);
+    expect(s.log.filter((l) => l.startsWith('compose up'))).toEqual([]);
   });
 });
 
