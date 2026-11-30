@@ -11,9 +11,9 @@ function fakeFetch(routes: Record<string, unknown>) {
 }
 
 describe('IMAGE_NAMES', () => {
-  it('is the five images the compose file pins', () => {
+  it('is the five images the compose file pins, and the self-update helper (slice 5)', () => {
     expect([...IMAGE_NAMES]).toEqual([
-      'openldr-api', 'openldr-studio', 'openldr-web', 'openldr-gateway', 'openldr-keycloak',
+      'openldr-api', 'openldr-studio', 'openldr-web', 'openldr-gateway', 'openldr-keycloak', 'openldr-updater',
     ]);
   });
 });

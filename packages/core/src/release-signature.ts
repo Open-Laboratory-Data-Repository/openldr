@@ -9,6 +9,10 @@ export { RELEASE_PUBLIC_KEYS } from './release-keys';
 /** The signature file published beside SHA256SUMS. */
 export const RELEASE_SIG_NAME = 'SHA256SUMS.sig';
 
+/** Central management slice 5: the list a Docker install updates from, and its signature. */
+export const IMAGES_NAME = 'IMAGES';
+export const IMAGES_SIG_NAME = 'IMAGES.sig';
+
 /** Signs the exact bytes of SHA256SUMS. Returns the signature in base64. */
 export function signReleaseSums(sums: Uint8Array, privateKeyPkcs8Der: Uint8Array): string {
   const key = createPrivateKey({ key: Buffer.from(privateKeyPkcs8Der), format: 'der', type: 'pkcs8' });

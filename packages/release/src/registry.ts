@@ -4,13 +4,16 @@
  *  filesystem path and fails with "invalid API endpoint" (measured 2026-08-17). */
 export type FetchJson = (path: string) => Promise<unknown>;
 
-/** The five images `deploy/install/docker-compose.yml` pins to ${OPENLDR_VERSION}. */
+/** The six images a release pushes at ${OPENLDR_VERSION}: five in `deploy/install/docker-compose.yml`,
+ *  and the self-update helper in `deploy/install/docker-compose.updater.yml` (slice 5). */
 export const IMAGE_NAMES = [
   'openldr-api',
   'openldr-studio',
   'openldr-web',
   'openldr-gateway',
   'openldr-keycloak',
+  // Central management slice 5: the Docker self-update helper.
+  'openldr-updater',
 ] as const;
 
 /** One flat array (or one object) out of however gh chose to print its pages.

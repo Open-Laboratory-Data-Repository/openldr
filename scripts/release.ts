@@ -1,4 +1,4 @@
-// Publishes a release: five images, a verified GitHub release, a latest.json asset, and the
+// Publishes a release: six images, a verified GitHub release, a latest.json asset, and the
 // desktop packages with their SHA256SUMS.
 //
 // The value of this script is what it refuses to do. Every precondition is checked before
@@ -343,7 +343,7 @@ async function main(): Promise<void> {
     branch: sh('git', ['rev-parse', '--abbrev-ref', 'HEAD']),
     syncedWithOrigin: sh('git', ['rev-list', '--left-right', '--count', 'origin/main...main']) === '0\t0',
     gitTagExists: sh('git', ['tag', '--list', `v${version}`]) !== '',
-    // ⛔ All FIVE images, not openldr-api alone. build-and-push.sh pushes them in a loop, so a
+    // ⛔ All SIX images, not openldr-api alone. build-and-push.sh pushes them in a loop, so a
     // run that died part-way — or a hand push — leaves the tag on some images and not others.
     // Probing one of them reported the version free and the next run silently overwrote the
     // rest. The refusal names which images are already published so the operator can act.
@@ -410,7 +410,7 @@ async function main(): Promise<void> {
     }
   }
 
-  // 7. Build and push all five images. This also tags :<version> alongside :latest.
+  // 7. Build and push all six images. This also tags :<version> alongside :latest.
   run(BASH, ['scripts/build-and-push.sh', '--tag', 'latest']);
 
   // 8. CHECK every package is public. One private image 401s and aborts the whole pull.
@@ -438,7 +438,7 @@ async function main(): Promise<void> {
       console.error('then re-run.');
       process.exit(1);
     }
-    console.log('all five packages confirmed public');
+    console.log(`all ${IMAGE_NAMES.length} packages confirmed public`);
   }
 
   // 9. Verify by pulling the published tag into a clean directory.
@@ -545,7 +545,7 @@ async function main(): Promise<void> {
     }
     // The images ARE pushed by this point — step 7 ran. So the registry precondition will now
     // refuse this same version on the next run, and `pnpm release` has no way past it.
-    console.error(`the five images at :${version} were already pushed, so a re-run refuses on the registry check.`);
+    console.error(`the ${IMAGE_NAMES.length} images at :${version} were already pushed, so a re-run refuses on the registry check.`);
     console.error('bump the version, or — only if this tag was never announced — re-push by hand with');
     console.error('  bash scripts/build-and-push.sh --allow-overwrite');
     reportKeptStack(probe);

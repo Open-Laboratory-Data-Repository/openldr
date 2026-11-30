@@ -2,6 +2,7 @@ export * from './cleanup';
 export * from './desktop-pack';
 export * from './desktop-release';
 export * from './gate';
+export * from './images-list';
 export * from './manifest';
 export * from './preconditions';
 export * from './registry';
