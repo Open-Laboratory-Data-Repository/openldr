@@ -79,5 +79,14 @@ describe('update files', () => {
     expect(readUpdateRequest(d)).not.toBeNull(); // the earlier good request is untouched
     expect(readdirSync(join(d, 'update'))).toEqual(['request.json']);
   });
+
+  // Codex #727: Windows PowerShell 5.1 writes UTF-8 with a byte order mark. A result from the Windows
+  // helper must still read, or the old launcher would retry an update that already failed.
+  it('a result written with a UTF-8 byte order mark still reads', () => {
+    const d = dir();
+    mkdirSync(join(d, 'update'), { recursive: true });
+    writeFileSync(join(d, 'update', 'result.json'), `\uFEFF${JSON.stringify(result())}`);
+    expect(readUpdateResult(d)).toEqual(result());
+  });
 });
 

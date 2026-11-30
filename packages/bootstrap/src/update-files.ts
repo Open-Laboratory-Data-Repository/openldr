@@ -60,7 +60,8 @@ function writeAtomic(path: string, dir: string, body: string): void {
 
 function readJson(path: string): Record<string, unknown> | null {
   try {
-    const v: unknown = JSON.parse(readFileSync(path, 'utf8'));
+    // A leading byte order mark is dropped: Windows PowerShell 5.1 writes one (the Windows helper).
+    const v: unknown = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
     return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   } catch {
     return null;

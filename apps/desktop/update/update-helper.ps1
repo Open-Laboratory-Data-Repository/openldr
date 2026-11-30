@@ -72,7 +72,8 @@ $Result = Join-Path $Data 'update\result.json'
 function Write-Result([string]$Outcome, [string]$Message) {
   $body = [ordered]@{ attempt = $Attempt; version = $Version; from = $From; outcome = $Outcome; error = $Message; at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } | ConvertTo-Json
   $tmp = "$Result.$PID.tmp"
-  Set-Content -LiteralPath $tmp -Value $body -Encoding UTF8
+  # UTF-8 with no byte order mark: Windows PowerShell 5.1's -Encoding UTF8 would add one.
+  [System.IO.File]::WriteAllText($tmp, $body, (New-Object System.Text.UTF8Encoding $false))
   Move-Item -LiteralPath $tmp -Destination $Result -Force
   Write-Log "result ${Outcome}: $Message"
 }

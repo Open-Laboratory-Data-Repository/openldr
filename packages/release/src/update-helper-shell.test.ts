@@ -194,8 +194,12 @@ describe('update-helper.ps1 (read as text, not run)', () => {
       expect(text()).toMatch(new RegExp(`\\$${name}\\b`));
     }
   });
+  // Codex #727: Set-Content -Encoding UTF8 writes a byte order mark on Windows PowerShell 5.1.
+  it('writes its result without a byte order mark', () => {
+    expect(text()).not.toMatch(/Set-Content[^\n]*-Encoding UTF8/);
+  });
   it('waits for the process, swaps, waits for the started file, and rolls back with a result', () => {
-    for (const step of ['Wait-Process', 'started-$Attempt', 'rolled_back', '.old', '.failed', 'Stop-Process', 'result.json', 'Invoke-Rollback', 'The copy of the database was not found']) {
+    for (const step of ['Wait-Process', 'started-$Attempt', 'rolled_back', '.old', '.failed', 'Stop-Process', 'result.json', 'Invoke-Rollback', 'The copy of the database was not found', 'UTF8Encoding $false']) {
       expect(text()).toContain(step);
     }
   });
