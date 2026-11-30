@@ -66,6 +66,7 @@ import { createSyncHandle, type SyncHandle } from './sync-handle';
 import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, type RuntimeWorker } from './sync-runtime';
 import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
+import { createSitePlanRunner } from './site-plan-runner';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
@@ -2038,6 +2039,35 @@ const reporting: ReportingApi = {
     return { worker };
   };
 
+  // Central management slice 2: each site sends central the plan result it is owed, then asks for a
+  // newer plan, on the sync timer. A plan only waits here for a site admin; nothing is applied.
+  const postSync = async (url: string, body: unknown, token: string): Promise<Response> => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
+    return res;
+  };
+  const buildPlan = async (syncCfg: SyncConfig): Promise<{ worker: RuntimeWorker }> => {
+    const { tokenProvider } = makeShared(syncCfg);
+    const runner = createSitePlanRunner({
+      getToken: () => tokenProvider.getToken(),
+      fetchPlan: async (haveRevision, token) =>
+        (await (await postSync(`${syncCfg.centralUrl}/api/sync/plan`, { haveRevision }, token)).json()) as
+          { revision: number; plan: unknown } | { unchanged: true },
+      sendResult: async (result, token) => { await postSync(`${syncCfg.centralUrl}/api/sync/plan-result`, result, token); },
+      store: receivedPlan,
+      onNewPlan: (revision) => recordAuditEvent({ audit, logger }, { actorType: 'system', actorId: null, actorName: 'central' }, {
+        action: 'central.plan.received', entityType: 'central_plan', entityId: String(revision), metadata: { revision },
+      }),
+      logger,
+    });
+    const worker = createDrainWorker({ runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
+    return { worker };
+  };
+
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every
   // reconcile(). readConfig degrades a transient app_settings read failure to "sync disabled" rather
   // than aborting boot (preserving the pre-refactor try/catch); buildPush/buildPull do the mode-gated
@@ -2057,6 +2087,8 @@ const reporting: ReportingApi = {
     buildPull,
     // Only the long-running server reports. See siteReportBuilderFor.
     buildReport: siteReportBuilderFor(opts.startSyncWorkers, buildReport),
+    // The same rule for the plan worker: only the long-running server asks for plans.
+    buildPlan: siteReportBuilderFor(opts.startSyncWorkers, buildPlan),
   });
   // The first start of sync, run at most once in this process. The server runs it here, so its
   // workers are up before it listens. Any other process (an `openldr` command) leaves it to the sync
@@ -2684,6 +2716,9 @@ export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
 export { planDifference, planDifferenceDeps } from './plan-difference';
+export { applySitePlan, declineSitePlan, applyDeps, StalePlanError } from './apply-site-plan';
+export type { ApplyDeps, Approver } from './apply-site-plan';
+export { createSitePlanRunner } from './site-plan-runner';
 export type { PlanStep, PlanDifferenceDeps } from './plan-difference';
 export type { InstallStores, InstallBundleOptions, InstallBundleResult } from './marketplace-install';
 export { siteHealth, listSiteHealth, getSiteHealth, directionOutcome, NOT_HEARD_FROM_INTERVALS } from './site-health';

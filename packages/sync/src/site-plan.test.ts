@@ -86,6 +86,11 @@ describe('parsePlanResult', () => {
     expect(parsePlanResult({ ...result(), steps })).toBeNull();
   });
 
+  it("accepts a 'plan' step, for a revision whose changes could not be worked out", () => {
+    const steps = [{ kind: 'plan', id: 'changes', to: '3', ok: false, error: 'could not work out the changes: db down' }];
+    expect(parsePlanResult({ ...result(), steps })?.steps).toEqual(steps);
+  });
+
   it('refuses an unknown step kind', () => {
     expect(parsePlanResult({ ...result(), steps: [{ kind: 'user', id: 'x', to: '1', ok: true, error: null }] })).toBeNull();
   });

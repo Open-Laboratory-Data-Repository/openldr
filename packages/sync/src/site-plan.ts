@@ -18,7 +18,8 @@ export const SITE_PLAN_MAX_BUNDLES = 100;
 export type PlanOutcome = 'applied' | 'declined' | 'failed';
 
 export interface PlanStepResult {
-  kind: 'plugin' | 'pack' | 'setting';
+  /** 'plan' is the whole revision: used when the changes could not be worked out at all. */
+  kind: 'plugin' | 'pack' | 'setting' | 'plan';
   id: string;
   to: string;
   ok: boolean;
@@ -98,7 +99,7 @@ const step = (raw: unknown): PlanStepResult => {
   const s = obj(raw);
   if (typeof s.ok !== 'boolean') throw new Bad();
   return {
-    kind: oneOf(s.kind, ['plugin', 'pack', 'setting'] as const),
+    kind: oneOf(s.kind, ['plugin', 'pack', 'setting', 'plan'] as const),
     id: str(s.id, SHORT),
     to: str(s.to, SHORT),
     ok: s.ok,
