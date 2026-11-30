@@ -19,3 +19,5 @@ export { packBundle, unpackBundle, BundleFormatError, BUNDLE_FORMAT_VERSION } fr
 export type { BundleManifest, BundleKind, BundleRecords } from './bundle';
 export { sanitizeSyncError } from './activity';
 export type { SyncActivityEntry, SyncActivityRecorder } from './activity';
+export { parseSiteReport, SITE_REPORT_MAX_BUNDLES, SITE_REPORT_MAX_BYTES } from './site-report';
+export type { SiteReport, SiteReportBundle, SiteReportDirection, InstallKind } from './site-report';
