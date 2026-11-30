@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-11-29",
+  "generatedAt": "2026-11-30",
   "days": [
+    {
+      "date": "2026-11-30",
+      "version": null,
+      "entries": [
+        {
+          "hash": "32115d7c5",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Plugin pages as start pages, and a new plugin's sidebar entry without a reload"
+        }
+      ]
+    },
     {
       "date": "2026-11-29",
       "version": "v0.1.14",
