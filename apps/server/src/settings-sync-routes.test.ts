@@ -783,3 +783,58 @@ describe('settings site health routes', () => {
     expect(missing.json()).toEqual({ error: 'site not found: nope' });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Central management slice 2: a plan per site (GET/PUT /api/settings/sync/sites/:siteId/plan, copy)
+// ---------------------------------------------------------------------------
+describe('settings site plan routes', () => {
+  const planBody = { plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [], settings: { syncIntervalMinutes: 30 } };
+  function planCtx() {
+    const ctx = fakeCtx();
+    ctx.__sites.set('lab-a', { siteId: 'lab-a', name: 'Lab A', clientId: 'sync-lab-a', enrolledAt: '2026-11-30T00:00:00Z', enrolledBy: null, status: 'active' });
+    ctx.__sites.set('lab-b', { siteId: 'lab-b', name: null, clientId: 'sync-lab-b', enrolledAt: '2026-11-30T00:00:00Z', enrolledBy: null, status: 'active' });
+    const plans = new Map<string, { revision: number; plan: unknown }>();
+    (ctx as unknown as Record<string, unknown>).sitePlans = {
+      get: async (id: string) => (plans.has(id) ? { siteId: id, ...plans.get(id)!, savedAt: new Date('2026-11-30T12:00:00Z'), savedBy: 'it' } : undefined),
+      save: async (id: string, p: unknown) => { const revision = (plans.get(id)?.revision ?? 0) + 1; plans.set(id, { revision, plan: p }); return revision; },
+      getResult: async () => undefined,
+    };
+    return ctx;
+  }
+  function appWithCaps(ctx: AppContext, capabilities: string[]) {
+    const app = Fastify();
+    app.addHook('onRequest', async (req) => {
+      req.user = { id: 'it', username: 'it', displayName: null, roles: [], capabilities };
+    });
+    registerSettingsRoutes(app, ctx);
+    return app;
+  }
+
+  it('403 without central.manage on all three', async () => {
+    const app = appWithCaps(planCtx(), ['sync.manage']);
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/plan' })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'PUT', url: '/api/settings/sync/sites/lab-a/plan', payload: planBody })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-b/plan/copy-from/lab-a' })).statusCode).toBe(403);
+  });
+
+  it('saves, reads and copies a plan with central.manage', async () => {
+    const app = appWithCaps(planCtx(), ['central.manage']);
+    const put = await app.inject({ method: 'PUT', url: '/api/settings/sync/sites/lab-a/plan', payload: planBody });
+    expect(put.statusCode).toBe(200);
+    expect(put.json()).toMatchObject({ siteId: 'lab-a', revision: 1, plan: planBody });
+    const get = await app.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/plan' });
+    expect(get.json()).toMatchObject({ revision: 1, plan: planBody });
+    const copy = await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-b/plan/copy-from/lab-a' });
+    expect(copy.statusCode).toBe(200);
+    expect(copy.json()).toMatchObject({ siteId: 'lab-b', revision: 1, plan: planBody });
+  });
+
+  it('400 for a bad plan, 404 for an unknown site or a source with no plan', async () => {
+    const app = appWithCaps(planCtx(), ['central.manage']);
+    const bad = await app.inject({ method: 'PUT', url: '/api/settings/sync/sites/lab-a/plan', payload: { plugins: 'x' } });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json()).toEqual({ error: 'invalid plan' });
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/sites/nope/plan' })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-b/plan/copy-from/lab-a' })).statusCode).toBe(404);
+  });
+});
