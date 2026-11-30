@@ -23,7 +23,7 @@ vi.mock('@openldr/bootstrap', () => {
 vi.mock('./served-caller', () => ({ servedCaller: mocks.servedCaller }));
 vi.mock('./cli-actor', () => ({ cliActor: () => ({ actorType: 'cli', actorId: null, actorName: 'fred' }), servedCaller: () => null }));
 
-import { runCentralChanges, runCentralApprove, runCentralDecline } from './central';
+import { runCentralChanges, runCentralApprove, runCentralDecline, seenFingerprint } from './central';
 import { StalePlanError } from '@openldr/bootstrap';
 
 const plan = { plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [], settings: { syncIntervalMinutes: 30 } };
@@ -69,7 +69,7 @@ describe('openldr central changes', () => {
 describe('openldr central approve and decline', () => {
   it('approve applies with the permissions it shows, as the local operator', async () => {
     mocks.applySitePlan.mockResolvedValue(result);
-    await expect(runCentralApprove('3', { json: false })).resolves.toBe(0);
+    await expect(runCentralApprove('3', { json: false, seen: seenFingerprint(steps as never) })).resolves.toBe(0);
     expect(mocks.applySitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: null, name: 'fred', capabilities: 'all' }, { 'lab-bench': ['fhir:read'] });
     expect(stdout()).toContain('applied');
   });
@@ -77,24 +77,24 @@ describe('openldr central approve and decline', () => {
   it('a served caller approves with their own capabilities', async () => {
     mocks.servedCaller.mockResolvedValueOnce({ id: 'u9', roleIds: [], capabilities: ['central.approve'], dataScope: {} });
     mocks.applySitePlan.mockResolvedValue(result);
-    await runCentralApprove('3', { json: false });
+    await runCentralApprove('3', { json: false, seen: seenFingerprint(steps as never) });
     expect(mocks.applySitePlan).toHaveBeenCalledWith(expect.anything(), 3, expect.objectContaining({ capabilities: ['central.approve'] }), expect.anything());
   });
 
   it('a failed apply exits 1 and names the step', async () => {
     mocks.applySitePlan.mockResolvedValue({ ...result, outcome: 'failed', steps: [{ kind: 'pack', id: 'lab-profile', to: '0.1.0', ok: false, error: 'not found' }] });
-    await expect(runCentralApprove('3', { json: false })).resolves.toBe(1);
+    await expect(runCentralApprove('3', { json: false, seen: seenFingerprint(steps as never) })).resolves.toBe(1);
     expect(stderr()).toContain('failed at pack lab-profile 0.1.0: not found');
   });
 
   it('a stale revision exits 1 with a plain message', async () => {
     mocks.applySitePlan.mockRejectedValue(new StalePlanError(2));
-    await expect(runCentralApprove('2', { json: false })).resolves.toBe(1);
+    await expect(runCentralApprove('2', { json: false, seen: seenFingerprint(steps as never) })).resolves.toBe(1);
     expect(stderr()).toContain('this revision is no longer the current one');
   });
 
   it('a revision that is not a whole number exits 1', async () => {
-    await expect(runCentralApprove('x', { json: false })).resolves.toBe(1);
+    await expect(runCentralApprove('x', { json: false, seen: 'abc' })).resolves.toBe(1);
     expect(mocks.applySitePlan).not.toHaveBeenCalled();
   });
 
@@ -102,5 +102,32 @@ describe('openldr central approve and decline', () => {
     mocks.declineSitePlan.mockResolvedValue({ ...result, outcome: 'declined' });
     await expect(runCentralDecline('3', { json: false })).resolves.toBe(0);
     expect(mocks.declineSitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: null, name: 'fred' });
+  });
+});
+
+// Codex Task 8: approval uses the permissions the operator actually saw.
+describe('openldr central approve --seen', () => {
+  it('central changes prints the fingerprint to approve with', async () => {
+    await runCentralChanges({ json: false });
+    expect(stdout()).toContain(`openldr central approve 3 --seen ${seenFingerprint(steps as never)}`);
+  });
+
+  it('refuses when the changes now differ from what was seen, and applies nothing', async () => {
+    const before = seenFingerprint(steps as never);
+    mocks.planDifference.mockResolvedValueOnce([{ ...steps[0], capabilities: ['fhir:read', 'net:egress'] }, steps[1], steps[2]]);
+    await expect(runCentralApprove('3', { json: false, seen: before })).resolves.toBe(1);
+    expect(stderr()).toContain('the changes differ from what you saw; run openldr central changes again');
+    expect(mocks.applySitePlan).not.toHaveBeenCalled();
+  });
+
+  it('refuses without --seen', async () => {
+    await expect(runCentralApprove('3', { json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('--seen');
+    expect(mocks.applySitePlan).not.toHaveBeenCalled();
+  });
+
+  it('a revision above the database integer range exits 1', async () => {
+    await expect(runCentralApprove('2147483648', { json: false, seen: 'x' })).resolves.toBe(1);
+    expect(mocks.applySitePlan).not.toHaveBeenCalled();
   });
 });

@@ -104,6 +104,15 @@ describe('central changes routes', () => {
     expect(mocks.declineSitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: 'u1', name: 'site-admin' });
   });
 
+  it('a revision above the database integer range is 400 on both actions', async () => {
+    for (const action of ['approve', 'decline']) {
+      const res = await app(['central.approve']).inject({ method: 'POST', url: `/api/central-changes/2147483648/${action}` });
+      expect(res.statusCode, action).toBe(400);
+    }
+    expect(mocks.applySitePlan).not.toHaveBeenCalled();
+    expect(mocks.declineSitePlan).not.toHaveBeenCalled();
+  });
+
   it('a revision that is not a positive whole number is 400', async () => {
     const res = await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/abc/approve' });
     expect(res.statusCode).toBe(400);

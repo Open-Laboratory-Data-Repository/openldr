@@ -216,7 +216,7 @@ const REASON: Record<string, string> = {
   // Central management slice 2.
   '--pack': 'a content pack id with @version, looked up in the enabled registries',
   '--sync-interval': 'a number of minutes', '--update-check': CHOICE,
-  fromSiteId: ID, toSiteId: ID, revision: 'a plan revision number',
+  fromSiteId: ID, toSiteId: ID, revision: 'a plan revision number', '--seen': 'a short fingerprint compared with the changes worked out now',
   '--seconds': 'a number of seconds',
   spec: 'a bundle id with an optional @version, looked up in the enabled registries',
   '--registry': 'the name of a marketplace registry',
@@ -364,7 +364,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'sync plan show': ['siteId'],
   'sync plan set': ['siteId', '--plugin', '--pack', '--sync-interval', '--update-check'],
   'sync plan copy': ['fromSiteId', 'toSiteId'],
-  'central approve': ['revision'],
+  'central approve': ['revision', '--seen'],
   'central decline': ['revision'],
   'sync amend': ['--resource-type', '--id', '--status', '--reason', '--patch', '--agent', '--activity'],
   'sync merge-patient': ['--survivor', '--duplicate', '--reason', '--agent'],

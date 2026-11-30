@@ -21,7 +21,12 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
     return { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result };
   });
 
-  const revisionOf = (raw: string): number | null => (/^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null);
+  // A positive whole number that fits received_plan.revision (a Postgres integer).
+  const revisionOf = (raw: string): number | null => {
+    if (!/^[1-9]\d{0,9}$/.test(raw)) return null;
+    const n = Number(raw);
+    return n <= 2147483647 ? n : null;
+  };
   const reviewedOf = (raw: unknown): Record<string, string[]> | null => {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
     const out: Record<string, string[]> = {};

@@ -1253,8 +1253,10 @@ export function buildProgram(): Command {
     .action(async (opts: { json: boolean }) => {
       try { process.exitCode = await runCentralChanges(opts); } catch (err) { process.stderr.write(`central changes failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  centralGroup.command('approve <revision>').description("Apply central's changes for this revision").option('--json', 'emit JSON', false)
-    .action(async (revision: string, opts: { json: boolean }) => {
+  centralGroup.command('approve <revision>').description("Apply central's changes for this revision")
+    .option('--seen <fingerprint>', 'the fingerprint openldr central changes printed for what you saw')
+    .option('--json', 'emit JSON', false)
+    .action(async (revision: string, opts: { json: boolean; seen?: string }) => {
       try { process.exitCode = await runCentralApprove(revision, opts); } catch (err) { process.stderr.write(`central approve failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   centralGroup.command('decline <revision>').description("Decline central's changes for this revision").option('--json', 'emit JSON', false)

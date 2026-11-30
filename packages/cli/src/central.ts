@@ -1,6 +1,7 @@
 import {
   applyDeps, applySitePlan, createAppContext, declineSitePlan, planDifference, planDifferenceDeps, StalePlanError,
 } from '@openldr/bootstrap';
+import { createHash } from 'node:crypto';
 import { loadConfig } from '@openldr/config';
 import { parseSitePlan } from '@openldr/sync';
 import { cliActor } from './cli-actor';
@@ -25,7 +26,19 @@ const fail = (json: boolean, message: string): number => {
   else process.stderr.write(message + '\n');
   return 1;
 };
-const revisionOf = (raw: string): number | null => (/^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null);
+// A positive whole number that fits received_plan.revision (a Postgres integer).
+const revisionOf = (raw: string): number | null => {
+  if (!/^[1-9]\d{0,9}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n <= 2147483647 ? n : null;
+};
+
+/** A short fingerprint of the changes shown, permissions included. `central changes` prints it and
+ *  `central approve` must be given it, so approval covers exactly what the operator saw. */
+export function seenFingerprint(steps: Step[]): string {
+  const shown = steps.map((s) => [s.kind, s.id, s.from, s.to, [...(s.capabilities ?? [])].sort()]);
+  return createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 12);
+}
 
 type Step = { kind: string; id: string; from: string | null; to: string; capabilities?: string[]; problem: string | null };
 const stepLine = (s: Step): string => {
@@ -61,6 +74,7 @@ export async function runCentralChanges(opts: JsonOpt): Promise<number> {
     const human = [
       `revision ${row.revision}, ${row.state}, received ${row.receivedAt.toISOString()}`,
       ...(open ? (steps.length === 0 ? ['no changes: this site already matches'] : steps.map((s) => stepLine(s as Step))) : []),
+      ...(open ? [`to approve these changes: openldr central approve ${row.revision} --seen ${seenFingerprint(steps as Step[])}`] : []),
     ].join('\n');
     emit(opts.json, payload, human);
     return 0;
@@ -69,19 +83,22 @@ export async function runCentralChanges(opts: JsonOpt): Promise<number> {
   }
 }
 
-export async function runCentralApprove(revisionRaw: string, opts: JsonOpt): Promise<number> {
+export async function runCentralApprove(revisionRaw: string, opts: JsonOpt & { seen?: string }): Promise<number> {
   const revision = revisionOf(revisionRaw);
   if (revision === null) return fail(opts.json, `not a revision number: ${safe(revisionRaw)}`);
+  if (!opts.seen) return fail(opts.json, 'give --seen with the fingerprint openldr central changes prints, so approval covers what you saw');
   const ctx = await createAppContext(loadConfig());
   try {
     const row = await ctx.receivedPlan.get();
     const plan = row ? parseSitePlan(row.plan) : null;
-    // The permissions acknowledged are the ones this command works out and prints now. A plugin
-    // that asks for more at install time is refused by the apply.
+    // The changes now must be the ones the operator saw (the fingerprint from central changes).
+    // A plugin that asks for more at install time is then refused by the apply.
     const steps = plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
+    if (seenFingerprint(steps as Step[]) !== opts.seen) {
+      return fail(opts.json, 'the changes differ from what you saw; run openldr central changes again');
+    }
     const reviewed: Record<string, string[]> = {};
     for (const s of steps) if (s.kind === 'plugin') reviewed[s.id] = s.capabilities;
-    if (!opts.json) for (const s of steps) process.stdout.write(stepLine(s as Step) + '\n');
     const result = await applySitePlan(applyDeps(ctx), revision, await approver(ctx), reviewed);
     if (result.outcome !== 'applied') {
       const bad = result.steps.find((s) => !s.ok);
