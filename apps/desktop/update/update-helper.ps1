@@ -5,15 +5,16 @@
 #   2. move <install> to <install>.old and <install>.new to <install>;
 #   3. start the new version, detached;
 #   4. wait for <data>\update\started-<attempt>, written by the new server once it listens;
-#   5. if it does not appear in time: stop the new version, put the old folder (and the copy of the
-#      database, when given) back, write update\result.json, and start the old version.
+#   5. if it does not appear in time, or the new version cannot even be started: stop it, put the
+#      old folder and the copy of the database back, write update\result.json, and start the old
+#      version. When the copy of the database cannot be put back, nothing is started.
 #
 # Windows cannot rename a folder that holds a running program. That is why this runs from a copy in
 # <data>\update\helper\, after the app has exited.
 #
 #   update-helper.ps1 -Install <dir> -Data <dir> -WaitPid <pid> -Version <v> -From <v> -Attempt <uuid>
-#                     -MarkerRel <path> -Start <command> [-StartArg <a>,<b>] [-PgBackup <dir>]
-#                     [-AppOnly] [-Timeout <seconds>]
+#                     -MarkerRel <path> -Start <command> [-StartArg <a>,<b>] [-Stop <command>]
+#                     [-PgBackup <dir>] [-AppOnly] [-Timeout <seconds>]
 #   update-helper.ps1 -Recover -Install <dir>
 #
 # Not proven: nothing in this repository runs PowerShell. Waits for the operator, on Windows.
@@ -27,6 +28,7 @@ param(
   [string]$MarkerRel = '',
   [string]$Start = '',
   [string[]]$StartArg = @(),
+  [string]$Stop = '',
   [string]$PgBackup = '',
   [switch]$AppOnly,
   [switch]$Recover,
@@ -66,7 +68,7 @@ Write-Log "update $From -> $Version, attempt $Attempt"
 $Started = Join-Path $Data "update\started-$Attempt"
 $Result = Join-Path $Data 'update\result.json'
 
-# A result the boot step reads (packages/bootstrap/src/update-files.ts).
+# A result the boot step reads (packages/bootstrap/src/update-files.ts). ConvertTo-Json escapes paths.
 function Write-Result([string]$Outcome, [string]$Message) {
   $body = [ordered]@{ attempt = $Attempt; version = $Version; from = $From; outcome = $Outcome; error = $Message; at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } | ConvertTo-Json
   $tmp = "$Result.$PID.tmp"
@@ -76,8 +78,46 @@ function Write-Result([string]$Outcome, [string]$Message) {
 }
 
 function Start-Detached {
-  $p = if ($StartArg.Count -gt 0) { Start-Process -FilePath $Start -ArgumentList $StartArg -PassThru -WindowStyle Hidden } else { Start-Process -FilePath $Start -PassThru -WindowStyle Hidden }
-  return $p
+  if ($StartArg.Count -gt 0) { return Start-Process -FilePath $Start -ArgumentList $StartArg -PassThru -WindowStyle Hidden }
+  return Start-Process -FilePath $Start -PassThru -WindowStyle Hidden
+}
+
+# Stops what was started, puts the old folder and the database back, and starts the old version.
+# The old program never starts on a database the new one may have changed.
+function Invoke-Rollback([string]$Why, $Proc) {
+  Write-Log "rolling back: $Why"
+  if (-not $AppOnly -and $Stop -ne '' -and (Test-Path -LiteralPath $Stop)) { & $Stop stop --data-dir $Data | Out-Null }
+  if ($Proc -and (Get-Process -Id $Proc.Id -ErrorAction SilentlyContinue)) {
+    Stop-Process -Id $Proc.Id -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 15 -and (Get-Process -Id $Proc.Id -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+    if (Get-Process -Id $Proc.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $Proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
+    if (Get-Process -Id $Proc.Id -ErrorAction SilentlyContinue) {
+      Write-Result 'failed' "OpenLDR $Version did not start and would not stop (pid $($Proc.Id)), so $From was not put back."
+      exit 1
+    }
+  }
+  if (Test-Path -LiteralPath $Failed) { Remove-Item -LiteralPath $Failed -Recurse -Force }
+  Move-Item -LiteralPath $Install -Destination $Failed
+  Move-Item -LiteralPath $Old -Destination $Install
+  if ($PgBackup -ne '') {
+    $restoreFailed = "OpenLDR $Version did not start, and the copy of the database was not found or could not be put back, so OpenLDR was left stopped. Put the database copy back by hand before you start $From."
+    if (-not (Test-Path -LiteralPath $PgBackup -PathType Container)) { Write-Result 'failed' $restoreFailed; exit 1 }
+    try {
+      $pg = Join-Path $Data 'postgres'
+      $pgFailed = Join-Path $Data 'postgres.failed'
+      if (Test-Path -LiteralPath $pgFailed) { Remove-Item -LiteralPath $pgFailed -Recurse -Force }
+      if (Test-Path -LiteralPath $pg) { Move-Item -LiteralPath $pg -Destination $pgFailed }
+      Copy-Item -LiteralPath $PgBackup -Destination $pg -Recurse
+    } catch {
+      Write-Result 'failed' $restoreFailed
+      exit 1
+    }
+    Write-Log 'put the copy of the database back'
+  }
+  Write-Result 'rolled_back' $Why
+  $oldProc = Start-Detached
+  Write-Log "started $From again, pid $($oldProc.Id)"
+  exit 0
 }
 
 Restore-Old
@@ -85,19 +125,21 @@ Restore-Old
 # 1. The app that started this script must be gone before its folder moves.
 try {
   Wait-Process -Id $WaitPid -Timeout 60 -ErrorAction Stop
-} catch [System.TimeoutException] {
-  Write-Result 'failed' "OpenLDR $From did not exit, so the update to $Version did not start."
-  exit 1
 } catch {
-  # Already gone.
+  # Gone already, or still running after 60 seconds: checked just below.
 }
 if (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) {
   Write-Result 'failed' "OpenLDR $From did not exit, so the update to $Version did not start."
   exit 1
 }
 
-# 2. The swap. An older .old goes only when the install is there and its marker names $From.
+# 2. Before the swap: everything a rollback would need must be there.
 if (-not (Test-Path -LiteralPath $New -PathType Container)) { Write-Result 'failed' 'The new version was not found beside the install, so nothing changed.'; exit 1 }
+if ($PgBackup -ne '' -and -not (Test-Path -LiteralPath $PgBackup -PathType Container)) {
+  Write-Result 'failed' 'The copy of the database was not found, so the update did not start.'
+  exit 1
+}
+# An older .old goes only when the install is there and its marker names $From.
 if (Test-Path -LiteralPath $Old) {
   $marker = Join-Path $Install $MarkerRel
   $ok = $false
@@ -113,39 +155,20 @@ try { Move-Item -LiteralPath $New -Destination $Install } catch {
 }
 Write-Log "swapped: $Install is $Version, $Old is $From"
 
-# 3. Start the new version.
-$proc = Start-Detached
+# 3. Start the new version. A start that fails at once goes through the same rollback.
+try {
+  $proc = Start-Detached
+} catch {
+  Invoke-Rollback "OpenLDR $Version could not be started, so $From was put back." $null
+}
 Write-Log "started the new version, pid $($proc.Id)"
 
-# 4. Wait for the new server to say it listens.
+# 4. Wait for the new server to say it listens. Looked at once more after the last sleep.
 for ($i = 0; $i -lt $Timeout; $i++) {
   if (Test-Path -LiteralPath $Started) { Write-Log 'the new version started'; exit 0 }
   Start-Sleep -Seconds 1
 }
+if (Test-Path -LiteralPath $Started) { Write-Log 'the new version started'; exit 0 }
 
-# 5. It did not start in time. Stop exactly what was started, and confirm it is gone.
-Write-Log "no started file after $Timeout seconds: rolling back"
-$stopCmd = Join-Path $Install 'openldr-standalone.cmd'
-if (-not $AppOnly -and (Test-Path -LiteralPath $stopCmd)) { & $stopCmd stop --data-dir $Data | Out-Null }
-if (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) {
-  Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue
-  for ($i = 0; $i -lt 15 -and (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
-  if (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
-}
-if (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) { Write-Log "the new version (pid $($proc.Id)) would not stop"; exit 1 }
-
-if (Test-Path -LiteralPath $Failed) { Remove-Item -LiteralPath $Failed -Recurse -Force }
-Move-Item -LiteralPath $Install -Destination $Failed
-Move-Item -LiteralPath $Old -Destination $Install
-if ($PgBackup -ne '' -and (Test-Path -LiteralPath $PgBackup -PathType Container)) {
-  $pg = Join-Path $Data 'postgres'
-  $pgFailed = Join-Path $Data 'postgres.failed'
-  if (Test-Path -LiteralPath $pgFailed) { Remove-Item -LiteralPath $pgFailed -Recurse -Force }
-  if (Test-Path -LiteralPath $pg) { Move-Item -LiteralPath $pg -Destination $pgFailed }
-  Copy-Item -LiteralPath $PgBackup -Destination $pg -Recurse
-  Write-Log 'put the copy of the database back'
-}
-Write-Result 'rolled_back' "OpenLDR $Version did not start within $Timeout seconds, so $From was put back."
-$oldProc = Start-Detached
-Write-Log "started $From again, pid $($oldProc.Id)"
-exit 0
+# 5. It did not start in time.
+Invoke-Rollback "OpenLDR $Version did not start within $Timeout seconds, so $From was put back." $proc
