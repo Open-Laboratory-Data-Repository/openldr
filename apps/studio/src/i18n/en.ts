@@ -437,6 +437,7 @@ export const en = {
     healthWarning: 'Needs a look',
     healthNotHeardFrom: 'Not heard from',
     healthNever: 'Never reported',
+    healthUnknown: 'Unavailable',
     viewReport: 'View report',
     healthLoadFailed: 'Could not load site health.',
     report: {
@@ -460,7 +461,7 @@ export const en = {
       never: 'Never',
       failed: 'Failed {{when}}: {{error}}',
       waiting: 'Waiting to send',
-      waitingOldest: '{{count}}, oldest from {{when}}',
+      waitingOldest: '{{count}}, oldest {{age}} old',
       quarantined: 'Quarantined',
       divergences: 'Divergences',
       diskFree: 'Free disk',

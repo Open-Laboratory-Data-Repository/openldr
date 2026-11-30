@@ -26,7 +26,8 @@ const siteB = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks(); adminState.syncClientAdmin = true; adminState.caps = [];
+  // The older tests model a sync.manage user, which the route required before central.manage.
+  vi.clearAllMocks(); adminState.syncClientAdmin = true; adminState.caps = ['sync.manage'];
   (api.fetchSites as any).mockResolvedValue([siteA, siteB]);
 });
 
@@ -107,10 +108,75 @@ describe('Sites page with central.manage', () => {
   });
 
   it('without central.manage: no health columns and no health request', async () => {
-    adminState.caps = [];
+    adminState.caps = ['sync.manage'];
     render(<MemoryRouter><Sites /></MemoryRouter>);
     await screen.findByText('lab-north');
     expect(screen.queryByRole('columnheader', { name: 'Health' })).toBeNull();
     expect(api.fetchSiteHealth).not.toHaveBeenCalled();
+  });
+});
+
+describe('Sites page: who sees what', () => {
+  const report = {
+    reportedAt: '2026-11-30T10:00:00.000Z', version: '0.1.15', installKind: 'launcher', intervalMinutes: 15, bundles: [],
+    sync: { mode: 'bidirectional', push: null, pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0 },
+    diskFreeBytes: null,
+  };
+  const healthRows = [
+    { siteId: 'lab-north', name: 'Northern Lab', status: 'active', health: 'ok', receivedAt: new Date(Date.now() - 5 * 60_000).toISOString(), report },
+  ];
+  const openRowMenu = async (siteId: string) => {
+    const menu = await screen.findByRole('button', { name: `Actions for ${siteId}` });
+    fireEvent.pointerDown(menu, { button: 0, ctrlKey: false });
+  };
+
+  it('central.manage only: lists sites from site health, read-only', async () => {
+    adminState.caps = ['central.manage'];
+    (api.fetchSiteHealth as any).mockResolvedValue(healthRows);
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    expect(await screen.findByText('Northern Lab')).toBeTruthy();
+    expect(api.fetchSites).not.toHaveBeenCalled();
+    expect(screen.queryByRole('columnheader', { name: 'Client ID' })).toBeNull();
+    await openRowMenu('lab-north');
+    expect(await screen.findByRole('menuitem', { name: 'View report' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /rotate/i })).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Actions' }), { button: 0, ctrlKey: false });
+    expect(screen.queryByRole('menuitem', { name: 'Enroll site' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /certificate/i })).toBeNull();
+  });
+
+  it('sync.manage only: enrolment and credentials, no report', async () => {
+    adminState.caps = ['sync.manage'];
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    await openRowMenu('lab-north');
+    expect(await screen.findByRole('menuitem', { name: /rotate/i })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'View report' })).toBeNull();
+  });
+
+  it('both: the full list, the report and the credentials', async () => {
+    adminState.caps = ['sync.manage', 'central.manage'];
+    (api.fetchSiteHealth as any).mockResolvedValue(healthRows);
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    expect(await screen.findByText('client-north')).toBeTruthy();
+    await openRowMenu('lab-north');
+    expect(await screen.findByRole('menuitem', { name: 'View report' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: /rotate/i })).toBeTruthy();
+  });
+
+  it('a failed health load shows Unavailable, not Never reported', async () => {
+    adminState.caps = ['sync.manage', 'central.manage'];
+    (api.fetchSiteHealth as any).mockRejectedValue(new Error('500'));
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    await screen.findByText('lab-north');
+    expect((await screen.findAllByText('Unavailable')).length).toBe(2);
+    expect(screen.queryByText('Never reported')).toBeNull();
+  });
+
+  it('shows the last report as a relative time', async () => {
+    adminState.caps = ['central.manage'];
+    (api.fetchSiteHealth as any).mockResolvedValue(healthRows);
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    expect(await screen.findByText('5 minutes ago')).toBeTruthy();
   });
 });

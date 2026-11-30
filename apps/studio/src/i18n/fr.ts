@@ -435,6 +435,7 @@ export const fr: EnShape = {
     healthWarning: 'À vérifier',
     healthNotHeardFrom: 'Sans nouvelles',
     healthNever: 'Jamais signalé',
+    healthUnknown: 'Indisponible',
     viewReport: 'Voir le rapport',
     healthLoadFailed: "Impossible de charger l'état des sites.",
     report: {
@@ -458,7 +459,7 @@ export const fr: EnShape = {
       never: 'Jamais',
       failed: 'Échec {{when}} : {{error}}',
       waiting: "En attente d'envoi",
-      waitingOldest: '{{count}}, le plus ancien du {{when}}',
+      waitingOldest: '{{count}}, le plus ancien a {{age}}',
       quarantined: 'En quarantaine',
       divergences: 'Divergences',
       diskFree: 'Disque libre',

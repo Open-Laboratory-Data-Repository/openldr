@@ -43,6 +43,15 @@ describe('SiteReportSheet', () => {
     expect(screen.getByText('0.6.7')).toBeTruthy();
   });
 
+  it('shows when it reported and how old the oldest waiting record is, as relative times', async () => {
+    const now = Date.now();
+    const r = { ...report, sync: { ...report.sync, oldestPendingAt: new Date(now - 2 * 3_600_000).toISOString() } };
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: null, status: 'active', health: 'ok', receivedAt: new Date(now - 5 * 60_000).toISOString(), report: r });
+    render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);
+    expect(await screen.findByText(/5 minutes ago/)).toBeTruthy();
+    expect(screen.getByText(/3, oldest about 2 hours old/)).toBeTruthy();
+  });
+
   it('pages the plugins table', async () => {
     (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: null, status: 'active', health: 'ok', receivedAt: '2026-11-30T10:00:00.000Z', report });
     render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} />);

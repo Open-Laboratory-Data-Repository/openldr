@@ -21,6 +21,7 @@ import { SettingsHeader } from './SettingsHeader';
 import { fetchSites, fetchSiteHealth, enrollSite, rotateSite, revokeSite, downloadCentralCertificate, type SyncSiteRow, type EnrollResult, type SiteHealthRow } from '@/api';
 import { SiteHealthBadge } from './SiteHealthBadge';
 import { SiteReportSheet } from './SiteReportSheet';
+import { useSiteTime } from './useSiteTime';
 
 function formatDate(iso: string | null): string {
   if (!iso) return '-';
@@ -49,7 +50,13 @@ export function Sites() {
   const syncClientAdmin = authCapabilities?.syncClientAdmin ?? true;
   // Central management slice 1: each site's health and report, for IT at central.
   const canCentral = hasCapability?.('central.manage') ?? false;
+  // sync.manage holds enrolment and credentials. A user with central.manage alone gets a read-only
+  // list built from site health.
+  const canSync = hasCapability?.('sync.manage') ?? false;
+  const canEnroll = canSync && syncClientAdmin;
+  const time = useSiteTime();
   const [health, setHealth] = useState<Map<string, SiteHealthRow>>(new Map());
+  const [healthFailed, setHealthFailed] = useState(false);
   const [reportSite, setReportSite] = useState<string | null>(null);
   const [rows, setRows] = useState<SyncSiteRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,17 +83,31 @@ export function Sites() {
   const load = useCallback(async () => {
     setLoading(true);
     setErrored(false);
-    // Health is extra: if it fails to load, the sites still show, without it.
+    const takeHealth = (h: SiteHealthRow[]) => { setHealth(new Map(h.map((r) => [r.siteId, r]))); setHealthFailed(false); };
+    if (!canSync) {
+      // central.manage only: the list itself comes from site health.
+      try {
+        const h = await fetchSiteHealth();
+        takeHealth(h);
+        setRows(h.map((r) => ({
+          siteId: r.siteId, name: r.name, clientId: '', enrolledAt: '', enrolledBy: null,
+          status: r.status === 'revoked' ? 'revoked' : 'active',
+        })));
+      } catch (e) { setErrored(true); showError(e); }
+      finally { setLoading(false); }
+      return;
+    }
+    // Health is extra here: if it fails to load, the sites still show, marked Unavailable.
     const healthLoad = canCentral
       ? fetchSiteHealth().then(
-        (h) => setHealth(new Map(h.map((r) => [r.siteId, r]))),
-        () => { setHealth(new Map()); toast.error(t('sites.healthLoadFailed')); },
+        takeHealth,
+        () => { setHealth(new Map()); setHealthFailed(true); toast.error(t('sites.healthLoadFailed')); },
       )
       : Promise.resolve();
     try { setRows(await fetchSites()); }
     catch (e) { setErrored(true); showError(e); }
     finally { await healthLoad; setLoading(false); }
-  }, [showError, canCentral, t]);
+  }, [showError, canCentral, canSync, t]);
   useEffect(() => { void load(); }, [load]);
 
   const openEnroll = () => { setSiteId(''); setName(''); setCentralUrl(''); setEnrollOpen(true); };
@@ -144,7 +165,9 @@ export function Sites() {
       id: 'name', labelKey: 'sites.name', type: 'text', defaultVisible: true,
       accessor: (s) => s.name || <span className="text-muted-foreground">-</span>,
     },
-    { id: 'clientId', labelKey: 'sites.clientId', type: 'text', defaultVisible: true, cellClassName: 'font-mono text-xs text-muted-foreground', accessor: (s) => s.clientId },
+    ...(canSync ? [
+      { id: 'clientId', labelKey: 'sites.clientId', type: 'text', defaultVisible: true, cellClassName: 'font-mono text-xs text-muted-foreground', accessor: (s) => s.clientId },
+    ] satisfies ColumnDef<SyncSiteRow>[] : []),
     {
       id: 'status', labelKey: 'sites.status', type: 'enum', defaultVisible: true, headClassName: 'w-24',
       accessor: (s) => (s.status === 'active'
@@ -156,19 +179,22 @@ export function Sites() {
         { value: 'revoked', label: t('sites.statusRevoked') },
       ],
     },
-    {
-      id: 'enrolledAt', labelKey: 'sites.enrolledAt', type: 'date', defaultVisible: true, headClassName: 'w-40',
-      cellClassName: 'text-xs text-muted-foreground', accessor: (s) => formatDate(s.enrolledAt),
-    },
+    ...(canSync ? [
+      {
+        id: 'enrolledAt', labelKey: 'sites.enrolledAt', type: 'date', defaultVisible: true, headClassName: 'w-40',
+        cellClassName: 'text-xs text-muted-foreground', accessor: (s) => formatDate(s.enrolledAt),
+      },
+    ] satisfies ColumnDef<SyncSiteRow>[] : []),
     ...(canCentral ? [
       {
         id: 'health', labelKey: 'sites.health', type: 'enum', defaultVisible: true, headClassName: 'w-32',
-        accessor: (s) => <SiteHealthBadge health={health.get(s.siteId)?.health ?? 'never'} />,
+        accessor: (s) => <SiteHealthBadge health={healthFailed ? 'unknown' : (health.get(s.siteId)?.health ?? 'never')} />,
         enumOptions: [
           { value: 'ok', label: t('sites.healthOk') },
           { value: 'warning', label: t('sites.healthWarning') },
           { value: 'not-heard-from', label: t('sites.healthNotHeardFrom') },
           { value: 'never', label: t('sites.healthNever') },
+          { value: 'unknown', label: t('sites.healthUnknown') },
         ],
       },
       {
@@ -177,10 +203,14 @@ export function Sites() {
       },
       {
         id: 'lastReport', labelKey: 'sites.lastReport', type: 'date', defaultVisible: true, headClassName: 'w-40',
-        cellClassName: 'text-xs text-muted-foreground', accessor: (s) => formatDate(health.get(s.siteId)?.receivedAt ?? null),
+        cellClassName: 'text-xs text-muted-foreground',
+        accessor: (s) => {
+          const at = health.get(s.siteId)?.receivedAt ?? null;
+          return at ? <span title={time.exact(at)}>{time.ago(at)}</span> : '-';
+        },
       },
     ] satisfies ColumnDef<SyncSiteRow>[] : []),
-  ], [t, canCentral, health]);
+  ], [t, canCentral, canSync, health, healthFailed, time]);
 
   // The accessors render nodes and locale-formatted dates; filtering and sorting must compare the
   // raw values, which is what these getters supply.
@@ -190,10 +220,10 @@ export function Sites() {
     clientId: (s: SyncSiteRow) => s.clientId,
     status: (s: SyncSiteRow) => s.status,
     enrolledAt: (s: SyncSiteRow) => s.enrolledAt,
-    health: (s: SyncSiteRow) => health.get(s.siteId)?.health ?? 'never',
+    health: (s: SyncSiteRow) => (healthFailed ? 'unknown' : (health.get(s.siteId)?.health ?? 'never')),
     version: (s: SyncSiteRow) => health.get(s.siteId)?.report?.version ?? '',
     lastReport: (s: SyncSiteRow) => health.get(s.siteId)?.receivedAt ?? '',
-  }), [health]);
+  }), [health, healthFailed]);
 
   const table = useTableState({ columns, defaultPageSize: 25 });
 
@@ -237,14 +267,14 @@ export function Sites() {
                   <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('sites.actions')}><MoreHorizontal className="h-4 w-4" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {syncClientAdmin && <DropdownMenuItem onClick={openEnroll}>{t('sites.enroll')}</DropdownMenuItem>}
-                  <DropdownMenuItem onClick={() => void doDownloadCert()}>{t('sites.downloadCert')}</DropdownMenuItem>
+                  {canEnroll && <DropdownMenuItem onClick={openEnroll}>{t('sites.enroll')}</DropdownMenuItem>}
+                  {canSync && <DropdownMenuItem onClick={() => void doDownloadCert()}>{t('sites.downloadCert')}</DropdownMenuItem>}
                   <DropdownMenuItem onClick={() => { void load(); }}>{t('sites.refresh')}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             }
           />
-          {!syncClientAdmin && <p className="px-3 py-2 text-xs text-muted-foreground">{t('sites.adminUnavailable')}</p>}
+          {canSync && !syncClientAdmin && <p className="px-3 py-2 text-xs text-muted-foreground">{t('sites.adminUnavailable')}</p>}
           <ActiveFilterChips columns={columns} filters={table.filters} onChange={table.setFilters} />
         </div>
 
@@ -265,15 +295,15 @@ export function Sites() {
                   <TableRow key={s.siteId}>
                     {table.visibleColumns.map((c) => <TableCell key={c.id} className={c.cellClassName}>{c.accessor(s)}</TableCell>)}
                     <TableCell>
-                      {(syncClientAdmin || canCentral) && <div className="flex items-center justify-end">
+                      {(canEnroll || canCentral) && <div className="flex items-center justify-end">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label={t('sites.actionsFor', { siteId: s.siteId })}><MoreHorizontal className="h-4 w-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             {canCentral && <DropdownMenuItem onClick={() => setReportSite(s.siteId)}>{t('sites.viewReport')}</DropdownMenuItem>}
-                            {syncClientAdmin && <DropdownMenuItem onClick={() => setPendingRotate(s)}>{t('sites.rotate')}</DropdownMenuItem>}
-                            {syncClientAdmin && <DropdownMenuItem
+                            {canEnroll && <DropdownMenuItem onClick={() => setPendingRotate(s)}>{t('sites.rotate')}</DropdownMenuItem>}
+                            {canEnroll && <DropdownMenuItem
                               disabled={s.status === 'revoked'}
                               className="text-destructive focus:text-destructive"
                               onClick={() => { if (s.status !== 'revoked') setPendingRevoke(s); }}

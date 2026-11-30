@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/ui/spinner';
 import { LoadFailed } from '@/components/ui/load-failed';
 import { fetchSiteHealthOne, type SiteHealthRow, type SiteReportDirection } from '@/api';
 import { SiteHealthBadge } from './SiteHealthBadge';
+import { useSiteTime } from './useSiteTime';
 
 // Central management slice 1: one site's latest report, read-only. Opened from the row menu on
 // Settings > Sites by a user with central.manage. Fetched fresh on open, not taken from the list.
@@ -29,6 +30,7 @@ export interface SiteReportSheetProps {
 
 export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetProps) {
   const { t } = useTranslation();
+  const time = useSiteTime();
   const [row, setRow] = useState<SiteHealthRow | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -87,7 +89,7 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.health')}</dt>
               <dd><SiteHealthBadge health={row.health} /></dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.receivedAt')}</dt>
-              <dd>{when(row.receivedAt)}</dd>
+              <dd>{row.receivedAt ? `${time.ago(row.receivedAt)} (${time.exact(row.receivedAt)})` : '-'}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.version')}</dt>
               <dd className="font-mono">{r.version}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.installKind')}</dt>
@@ -100,7 +102,7 @@ export function SiteReportSheet({ siteId, open, onOpenChange }: SiteReportSheetP
               <dd className="break-words">{direction(r.sync.pull)}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.waiting')}</dt>
               <dd>{r.sync.oldestPendingAt
-                ? t('sites.report.waitingOldest', { count: r.sync.pendingPush, when: when(r.sync.oldestPendingAt) })
+                ? <span title={time.exact(r.sync.oldestPendingAt)}>{t('sites.report.waitingOldest', { count: r.sync.pendingPush, age: time.age(r.sync.oldestPendingAt) })}</span>
                 : r.sync.pendingPush}</dd>
               <dt className="whitespace-nowrap text-muted-foreground">{t('sites.report.quarantined')}</dt>
               <dd>{r.sync.quarantined}</dd>
