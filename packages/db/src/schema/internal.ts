@@ -122,6 +122,14 @@ export interface SyncSiteCursorsTable {
   reported_at: Generated<Date>;
 }
 
+// Central management slice 1: each site's latest report (migration 147). Written as a JSON string,
+// read back as parsed JSON (real pg) or a string (pg-mem); the store handles both.
+export interface SyncSiteReportsTable {
+  site_id: string;
+  report: ColumnType<unknown, string, string>;
+  received_at: Generated<Date>;
+}
+
 export interface OutboxEventsTable {
   claim_token: string | null;
   id: string;
@@ -1200,6 +1208,7 @@ export interface InternalSchema {
   sync_quarantine: SyncQuarantineTable;
   sync_divergences: SyncDivergencesTable;
   sync_site_cursors: SyncSiteCursorsTable;
+  sync_site_reports: SyncSiteReportsTable;
   outbox_events: OutboxEventsTable;
   ingest_batches: IngestBatchesTable;
   plugins: PluginsTable;

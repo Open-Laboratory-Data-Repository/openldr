@@ -18,6 +18,8 @@ export interface EnvironmentInput {
   appVersion: string;
   /** The bundle's plain CLI entry, dist/cli.js. The server starts it for a command sent through the app. */
   cliEntry: string;
+  /** Which kind of install this is, reported to central: the desktop app, or the launcher on its own. */
+  installKind: 'desktop' | 'launcher';
   /**
    * Set when OpenLDR is shared on the lab network. The HTTPS front then stands in front of the
    * server on this same machine, so the server trusts forwarded headers from 127.0.0.1 and from
@@ -48,6 +50,12 @@ export interface EnvironmentInput {
 /** The public marketplace's raw base URL. */
 export const PUBLIC_MARKETPLACE_URL = 'https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr_ce-marketplace/main';
 
+/** The desktop app starts the launcher with OPENLDR_INSTALL_KIND=desktop. Anything else is the
+ *  launcher on its own. */
+export function installKindFrom(env: Record<string, string | undefined>): 'desktop' | 'launcher' {
+  return env.OPENLDR_INSTALL_KIND === 'desktop' ? 'desktop' : 'launcher';
+}
+
 export function buildEnvironment(input: EnvironmentInput): Record<string, string> {
   check(input);
   const { paths, state } = input;
@@ -77,6 +85,7 @@ export function buildEnvironment(input: EnvironmentInput): Record<string, string
     WEB_DIST_DIR: input.studioDist,
     APP_VERSION: input.appVersion,
     CLI_ENTRY: input.cliEntry,
+    OPENLDR_INSTALL_KIND: input.installKind,
     // The public marketplace, as the Docker installer sets it (install/install.sh). It is added as
     // the default registry whenever the registry list is empty, so a list someone changed stays theirs.
     MARKETPLACE_REGISTRY_URL: PUBLIC_MARKETPLACE_URL,

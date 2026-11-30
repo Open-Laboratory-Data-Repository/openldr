@@ -79,7 +79,7 @@ export function App() {
         <Route index element={<SettingsIndexRedirect />} />
         <Route path="general" element={<RequireCapability cap="settings.view"><General /></RequireCapability>} />
         <Route path="notifications" element={<RequireCapability cap="notifications.view"><NotificationPreferences /></RequireCapability>} />
-        <Route path="sites" element={<RequireCapability cap="sync.manage"><Sites /></RequireCapability>} />
+        <Route path="sites" element={<RequireCapability caps={['sync.manage', 'central.manage']}><Sites /></RequireCapability>} />
         <Route path="sync" element={<RequireCapability cap="sync.view"><DistributedSync /></RequireCapability>} />
         <Route path="marketplace" element={<RequireCapability cap="marketplace.view"><Marketplace /></RequireCapability>} />
         <Route path="connectors" element={<RequireCapability cap="connectors.manage"><Connectors /></RequireCapability>} />

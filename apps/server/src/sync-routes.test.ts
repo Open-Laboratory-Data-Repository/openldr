@@ -980,3 +980,78 @@ describe('sync routes — POST /api/sync/pull-amendments', () => {
     expect(ctx.syncSiteCursors.calls).toEqual([['lab-a', 'sync-amend-pull', 7]]);
   });
 });
+
+// Central management slice 1: a site posts its report; central keeps the latest per site.
+function report(extra: Record<string, unknown> = {}) {
+  return {
+    reportedAt: '2026-11-30T10:00:00.000Z',
+    version: '0.1.15',
+    installKind: 'launcher',
+    intervalMinutes: 15,
+    bundles: [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
+    sync: {
+      mode: 'bidirectional',
+      push: null,
+      pull: { lastSuccessAt: '2026-11-30T09:59:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
+      pendingPush: 0,
+      oldestPendingAt: null,
+      quarantined: 0,
+      divergences: 0,
+    },
+    diskFreeBytes: 1000,
+    ...extra,
+  };
+}
+
+function fakeReportCtx(opts: { site?: any } = {}) {
+  const { ctx } = fakeCtx({ site: opts.site });
+  const puts: { siteId: string; report: unknown }[] = [];
+  ctx.syncSiteReports = { put: async (siteId: string, r: unknown) => { puts.push({ siteId, report: r }); } };
+  return { ctx, puts };
+}
+
+describe('sync routes — POST /api/sync/report', () => {
+  it("stores a valid report for the token's site", async () => {
+    const { ctx, puts } = fakeReportCtx();
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/report', headers: AUTH, payload: report() });
+    expect(res.statusCode).toBe(204);
+    expect(puts).toEqual([{ siteId: SITE, report: report() }]);
+  });
+
+  it('refuses a bad report with 400 and stores nothing', async () => {
+    const { ctx, puts } = fakeReportCtx();
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/report', headers: AUTH, payload: report({ installKind: 'vm' }) });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'invalid report' });
+    expect(puts).toEqual([]);
+  });
+
+  it('refuses a body over 256 KB with 413', async () => {
+    const { ctx, puts } = fakeReportCtx();
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/report', headers: AUTH, payload: report({ padding: 'x'.repeat(262_144) }) });
+    expect(res.statusCode).toBe(413);
+    expect(puts).toEqual([]);
+  });
+
+  it('refuses no token with 401', async () => {
+    const { ctx, puts } = fakeReportCtx();
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/report', payload: report() });
+    expect(res.statusCode).toBe(401);
+    expect(puts).toEqual([]);
+  });
+
+  it("refuses a revoked site's token with 403", async () => {
+    const { ctx, puts } = fakeReportCtx({ site: { siteId: SITE, clientId: `sync-${SITE}`, status: 'revoked' } });
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/report', headers: AUTH, payload: report() });
+    expect(res.statusCode).toBe(403);
+    expect(puts).toEqual([]);
+  });
+
+  it('a site id inside the body is ignored', async () => {
+    const { ctx, puts } = fakeReportCtx();
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/report', headers: AUTH, payload: report({ siteId: 'lab-B' }) });
+    expect(res.statusCode).toBe(204);
+    expect(puts.map((p) => p.siteId)).toEqual([SITE]);
+    expect(puts[0].report).not.toHaveProperty('siteId');
+  });
+});

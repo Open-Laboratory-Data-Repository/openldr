@@ -23,6 +23,8 @@ export interface SyncDirectionStatus {
   lastSyncedAt: string | null;
   /** When this direction last attempted a cycle (ISO, in-memory), or null if it never has. */
   lastAttemptAt: string | null;
+  /** When a cycle last finished without failing, even one that moved nothing (in-memory), or null. */
+  lastOkAt: string | null;
   /** When this direction last succeeded (ISO, in-memory), or null if it never has. */
   lastSuccessAt: string | null;
   /** When this direction last failed (ISO, in-memory), or null if it never has. */
@@ -124,7 +126,7 @@ export function createSyncHandle(opts: {
           .executeTakeFirst();
         pendingPush = Math.max(0, Number(head?.m ?? 0) - Number(pushRow?.last_seq ?? 0));
       }
-      const emptyLive: DirectionLiveness = { lastAttemptAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null };
+      const emptyLive: DirectionLiveness = { lastAttemptAt: null, lastOkAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null };
       const pushLive = opts.activity?.summary('push') ?? emptyLive;
       const pullLive = opts.activity?.summary('pull') ?? emptyLive;
       return {

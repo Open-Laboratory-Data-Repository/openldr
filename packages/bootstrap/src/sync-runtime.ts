@@ -24,6 +24,9 @@ export interface SyncRuntimeDeps {
   buildPush: (cfg: SyncConfig) => Promise<BuiltPush>;
   /** Build the pull worker for this config (mode already known to include pull); the runtime calls start(). */
   buildPull: (cfg: SyncConfig) => Promise<BuiltPull>;
+  /** Central management slice 1: build the site report worker. Runs in every mode while sync is on.
+   *  Optional, and best-effort: a failure here is logged and never stops sync. */
+  buildReport?: (cfg: SyncConfig) => Promise<{ worker: RuntimeWorker }>;
 }
 
 // Which directions run for a given mode. Push runs for 'push' + 'bidirectional'; pull runs for
@@ -48,6 +51,7 @@ export interface SyncRuntime {
 export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
   let push: BuiltPush | undefined;
   let pull: BuiltPull | undefined;
+  let report: { worker: RuntimeWorker } | undefined;
   let enabled = false;
   let mode: SyncMode = 'bidirectional';
   let centralUrl = '';
@@ -57,6 +61,8 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
   const teardown = async (): Promise<void> => {
     push?.worker.stop();
     pull?.worker.stop();
+    report?.worker.stop();
+    report = undefined;
     if (push?.listenClient) await push.listenClient.end().catch((err) => deps.logger.warn({ err }, 'sync: listen client end failed'));
     push = undefined;
     pull = undefined;
@@ -74,6 +80,17 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
       await teardown();
       enabled = false;
       throw err;
+    }
+    if (deps.buildReport) {
+      try {
+        report = await deps.buildReport(cfg);
+        report.worker.start();
+        // Report once now, so central hears from a site soon after it starts, not one interval later.
+        report.worker.trigger();
+      } catch (err) {
+        report = undefined;
+        deps.logger.warn({ err }, 'sync: site report worker could not start; sync runs without it');
+      }
     }
     mode = cfg.mode; centralUrl = cfg.centralUrl; siteId = cfg.siteId; enabled = true;
     deps.logger.info(

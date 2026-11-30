@@ -68,6 +68,8 @@ const RAW: Omit<CapabilityMeta, never>[] = [
   // Sync
   { key: 'sync.view', group: 'sync', label: 'View sync', description: 'See lab⇄central sync status and activity.' },
   { key: 'sync.manage', group: 'sync', label: 'Manage sync', description: 'Configure sync, enroll sites, and resolve divergences.' },
+  // Central management (design 2026-11-30-central-management)
+  { key: 'central.manage', group: 'central', label: 'Manage sites from central', description: "See each enrolled site's report, and later its plan and jobs." },
   // Settings
   { key: 'settings.view', group: 'settings', label: 'View settings', description: 'Open the Settings workspace.' },
   { key: 'settings.edit_general', group: 'settings', label: 'Edit general settings', description: 'Change general, number, and validation settings.' },
@@ -102,6 +104,7 @@ const GROUP_LABELS: Record<string, string> = {
   connectors: 'Connectors',
   network: 'Network',
   sync: 'Sync',
+  central: 'Central',
   settings: 'Settings',
   data_exposure: 'Data Exposure',
   observability: 'Observability',

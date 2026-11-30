@@ -58,6 +58,7 @@ Pour que des personnes utilisent aussi Studio sur ce PC, ajoutez l'application d
 - Seul le PC qui contient les données a besoin d'une sauvegarde.
 - Un PC connecté à un serveur affiche la version de Studio du serveur. Mettez le serveur à jour, et chaque écran suit.
 - Le partage est fait pour le réseau du laboratoire. N'ouvrez jamais à internet une application de bureau partagée.
+- Avec la synchronisation active, chaque site envoie au central sa version d'OpenLDR, ses plugins et l'état de sa synchronisation. L'informatique du central les voit sous Paramètres, Sites.
 
 ## Limites
 

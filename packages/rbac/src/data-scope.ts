@@ -22,7 +22,7 @@ export const LIMITED_SCOPE_DROPS: readonly string[] = [
   'dashboards.create', 'dashboards.edit',
   'workflows.view', 'workflows.edit', 'workflows.run',
   'connectors.manage', 'audit.view', 'activity.view', 'imports.correct_held',
-  'facilities.view', 'sync.view', 'sync.manage',
+  'facilities.view', 'sync.view', 'sync.manage', 'central.manage',
 ];
 
 /** The capabilities a person keeps under their data limit. */

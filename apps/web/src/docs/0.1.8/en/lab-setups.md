@@ -58,6 +58,7 @@ To let people use Studio on this PC as well, add the desktop app set to **Connec
 - Only the PC that holds the data needs a backup.
 - A PC that connects to a server shows the server's version of Studio. Update the server, and every screen follows.
 - Sharing is for the lab's own network. Never open a shared desktop app to the internet.
+- With sync on, each site reports its OpenLDR version, plugins and sync state to central. IT at central sees them under Settings, Sites.
 
 ## Limits
 

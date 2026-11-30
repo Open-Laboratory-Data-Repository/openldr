@@ -14,6 +14,8 @@ const importPushBundle = vi.hoisted(() => vi.fn());
 const exportPullBundle = vi.hoisted(() => vi.fn());
 const importPullBundle = vi.hoisted(() => vi.fn());
 const mergePatients = vi.hoisted(() => vi.fn());
+const listSiteHealth = vi.hoisted(() => vi.fn());
+const getSiteHealth = vi.hoisted(() => vi.fn());
 const unpackBundle = vi.hoisted(() => vi.fn());
 const readFile = vi.hoisted(() => vi.fn(async () => Buffer.from('bundle-bytes')));
 const mocks = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }));
@@ -35,6 +37,8 @@ vi.mock('@openldr/bootstrap', () => ({
   exportPullBundle,
   importPullBundle,
   mergePatients,
+  listSiteHealth,
+  getSiteHealth,
   recordAuditEvent: mocks.recordAuditEvent,
 }));
 
@@ -48,6 +52,8 @@ import {
   runSyncAmend,
   runSyncMergePatient,
   runSyncNow,
+  runSyncHealth,
+  runSyncSite,
 } from './sync';
 
 // A typed enrollment error mirrors the orchestrator's `.name`-tagged Error subclasses.
@@ -456,5 +462,169 @@ describe('sync CLI audit', () => {
 
     expect(mockCtx.sync.triggerNow).not.toHaveBeenCalled();
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+});
+
+// Central management slice 1: IT at central reads each site's report.
+describe('sync health|site commands', () => {
+  let out: ReturnType<typeof vi.fn>;
+  let err: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true) as unknown as ReturnType<typeof vi.fn>;
+    err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true) as unknown as ReturnType<typeof vi.fn>;
+  });
+  afterEach(() => {
+    out.mockRestore();
+    err.mockRestore();
+  });
+  const stdout = (): string => out.mock.calls.map((c) => c[0]).join('');
+  const stderr = (): string => err.mock.calls.map((c) => c[0]).join('');
+
+  const row = {
+    siteId: 'lab-a', name: 'Lab A', status: 'active', health: 'warning', receivedAt: '2026-11-30T11:58:00.000Z',
+    report: {
+      reportedAt: '2026-11-30T11:58:00.000Z', version: '0.1.15', installKind: 'launcher', intervalMinutes: 15,
+      bundles: [{ id: 'lab-bench', version: '0.6.7', type: 'plugin', status: 'enabled' }],
+      sync: {
+        mode: 'bidirectional',
+        push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null, lastOkAt: null },
+        pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'central responded 503', lastOkAt: null },
+        pendingPush: 3, oldestPendingAt: '2026-11-30T11:00:00.000Z', quarantined: 0, divergences: 0,
+      },
+      diskFreeBytes: 12_500_000_000,
+    },
+  };
+  // As central sends it: one rule, worked out by site-health.ts (Codex #599).
+  (row as Record<string, unknown>).directions = { push: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' }, pull: { failed: true, workedAt: null } };
+  const never = { siteId: 'lab-b', name: null, status: 'active', health: 'never', receivedAt: null, report: null, directions: null };
+
+  it('sync health prints a table with health, version, kind and last report', async () => {
+    listSiteHealth.mockResolvedValueOnce([row, never]);
+    await expect(runSyncHealth({ json: false })).resolves.toBe(0);
+    const text = stdout();
+    for (const head of ['SITE ID', 'NAME', 'HEALTH', 'VERSION', 'KIND', 'LAST REPORT']) expect(text).toContain(head);
+    expect(text).toMatch(/lab-a\s+Lab A\s+warning\s+0\.1\.15\s+launcher\s+2026-11-30T11:58:00\.000Z/);
+    expect(text).toMatch(/lab-b\s+-\s+never\s+-\s+-\s+-/);
+  });
+
+  it('sync health --json prints the rows', async () => {
+    listSiteHealth.mockResolvedValueOnce([row]);
+    await expect(runSyncHealth({ json: true })).resolves.toBe(0);
+    expect(stdout()).toBe(JSON.stringify([row], null, 2) + '\n');
+  });
+
+  it('sync health with no sites says so', async () => {
+    listSiteHealth.mockResolvedValueOnce([]);
+    await expect(runSyncHealth({ json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('no sites enrolled');
+  });
+
+  it('sync site prints version, kind, sync state, plugins and health', async () => {
+    getSiteHealth.mockResolvedValueOnce(row);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(getSiteHealth).toHaveBeenCalledWith(expect.anything(), 'lab-a');
+    for (const want of ['health', 'warning', '0.1.15', 'launcher', 'central responded 503', 'lab-bench', '0.6.7', '11.6 GB', '3']) {
+      expect(text).toContain(want);
+    }
+  });
+
+  it('sync site says when a site has not reported yet', async () => {
+    getSiteHealth.mockResolvedValueOnce(never);
+    await expect(runSyncSite('lab-b', { json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('this site has not reported yet');
+  });
+
+  it('sync site --json prints the row', async () => {
+    getSiteHealth.mockResolvedValueOnce(row);
+    await expect(runSyncSite('lab-a', { json: true })).resolves.toBe(0);
+    expect(stdout()).toBe(JSON.stringify(row, null, 2) + '\n');
+  });
+
+  it('sync site says when the stored report cannot be read, apart from never reported', async () => {
+    getSiteHealth.mockResolvedValueOnce({ ...never, receivedAt: '2026-11-30T11:00:00.000Z' });
+    await expect(runSyncSite('lab-b', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(text).toContain('the last report could not be read');
+    expect(text).not.toContain('has not reported yet');
+  });
+
+  it('escapes line breaks and terminal control characters from the site in plain text', async () => {
+    const hostile = {
+      ...row,
+      report: {
+        ...row.report,
+        version: '0.1.15\nlab-z  Lab Z  ok',
+        bundles: [{ id: 'evil\u001b[2Jid', version: '1\r2', type: 'plugin', status: 'on\u0007' }],
+        sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'bad\nhealth      = ok', lastOkAt: null } },
+      },
+    };
+    getSiteHealth.mockResolvedValueOnce(hostile);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(text).not.toMatch(/\u001b|\u0007|\r/);
+    expect(text).toContain('0.1.15\\nlab-z');
+    expect(text).toContain('evil\\u001b[2Jid');
+    expect(text).toContain('bad\\nhealth');
+    // Only the real health line starts with "health".
+    expect(text.split('\n').filter((l) => l.startsWith('health'))).toHaveLength(1);
+
+    out.mockClear();
+    listSiteHealth.mockResolvedValueOnce([hostile]);
+    await expect(runSyncHealth({ json: false })).resolves.toBe(0);
+    expect(stdout().trimEnd().split('\n')).toHaveLength(2); // the head and one row
+  });
+
+  it('keeps --json lossless', async () => {
+    const hostile = { ...row, report: { ...row.report, version: '0.1.15\nx' } };
+    getSiteHealth.mockResolvedValueOnce(hostile);
+    await expect(runSyncSite('lab-a', { json: true })).resolves.toBe(0);
+    expect(JSON.parse(stdout()).report.version).toBe('0.1.15\nx');
+  });
+
+  it('sync site says when a direction last worked, and an error only while it is the latest', async () => {
+    const quiet = {
+      ...row,
+      report: {
+        ...row.report,
+        sync: {
+          ...row.report.sync,
+          push: { lastSuccessAt: null, lastErrorAt: null, lastError: null, lastOkAt: '2026-11-30T11:58:00.000Z' },
+          pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:50:00.000Z', lastError: 'old 403', lastOkAt: '2026-11-30T11:57:00.000Z' },
+        },
+      },
+    };
+    (quiet as Record<string, unknown>).directions = { push: { failed: false, workedAt: '2026-11-30T11:58:00.000Z' }, pull: { failed: false, workedAt: '2026-11-30T11:57:00.000Z' } };
+    getSiteHealth.mockResolvedValueOnce(quiet);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(text).toMatch(/push\s+= worked 2026-11-30T11:58:00\.000Z/);
+    expect(text).toMatch(/pull\s+= worked 2026-11-30T11:57:00\.000Z/);
+    expect(text).not.toContain('old 403');
+    expect(text).not.toContain('never');
+  });
+
+  it("shows central's outcome, not its own reading of the times (a tie inside one millisecond)", async () => {
+    const tie = {
+      ...row,
+      report: { ...row.report, sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T10:00:00.123999Z', lastError: 'late 403', lastOkAt: '2026-11-30T10:00:00.123001Z' } } },
+      directions: { push: { failed: false, workedAt: '2026-11-30T11:50:00.000Z' }, pull: { failed: true, workedAt: '2026-11-30T10:00:00.123001Z' } },
+    };
+    getSiteHealth.mockResolvedValueOnce(tie);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toMatch(/pull\s+= failed 2026-11-30T10:00:00\.123999Z: late 403; last worked 2026-11-30T10:00:00\.123001Z/);
+  });
+
+  it('sync health prints unreadable for a report central holds but cannot read', async () => {
+    listSiteHealth.mockResolvedValueOnce([{ ...never, receivedAt: '2026-11-30T11:00:00.000Z' }]);
+    await expect(runSyncHealth({ json: false })).resolves.toBe(0);
+    expect(stdout()).toMatch(/lab-b\s+-\s+unreadable/);
+  });
+
+  it('sync site of an unknown id exits 1', async () => {
+    getSiteHealth.mockResolvedValueOnce(undefined);
+    await expect(runSyncSite('nope', { json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('site not found: nope');
   });
 });

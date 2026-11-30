@@ -112,3 +112,50 @@ describe('SyncRuntime.reconcile', () => {
     expect(maxActive).toBe(1);
   });
 });
+
+// Central management slice 1: the site report worker runs whenever sync is on, in every mode.
+describe('SyncRuntime report worker', () => {
+  function withReport(cfgRef: { cfg: any }) {
+    const report = { ...fakeWorker(), triggered: 0, trigger() { this.triggered++; } };
+    const buildReport = vi.fn(async () => ({ worker: report }));
+    const made = makeRuntime({ readConfig: vi.fn(async () => cfgRef.cfg), buildReport } as any);
+    return { ...made, report, buildReport };
+  }
+
+  for (const mode of ['push', 'pull', 'bidirectional'] as const) {
+    it(`starts the report worker in ${mode} mode, and runs one report at once`, async () => {
+      const { rt, report } = withReport({ cfg: { mode, intervalMinutes: 1, centralUrl: 'u', siteId: 's' } });
+      await rt.reconcile();
+      expect(report.started).toBe(1);
+      expect(report.triggered).toBe(1);
+    });
+  }
+
+  it('stops it on a reconcile to disabled', async () => {
+    const ref = { cfg: { mode: 'bidirectional', intervalMinutes: 1, centralUrl: 'u', siteId: 's' } as any };
+    const { rt, report } = withReport(ref);
+    await rt.reconcile();
+    ref.cfg = null;
+    await rt.reconcile();
+    expect(report.stopped).toBe(1);
+  });
+
+  it('a failing buildReport never stops sync from starting', async () => {
+    const { rt, push, pull } = makeRuntime({
+      readConfig: vi.fn(async () => ({ mode: 'bidirectional', intervalMinutes: 1, centralUrl: 'u', siteId: 's' } as any)),
+      buildReport: vi.fn(async () => { throw new Error('boom'); }),
+    } as any);
+    await rt.reconcile();
+    expect(rt.isEnabled()).toBe(true);
+    expect(push.started).toBe(1);
+    expect(pull.started).toBe(1);
+  });
+
+  it('no buildReport given changes nothing', async () => {
+    const { rt, push } = makeRuntime({
+      readConfig: vi.fn(async () => ({ mode: 'push', intervalMinutes: 1, centralUrl: 'u', siteId: 's' } as any)),
+    });
+    await rt.reconcile();
+    expect(push.started).toBe(1);
+  });
+});

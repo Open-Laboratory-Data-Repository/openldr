@@ -182,6 +182,27 @@ The enrollment result shows client id, client secret, OIDC issuer and central UR
 
 The central service account needs manage-clients and view-clients in the Keycloak realm. These operations were not exercised in the isolated test installation. Its identity administration is intentionally disabled.
 
+## See each site's health
+
+On central, IT can see each enrolled site's latest report: its OpenLDR version, the kind of install, its plugins and its sync state. You need **Manage sites from central**. The Administrator role has it. With that permission alone, Sites is a read-only list with each site's health. Enrolling a site and changing its credentials need **Manage sync**.
+
+### 1. Open Sites on central
+
+Open **Settings**, then **Sites**. The table shows **Health**, **Version** and **Last report** for each site.
+
+### 2. Read the health badge
+
+- **Healthy**: central received a report recently, and the site reports no failed send or receive, quarantine or divergence.
+- **Needs a look**: a send or receive failed after its last success, or a record is quarantined or diverged.
+- **Not heard from**: no report for longer than three of the site's sync intervals.
+- **Never reported**: central has no report from this site yet.
+
+### 3. Open the report
+
+Open the site's dots menu and choose **View report**. The sheet shows the version, the install, the last send and receive with any error, what waits to be sent, free disk, and the plugins and packs installed.
+
+**Expected result:** A site with sync on shows its version and a recent **Last report**. A site sends its report only while sync is on: once when OpenLDR starts, then once per sync interval.
+
 ## Trust central TLS on the lab server
 
 A browser accepting a self-signed certificate does not make the lab server trust it. The lab server keeps its own list.
@@ -205,6 +226,13 @@ pnpm openldr sync now
 pnpm openldr settings sync set enabled false
 ```
 
+On central, sync health lists every site with its health, and sync site prints one site's report. Both need **Manage sites from central**.
+
+```shell
+pnpm openldr sync health
+pnpm openldr sync site lab-a
+```
+
 ## Troubleshooting
 
 **Enrollment is unavailable.** Check central Keycloak administration capabilities and its service-account roles. Generic OIDC does not provision sync clients.
@@ -216,6 +244,8 @@ pnpm openldr settings sync set enabled false
 **Activity contains failed, quarantined or diverged events.** Open the event and read its full reason. Do not treat every failure as a network problem. Resolve the reported condition before repeating changes.
 
 **Pending push remains high.** Read Last success and recent failures. Sync now requests a pass but does not prove it succeeded.
+
+**A site shows Not heard from.** Check on the site that sync is on and that its last sync worked. A site on an older OpenLDR sends no report, so it shows Never reported.
 
 ## Related guides
 

@@ -19,9 +19,26 @@ describe('capability catalog', () => {
   // 49 -> 50: reports.view_issued, for reading individual signed results.
   // 50 -> 51: network.manage, for trusted certificates and the hosts a workflow may call
   // (design 2026-11-27-trusted-certificates-and-workflow-hosts).
-  it('exposes 51 unique capability keys', () => {
-    expect(CAPABILITY_KEYS.length).toBe(51);
-    expect(new Set(CAPABILITY_KEYS).size).toBe(51);
+  // 51 -> 52: central.manage, for IT at central to see each site's report
+  // (design 2026-11-30-central-management).
+  it('exposes 52 unique capability keys', () => {
+    expect(CAPABILITY_KEYS.length).toBe(52);
+    expect(new Set(CAPABILITY_KEYS).size).toBe(52);
+  });
+
+  it('has central.manage in its own group, named Central', () => {
+    expect(CAPABILITIES.find((c) => c.key === 'central.manage')).toEqual({
+      key: 'central.manage',
+      group: 'central',
+      label: 'Manage sites from central',
+      description: "See each enrolled site's report, and later its plan and jobs.",
+    });
+    expect(CAPABILITY_GROUPS.find((g) => g.key === 'central')?.label).toBe('Central');
+  });
+
+  it('gives central.manage to the Administrator preset and no other', () => {
+    expect(SYSTEM_ROLES.find((r) => r.slug === 'lab_admin')?.capabilities).toContain('central.manage');
+    for (const role of SYSTEM_ROLES.filter((r) => r.slug !== 'lab_admin')) expect(role.capabilities).not.toContain('central.manage');
   });
 
   it('has network.manage in its own group, named Network', () => {

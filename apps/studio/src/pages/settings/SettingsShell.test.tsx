@@ -66,6 +66,13 @@ describe('SettingsShell', () => {
     expect(column.className).toContain('md:flex');
   });
 
+  // Central management slice 1: IT with central.manage alone reads site health on the Sites page.
+  it('shows Sites to a user with central.manage and no sync.manage', () => {
+    hasCapability.mockImplementation((c: string) => c === 'central.manage');
+    renderAt('/settings/connectors');
+    expect(screen.getByRole('link', { name: 'Sites' })).toHaveAttribute('href', '/settings/sites');
+  });
+
   it('renders the Connectors sub-nav link and the active child for a user with connectors.manage', () => {
     hasCapability.mockImplementation((c: string) => c === 'connectors.manage');
     renderAt('/settings/connectors');

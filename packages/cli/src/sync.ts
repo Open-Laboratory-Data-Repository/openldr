@@ -3,6 +3,8 @@ import {
   createAppContext,
   enrollSite,
   listSites,
+  listSiteHealth,
+  getSiteHealth,
   rotateSite,
   revokeSite,
   exportPushBundle,
@@ -355,6 +357,107 @@ export async function runSyncList(opts: JsonOpt): Promise<number> {
     const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
     const line = (cells: string[]): string => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
     process.stdout.write([line(headers), ...rows.map(line)].join('\n') + '\n');
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// `openldr sync health` and `openldr sync site <id>` — central management slice 1. IT at central
+// reads each enrolled site's latest report and health. The same listSiteHealth / getSiteHealth the
+// /api/settings/sync/site-health routes call, so the CLI and Studio agree.
+
+// A report's strings come from the site. In plain text, show line breaks and terminal control
+// characters as escapes, so a value can never start a new row or move the cursor. --json stays exact.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+const NAMED: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+const safe = (v: string): string =>
+  v.replace(CONTROL, (c) => NAMED[c] ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+const table = (headers: string[], rawRows: string[][]): string => {
+  const rows = rawRows.map((r) => r.map(safe));
+  const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+  const line = (cells: string[]): string => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+  return [line(headers), ...rows.map(line)].join('\n');
+};
+
+export async function runSyncHealth(opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const rows = await listSiteHealth(ctx);
+    if (opts.json) {
+      emit(true, rows, '');
+      return 0;
+    }
+    if (rows.length === 0) {
+      process.stdout.write('no sites enrolled\n');
+      return 0;
+    }
+    process.stdout.write(table(
+      ['SITE ID', 'NAME', 'HEALTH', 'VERSION', 'KIND', 'LAST REPORT'],
+      // A receive time with no readable report: central holds one it cannot read. JSON keeps the health as is.
+      rows.map((r) => [r.siteId, r.name ?? '-', r.receivedAt && !r.report ? 'unreadable' : r.health, r.report?.version ?? '-', r.report?.installKind ?? '-', r.receivedAt ?? '-']),
+    ) + '\n');
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** Bytes as GB with one decimal, counted the way Windows shows them (1 GB = 1024^3 bytes). */
+const gb = (bytes: number | null): string => (bytes === null ? '-' : `${(bytes / 1024 ** 3).toFixed(1)} GB`);
+
+type Direction = { lastErrorAt: string | null; lastError: string | null } | null;
+type Outcome = { failed: boolean; workedAt: string | null } | null | undefined;
+// Shows central's outcome for the direction (site-health.ts directionOutcome, the same rule as
+// health), and takes only the error text and time from the report. No rule of its own here.
+const direction = (d: Direction, o: Outcome): string => {
+  if (!d || !o) return 'off';
+  if (!o.failed) return o.workedAt ? `worked ${o.workedAt}` : 'not run yet';
+  const failed = `failed ${d.lastErrorAt ?? '-'}: ${d.lastError ?? ''}`.trimEnd();
+  return safe(o.workedAt ? `${failed}; last worked ${o.workedAt}` : failed);
+};
+
+export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const row = await getSiteHealth(ctx, siteId);
+    if (!row) return fail(opts.json, `site not found: ${siteId}`);
+    if (opts.json) {
+      emit(true, row, '');
+      return 0;
+    }
+    const head = [
+      `site        = ${safe(row.siteId)}${row.name ? ` (${safe(row.name)})` : ''}`,
+      `status      = ${row.status}`,
+      `health      = ${row.health}`,
+      `last report = ${row.receivedAt ?? '-'}`,
+    ];
+    const r = row.report;
+    if (!r) {
+      // A receive time with no report means central holds one it can no longer read (for example
+      // from an older or newer site). The next report replaces it.
+      const why = row.receivedAt
+        ? 'the last report could not be read; the next one replaces it'
+        : 'this site has not reported yet';
+      process.stdout.write([...head, '', why].join('\n') + '\n');
+      return 0;
+    }
+    const body = [
+      `version     = ${safe(r.version)}`,
+      `kind        = ${r.installKind}`,
+      `sync mode   = ${r.sync.mode}, every ${r.intervalMinutes} min`,
+      `push        = ${direction(r.sync.push, row.directions?.push)}`,
+      `pull        = ${direction(r.sync.pull, row.directions?.pull)}`,
+      `waiting     = ${r.sync.pendingPush}${r.sync.oldestPendingAt ? ` (oldest ${r.sync.oldestPendingAt})` : ''}`,
+      `quarantined = ${r.sync.quarantined}`,
+      `divergences = ${r.sync.divergences}`,
+      `free disk   = ${gb(r.diskFreeBytes)}`,
+    ];
+    const bundles = r.bundles.length === 0
+      ? 'no plugins or packs installed'
+      : table(['ID', 'VERSION', 'TYPE', 'STATUS'], r.bundles.map((b) => [b.id, b.version, b.type, b.status]));
+    process.stdout.write([...head, ...body, '', bundles].join('\n') + '\n');
     return 0;
   } finally {
     await ctx.close();

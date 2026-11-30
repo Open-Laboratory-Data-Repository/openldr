@@ -9,7 +9,7 @@ const PUSH_DATE = new Date('2026-07-14T08:30:00.000Z');
 
 // Every SyncDirectionStatus now carries the four Track A liveness fields (Task 8). Tests that don't
 // wire an `activity` tracker get this all-null shape spread onto their expected cursor fields.
-const NO_LIVENESS = { lastAttemptAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null };
+const NO_LIVENESS = { lastAttemptAt: null, lastOkAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null };
 
 // migration 072 (facility level/status ValueSets) deliberately writes a fhir.change_log row for
 // each of the two ValueSets it seeds, so the projection worker populates terminology_codes without
@@ -192,8 +192,8 @@ describe('createSyncHandle.status liveness (Track A)', () => {
     const activity = {
       summary: (d: 'push' | 'pull') =>
         d === 'push'
-          ? { lastAttemptAt: '2026-07-19T00:00:00.000Z', lastSuccessAt: '2026-07-19T00:00:01.000Z', lastErrorAt: null, lastError: null }
-          : { lastAttemptAt: '2026-07-19T00:00:02.000Z', lastSuccessAt: null, lastErrorAt: '2026-07-19T00:00:03.000Z', lastError: 'boom' },
+          ? { lastAttemptAt: '2026-07-19T00:00:00.000Z', lastOkAt: '2026-07-19T00:00:01.000Z', lastSuccessAt: '2026-07-19T00:00:01.000Z', lastErrorAt: null, lastError: null }
+          : { lastAttemptAt: '2026-07-19T00:00:02.000Z', lastOkAt: null, lastSuccessAt: null, lastErrorAt: '2026-07-19T00:00:03.000Z', lastError: 'boom' },
     };
     const handle = createSyncHandle({
       db,

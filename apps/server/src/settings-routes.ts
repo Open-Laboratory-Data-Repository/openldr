@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import type { AppContext } from '@openldr/bootstrap';
-import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients } from '@openldr/bootstrap';
+import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth } from '@openldr/bootstrap';
 import { LAB_IDENTITY_FIELDS, LAB_LOGO_MAX_BYTES, LAB_LOGO_MIME } from '@openldr/config';
 import { requireCapability } from './rbac';
 import { recordAudit } from './audit-helper';
@@ -34,6 +34,7 @@ const FEATURE_FLAGS = { preHandler: requireCapability('settings.feature_flags') 
 const EDIT_GENERAL = { preHandler: requireCapability('settings.edit_general') };
 const DANGER_ZONE = { preHandler: requireCapability('settings.danger_zone') };
 const SYNC_VIEW = { preHandler: requireCapability('sync.view') };
+const CENTRAL_MANAGE = { preHandler: requireCapability('central.manage') };
 const SYNC_MANAGE = { preHandler: requireCapability('sync.manage') };
 
 // Duck-type by error name — robust across module/bundle boundaries and consistent with the
@@ -336,6 +337,15 @@ export function registerSettingsRoutes(app: FastifyInstance<any, any, any, any>,
   });
 
   app.get('/api/settings/sync/sites', SYNC_MANAGE, async () => listSites(ctx));
+
+  // Central management slice 1: each enrolled site's latest report and health, for IT at central.
+  app.get('/api/settings/sync/site-health', CENTRAL_MANAGE, async () => listSiteHealth(ctx));
+  app.get('/api/settings/sync/site-health/:siteId', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId } = req.params as { siteId: string };
+    const row = await getSiteHealth(ctx, siteId);
+    if (!row) return reply.code(404).send({ error: `site not found: ${siteId}` });
+    return row;
+  });
 
   // Serve this server's public TLS cert (PEM) so a remote lab can trust a self-signed central. The
   // cert is public (presented in every TLS handshake) but the route is lab_admin like the rest of

@@ -115,14 +115,19 @@ describe('lineSplitter', () => {
 describe('launcherEnv', () => {
   it('adds ELECTRON_RUN_AS_NODE=1 and leaves the base alone', () => {
     const base = { PATH: '/usr/bin', HOME: '/home/x' };
-    expect(launcherEnv(base)).toEqual({ PATH: '/usr/bin', HOME: '/home/x', ELECTRON_RUN_AS_NODE: '1' });
+    expect(launcherEnv(base)).toEqual({ PATH: '/usr/bin', HOME: '/home/x', ELECTRON_RUN_AS_NODE: '1', OPENLDR_INSTALL_KIND: 'desktop' });
     expect(base).toEqual({ PATH: '/usr/bin', HOME: '/home/x' });
   });
 
   it('adds NODE_EXTRA_CA_CERTS for the trust file', () => {
-    expect(launcherEnv({ PATH: '/usr/bin' }, '/data/trust/ca.pem')).toEqual({ PATH: '/usr/bin', ELECTRON_RUN_AS_NODE: '1', NODE_EXTRA_CA_CERTS: '/data/trust/ca.pem' });
+    expect(launcherEnv({ PATH: '/usr/bin' }, '/data/trust/ca.pem')).toEqual({ PATH: '/usr/bin', ELECTRON_RUN_AS_NODE: '1', OPENLDR_INSTALL_KIND: 'desktop', NODE_EXTRA_CA_CERTS: '/data/trust/ca.pem' });
     // Set to nothing is not set.
     expect(launcherEnv({ NODE_EXTRA_CA_CERTS: '' }, '/data/trust/ca.pem').NODE_EXTRA_CA_CERTS).toBe('/data/trust/ca.pem');
+  });
+
+  // Central management slice 1: the launcher passes this on, so the site reports itself as the desktop app.
+  it('says the install is the desktop app, over anything the base set', () => {
+    expect(launcherEnv({ OPENLDR_INSTALL_KIND: 'server' }).OPENLDR_INSTALL_KIND).toBe('desktop');
   });
 
   it('keeps a NODE_EXTRA_CA_CERTS the person set', () => {

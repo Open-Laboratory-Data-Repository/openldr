@@ -56,16 +56,19 @@ import { linkMatchingFacilityCodes } from './facility-link-matching';
 import { canRunOffThread, createPluginStore, type PluginHost, type PluginRuntime } from '@openldr/plugins';
 import { createPluginHost } from './plugin-host';
 import { loadPluginPatientRefKey } from './plugin-patient-ref';
-import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
+import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
 import type { ReportDesign } from '@openldr/report-designer/pure';
 import { createBatchStore } from '@openldr/ingest';
 import { createSyncPushRunner, createSyncPullRunner, createAmendmentPullRunner, createSyncTokenProvider, createTerminologyBulkSync, readSyncConfig, combineCycleResults, type PushBatch, type PushResponse, type SyncConfig } from '@openldr/sync';
 import { createSyncPushWorker } from './sync-push-worker';
 import { createSyncPullWorker } from './sync-pull-worker';
 import { createSyncHandle, type SyncHandle } from './sync-handle';
-import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull } from './sync-runtime';
+import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, type RuntimeWorker } from './sync-runtime';
+import { createDrainWorker } from './drain-worker';
+import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
+import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
-import { createSyncActivityTracker } from './sync-activity-tracker';
+import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
 import { createWarehouseStatusReader, readWarehouseReading, type WarehouseStatusReader } from './warehouse-status';
 import { createWarehouseDatasetService, createDatasetRefresher, withDatasetMessage, type WarehouseDatasetService } from './warehouse-datasets';
 import { encodePushBody, advertisesGzip } from './sync-gzip';
@@ -578,6 +581,8 @@ export interface AppContext {
    *  beside the quarantine/divergence stores) — a later retention slice reads these on any node,
    *  regardless of which sync workers this boot started. Nothing trims against them yet. */
   syncSiteCursors: SyncSiteCursorStore;
+  /** Central management slice 1: the latest report each enrolled site sent (migration 147). */
+  syncSiteReports: SyncSiteReportStore;
   workflows: {
     store: WorkflowStore;
     runs: WorkflowRunStore;
@@ -1757,6 +1762,7 @@ const reporting: ReportingApi = {
   // divergence stores beside it: the rows are durable and a later retention slice must read them on
   // any node. Nothing trims against them yet — this slice only records.
   const syncSiteCursors = createSyncSiteCursorStore(internal.db);
+  const syncSiteReports = createSyncSiteReportStore(internal.db);
   const QUARANTINE_THRESHOLD = 3; // Sync S7-A: consecutive bulk-apply failures before quarantine
   const syncDecrypt = (blob: string): string => open(blob, parseSecretKey(cfg.SECRETS_ENCRYPTION_KEY ?? ''));
   // Symmetric seal/open pair exposed on AppContext so the sync settings route + CLI can write-encrypt
@@ -1861,7 +1867,8 @@ const reporting: ReportingApi = {
       }
       const listenClient = pushListenConnected ? pushListenClient : undefined;
       const worker = createSyncPushWorker({
-        runner: { runCycle: () => syncPushRunner.runCycle() },
+        // A cycle that finishes without failing marks the direction completed (central management).
+        runner: { runCycle: withCompletion(() => syncPushRunner.runCycle(), syncActivityTracker.forDirection('push')) },
         intervalMs,
         listenClient,
         logger,
@@ -1954,6 +1961,8 @@ const reporting: ReportingApi = {
         logger,
         activity: syncActivityTracker.forDirection('amend'),
       });
+      // A pull cycle that finishes without failing marks pull completed (central management).
+      const pullCycle = withCompletion(() => syncPullRunner.runCycle(), syncActivityTracker.forDirection('pull'));
       const worker = createSyncPullWorker({
         runner: {
           // One host loop drains BOTH downward streams per cycle: reference config first, then
@@ -1961,7 +1970,7 @@ const reporting: ReportingApi = {
           // the two outcomes: 'progressed' wins so a healthy stream keeps draining while a sick one
           // only logs; 'failed' beats 'drained' so one sick stream never reads as caught up.
           runCycle: async () => {
-            const ref = await syncPullRunner.runCycle();
+            const ref = await pullCycle();
             const amend = await amendmentPullRunner.runCycle();
             return combineCycleResults(ref, amend);
           },
@@ -1972,6 +1981,55 @@ const reporting: ReportingApi = {
       // The runtime calls worker.start() — return it CONSTRUCTED-BUT-UNSTARTED, with the retry
       // closure (the runtime exposes it via retryQuarantine()).
       return { worker, retryQuarantine };
+  };
+
+  // Central management slice 1: each site reports its version, install kind, plugins and sync
+  // state to central on the sync timer, in every sync mode. Reads `sync` (the handle below) only
+  // inside the cycle, after the handle exists. A failure here never touches sync.
+  const buildReport = async (syncCfg: SyncConfig): Promise<{ worker: RuntimeWorker }> => {
+    const { tokenProvider } = makeShared(syncCfg);
+    const sources = siteReportSourcesFrom({
+      version: CE_VERSION,
+      installKind: cfg.OPENLDR_INSTALL_KIND,
+      intervalMinutes: syncCfg.intervalMinutes,
+      mode: syncCfg.mode,
+      logger,
+      plugins: { list: () => plugins.list() },
+      forms: { list: () => marketplaceForms.list() },
+      packs: { list: () => marketplacePacks.list() },
+      sync: { status: () => sync.status(), listQuarantine: () => sync.listQuarantine(), listDivergences: () => sync.listDivergences() },
+      oldestPending: async () => {
+        const cursor = await readChangeCursor(internal.db, 'sync-push');
+        const row = await internal.db
+          .selectFrom('fhir.change_log')
+          .select((eb) => eb.fn.min('recorded_at').as('m'))
+          .where('seq', '>', cursor)
+          .executeTakeFirst();
+        return row?.m ? new Date(row.m as string | number | Date) : null;
+      },
+      diskFree: async () => {
+        if (cfg.BLOB_ADAPTER !== 'fs' || !cfg.BLOB_DIR) return null; // no local data folder to measure
+        const st = await statfs(cfg.BLOB_DIR);
+        return Number(st.bavail) * Number(st.bsize);
+      },
+      now: () => new Date(),
+    });
+    const runner = createSiteReportRunner({
+      build: () => buildSiteReport(sources, logger),
+      getToken: () => tokenProvider.getToken(),
+      // Its own fetch, not postJson: central answers 204 with no body, and the runner needs the status.
+      post: async (report, token) => {
+        const res = await fetch(`${syncCfg.centralUrl}/api/sync/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(report),
+        });
+        if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
+      },
+      logger,
+    });
+    const worker = createDrainWorker({ runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site report', logger });
+    return { worker };
   };
 
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every
@@ -1991,6 +2049,8 @@ const reporting: ReportingApi = {
     },
     buildPush,
     buildPull,
+    // Only the long-running server reports. See siteReportBuilderFor.
+    buildReport: siteReportBuilderFor(opts.startSyncWorkers, buildReport),
   });
   // The first start of sync, run at most once in this process. The server runs it here, so its
   // workers are up before it listens. Any other process (an `openldr` command) leaves it to the sync
@@ -1999,10 +2059,9 @@ const reporting: ReportingApi = {
   // directly and is not held back by this.
   let syncFirstStart: Promise<void> | undefined;
   const ensureSyncStarted = (): Promise<void> => (syncFirstStart ??= syncRuntime.reconcile());
-  if (opts.startSyncWorkers) await ensureSyncStarted();
-
   // Sync S4: expose a status/trigger handle over the runtime. Always present — a disabled node
-  // reports enabled:false + null directions and triggerNow() is a no-op.
+  // reports enabled:false + null directions and triggerNow() is a no-op. Made before the first
+  // start, because the site report worker reads it in its first cycle.
   const sync = createSyncHandle({
     db: internal.db,
     runtime: syncRuntime,
@@ -2011,6 +2070,8 @@ const reporting: ReportingApi = {
     activity: syncActivityTracker,
     ensureStarted: opts.startSyncWorkers ? undefined : ensureSyncStarted,
   });
+  if (opts.startSyncWorkers) await ensureSyncStarted();
+
 
   const pluginData = createPluginDataStore(internal.db);
   // Generic, caller-driven DHIS2 push orchestration (mapping/orgUnitMap supplied by the
@@ -2395,6 +2456,7 @@ const reporting: ReportingApi = {
     reportCategories,
     syncSites,
     syncSiteCursors,
+    syncSiteReports,
     workflows,
     plugins,
     pluginData,
@@ -2610,6 +2672,8 @@ export {
   MissingCentralUrlError,
 } from './enrollment';
 export type { EnrollResult } from './enrollment';
+export { siteHealth, listSiteHealth, getSiteHealth, directionOutcome, NOT_HEARD_FROM_INTERVALS } from './site-health';
+export type { SiteHealth, SiteHealthRow, DirectionOutcome } from './site-health';
 export { CE_VERSION } from './plugin-registry';
 export * from './db-context';
 export { readAuthIssuerBinding, rebindAuthIssuer } from './auth-issuer-binding';

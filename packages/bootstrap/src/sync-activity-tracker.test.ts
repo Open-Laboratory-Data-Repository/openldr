@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SyncActivityStore } from '@openldr/db';
-import { createSyncActivityTracker } from './sync-activity-tracker';
+import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
 
 function fakeStore() {
   const rows: any[] = [];
@@ -44,7 +44,7 @@ describe('createSyncActivityTracker', () => {
     const { store } = fakeStore();
     const tracker = createSyncActivityTracker(store, nullLogger);
     tracker.forDirection('push').attempt();
-    expect(tracker.summary('pull')).toEqual({ lastAttemptAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null });
+    expect(tracker.summary('pull')).toEqual({ lastAttemptAt: null, lastOkAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null });
   });
 
   it('never throws when the store rejects (fire-and-forget)', async () => {
@@ -58,5 +58,51 @@ describe('createSyncActivityTracker', () => {
     const store = { record: () => { throw new Error('sync boom'); }, list: async () => [] } as any;
     const tracker = createSyncActivityTracker(store, nullLogger);
     expect(() => tracker.forDirection('push').record({ event: 'synced', records: 1 })).not.toThrow();
+  });
+});
+
+// Central management slice 1 (Codex #595): a cycle that finished without failing, empty or not, is
+// what clears an earlier error. Starting a retry is not.
+describe('lastOkAt: a cycle that finished without failing', () => {
+  it('stays null while a retry after a failure is in flight, and is set when it completes', async () => {
+    const { store } = fakeStore();
+    const tracker = createSyncActivityTracker(store, nullLogger);
+    const pull = tracker.forDirection('pull');
+    pull.attempt();
+    pull.record({ event: 'failed', error: 'central responded 403' });
+    let finish!: (r: { outcome: 'drained'; applied: number }) => void;
+    const held = new Promise<{ outcome: 'drained'; applied: number }>((r) => { finish = r; });
+    const run = withCompletion(() => { pull.attempt(); return held; }, pull);
+    const pending = run();
+    expect(tracker.summary('pull').lastOkAt).toBeNull(); // the retry has started but not finished
+    finish({ outcome: 'drained', applied: 0 });
+    await pending;
+    const s = tracker.summary('pull');
+    expect(s.lastOkAt).not.toBeNull();
+    expect(Date.parse(s.lastOkAt!)).toBeGreaterThanOrEqual(Date.parse(s.lastErrorAt!));
+  });
+
+  it('a failed cycle does not set it', async () => {
+    const { store } = fakeStore();
+    const tracker = createSyncActivityTracker(store, nullLogger);
+    const push = tracker.forDirection('push');
+    await withCompletion(async () => ({ outcome: 'failed' as const, applied: 0 }), push)();
+    expect(tracker.summary('push').lastOkAt).toBeNull();
+  });
+
+  it('a cycle that throws does not set it, and the error goes on', async () => {
+    const { store } = fakeStore();
+    const tracker = createSyncActivityTracker(store, nullLogger);
+    const push = tracker.forDirection('push');
+    await expect(withCompletion(async () => { throw new Error('boom'); }, push)()).rejects.toThrow('boom');
+    expect(tracker.summary('push').lastOkAt).toBeNull();
+  });
+
+  it('progressed sets it too', async () => {
+    const { store } = fakeStore();
+    const tracker = createSyncActivityTracker(store, nullLogger);
+    const push = tracker.forDirection('push');
+    await withCompletion(async () => ({ outcome: 'progressed' as const, applied: 3 }), push)();
+    expect(tracker.summary('push').lastOkAt).not.toBeNull();
   });
 });

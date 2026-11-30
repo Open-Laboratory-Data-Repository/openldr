@@ -182,6 +182,27 @@ Le résultat affiche l'identifiant client, le secret client, l'émetteur OIDC et
 
 Le compte de service central doit avoir manage-clients et view-clients dans le realm Keycloak. Ces opérations n'ont pas été testées dans l'installation isolée. Son administration des identités est volontairement désactivée.
 
+## Voir l'état de chaque site
+
+Sur le central, l'informatique voit le dernier rapport de chaque site inscrit : sa version d'OpenLDR, le type d'installation, ses plugins et l'état de sa synchronisation. Il faut **Gérer les sites depuis le central**. Le rôle Administrateur l'a. Avec cette seule permission, Sites est une liste en lecture seule avec l'état de chaque site. Inscrire un site et changer ses identifiants demandent **Gérer la synchronisation**.
+
+### 1. Ouvrir Sites sur le central
+
+Ouvrez **Paramètres**, puis **Sites**. Le tableau affiche **État**, **Version** et **Dernier rapport** pour chaque site.
+
+### 2. Lire le badge d'état
+
+- **En bon état** : le central a reçu un rapport récemment, et le site ne signale aucun envoi ou réception en échec, aucune quarantaine ni divergence.
+- **À vérifier** : un envoi ou une réception a échoué après sa dernière réussite, ou un enregistrement est en quarantaine ou en divergence.
+- **Sans nouvelles** : aucun rapport depuis plus de trois intervalles de synchronisation du site.
+- **Jamais signalé** : le central n'a encore aucun rapport de ce site.
+
+### 3. Ouvrir le rapport
+
+Ouvrez le menu à points du site et choisissez **Voir le rapport**. Le panneau montre la version, l'installation, le dernier envoi et la dernière réception avec l'erreur éventuelle, ce qui attend d'être envoyé, le disque libre, et les plugins et packs installés.
+
+**Résultat attendu :** un site dont la synchronisation est active montre sa version et un **Dernier rapport** récent. Un site n'envoie son rapport que lorsque la synchronisation est active : une fois au démarrage d'OpenLDR, puis une fois par intervalle de synchronisation.
+
 ## Faire confiance au TLS central sur le serveur du laboratoire
 
 Accepter un certificat autosigné dans le navigateur ne le rend pas fiable pour le serveur du laboratoire. Le serveur du laboratoire tient sa propre liste.
@@ -205,6 +226,13 @@ pnpm openldr sync now
 pnpm openldr settings sync set enabled false
 ```
 
+Sur le central, sync health liste chaque site avec son état, et sync site affiche le rapport d'un site. Les deux demandent **Gérer les sites depuis le central**.
+
+```shell
+pnpm openldr sync health
+pnpm openldr sync site lab-a
+```
+
 ## Dépannage
 
 **L'inscription est indisponible.** Vérifiez les capacités d'administration Keycloak du central et les rôles de son compte de service. OIDC générique ne crée pas de clients de synchronisation.
@@ -216,6 +244,8 @@ pnpm openldr settings sync set enabled false
 **Activity contient des événements failed, quarantined ou diverged.** Ouvrez l'événement et lisez sa raison complète. Tous les échecs ne sont pas des problèmes réseau. Résolvez la condition signalée avant de répéter les modifications.
 
 **Pending push reste élevé.** Lisez Last success et les échecs récents. Sync now demande un cycle sans prouver sa réussite.
+
+**Un site affiche Sans nouvelles.** Vérifiez sur le site que la synchronisation est active et que sa dernière synchronisation a réussi. Un site sur une version plus ancienne d'OpenLDR n'envoie pas de rapport, il affiche donc Jamais signalé.
 
 ## Guides associés
 

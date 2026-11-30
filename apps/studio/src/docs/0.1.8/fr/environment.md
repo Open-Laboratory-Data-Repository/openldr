@@ -105,6 +105,7 @@ La base interne utilise toujours Postgres. Choisissez le moteur d'entrepôt avec
 | `MYSQL_SSL`, `MYSQL_SSL_REJECT_UNAUTHORIZED` | false, false | Options TLS et de vérification des certificats de l'entrepôt. |
 | `BLOB_ADAPTER` | minio | Stockage des fichiers : minio ou fs. minio utilise un service S3, y compris le service Garage fourni. fs range les fichiers dans le dossier indiqué par `BLOB_DIR`. |
 | `BLOB_DIR` | Obligatoire pour fs | Dossier qui contient les fichiers stockés. |
+| `OPENLDR_INSTALL_KIND` | server | Le type d'installation : desktop, launcher ou server. L'application de bureau et le lanceur le fixent. Un site où la synchronisation est active l'indique au central. Laissez-le vide sur une installation Docker. |
 | `S3_ENDPOINT`, `S3_BUCKET` | Obligatoires pour minio | Adresse du service objet et compartiment. |
 | `S3_REGION`, `S3_FORCE_PATH_STYLE` | us-east-1, true | Région S3 et adressage par chemin. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Identifiants privés, obligatoires pour minio | Accès au stockage objet. Garage exige son format de clé pris en charge. |

@@ -38,7 +38,7 @@ import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, r
 import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
-import { runSyncStatus, runSyncNow, runSyncEnroll, runSyncList, runSyncRotate, runSyncRevoke, runSyncAmend, runSyncMergePatient, runSyncExport, runSyncImport, runSyncQuarantineList, runSyncQuarantineRetry, runSyncDivergenceList, runSyncDivergenceShow, runSyncDivergenceClear } from './sync';
+import { runSyncStatus, runSyncNow, runSyncEnroll, runSyncList, runSyncHealth, runSyncSite, runSyncRotate, runSyncRevoke, runSyncAmend, runSyncMergePatient, runSyncExport, runSyncImport, runSyncQuarantineList, runSyncQuarantineRetry, runSyncDivergenceList, runSyncDivergenceShow, runSyncDivergenceClear } from './sync';
 import { runErrorsList } from './errors';
 import { runUpdateCheck, UPDATE_ERROR_EXIT } from './update';
 import {
@@ -1217,6 +1217,14 @@ export function buildProgram(): Command {
   syncGroup.command('list').description('List enrolled sites (never shows secrets)').option('--json', 'emit JSON', false)
     .action(async (opts: { json: boolean }) => {
       try { process.exitCode = await runSyncList(opts); } catch (err) { process.stderr.write(`sync list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  syncGroup.command('health').description('Central: each enrolled site with its health, version and last report').option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runSyncHealth(opts); } catch (err) { process.stderr.write(`sync health failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  syncGroup.command('site <siteId>').description("Central: one site's latest report (version, kind, sync state, plugins)").option('--json', 'emit JSON', false)
+    .action(async (siteId: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runSyncSite(siteId, opts); } catch (err) { process.stderr.write(`sync site failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   syncGroup.command('rotate <siteId>').description('Rotate a site client secret (prints the new secret once)').option('--json', 'emit JSON', false)
     .action(async (siteId: string, opts: { json: boolean }) => {
