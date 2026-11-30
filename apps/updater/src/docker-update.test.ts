@@ -16,6 +16,7 @@ const T0 = new Date('2026-11-30T18:00:00.000Z');
 const ENV = [
   'OPENLDR_VERSION=0.1.15',
   'COMPOSE_PROFILES=keycloak',
+  'TARGET_STORE_ADAPTER=pg',
   'INTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr',
   'TARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target',
   'POSTGRES_PASSWORD=pw',
@@ -27,7 +28,7 @@ const request = (over: Partial<UpdateRequest> = {}): UpdateRequest => ({
   reviewed: {}, done: [], then: 'finish', requestedAt: T0.toISOString(), ...over,
 });
 
-interface Options { startsNew?: boolean; failPg?: (tool: string, args: string[]) => boolean; prepareError?: string; free?: number; env?: string }
+interface Options { startsNew?: boolean; failPg?: (tool: string, args: string[]) => boolean; prepareError?: string; free?: number; env?: string; failNewUp?: boolean; sizesError?: string; noRealm?: boolean }
 
 function setup(o: Options = {}) {
   const top = mkdtempSync(join(tmpdir(), 'openldr-docker-update-'));
@@ -38,7 +39,7 @@ function setup(o: Options = {}) {
   mkdirSync(stateDir);
   mkdirSync(join(dataDir, 'update'), { recursive: true });
   writeFileSync(join(installDir, '.env'), o.env ?? ENV);
-  for (const f of INSTALL_FILES) writeFileSync(join(installDir, f.installed), `old ${f.asset}\n`);
+  for (const f of INSTALL_FILES) if (!(o.noRealm && f.asset === 'openldr-realm.json')) writeFileSync(join(installDir, f.installed), `old ${f.asset}\n`);
   const filesDir = join(top, 'new-files');
   mkdirSync(filesDir);
   for (const f of INSTALL_FILES) writeFileSync(join(filesDir, f.asset), `new ${f.asset}\n`);
@@ -51,6 +52,7 @@ function setup(o: Options = {}) {
     compose: async (args) => {
       log.push(`compose ${args.join(' ')}`);
       const env = readFileSync(join(installDir, '.env'), 'utf8');
+      if (args[0] === 'up' && env.includes('OPENLDR_VERSION=0.1.16') && o.failNewUp) throw new Error('container api exited (1)');
       // The new api says it started once it listens; a broken one never does.
       if (args[0] === 'up' && env.includes('OPENLDR_VERSION=0.1.16') && o.startsNew !== false) {
         const req = JSON.parse(readFileSync(join(stateDir, 'attempt.json'), 'utf8')) as { attempt: string };
@@ -64,7 +66,8 @@ function setup(o: Options = {}) {
       if (tool === 'pg_dump') writeFileSync(args[args.indexOf('-f') + 1]!, 'dump');
     },
     freeBytes: () => o.free ?? 10_000_000,
-    dbSizes: async () => 1_000_000,
+    dbSizes: async () => { if (o.sizesError) throw new Error(o.sizesError); return 1_000_000; },
+    serviceImages: async (svc) => Object.fromEntries(svc.map((n) => [n, `sha256:old-${n}`])),
     oldApiHealthy: async () => true,
     prepare: async () => {
       prepares++;
@@ -253,3 +256,55 @@ describe('resumeDockerUpdate (Codex #757, #759)', () => {
     }
   });
 });
+
+describe('runDockerUpdate, Codex #780', () => {
+  it('a MySQL or SQL Server warehouse, as the installer writes it, is refused before anything', async () => {
+    for (const adapter of ['mysql', 'mssql']) {
+      const env = ENV.replace('TARGET_STORE_ADAPTER=pg', `TARGET_STORE_ADAPTER=${adapter}`).replace(/TARGET_DATABASE_URL=.*\n/, '');
+      const s = setup({ env });
+      writeUpdateRequest(s.dataDir, request());
+      expect(await runDockerUpdate(s.deps)).toBe('failed');
+      expect(s.result()!.error).toMatch(/not on this server's own Postgres/);
+      expect(s.prepares()).toBe(0);
+    }
+  });
+
+  it('a new version whose start fails at once is rolled back, not retried, and the old one starts', async () => {
+    const s = setup({ failNewUp: true });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('rolled_back');
+    expect(s.result()!.error).toMatch(/could not be started.*container api exited \(1\).*0\.1\.15 was put back/);
+    expect(s.env()).toContain('OPENLDR_VERSION=0.1.15');
+    expect(s.step()).toBe('done');
+  });
+
+  it('an error before the first checkpoint is a failed result, with nothing stopped and the download gone', async () => {
+    const s = setup({ sizesError: 'permission denied for database openldr' });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()).toMatchObject({ outcome: 'failed', from: '0.1.15' });
+    expect(s.result()!.error).toContain('permission denied');
+    expect(s.log.filter((l) => l.startsWith('compose'))).toEqual([]);
+    expect(existsSync(join(s.stateDir, 'download'))).toBe(false);
+  });
+
+  it('a server on a moving tag cannot update itself, and the result names the version the api gave', async () => {
+    const s = setup({ env: ENV.replace('OPENLDR_VERSION=0.1.15', 'OPENLDR_VERSION=latest') });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()).toMatchObject({ outcome: 'failed', from: '0.1.15' });
+    expect(s.result()!.error).toMatch(/latest/);
+    expect(s.prepares()).toBe(0);
+  });
+
+  it('the rollback puts back the exact images that ran, and removes a file the old install did not have', async () => {
+    const s = setup({ startsNew: false, noRealm: true });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('rolled_back');
+    expect(s.log).toContain('docker tag sha256:old-api ghcr.io/x/openldr-api:0.1.15');
+    expect(s.log).toContain('docker tag sha256:old-keycloak ghcr.io/x/openldr-keycloak:0.1.15');
+    expect(last(s.log, 'docker tag sha256:old-api')).toBeLessThan(last(s.log, 'compose up'));
+    expect(existsSync(join(s.installDir, 'config', 'keycloak', 'openldr-realm.json'))).toBe(false);
+  });
+});
+

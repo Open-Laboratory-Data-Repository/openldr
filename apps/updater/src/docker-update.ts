@@ -36,6 +36,8 @@ export interface DockerUpdateDeps {
   freeBytes(dir: string): number;
   /** The total size in bytes of these databases. */
   dbSizes(dbs: string[]): Promise<number>;
+  /** The image id each of these services runs now (Codex #780: the exact images, not tags). */
+  serviceImages(services: string[]): Promise<Record<string, string>>;
   /** True when the old api answers its health check. */
   oldApiHealthy(): Promise<boolean>;
   prepare(input: { version: string; running: string; workDir: string }): Promise<{ list: ImagesList; filesDir: string }>;
@@ -52,12 +54,13 @@ type Step =
   | 'prepared' | 'stopping' | 'stopped' | 'dumped' | 'files-written' | 'started-new'
   | 'rb-stopped' | 'rb-files-restored' | 'rb-db-restored' | 'rb-result-written' | 'rb-started-old' | 'done';
 
-interface Attempt { attempt: string; version: string; from: string; revision: number; step: Step; startedNewAt?: string }
+interface Attempt { attempt: string; version: string; from: string; revision: number; step: Step; startedNewAt?: string; why?: string }
 
 const APP_SERVICES = ['api', 'studio', 'web', 'gateway'];
 const WAIT_MS = 600_000;
 const POLL_MS = 5_000;
 const KEEP_FINISHED = 50;
+const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
 // ---- the install's .env ------------------------------------------------------------------------
 
@@ -92,9 +95,13 @@ const WAREHOUSE_ELSEWHERE = "The warehouse database is not on this server's own 
 /** The databases the helper dumps. Throws when one is not on the bundled `postgres` service. */
 function databases(env: string): string[] {
   const dbs: string[] = [];
+  // The installer writes TARGET_STORE_ADAPTER=mysql or mssql with no TARGET_DATABASE_URL: a warehouse
+  // the helper could not put back (Codex #780). Only pg, and both URLs, are accepted.
+  const adapter = envValue(env, 'TARGET_STORE_ADAPTER') ?? 'pg';
+  if (adapter !== 'pg') throw new Error(WAREHOUSE_ELSEWHERE);
   for (const key of ['INTERNAL_DATABASE_URL', 'TARGET_DATABASE_URL']) {
     const raw = envValue(env, key);
-    if (!raw) continue;
+    if (!raw) throw new Error(WAREHOUSE_ELSEWHERE);
     let url: URL;
     try {
       url = new URL(raw);
@@ -162,15 +169,38 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // ---- install files -----------------------------------------------------------------------------
 
-/** Copies the install files and .env as they are now into the attempt's backup. */
-function saveOldFiles(d: DockerUpdateDeps, attempt: string): void {
+/** Copies the install files and .env as they are now into the attempt's backup, notes which files
+ *  were not there, and records the image each service runs. */
+function saveOldState(d: DockerUpdateDeps, attempt: string, images: Record<string, string>): void {
   const old = join(backupDir(d, attempt), 'old');
   mkdirSync(old, { recursive: true });
+  const absent: string[] = [];
   for (const f of INSTALL_FILES) {
     const from = join(d.installDir, f.installed);
     if (existsSync(from)) copyFileSync(from, join(old, f.asset));
+    else absent.push(f.asset);
   }
   copyFileSync(envPath(d), join(old, '.env'));
+  writeJson(join(old, 'absent.json'), absent);
+  writeJson(join(old, 'images.json'), images);
+}
+
+function readOldJson<T>(d: DockerUpdateDeps, attempt: string, name: string, fallback: T): T {
+  try {
+    return JSON.parse(readFileSync(join(backupDir(d, attempt), 'old', name), 'utf8')) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Tags the exact images that ran before as the old version again, so `up` starts those and not
+ *  whatever a moving tag now names (Codex #780). Safe to repeat. */
+async function restoreOldImages(d: DockerUpdateDeps, a: Attempt): Promise<void> {
+  const images = readOldJson<Record<string, string>>(d, a.attempt, 'images.json', {});
+  for (const [service, id] of Object.entries(images)) {
+    if (!/^sha256:[0-9a-z-]+$/.test(id) || !/^[a-z]+$/.test(service)) continue;
+    await d.docker(['tag', id, `${d.registry}/openldr-${service}:${a.from}`]);
+  }
 }
 
 /** Puts the saved install files and .env back. The same bytes each time, so it can run again. */
@@ -184,6 +214,12 @@ function restoreOldFiles(d: DockerUpdateDeps, attempt: string): void {
     chmodSync(to, f.mode);
   }
   if (existsSync(join(old, '.env'))) copyFileSync(join(old, '.env'), envPath(d));
+  // A file the old install did not have goes again, such as the Keycloak realm on a local sign-in
+  // install (Codex #780).
+  for (const asset of readOldJson<string[]>(d, attempt, 'absent.json', [])) {
+    const f = INSTALL_FILES.find((x) => x.asset === asset);
+    if (f) rmSync(join(d.installDir, f.installed), { force: true });
+  }
 }
 
 function writeNewFiles(d: DockerUpdateDeps, filesDir: string, version: string): void {
@@ -210,49 +246,45 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
   if (readFinished(d).includes(req.attempt)) return 'none';
   const env = readEnv(d);
   const running = envValue(env, 'OPENLDR_VERSION');
-  if (!running || req.version === running) return 'none';
+  if (running === req.version) return 'none';
   const existing = readUpdateResult(d.dataDir);
   if (existing && existing.attempt === req.attempt) return 'none';
 
-  const a: Attempt = { attempt: req.attempt, version: req.version, from: running, revision: req.revision, step: 'prepared' };
+  // `from` is the version the api wrote, which the api's reader accepts in a result (Codex #780).
+  const a: Attempt = { attempt: req.attempt, version: req.version, from: req.from, revision: req.revision, step: 'prepared' };
   const refuse = (why: string): DockerUpdateOutcome => {
+    rmSync(join(d.stateDir, 'download'), { recursive: true, force: true });
     result(d, a, 'failed', why);
     finish(d, a);
     return 'failed';
   };
-
-  // Before anything stops.
-  let dbs: string[];
-  try {
-    dbs = databases(env);
-  } catch (e) {
-    return refuse(message(e));
+  if (!running || !VERSION.test(running)) {
+    return refuse(`This server runs the image tag "${(running ?? '').slice(0, 40)}", not a version, so it cannot update itself. Pin a version in .env as the upgrading guide says, then approve again.`);
   }
+
+  // Before anything stops. Any error here is a failed result, and nothing has stopped (Codex #780).
+  const svc = services(env);
   let prepared: { list: ImagesList; filesDir: string };
   try {
+    const dbs = databases(env);
     prepared = await d.prepare({ version: req.version, running, workDir: join(d.stateDir, 'download') });
-  } catch (e) {
-    return refuse(message(e));
-  }
-  const need = Math.ceil((await d.dbSizes(dbs)) * 1.2);
-  const free = d.freeBytes(d.stateDir);
-  if (free < need) {
-    const mb = (n: number) => `${Math.ceil(n / 1024 / 1024)} MB`;
-    return refuse(`Not enough free disk space for a copy of the databases: ${mb(need)} needed, ${mb(free)} free.`);
-  }
-  try {
+    const need = Math.ceil((await d.dbSizes(dbs)) * 1.2);
+    const free = d.freeBytes(d.stateDir);
+    if (free < need) {
+      const mb = (n: number) => `${Math.ceil(n / 1024 / 1024)} MB`;
+      throw new Error(`Not enough free disk space for a copy of the databases: ${mb(need)} needed, ${mb(free)} free.`);
+    }
     for (const image of prepared.list.images) {
       const byDigest = `${d.registry}/${image.name}@${image.digest}`;
       await d.docker(['pull', byDigest]);
       await d.docker(['tag', byDigest, `${d.registry}/${image.name}:${req.version}`]);
     }
+    saveOldState(d, a.attempt, await d.serviceImages(svc));
   } catch (e) {
-    return refuse(`The images for OpenLDR ${req.version} could not be pulled: ${message(e)}`);
+    return refuse(message(e));
   }
 
-  saveOldFiles(d, a.attempt);
   let at = save(d, a, 'prepared');
-  const svc = services(env);
   at = save(d, at, 'stopping');
   await d.compose(['stop', ...svc]);
   at = save(d, at, 'stopped');
@@ -260,11 +292,13 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
   const dbDir = join(backupDir(d, at.attempt), 'db');
   mkdirSync(dbDir, { recursive: true });
   try {
+    const dbs = databases(env);
     for (const db of dbs) await d.pg('pg_dump', ['-Fc', '-f', join(dbDir, `${db}.dump`), db]);
     for (const db of dbs) await d.pg('pg_restore', ['--list', join(dbDir, `${db}.dump`)]);
   } catch (e) {
     // Nothing was swapped yet: the old version starts again. Older backups stay (Codex #755 E).
     restoreOldFiles(d, at.attempt);
+    await restoreOldImages(d, at);
     await d.compose(['up', '-d', '--pull', 'never', ...svc]);
     result(d, at, 'failed', `A copy of the databases could not be made, so the update was not run: ${message(e)} OpenLDR ${at.from} was started again.`);
     finish(d, at);
@@ -283,7 +317,12 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
 }
 
 async function startNewAndWait(d: DockerUpdateDeps, a: Attempt): Promise<DockerUpdateOutcome> {
-  await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
+  try {
+    await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
+  } catch (e) {
+    // A start that fails at once goes straight to the rollback, never round again (Codex #780).
+    return rollBack(d, a, 'rb-stopped', `OpenLDR ${a.version} could not be started (${message(e)}), so ${a.from} was put back.`);
+  }
   const at = save(d, a, 'started-new', { startedNewAt: d.now().toISOString() });
   return waitForStart(d, at);
 }
@@ -302,9 +341,10 @@ async function waitForStart(d: DockerUpdateDeps, a: Attempt): Promise<DockerUpda
 }
 
 /** Rolls back from `from`, the first rollback step not yet done. */
-async function rollBack(d: DockerUpdateDeps, a: Attempt, from: Step): Promise<DockerUpdateOutcome> {
+async function rollBack(d: DockerUpdateDeps, a: Attempt, from: Step, why?: string): Promise<DockerUpdateOutcome> {
   const order: Step[] = ['rb-stopped', 'rb-files-restored', 'rb-db-restored', 'rb-result-written', 'rb-started-old'];
-  let at = a;
+  // The reason travels in the checkpoint, so a resumed rollback reports the same one.
+  let at: Attempt = why ? { ...a, why } : a;
   const todo = (s: Step) => order.indexOf(s) >= order.indexOf(from);
   if (todo('rb-stopped')) {
     await d.compose(['stop', ...services(readEnv(d))]);
@@ -312,6 +352,7 @@ async function rollBack(d: DockerUpdateDeps, a: Attempt, from: Step): Promise<Do
   }
   if (todo('rb-files-restored')) {
     restoreOldFiles(d, at.attempt);
+    await restoreOldImages(d, at);
     at = save(d, at, 'rb-files-restored');
   }
   if (todo('rb-db-restored')) {
@@ -331,7 +372,7 @@ async function rollBack(d: DockerUpdateDeps, a: Attempt, from: Step): Promise<Do
     at = save(d, at, 'rb-db-restored');
   }
   if (todo('rb-result-written')) {
-    result(d, at, 'rolled_back', `OpenLDR ${at.version} did not start within ${WAIT_MS / 1000} seconds, so ${at.from} was put back.`);
+    result(d, at, 'rolled_back', at.why ?? `OpenLDR ${at.version} did not start within ${WAIT_MS / 1000} seconds, so ${at.from} was put back.`);
     at = save(d, at, 'rb-result-written');
   }
   if (todo('rb-started-old')) {
@@ -356,6 +397,7 @@ export async function resumeDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpd
     case 'stopped':
     case 'dumped':
       restoreOldFiles(d, a.attempt);
+      await restoreOldImages(d, a);
       await d.compose(['up', '-d', '--pull', 'never', ...services(readEnv(d))]);
       result(d, a, 'failed', `The update was interrupted before OpenLDR ${a.version} started. OpenLDR ${a.from} was started again.`);
       finish(d, a);
