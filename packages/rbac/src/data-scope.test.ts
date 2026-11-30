@@ -13,9 +13,15 @@ describe('capabilities under a data limit', () => {
     expect(LIMITED_SCOPE_DROPS).not.toContain('network.manage');
   });
 
+  // Site reports show every enrolled site, so a user limited to some facilities does not get them,
+  // the same as sync.manage.
+  it('drops central.manage for a facility-limited user', () => {
+    expect(LIMITED_SCOPE_DROPS).toContain('central.manage');
+  });
+
   it('drops exactly the planned list for a limited user', () => {
     expect([...LIMITED_SCOPE_DROPS].sort()).toEqual([
-      'activity.view', 'audit.view', 'connectors.manage', 'dashboards.create', 'dashboards.edit', 'data.export',
+      'activity.view', 'audit.view', 'central.manage', 'connectors.manage', 'dashboards.create', 'dashboards.edit', 'data.export',
       'facilities.view', 'imports.correct_held', 'patients.manage', 'patients.view', 'patients.view_identifiers',
       'query.manage', 'query.run', 'reports.edit_templates', 'reports.export', 'reports.run', 'reports.view', 'reports.view_issued',
       'sync.manage', 'sync.view', 'workflows.edit', 'workflows.run', 'workflows.view',

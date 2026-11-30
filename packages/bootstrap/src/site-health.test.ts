@@ -1,0 +1,119 @@
+import { describe, it, expect } from 'vitest';
+import type { SiteReport } from '@openldr/sync';
+import { siteHealth, listSiteHealth, getSiteHealth } from './site-health';
+
+const NOW = new Date('2026-11-30T12:00:00.000Z');
+const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000);
+
+function report(over: Partial<SiteReport> = {}, sync: Partial<SiteReport['sync']> = {}): SiteReport {
+  return {
+    reportedAt: '2026-11-30T11:59:00.000Z',
+    version: '0.1.15',
+    installKind: 'launcher',
+    intervalMinutes: 15,
+    bundles: [],
+    sync: {
+      mode: 'bidirectional',
+      push: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null },
+      pull: { lastSuccessAt: '2026-11-30T11:50:00.000Z', lastErrorAt: null, lastError: null },
+      pendingPush: 0,
+      oldestPendingAt: null,
+      quarantined: 0,
+      divergences: 0,
+      ...sync,
+    },
+    diskFreeBytes: null,
+    ...over,
+  };
+}
+
+describe('siteHealth', () => {
+  it('is never with no report', () => {
+    expect(siteHealth(null, null, NOW)).toBe('never');
+  });
+
+  it('is ok at 44 minutes with a 15-minute interval, and not-heard-from at 46', () => {
+    expect(siteHealth(report(), minutesAgo(44), NOW)).toBe('ok');
+    expect(siteHealth(report(), minutesAgo(46), NOW)).toBe('not-heard-from');
+  });
+
+  it("judges staleness by central's receive time, not the site's clock", () => {
+    const future = report({ reportedAt: '2027-11-30T12:00:00.000Z' });
+    expect(siteHealth(future, minutesAgo(120), NOW)).toBe('not-heard-from');
+  });
+
+  it('is warning when a direction failed after its last success', () => {
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00.000Z', lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x' } });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
+  });
+
+  it('is warning when a direction failed and never succeeded', () => {
+    const r = report({}, { push: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:30:00.000Z', lastError: 'x' } });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('warning');
+  });
+
+  it('is ok when the last error is older than the last success', () => {
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:30:00.000Z', lastErrorAt: '2026-11-30T11:00:00.000Z', lastError: 'x' } });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
+  });
+
+  it('compares times across zones as instants', () => {
+    // 13:30+03:00 is 10:30Z, before the 11:00Z success.
+    const r = report({}, { pull: { lastSuccessAt: '2026-11-30T11:00:00Z', lastErrorAt: '2026-11-30T13:30:00+03:00', lastError: 'x' } });
+    expect(siteHealth(r, minutesAgo(1), NOW)).toBe('ok');
+  });
+
+  it('is warning with a quarantined record or a divergence', () => {
+    expect(siteHealth(report({}, { quarantined: 1 }), minutesAgo(1), NOW)).toBe('warning');
+    expect(siteHealth(report({}, { divergences: 2 }), minutesAgo(1), NOW)).toBe('warning');
+  });
+
+  it('puts not-heard-from ahead of warning', () => {
+    expect(siteHealth(report({}, { quarantined: 1 }), minutesAgo(60), NOW)).toBe('not-heard-from');
+  });
+});
+
+function fakeCtx(sites: { siteId: string; name: string | null; status: 'active' | 'revoked' }[], reports: { siteId: string; report: unknown; receivedAt: Date }[]) {
+  return {
+    syncSites: { list: async () => sites.map((s) => ({ ...s, clientId: `sync-${s.siteId}`, enrolledAt: '', enrolledBy: null, signingPublicKey: null })) },
+    syncSiteReports: {
+      list: async () => reports,
+      get: async (id: string) => reports.find((r) => r.siteId === id),
+    },
+  } as never;
+}
+
+describe('listSiteHealth', () => {
+  it('lists every enrolled site, with its report when it has one', async () => {
+    const ctx = fakeCtx(
+      [{ siteId: 'lab-a', name: 'Lab A', status: 'active' }, { siteId: 'lab-b', name: null, status: 'revoked' }],
+      [{ siteId: 'lab-a', report: report(), receivedAt: minutesAgo(5) }],
+    );
+    const rows = await listSiteHealth(ctx, NOW);
+    expect(rows).toEqual([
+      { siteId: 'lab-a', name: 'Lab A', status: 'active', health: 'ok', receivedAt: minutesAgo(5).toISOString(), report: report() },
+      { siteId: 'lab-b', name: null, status: 'revoked', health: 'never', receivedAt: null, report: null },
+    ]);
+  });
+
+  it('treats a stored report that no longer parses as none, but keeps when it arrived', async () => {
+    const ctx = fakeCtx([{ siteId: 'lab-a', name: null, status: 'active' }], [{ siteId: 'lab-a', report: { version: 1 }, receivedAt: minutesAgo(5) }]);
+    const [row] = await listSiteHealth(ctx, NOW);
+    expect(row.report).toBeNull();
+    expect(row.health).toBe('never');
+    expect(row.receivedAt).toBe(minutesAgo(5).toISOString());
+  });
+
+  it('leaves out a report from a site that is no longer enrolled', async () => {
+    const ctx = fakeCtx([], [{ siteId: 'gone', report: report(), receivedAt: minutesAgo(5) }]);
+    expect(await listSiteHealth(ctx, NOW)).toEqual([]);
+  });
+});
+
+describe('getSiteHealth', () => {
+  it('returns one row, or undefined for an unknown site', async () => {
+    const ctx = fakeCtx([{ siteId: 'lab-a', name: null, status: 'active' }], [{ siteId: 'lab-a', report: report(), receivedAt: minutesAgo(50) }]);
+    expect((await getSiteHealth(ctx, 'lab-a', NOW))?.health).toBe('not-heard-from');
+    expect(await getSiteHealth(ctx, 'nope', NOW)).toBeUndefined();
+  });
+});

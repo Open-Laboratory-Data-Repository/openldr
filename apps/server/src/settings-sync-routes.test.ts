@@ -731,3 +731,55 @@ describe('settings sync divergence routes', () => {
     expect(clearDivergence).not.toHaveBeenCalled();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Central management slice 1: site health (GET /api/settings/sync/site-health)
+// ---------------------------------------------------------------------------
+describe('settings site health routes', () => {
+  const validReport = {
+    reportedAt: '2026-11-30T10:00:00.000Z', version: '0.1.15', installKind: 'launcher', intervalMinutes: 15, bundles: [],
+    sync: { mode: 'bidirectional', push: null, pull: null, pendingPush: 0, oldestPendingAt: null, quarantined: 0, divergences: 0 },
+    diskFreeBytes: null,
+  };
+  function healthCtx() {
+    const ctx = fakeCtx();
+    ctx.__sites.set('lab-a', { siteId: 'lab-a', name: 'Lab A', clientId: 'sync-lab-a', enrolledAt: '2026-11-30T00:00:00Z', enrolledBy: null, status: 'active' });
+    (ctx as unknown as Record<string, unknown>).syncSiteReports = {
+      list: async () => [{ siteId: 'lab-a', report: validReport, receivedAt: new Date() }],
+    };
+    return ctx;
+  }
+  function appWithCaps(ctx: AppContext, capabilities: string[]) {
+    const app = Fastify();
+    app.addHook('onRequest', async (req) => {
+      req.user = { id: 'it', username: 'it', displayName: null, roles: [], capabilities };
+    });
+    registerSettingsRoutes(app, ctx);
+    return app;
+  }
+
+  it('403 without central.manage, even with sync.manage', async () => {
+    const app = appWithCaps(healthCtx(), ['sync.view', 'sync.manage']);
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/site-health' })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/site-health/lab-a' })).statusCode).toBe(403);
+  });
+
+  it('200 with central.manage: every enrolled site with its health and report', async () => {
+    const app = appWithCaps(healthCtx(), ['central.manage']);
+    const res = await app.inject({ method: 'GET', url: '/api/settings/sync/site-health' });
+    expect(res.statusCode).toBe(200);
+    const rows = res.json() as { siteId: string; health: string; report: { version: string } | null }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ siteId: 'lab-a', health: 'ok', report: { version: '0.1.15' } });
+  });
+
+  it('one site by id, and 404 for an unknown id', async () => {
+    const app = appWithCaps(healthCtx(), ['central.manage']);
+    const one = await app.inject({ method: 'GET', url: '/api/settings/sync/site-health/lab-a' });
+    expect(one.statusCode).toBe(200);
+    expect((one.json() as { siteId: string }).siteId).toBe('lab-a');
+    const missing = await app.inject({ method: 'GET', url: '/api/settings/sync/site-health/nope' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toEqual({ error: 'site not found: nope' });
+  });
+});

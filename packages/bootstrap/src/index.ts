@@ -2614,6 +2614,8 @@ export {
   MissingCentralUrlError,
 } from './enrollment';
 export type { EnrollResult } from './enrollment';
+export { siteHealth, listSiteHealth, getSiteHealth, NOT_HEARD_FROM_INTERVALS } from './site-health';
+export type { SiteHealth, SiteHealthRow } from './site-health';
 export { CE_VERSION } from './plugin-registry';
 export * from './db-context';
 export { readAuthIssuerBinding, rebindAuthIssuer } from './auth-issuer-binding';
