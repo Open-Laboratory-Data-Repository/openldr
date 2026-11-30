@@ -49,12 +49,14 @@ export function createSitePlanStore(db: Kysely<InternalSchema>): SitePlanStore {
     },
     async putResult(siteId, revision, result) {
       const body = JSON.stringify(result);
-      // Two statements, each atomic. The insert makes sure a row exists and never fails when two
-      // first results arrive at once. The conditional update then keeps this result only when no
-      // newer revision is stored; its row count says whether it was kept.
+      // Two statements, each atomic. The insert writes this result when the site has none, and never
+      // fails when two first results arrive at once. It writes the real revision, so a stop between
+      // the two statements leaves a consistent row. The conditional update then keeps this result
+      // only when no newer revision is stored; its row count says whether it was kept (it also
+      // matches the row the insert just wrote).
       await db
         .insertInto('site_plan_results')
-        .values({ site_id: siteId, revision: 0, result: body })
+        .values({ site_id: siteId, revision, result: body })
         .onConflict((oc) => oc.column('site_id').doNothing())
         .execute();
       const u = await db

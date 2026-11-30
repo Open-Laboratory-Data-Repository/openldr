@@ -51,4 +51,13 @@ describe('site-plan-store (central)', () => {
     expect((await store.getResult('lab-a'))!.revision).toBe(2);
     await db.destroy();
   });
+
+  it('a first result is written whole by the insert, with its real revision', async () => {
+    const db = await makeMigratedDb();
+    const store = createSitePlanStore(db as never);
+    await store.putResult('lab-a', 4, { r: 4 });
+    const raw = await db.selectFrom('site_plan_results' as never).selectAll().execute() as { revision: number }[];
+    expect(raw.map((r) => Number(r.revision))).toEqual([4]);
+    await db.destroy();
+  });
 });
