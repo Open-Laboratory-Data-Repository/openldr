@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authFetch, getMe, getMyCapabilities, type ClientConfig, type CurrentUser } from '@/api';
 import { resolveAuthCapabilities } from './capabilities';
+import { onPluginsChanged } from '@/plugins/pluginEvents';
 import type { AuthCapabilities } from '@/api';
 import { getOidc, type OidcClient } from './oidc';
 // Aliased: `setAuthEnforced` is also this component's React state setter. The token-module copy is
@@ -237,6 +238,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
     return () => { active = false; };
   }, [location.pathname]);
+
+  // A plugin install, removal or switch changes this person's capabilities on the server (an
+  // administrator gains the plugin's permission keys). Read them again, or the plugin's sidebar
+  // entry stays hidden until a reload. Seen on the lab server, 2026-11-30.
+  useEffect(() => onPluginsChanged(() => {
+    if (!user) return;
+    void getMyCapabilities().then(setCapabilities).catch(() => undefined);
+  }), [user]);
 
   const hasCapability = (cap: string) => capabilities.includes(cap);
   const signOut = () => {

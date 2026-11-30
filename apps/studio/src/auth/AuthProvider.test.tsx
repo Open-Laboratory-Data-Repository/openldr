@@ -27,6 +27,7 @@ import { authFetch, getMe, getMyCapabilities } from '@/api';
 import { getOidc } from './oidc';
 import { keepSessionFresh, localChangePassword, localLogin, localLogout, localRefresh, localSetup, type LocalSession } from './local';
 import { getAccessToken, notifyUnauthorized, setAccessToken } from './token';
+import { notifyPluginsChanged } from '@/plugins/pluginEvents';
 
 function Probe() {
   const { user, loading, hasCapability } = useAuth();
@@ -67,6 +68,22 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(screen.getByText('dev-admin:true:false')).toBeTruthy());
     expect(getOidc).not.toHaveBeenCalled();
     expect(getMyCapabilities).toHaveBeenCalled();
+  });
+
+  it('reads the capabilities again when a plugin is installed, so its sidebar entry shows without a reload', async () => {
+    // 2026-11-30, lab server: installing lab-bench gave the administrator bench.* on the server,
+    // but Studio kept the list it read at sign-in, so the Laboratory entry showed only after Ctrl+R.
+    okConfig({ authEnforced: false, oidc: null, dashboardSqlEnabled: false });
+    (getMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'dev', username: 'dev-admin', displayName: null, roles: [] });
+    (getMyCapabilities as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]).mockResolvedValueOnce(['roles:manage']);
+    render(
+      <MemoryRouter>
+        <AuthProvider><Probe /></AuthProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText('dev-admin:false:false')).toBeTruthy());
+    act(() => { notifyPluginsChanged(); });
+    await waitFor(() => expect(screen.getByText('dev-admin:true:false')).toBeTruthy());
   });
 
   it('enforced + no stored session: triggers signinRedirect', async () => {
