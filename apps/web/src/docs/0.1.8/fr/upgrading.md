@@ -29,10 +29,14 @@ Utilisez ceci quand une mise à jour a abouti, puis que la nouvelle version a ce
 2. Sauvegardez ce qui est là maintenant, pour ne rien perdre si vous changez d'avis. Les noms des bases sont la dernière partie de `INTERNAL_DATABASE_URL` et `TARGET_DATABASE_URL` dans `.env`, et `keycloak` avec son profil actif ; changez la liste si les vôtres diffèrent. Retirez `keycloak` avec la connexion locale. Chaque passage a son propre dossier, et une copie qui échoue l'arrête.
 
    ```sh
-   R="recovery/$(date +%Y%m%d-%H%M%S)"
-   ( set -e; mkdir -p -m 700 "$R/now"; cp .env docker-compose*.yml "$R/now/"
-     for db in openldr openldr_target keycloak; do docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/now/$db.dump"; done
-   ) && echo "BACKED UP in $R" || echo "STOP: the backup did not finish"
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX)
+   (
+     cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
+     for db in openldr openldr_target keycloak; do
+       docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }
+     done
+     echo "BACKED UP in $R"
+   )
    ```
 
 3. Sortez la copie d'avant la mise à jour du volume de l'assistant. Son nom est le nom de votre projet suivi de `_updater-state` ; `attempt.json` donne la tentative.
@@ -45,7 +49,12 @@ Utilisez ceci quand une mise à jour a abouti, puis que la nouvelle version a ce
 4. Vérifiez que cette copie est complète avant de rien changer. `$R/backup-<attempt>/db/` doit contenir un `.dump` pour chaque base de l'étape 2, et `old/` doit contenir `.env` et `images.json`. S'il en manque un, arrêtez-vous : n'utilisez pas cette copie. Puis listez chaque archive ; une copie qui ne se liste pas est vide ou tronquée. Une liste est une vérification de base, pas un essai de restauration complet :
 
    ```sh
-   for f in "$R"/backup-<attempt>/db/*.dump; do docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || echo "STOP: $f does not read"; done
+   (
+     for f in "$R"/backup-<attempt>/db/*.dump; do
+       docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || { echo "STOP: $f does not read" >&2; exit 1; }
+     done
+     echo "ALL ARCHIVES READ"
+   )
    ```
 
 5. Remettez les anciens réglages. Copiez `old/.env` sur `.env`. Copiez chaque autre fichier de `old/` à sa place selon le tableau ci-dessous, sauf `images.json` et `absent.json`. Puis supprimez le fichier installé de chaque nom listé dans `old/absent.json`.

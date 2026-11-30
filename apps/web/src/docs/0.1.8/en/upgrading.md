@@ -29,10 +29,14 @@ Use this when an update applied, then the new version stopped working. The backu
 2. Back up what is there now, so nothing is lost if you change your mind. The database names are the last part of `INTERNAL_DATABASE_URL` and `TARGET_DATABASE_URL` in `.env`, and `keycloak` with its profile on; change the list if yours differ. Leave out `keycloak` on local sign-in. Each run gets its own folder, and a failed dump stops it.
 
    ```sh
-   R="recovery/$(date +%Y%m%d-%H%M%S)"
-   ( set -e; mkdir -p -m 700 "$R/now"; cp .env docker-compose*.yml "$R/now/"
-     for db in openldr openldr_target keycloak; do docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/now/$db.dump"; done
-   ) && echo "BACKED UP in $R" || echo "STOP: the backup did not finish"
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX)
+   (
+     cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
+     for db in openldr openldr_target keycloak; do
+       docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }
+     done
+     echo "BACKED UP in $R"
+   )
    ```
 
 3. Copy the pre-update backup out of the helper's volume. Its name is your project name followed by `_updater-state`; `attempt.json` names the attempt.
@@ -45,7 +49,12 @@ Use this when an update applied, then the new version stopped working. The backu
 4. Check that backup is whole before anything is changed. `$R/backup-<attempt>/db/` must hold a `.dump` for every database in step 2, and `old/` must hold `.env` and `images.json`. If any is missing, stop: do not use that backup. Then list each archive; a dump that does not list is empty or cut short. A listing is a basic check, not a full restore test:
 
    ```sh
-   for f in "$R"/backup-<attempt>/db/*.dump; do docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || echo "STOP: $f does not read"; done
+   (
+     for f in "$R"/backup-<attempt>/db/*.dump; do
+       docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || { echo "STOP: $f does not read" >&2; exit 1; }
+     done
+     echo "ALL ARCHIVES READ"
+   )
    ```
 
 5. Put the old settings back. Copy `old/.env` over `.env`. Copy each other file in `old/` to its place, using the table below, but not `images.json` or `absent.json`. Then delete the installed file of each name `old/absent.json` lists.
