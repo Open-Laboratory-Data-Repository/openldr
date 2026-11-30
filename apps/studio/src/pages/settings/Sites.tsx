@@ -164,7 +164,7 @@ export function Sites() {
   const shownHealth = useCallback((id: string): SiteHealthShown => {
     if (healthFailed) return 'unknown';
     const h = health.get(id);
-    if (!h) return 'never';
+    if (!h) return 'unknown'; // enrolled after the health read, so nothing is known yet
     if (h.receivedAt && !h.report) return 'unknown';
     return h.health;
   }, [health, healthFailed]);

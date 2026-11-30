@@ -181,6 +181,15 @@ describe('Sites page: who sees what', () => {
     expect(screen.queryByText('Never reported')).toBeNull();
   });
 
+  it('a site missing from the health list shows Unavailable, not Never reported', async () => {
+    adminState.caps = ['sync.manage', 'central.manage'];
+    (api.fetchSiteHealth as any).mockResolvedValue(healthRows); // lab-north only; lab-south enrolled after
+    render(<MemoryRouter><Sites /></MemoryRouter>);
+    await screen.findByText('lab-south');
+    expect(await screen.findByText('Unavailable')).toBeTruthy();
+    expect(screen.queryByText('Never reported')).toBeNull();
+  });
+
   it('shows the last report as a relative time', async () => {
     adminState.caps = ['central.manage'];
     (api.fetchSiteHealth as any).mockResolvedValue(healthRows);
