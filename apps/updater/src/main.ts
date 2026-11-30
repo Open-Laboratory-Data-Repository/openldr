@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { prepareDockerUpdate, writeHelperHeartbeat, type FileOwner } from '@openldr/self-update';
 import { pendingHandOff, resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
-import { handOffCommand, startHelper } from './helper';
+import { composeInvocation, handOffCommand, startHelper } from './helper';
 
 // Central management slice 5: the `updater` container's entry. It wires the update and the loop to
 // the real Docker, Compose and PostgreSQL tools in this image. `main.js handoff` is the one-off
@@ -33,7 +33,8 @@ function envValue(key: string): string | null {
 }
 
 const compose = async (args: string[]): Promise<void> => {
-  await run('docker', ['compose', '--project-directory', installDir, ...args], { maxBuffer: MAX_BUFFER });
+  const c = composeInvocation(installDir, args);
+  await run(c.file, c.args, { cwd: c.cwd, maxBuffer: MAX_BUFFER });
 };
 
 /** Postgres tools reach the bundled `postgres` service as the role in INTERNAL_DATABASE_URL. */
@@ -63,7 +64,8 @@ function deps(): DockerUpdateDeps {
     serviceImages: async (svc) => {
       const out: Record<string, string> = {};
       for (const s of svc) {
-        const { stdout: id } = await run('docker', ['compose', '--project-directory', installDir, 'ps', '-q', s]);
+        const c = composeInvocation(installDir, ['ps', '-q', s]);
+        const { stdout: id } = await run(c.file, c.args, { cwd: c.cwd });
         const container = id.trim().split('\n')[0];
         if (!container) continue;
         const { stdout: image } = await run('docker', ['inspect', '--format', '{{.Image}}', container]);

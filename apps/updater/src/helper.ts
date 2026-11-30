@@ -83,3 +83,10 @@ export function handOffCommand(registry: string, installDir: string, digest: str
   ];
 }
 
+/** How the helper runs docker compose: from the install folder. Compose reads the relative names in
+ *  COMPOSE_FILE against its working folder, not --project-directory, so from `/` an `up` fails with
+ *  "stat /docker-compose.yml" (found in the slice 5 live check). */
+export function composeInvocation(installDir: string, args: string[]): { file: string; args: string[]; cwd: string } {
+  return { file: 'docker', args: ['compose', '--project-directory', installDir, ...args], cwd: installDir };
+}
+

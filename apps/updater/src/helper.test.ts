@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handOffCommand, startHelper, type HelperDeps } from './helper';
+import { composeInvocation, handOffCommand, startHelper, type HelperDeps } from './helper';
 
 // Central management slice 5: the helper's loop. The heartbeat runs on its own timer, so a long
 // update never makes the api think the helper stopped; ticks never overlap; the helper hands over
@@ -121,6 +121,13 @@ describe('handOffCommand (Codex #788)', () => {
     expect(cmd.slice(-3)).toEqual(['node', '/app/main.js', 'handoff']);
     // The verified pin travels with the one-off, overriding a changed or missing .env pin (Codex #792).
     expect(cmd).toContain(`OPENLDR_UPDATER_IMAGE=ghcr.io/x/openldr-updater@sha256:${'1'.repeat(64)}`);
+  });
+});
+
+describe('composeInvocation (live check, slice 5)', () => {
+  it('runs docker compose from the install folder, so COMPOSE_FILE names in .env resolve there', () => {
+    const inv = composeInvocation('/srv/openldr', ['up', '-d', '--pull', 'never', 'api']);
+    expect(inv).toEqual({ file: 'docker', args: ['compose', '--project-directory', '/srv/openldr', 'up', '-d', '--pull', 'never', 'api'], cwd: '/srv/openldr' });
   });
 });
 
