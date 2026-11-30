@@ -22,6 +22,15 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
   });
 
   const revisionOf = (raw: string): number | null => (/^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null);
+  const reviewedOf = (raw: unknown): Record<string, string[]> | null => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+    const out: Record<string, string[]> = {};
+    for (const [id, caps] of Object.entries(raw)) {
+      if (!Array.isArray(caps) || !caps.every((c) => typeof c === 'string')) return null;
+      out[id] = caps;
+    }
+    return out;
+  };
   const conflict = async (e: unknown, reply: { code(n: number): { send(b: unknown): unknown } }) => {
     if (!(e instanceof StalePlanError) && (e as Error)?.name !== 'StalePlanError') throw e;
     const row = await ctx.receivedPlan.get();
@@ -31,9 +40,13 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
   app.post('/api/central-changes/:revision/approve', APPROVE, async (req, reply) => {
     const revision = revisionOf((req.params as { revision: string }).revision);
     if (revision === null) return reply.code(400).send({ error: 'invalid revision' });
+    // The permissions the approver was shown for each plugin. Approval acknowledges no more.
+    const raw = (req.body as { reviewed?: unknown } | undefined)?.reviewed ?? {};
+    const reviewed = reviewedOf(raw);
+    if (!reviewed) return reply.code(400).send({ error: 'reviewed must map each plugin id to the permissions shown' });
     const u = req.user!;
     try {
-      return await applySitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username, capabilities: u.capabilities });
+      return await applySitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username, capabilities: u.capabilities }, reviewed);
     } catch (e) {
       return conflict(e, reply);
     }

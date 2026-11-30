@@ -31,6 +31,9 @@ export interface ReceivedPlanStore {
   finish(revision: number, state: 'applied' | 'declined' | 'failed', result: unknown, resultAt: string): Promise<boolean>;
   /** Central has this result. Only the result with this revision and time is marked. */
   markResultSent(revision: number, resultAt: string): Promise<void>;
+  /** An apply cut short (a restart) becomes failed with this result, so a site admin can approve it
+   *  again. Only an applying revision changes. Call it where no apply can be running: at start. */
+  recoverInterrupted(result: unknown, resultAt: string): Promise<boolean>;
 }
 
 const ID = 'current';
@@ -92,6 +95,15 @@ export function createReceivedPlanStore(db: Kysely<InternalSchema>): ReceivedPla
         .where('id', '=', ID)
         .where('revision', '=', revision)
         .where('state', 'in', from)
+        .executeTakeFirst();
+      return Number(u.numUpdatedRows) > 0;
+    },
+    async recoverInterrupted(result, resultAt) {
+      const u = await db
+        .updateTable('received_plan')
+        .set({ state: 'failed', result: JSON.stringify(result), result_at: resultAt, result_sent: false })
+        .where('id', '=', ID)
+        .where('state', '=', 'applying')
         .executeTakeFirst();
       return Number(u.numUpdatedRows) > 0;
     },

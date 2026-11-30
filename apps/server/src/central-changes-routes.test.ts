@@ -73,10 +73,16 @@ describe('central changes routes', () => {
 
   it("approve passes the approver's capabilities, and returns the result", async () => {
     mocks.applySitePlan.mockResolvedValue(result);
-    const res = await app(['central.approve', 'marketplace.manage']).inject({ method: 'POST', url: '/api/central-changes/3/approve' });
+    const res = await app(['central.approve', 'marketplace.manage']).inject({ method: 'POST', url: '/api/central-changes/3/approve', payload: { reviewed: { 'lab-bench': ['fhir:read'] } } });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(result);
-    expect(mocks.applySitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: 'u1', name: 'site-admin', capabilities: ['central.approve', 'marketplace.manage'] });
+    expect(mocks.applySitePlan).toHaveBeenCalledWith(expect.anything(), 3, { id: 'u1', name: 'site-admin', capabilities: ['central.approve', 'marketplace.manage'] }, { 'lab-bench': ['fhir:read'] });
+  });
+
+  it('approve refuses a reviewed map that is not plugin id to permission list', async () => {
+    const res = await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/3/approve', payload: { reviewed: { 'lab-bench': 'fhir:read' } } });
+    expect(res.statusCode).toBe(400);
+    expect(mocks.applySitePlan).not.toHaveBeenCalled();
   });
 
   it('a stale revision gives 409 stale; while applying, 409 busy', async () => {

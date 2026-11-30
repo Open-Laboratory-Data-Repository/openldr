@@ -116,3 +116,10 @@ export async function readSigningKeys(
   const siteId = (await g(K.siteId)) || null;
   return { signingPrivateKey, centralPublicKey, siteId };
 }
+
+/** Central management slice 2: set the sync interval and nothing else. A plan from central changes
+ *  only this key, so a concurrent local edit of another sync setting is never undone. */
+export async function setSyncIntervalOnly(store: AppSettingStore, minutes: number, actor: string | null): Promise<void> {
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) throw new Error(`sync interval must be 1 to 1440 minutes: ${minutes}`);
+  await store.set(K.interval, String(minutes), actor);
+}

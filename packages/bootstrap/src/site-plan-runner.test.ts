@@ -25,6 +25,7 @@ function fakeStore(row?: Partial<ReceivedPlanRow>) {
     markResultSent: vi.fn(async (revision: number, at: string) => {
       if (current && current.revision === revision && current.resultAt === at) current = { ...current, resultSent: true };
     }),
+    recoverInterrupted: vi.fn(async () => false),
   };
   return { store, row: () => current };
 }
@@ -105,5 +106,15 @@ describe('createSitePlanRunner', () => {
     const { deps, run } = runner({ store: s });
     await run.runCycle();
     expect(deps.onNewPlan).not.toHaveBeenCalled();
+  });
+
+  // Codex Task 6 finding 5: the revision central sends is checked before it is stored.
+  it('ignores a reply whose revision is not a positive whole number that fits the column', async () => {
+    for (const revision of [0, -1, 1.5, 2147483648, '3', null]) {
+      const { deps, run, s } = runner({ fetchPlan: vi.fn(async () => ({ revision, plan })) });
+      await run.runCycle();
+      expect(s.store.receive, String(revision)).not.toHaveBeenCalled();
+      expect(deps.logger.warn).toHaveBeenCalled();
+    }
   });
 });

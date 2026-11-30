@@ -118,4 +118,18 @@ describe('received-plan-store (site)', () => {
     expect(await store.finish(2, 'declined', { outcome: 'declined' }, 't4')).toBe(false); // another revision
     await db.destroy();
   });
+
+  // Codex Task 6 finding 2: an apply cut short by a restart can be approved again.
+  it('recoverInterrupted turns an applying revision into failed with the given result, and nothing else', async () => {
+    const db = await makeMigratedDb();
+    const store = createReceivedPlanStore(db as never);
+    expect(await store.recoverInterrupted({ outcome: 'failed' }, 't0')).toBe(false); // no row
+    await store.receive(1, plan('0.6.2'));
+    expect(await store.recoverInterrupted({ outcome: 'failed' }, 't0')).toBe(false); // waiting is left alone
+    await store.startApply(1);
+    expect(await store.recoverInterrupted({ outcome: 'failed', note: 'interrupted' }, 't1')).toBe(true);
+    expect(await store.get()).toMatchObject({ state: 'failed', result: { outcome: 'failed', note: 'interrupted' }, resultAt: 't1', resultSent: false });
+    expect(await store.startApply(1)).toBe(true); // approve again
+    await db.destroy();
+  });
 });

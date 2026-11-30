@@ -58,6 +58,12 @@ export function createSitePlanRunner(deps: SitePlanRunnerDeps): { runCycle(): Pr
         const have = (await deps.store.get())?.revision ?? 0;
         const res = await deps.fetchPlan(have, token);
         if ('unchanged' in res) return done;
+        // The revision crosses a trust boundary too: a positive whole number that fits the column.
+        const revision = (res as { revision?: unknown }).revision;
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1 || revision > 2147483647) {
+          deps.logger.warn({ revision: String(revision) }, 'site plan: central sent a revision this site cannot use; ignored');
+          return done;
+        }
         const plan = parseSitePlan(res.plan);
         if (!plan) {
           deps.logger.warn({ revision: res.revision }, 'site plan: central sent a plan this site cannot read; ignored');

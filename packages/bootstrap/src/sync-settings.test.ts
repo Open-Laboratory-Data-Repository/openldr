@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppSettingRecord, AppSettingStore } from '@openldr/db';
-import { getSyncConfig, setSyncConfig, readSigningKeys } from './sync-settings';
+import { getSyncConfig, setSyncConfig, readSigningKeys, setSyncIntervalOnly } from './sync-settings';
 
 function fakeStore(initial: Record<string, string> = {}): AppSettingStore & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
@@ -218,5 +218,21 @@ describe('sync settings (discrete keys)', () => {
   it('says nothing when no earlier record needed a site id', async () => {
     const zero = await setSyncConfig(fakeStore(), fullInput, 'tester', encrypt, { stampEarlierRecords: async () => 0 });
     expect(zero).not.toHaveProperty('stampedEarlierRecords');
+  });
+});
+
+// Central management slice 2 (Codex Task 6 finding 4): a plan changes the interval and nothing else.
+describe('setSyncIntervalOnly', () => {
+  it('writes only the interval key, so a concurrent edit of another sync setting is kept', async () => {
+    const writes: [string, string][] = [];
+    const store = { get: async () => undefined, set: async (k: string, v: string) => { writes.push([k, v]); } } as never;
+    await setSyncIntervalOnly(store, 30, 'u1');
+    expect(writes).toEqual([['sync.interval_minutes', '30']]);
+  });
+
+  it('refuses a value outside 1 to 1440', async () => {
+    const store = { get: async () => undefined, set: async () => undefined } as never;
+    await expect(setSyncIntervalOnly(store, 0, null)).rejects.toThrow();
+    await expect(setSyncIntervalOnly(store, 1441, null)).rejects.toThrow();
   });
 });

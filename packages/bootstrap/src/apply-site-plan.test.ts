@@ -6,6 +6,8 @@ import type { PlanStep } from './plan-difference';
 
 const NOW = new Date('2026-11-30T12:00:00.000Z');
 const approver = { id: 'u1', name: 'site-admin', capabilities: ['marketplace.manage', 'roles.manage'] };
+// What the approver was shown for each plugin (Codex Task 6 finding 3).
+const reviewed = { 'lab-bench': ['fhir:read'] };
 const plan: SitePlan = { plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [{ id: 'lab-profile', version: '0.1.0' }], settings: { syncIntervalMinutes: 30 } };
 const steps: PlanStep[] = [
   { kind: 'plugin', id: 'lab-bench', from: '0.6.2', to: '0.6.7', capabilities: ['fhir:read'], problem: null },
@@ -31,6 +33,7 @@ function deps(over: Partial<ApplyDeps> = {}, state: ReceivedPlanRow['state'] = '
         return true;
       }),
       markResultSent: vi.fn(async () => undefined),
+      recoverInterrupted: vi.fn(async () => false),
     },
     difference: vi.fn(async () => steps),
     findBundle: vi.fn(async ({ id }: { id: string }) => ({ manifest: { id, type: id === 'lab-profile' ? 'content-pack' : 'plugin', capabilities: ['fhir:read'] } }) as never),
@@ -49,7 +52,7 @@ function deps(over: Partial<ApplyDeps> = {}, state: ReceivedPlanRow['state'] = '
 describe('applySitePlan', () => {
   it('runs the steps in order and stores an applied result', async () => {
     const { d, row } = deps();
-    const r = await applySitePlan(d, 3, approver);
+    const r = await applySitePlan(d, 3, approver, reviewed);
     expect(r).toEqual({
       revision: 3, outcome: 'applied', by: 'site-admin', at: NOW.toISOString(),
       steps: [
@@ -75,7 +78,7 @@ describe('applySitePlan', () => {
         ? { kind: 'content-pack', id: b.manifest.id, version: '0.1.0', status: 'failed', failedStep: 2, error: 'this pack needs lab-bench >=0.7.0' }
         : { kind: 'plugin', id: b.manifest.id, version: '0.6.7' }) as never),
     });
-    const r = await applySitePlan(d, 3, approver);
+    const r = await applySitePlan(d, 3, approver, reviewed);
     expect(r.outcome).toBe('failed');
     expect(r.steps).toEqual([
       { kind: 'plugin', id: 'lab-bench', to: '0.6.7', ok: true, error: null },
@@ -87,40 +90,40 @@ describe('applySitePlan', () => {
 
   it("the plugin store's CE refusal is that step's error", async () => {
     const { d } = deps({ install: vi.fn(async () => { throw new Error('artifact lab-bench@0.6.7 is not compatible with CE 0.1.15 (requires >=0.1.16)'); }) });
-    const r = await applySitePlan(d, 3, approver);
+    const r = await applySitePlan(d, 3, approver, reviewed);
     expect(r.steps[0]).toEqual({ kind: 'plugin', id: 'lab-bench', to: '0.6.7', ok: false, error: 'artifact lab-bench@0.6.7 is not compatible with CE 0.1.15 (requires >=0.1.16)' });
     expect(r.steps).toHaveLength(1);
   });
 
   it('a version the registry lacks fails at its step', async () => {
     const { d } = deps({ findBundle: vi.fn(async () => { throw new Error('lab-bench@0.6.7 is not in any enabled registry'); }) });
-    const r = await applySitePlan(d, 3, approver);
+    const r = await applySitePlan(d, 3, approver, reviewed);
     expect(r.steps[0]).toMatchObject({ ok: false, error: 'lab-bench@0.6.7 is not in any enabled registry' });
     expect(d.install).not.toHaveBeenCalled();
   });
 
   it('refuses to install a bundle of another type than the plan says, at its step', async () => {
     const { d } = deps({ findBundle: vi.fn(async () => ({ manifest: { id: 'lab-bench', type: 'content-pack', capabilities: [] } }) as never) });
-    const r = await applySitePlan(d, 3, approver);
+    const r = await applySitePlan(d, 3, approver, reviewed);
     expect(r.steps[0]).toEqual({ kind: 'plugin', id: 'lab-bench', to: '0.6.7', ok: false, error: 'lab-bench is a content-pack, not a plugin' });
     expect(d.install).not.toHaveBeenCalled();
   });
 
   it('a stale revision throws StalePlanError and changes nothing', async () => {
     const { d } = deps();
-    await expect(applySitePlan(d, 2, approver)).rejects.toBeInstanceOf(StalePlanError);
+    await expect(applySitePlan(d, 2, approver, reviewed)).rejects.toBeInstanceOf(StalePlanError);
     expect(d.install).not.toHaveBeenCalled();
     expect(d.store.finish).not.toHaveBeenCalled();
   });
 
   it('approves again after a failure', async () => {
     const { d } = deps({}, 'failed');
-    expect((await applySitePlan(d, 3, approver)).outcome).toBe('applied');
+    expect((await applySitePlan(d, 3, approver, reviewed)).outcome).toBe('applied');
   });
 
   it('a difference that cannot be read fails the revision and says why', async () => {
     const { d, row } = deps({ difference: vi.fn(async () => { throw new Error('db down'); }) });
-    const r = await applySitePlan(d, 3, approver);
+    const r = await applySitePlan(d, 3, approver, reviewed);
     expect(r.outcome).toBe('failed');
     expect(r.steps).toEqual([{ kind: 'plan', id: 'changes', to: '3', ok: false, error: 'could not work out the changes: db down' }]);
     expect(row().state).toBe('failed');
@@ -128,7 +131,7 @@ describe('applySitePlan', () => {
 
   it('the update check step sets it', async () => {
     const { d } = deps({ difference: vi.fn(async () => [{ kind: 'setting', id: 'updateCheckEnabled', from: 'on', to: 'off', problem: null }] as PlanStep[]) });
-    await applySitePlan(d, 3, approver);
+    await applySitePlan(d, 3, approver, reviewed);
     expect(d.setUpdateCheck).toHaveBeenCalledWith(false, approver);
   });
 });
@@ -148,5 +151,64 @@ describe('declineSitePlan', () => {
     await expect(declineSitePlan(d, 3, approver)).rejects.toBeInstanceOf(StalePlanError);
     const other = deps();
     await expect(declineSitePlan(other.d, 9, approver)).rejects.toBeInstanceOf(StalePlanError);
+  });
+});
+
+// Codex Task 6 findings 1 to 3.
+describe('applySitePlan: results central can read, interruptions, and reviewed permissions', () => {
+  it('clips a long install error and fills an empty one, so central can parse the result', async () => {
+    const { d } = deps({ install: vi.fn(async () => { throw new Error('x'.repeat(5000)); }) });
+    const r = await applySitePlan(d, 3, approver, reviewed);
+    expect(r.steps[0].error).toHaveLength(2000);
+    const empty = deps({ install: vi.fn(async () => { throw new Error(''); }) });
+    expect((await applySitePlan(empty.d, 3, approver, reviewed)).steps[0].error).toBe('failed with no message');
+    const { parsePlanResult } = await import('@openldr/sync');
+    expect(parsePlanResult(r)).not.toBeNull();
+  });
+
+  it('clips a long approver name', async () => {
+    const { d } = deps();
+    const r = await applySitePlan(d, 3, { ...approver, name: 'n'.repeat(300) }, reviewed);
+    expect(r.by).toHaveLength(200);
+  });
+
+  it('a failed read right after the apply starts ends the revision as failed, so it can be approved again', async () => {
+    const { d, row } = deps();
+    const realGet = d.store.get;
+    let calls = 0;
+    d.store.get = vi.fn(async () => { calls += 1; if (calls === 1) throw new Error('db blip'); return realGet(); });
+    const r = await applySitePlan(d, 3, approver, reviewed);
+    expect(r.outcome).toBe('failed');
+    expect(r.steps[0]).toMatchObject({ kind: 'plan', ok: false });
+    expect(row().state).toBe('failed');
+  });
+
+  it('refuses a plugin that now asks for permissions the approver was not shown', async () => {
+    const { d } = deps({ findBundle: vi.fn(async ({ id }: { id: string }) => ({ manifest: { id, type: 'plugin', capabilities: ['fhir:read', 'net:egress'] } }) as never) });
+    const r = await applySitePlan(d, 3, approver, reviewed);
+    expect(r.steps[0]).toEqual({ kind: 'plugin', id: 'lab-bench', to: '0.6.7', ok: false, error: 'lab-bench now asks for permissions you were not shown: net:egress. Look at the changes again.' });
+    expect(d.install).not.toHaveBeenCalled();
+  });
+
+  it('acknowledges only what was reviewed, even when the bundle asks for less', async () => {
+    const { d } = deps({ findBundle: vi.fn(async ({ id }: { id: string }) => ({ manifest: { id, type: id === 'lab-profile' ? 'content-pack' : 'plugin', capabilities: [] } }) as never) });
+    await applySitePlan(d, 3, approver, reviewed);
+    expect(d.install).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({ approval: { approvedBy: 'site-admin', acknowledgedCapabilities: [] } }));
+  });
+});
+
+describe('recoverInterruptedApply', () => {
+  it('turns an applying revision into failed with a message to approve again, and leaves others alone', async () => {
+    const { recoverInterruptedApply } = await import('./apply-site-plan');
+    const applying = deps({}, 'applying');
+    applying.d.store.recoverInterrupted = vi.fn(async () => true);
+    expect(await recoverInterruptedApply(applying.d.store, NOW)).toBe(true);
+    expect(applying.d.store.recoverInterrupted).toHaveBeenCalledWith(expect.objectContaining({
+      revision: 3, outcome: 'failed', by: 'system',
+      steps: [{ kind: 'plan', id: 'changes', to: '3', ok: false, error: 'the apply was interrupted by a restart; approve again to finish it' }],
+    }), NOW.toISOString());
+    const waiting = deps({}, 'waiting');
+    expect(await recoverInterruptedApply(waiting.d.store, NOW)).toBe(false);
+    expect(waiting.d.store.recoverInterrupted).not.toHaveBeenCalled();
   });
 });
