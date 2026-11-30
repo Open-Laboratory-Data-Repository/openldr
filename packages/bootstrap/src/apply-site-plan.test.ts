@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { ReceivedPlanRow } from '@openldr/db';
 import type { SitePlan } from '@openldr/sync';
-import { applySitePlan, declineSitePlan, recoverInterruptedApply, auditActorOf, ApplyBusyError, StalePlanError, type ApplyDeps, type UpdateStarted } from './apply-site-plan';
+import { applySitePlan, continueAfterUpdate, declineSitePlan, recoverInterruptedApply, auditActorOf, ApplyBusyError, StalePlanError, type ApplyDeps, type UpdateStarted } from './apply-site-plan';
 import type { PlanResult } from '@openldr/sync';
 import type { PlanStep } from './plan-difference';
 
@@ -369,6 +369,35 @@ describe('applySitePlan, the OpenLDR update step', () => {
     await applySitePlan(d, 3, approver, reviewed);
     await expect(applySitePlan(d, 3, approver, reviewed)).rejects.toBeInstanceOf(StalePlanError);
     expect(d.writeUpdateRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('continueAfterUpdate', () => {
+  const updated = { kind: 'openldr' as const, id: 'openldr', to: '0.1.16', ok: true, error: null };
+
+  it('runs the rest of the plan and ends the updating revision applied', async () => {
+    const { d, row } = deps({}, 'updating');
+    const r = await continueAfterUpdate(d, 3, approver, reviewed, [updated]);
+    expect(r.outcome).toBe('applied');
+    expect(r.steps[0]).toEqual(updated);
+    expect(r.steps).toHaveLength(4);
+    expect(row().state).toBe('applied');
+  });
+
+  it('a permission approved for one plugin never covers another (Codex #707)', async () => {
+    const { d, row } = deps({}, 'updating');
+    const r = await continueAfterUpdate(d, 3, approver, { other: ['fhir:read'] }, [updated]);
+    expect(r.outcome).toBe('failed');
+    expect(r.steps[1]).toMatchObject({ kind: 'plugin', id: 'lab-bench', ok: false });
+    expect(r.steps[1].error).toContain('permissions you were not shown');
+    expect(d.install).not.toHaveBeenCalled();
+    expect(row().state).toBe('failed');
+  });
+
+  it('an update step still in the difference means the site did not reach the version: it fails', async () => {
+    const { d } = deps({ difference: vi.fn(async () => [{ kind: 'openldr', id: 'openldr', from: '0.1.15', to: '0.1.16', first: false, problem: null } as PlanStep]) }, 'updating');
+    const r = await continueAfterUpdate(d, 3, approver, reviewed, [updated]);
+    expect(r).toMatchObject({ outcome: 'failed', steps: [updated, { kind: 'openldr', ok: false, error: 'this site still does not run OpenLDR 0.1.16' }] });
   });
 });
 

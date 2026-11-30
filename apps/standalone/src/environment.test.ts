@@ -40,6 +40,7 @@ const input = makeInput();
 
 /** The exact keys a standalone server runs with. A key added or dropped by accident fails. */
 const EXPECTED_KEYS = [
+  'OPENLDR_DATA_DIR',
   'NODE_ENV', 'TZ', 'PORT', 'LISTEN_HOST', 'ROOT_REDIRECT_TO_STUDIO', 'LOG_LEVEL', 'LOG_FILE',
   'AUTH_ADAPTER', 'AUTH_DEV_BYPASS', 'BLOB_ADAPTER', 'BLOB_DIR', 'EVENTING_ADAPTER',
   'TARGET_STORE_ADAPTER', 'INTERNAL_DATABASE_URL', 'TARGET_DATABASE_URL', 'MIGRATE_ON_START',
@@ -79,6 +80,7 @@ const PATH_SETTINGS_LEFT_UNSET: Record<string, string> = {
   MARKETPLACE_REGISTRY_DIR: 'an operator-chosen registry folder; marketplace publish is off without it',
   WORKFLOW_FILE_ACCESS_ROOT: 'the file node sandbox; the node is off unless WORKFLOW_FILE_ACCESS_ENABLED is on',
   MARKETPLACE_LOCAL_REGISTRY_ROOT: 'a limit on local registries; empty keeps today\'s behaviour',
+  OPENLDR_RELEASE_DIR: 'set only when the launcher runs from a release; only read, and without it this copy does not update itself',
 };
 
 describe('buildEnvironment', () => {
@@ -113,6 +115,16 @@ describe('buildEnvironment', () => {
 
   it('returns exactly the expected keys', () => {
     expect(Object.keys(buildEnvironment(input)).sort()).toEqual([...EXPECTED_KEYS].sort());
+  });
+
+  // Central management slice 4: an approved update writes its request into the data folder, and
+  // only a launcher running from a release may update itself.
+  it('always names the data folder, and the release folder only when given one', () => {
+    expect(buildEnvironment(input).OPENLDR_DATA_DIR).toBe(input.paths.root);
+    expect(buildEnvironment(input).OPENLDR_RELEASE_DIR).toBeUndefined();
+    const withRelease = buildEnvironment({ ...input, releaseDir: '/opt/openldr-desktop/resources' });
+    expect(withRelease.OPENLDR_RELEASE_DIR).toBe('/opt/openldr-desktop/resources');
+    expect(loadConfig(withRelease)).toMatchObject({ OPENLDR_DATA_DIR: input.paths.root, OPENLDR_RELEASE_DIR: '/opt/openldr-desktop/resources' });
   });
 
   it('adds TRUST_PROXY and TLS_CERT_PATH only when sharing', () => {

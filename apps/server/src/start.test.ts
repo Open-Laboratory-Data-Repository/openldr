@@ -49,6 +49,7 @@ vi.mock('@openldr/bootstrap', () => ({
   seedDatabase: vi.fn(),
   seedEssentials: vi.fn(async () => ({ formsSeeded: 0, workflowsSeeded: 0, connectorsSeeded: 0, valueSetsImported: 0 })),
   drainCrashMarkersToAudit: vi.fn(async () => {}),
+  finishUpdateAtStart: vi.fn(async () => { fakes.calls.push('update finished'); }),
   startUpdateCheck: vi.fn(() => () => { fakes.calls.push('update check stopped'); }),
   nodeExtraCertificates: vi.fn(() => fakes.extra),
   recordLoadedTrust: vi.fn(async () => {
@@ -108,6 +109,16 @@ describe('startServer', () => {
     expect(server.context).toBe(fakes.ctx);
     await server.close();
     listen.mockRestore();
+  });
+
+  // Central management slice 4: an update approved before this start ends before the app answers.
+  it('finishes an OpenLDR update from before the restart, before the app is built', async () => {
+    const bootstrap = await import('@openldr/bootstrap');
+    const { startServer } = await import('./start');
+    const server = await startServer(cfg, logger);
+    expect(bootstrap.finishUpdateAtStart).toHaveBeenCalledWith(fakes.ctx);
+    expect(fakes.calls.indexOf('update finished')).toBeLessThan(fakes.calls.indexOf('app built'));
+    await server.close();
   });
 
   it('records the extra certificates this process loaded, before it listens', async () => {

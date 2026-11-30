@@ -1,5 +1,5 @@
 import type { Config } from '@openldr/config';
-import { createAppContext, createIngestContext, createDbContext, seedDatabase, seedEssentials, drainCrashMarkersToAudit, startUpdateCheck, recordLoadedTrust, nodeExtraCertificates, type AppContext } from '@openldr/bootstrap';
+import { createAppContext, createIngestContext, createDbContext, seedDatabase, seedEssentials, drainCrashMarkersToAudit, finishUpdateAtStart, startUpdateCheck, recordLoadedTrust, nodeExtraCertificates, type AppContext } from '@openldr/bootstrap';
 import type { Logger } from '@openldr/core';
 import { buildApp } from './app';
 import { createUpdateFetch } from './update-fetch';
@@ -103,6 +103,10 @@ export async function startServer(cfg: Config, logger: Logger): Promise<RunningS
 
     const ingest = await createIngestContext(cfg);
     opened.push(() => ingest.close());
+
+    // Central management slice 4: an OpenLDR update approved before this start ends here, or the
+    // rest of its plan runs. After the seeds, before the app answers anyone.
+    await finishUpdateAtStart(ctx);
 
     const app = await buildApp(ctx);
     opened.push(() => app.close());

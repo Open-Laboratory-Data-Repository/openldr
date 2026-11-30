@@ -1,0 +1,159 @@
+import type { ReceivedPlanStore } from '@openldr/db';
+import type { PlanResult, PlanStepResult } from '@openldr/sync';
+import { applyDeps, continueAfterUpdate, planApplyLock, type ApplyLock, type Approver, type Decliner, type ReviewedCapabilities } from './apply-site-plan';
+import { CE_VERSION } from './plugin-registry';
+import { recordAuditEvent } from './record-audit';
+import {
+  clearStartedExcept, clearUpdateRequest, readUpdateRequest, readUpdateResult, writeStarted, type UpdateApprover,
+} from './update-files';
+// Type-only: index.ts re-exports this module, so a value import of AppContext would make a cycle.
+import type { AppContext } from './index';
+
+// Central management slice 4, site side: what the server does at start about an OpenLDR update an
+// admin approved before the restart. It reads update/request.json and update/result.json (see
+// update-files.ts) and ends the revision the update held as `updating`:
+//
+//   running the new version            the update worked: applied, or the rest of the plan runs
+//   a result for this attempt          the helper rolled back, or the download failed: failed
+//   updating but no request            stopped before the request was written: failed
+//   still the old version, no result   left alone: the launcher stops for the update again
+//
+// It never deletes the current attempt's started file: the helper may still be waiting on it.
+
+export interface FinishUpdateDeps {
+  store: Pick<ReceivedPlanStore, 'get' | 'finish'>;
+  dataDir: string;
+  running: string;
+  /** The approver's current permissions, or why they may no longer approve. */
+  currentApprover(a: UpdateApprover): Promise<{ capabilities: string[] | 'all' } | { refused: string }>;
+  /** Runs the rest of the revision after the update (continueAfterUpdate). */
+  continueApply(revision: number, approver: Approver, reviewed: ReviewedCapabilities, before: PlanStepResult[]): Promise<PlanResult>;
+  audit(action: string, metadata: Record<string, unknown>, approver: Decliner): Promise<void>;
+  exclusive: ApplyLock;
+  now(): Date;
+}
+
+export type FinishUpdateOutcome = 'none' | 'waiting' | 'applied' | 'failed';
+
+const clip = (s: string, max: number): string => (s.length === 0 ? '-' : s.slice(0, max));
+
+export async function finishUpdate(deps: FinishUpdateDeps): Promise<FinishUpdateOutcome> {
+  return deps.exclusive(async () => {
+    const row = await deps.store.get();
+    const req = readUpdateRequest(deps.dataDir);
+    const res = readUpdateResult(deps.dataDir);
+    // Started files of earlier attempts are done with. The current one stays for the helper.
+    clearStartedExcept(deps.dataDir, req?.attempt ?? null);
+
+    if (!row || row.state !== 'updating') {
+      // A request with no update in progress is left over: drop it, so the launcher never acts on it.
+      if (req) clearUpdateRequest(deps.dataDir);
+      return 'none';
+    }
+
+    const end = async (outcome: 'applied' | 'failed', steps: PlanStepResult[], by: string, extra: Record<string, unknown> = {}): Promise<FinishUpdateOutcome> => {
+      const at = deps.now().toISOString();
+      const result: PlanResult = { revision: row.revision, outcome, by: clip(by, 200), at, steps };
+      const stored = await deps.store.finish(row.revision, outcome, result, at);
+      clearUpdateRequest(deps.dataDir);
+      await deps.audit('central.plan.apply', { revision: row.revision, outcome, steps, ...extra, ...(stored ? {} : { stored: false }) }, { id: null, name: by });
+      return outcome;
+    };
+
+    // The state changed, then the process stopped before the request was written.
+    if (!req || req.revision !== row.revision) {
+      const p = row.plan as { openldrVersion?: unknown } | null;
+      const to = typeof p?.openldrVersion === 'string' ? p.openldrVersion : '-';
+      return end('failed', [{ kind: 'openldr', id: 'openldr', to, ok: false, error: 'The update did not start.' }], 'system');
+    }
+
+    const step = (ok: boolean, error: string | null): PlanStepResult => ({ kind: 'openldr', id: 'openldr', to: req.version, ok, error });
+    const attempt = { attempt: req.attempt };
+
+    if (res && res.attempt === req.attempt) {
+      return end('failed', [...req.done, step(false, clip(res.error, 2000))], req.approver.name, attempt);
+    }
+
+    if (deps.running === req.version) {
+      if (req.then === 'finish') return end('applied', [...req.done, step(true, null)], req.approver.name, attempt);
+      const current = await deps.currentApprover(req.approver);
+      if ('refused' in current) {
+        return end('failed', [
+          ...req.done, step(true, null),
+          { kind: 'plan', id: 'changes', to: String(row.revision), ok: false, error: clip(`Approve again: ${current.refused}`, 2000) },
+        ], req.approver.name, attempt);
+      }
+      const approver: Approver = { id: req.approver.id, name: req.approver.name, capabilities: current.capabilities };
+      const result = await deps.continueApply(row.revision, approver, req.reviewed, [...req.done, step(true, null)]);
+      clearUpdateRequest(deps.dataDir);
+      return result.outcome === 'applied' ? 'applied' : 'failed';
+    }
+
+    // Still the version the update started from: the launcher stops for it again.
+    if (deps.running === req.from) return 'waiting';
+    return end('failed', [...req.done, step(false, `This site runs OpenLDR ${deps.running}, not ${req.version} or ${req.from}.`)], req.approver.name, attempt);
+  });
+}
+
+/** Called by the launcher once the new server listens. When the request names this version, it
+ *  writes the started file the helper waits on. A missing request is no update. */
+export function markUpdateStarted(dataDir: string, running: string): void {
+  const req = readUpdateRequest(dataDir);
+  if (req && req.version === running) writeStarted(dataDir, req.attempt);
+}
+
+/** Polled by a running launcher. The version an approved update asks for, while this is not that
+ *  version and no result has ended this attempt (a failed download, a rollback). Null otherwise. */
+export function pendingUpdateVersion(dataDir: string, running: string): string | null {
+  const req = readUpdateRequest(dataDir);
+  if (!req || req.version === running) return null;
+  const res = readUpdateResult(dataDir);
+  if (res && res.attempt === req.attempt) return null;
+  return req.version;
+}
+
+/** The approver's permissions now, the way a sign-in works them out (access-key-auth.ts). The local
+ *  CLI operator ('all') keeps 'all'. */
+export async function currentApproverOf(ctx: AppContext, a: UpdateApprover): Promise<{ capabilities: string[] | 'all' } | { refused: string }> {
+  if (a.capabilities === 'all') return { capabilities: 'all' };
+  if (!a.id) return { refused: `the approver ${a.name} cannot be found` };
+  const u = await ctx.users.get(a.id);
+  if (!u) return { refused: `the account ${a.name} no longer exists` };
+  const subject = u.subject ?? u.id;
+  if (u.status === 'disabled' || (await ctx.users.isSubjectBlocked(subject))) return { refused: `the account ${a.name} is turned off` };
+  const capabilities = await ctx.roles.resolveCapabilities(subject);
+  if (!capabilities.includes('central.approve')) return { refused: `${a.name} may no longer approve central changes` };
+  return { capabilities };
+}
+
+/** finishUpdate against this install. Null when this server does not know its data folder. */
+export function finishUpdateDeps(ctx: AppContext): FinishUpdateDeps | null {
+  const dataDir = ctx.cfg.OPENLDR_DATA_DIR;
+  if (!dataDir) return null;
+  const apply = applyDeps(ctx);
+  return {
+    store: ctx.receivedPlan,
+    dataDir,
+    running: CE_VERSION,
+    currentApprover: (a) => currentApproverOf(ctx, a),
+    continueApply: (revision, approver, reviewed, before) => continueAfterUpdate(apply, revision, approver, reviewed, before),
+    audit: (action, metadata, approver) => recordAuditEvent(ctx, { actorType: 'user', actorId: approver.id, actorName: approver.name }, { action, entityType: 'central_plan', entityId: String(metadata.revision ?? ''), metadata }),
+    exclusive: planApplyLock(ctx.internalDb),
+    now: () => new Date(),
+  };
+}
+
+/** The server's start runs this once its context is built (apps/server/src/start.ts). It needs the
+ *  whole context, to install what the rest of a plan names, so it cannot run inside createAppContext.
+ *  Never throws: a failure is logged and the server starts anyway. */
+export async function finishUpdateAtStart(ctx: AppContext): Promise<void> {
+  const deps = finishUpdateDeps(ctx);
+  if (!deps) return;
+  try {
+    const outcome = await finishUpdate(deps);
+    if (outcome !== 'none') ctx.logger.info({ outcome }, 'central plan: finished an OpenLDR update');
+  } catch (err) {
+    ctx.logger.warn({ err }, 'central plan: could not finish an OpenLDR update');
+  }
+}
+

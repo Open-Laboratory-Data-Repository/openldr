@@ -20,6 +20,9 @@ export interface EnvironmentInput {
   cliEntry: string;
   /** Which kind of install this is, reported to central: the desktop app, or the launcher on its own. */
   installKind: 'desktop' | 'launcher';
+  /** Central management slice 4: the folder holding openldr-release.json, when this launcher runs
+   *  from a release that names its own version. Left out when it runs from source code. */
+  releaseDir?: string;
   /**
    * Set when OpenLDR is shared on the lab network. The HTTPS front then stands in front of the
    * server on this same machine, so the server trusts forwarded headers from 127.0.0.1 and from
@@ -86,6 +89,9 @@ export function buildEnvironment(input: EnvironmentInput): Record<string, string
     APP_VERSION: input.appVersion,
     CLI_ENTRY: input.cliEntry,
     OPENLDR_INSTALL_KIND: input.installKind,
+    // Slice 4: an approved update writes update/request.json here, and the launcher watches it.
+    OPENLDR_DATA_DIR: paths.root,
+    ...(input.releaseDir ? { OPENLDR_RELEASE_DIR: input.releaseDir } : {}),
     // The public marketplace, as the Docker installer sets it (install/install.sh). It is added as
     // the default registry whenever the registry list is empty, so a list someone changed stays theirs.
     MARKETPLACE_REGISTRY_URL: PUBLIC_MARKETPLACE_URL,

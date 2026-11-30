@@ -2787,9 +2787,11 @@ export {
 } from './run-site-job';
 export type { JobApprover, JobDecliner, JobDeps, SiteAccount } from './run-site-job';
 export { planDifference, planDifferenceDeps, updateSupport } from './plan-difference';
-export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
+export { applySitePlan, continueAfterUpdate, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
 export type { ReviewedCapabilities, UpdateStarted } from './apply-site-plan';
 export * from './update-files';
+export { finishUpdate, finishUpdateDeps, finishUpdateAtStart, markUpdateStarted, pendingUpdateVersion, currentApproverOf } from './finish-update';
+export type { FinishUpdateDeps, FinishUpdateOutcome } from './finish-update';
 export type { ApplyDeps, Approver } from './apply-site-plan';
 export { createSitePlanRunner } from './site-plan-runner';
 export type { PlanStep, PlanDifferenceDeps } from './plan-difference';

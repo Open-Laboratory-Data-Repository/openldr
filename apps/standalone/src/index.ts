@@ -83,6 +83,7 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
   const emit = eventsFd === undefined ? undefined : eventSink(eventsFd);
 
   let launcher: Launcher;
+  const files = launcherFiles();
   try {
     launcher = await runStart(startOpts, {
       startPostgres,
@@ -103,9 +104,14 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
       print,
       printNow,
       now: () => new Date(),
-      ...launcherFiles(),
+      ...files,
       cliEntry: cliEntryFile(),
       ...(emit ? { emit } : {}),
+      // Central management slice 4. Loaded only when asked, after the environment is set.
+      update: {
+        markStarted: async (dataDir) => (await import('@openldr/bootstrap')).markUpdateStarted(dataDir, files.appVersion),
+        pending: async (dataDir) => (await import('@openldr/bootstrap')).pendingUpdateVersion(dataDir, files.appVersion),
+      },
     });
   } catch (err) {
     // An error from runStart's main try has been through hideSecrets. Its checks before that try
@@ -121,7 +127,8 @@ async function start(opts: { dataDir?: string; port: number; host: string; event
   try {
     const result = await launcher.done;
     print(result === 'clean' ? STOPPED : STOPPED_FORCED);
-    emit?.({ event: 'stopped', result });
+    const update = launcher.updateTo();
+    emit?.({ event: 'stopped', result, ...(update ? { update } : {}) });
   } catch (err) {
     // A stop that left something behind is a failure, not a clean stop.
     printError(messageOf(err));

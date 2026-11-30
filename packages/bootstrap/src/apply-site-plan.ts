@@ -205,6 +205,38 @@ async function startUpdate(
   return { revision, outcome: 'updating', version: step.to, at };
 }
 
+/** Slice 4: after OpenLDR updated first, the rest of the revision runs under the same approval. The
+ *  revision is still `updating` here. `before` holds the steps already run, the update included. The
+ *  difference is worked out again on the new version, and each plugin is checked against what the
+ *  approver was shown for that plugin only (runStep). Call it under the apply lock. */
+export async function continueAfterUpdate(
+  deps: ApplyDeps, revision: number, approver: Approver, reviewed: ReviewedCapabilities, before: PlanStepResult[],
+): Promise<PlanResult> {
+  const steps = [...before];
+  try {
+    const row = await deps.store.get();
+    const plan = row ? parseSitePlan(row.plan) : null;
+    if (!plan) throw new Error('the stored plan cannot be read');
+    for (const step of await deps.difference(plan)) {
+      if (step.kind === 'openldr') {
+        // The site should now run the plan's version. Anything else here means it does not.
+        steps.push({ kind: 'openldr', id: 'openldr', to: clip(step.to, 200, '-'), ok: false, error: clip(step.problem ?? `this site still does not run OpenLDR ${step.to}`, 2000, '-') });
+        break;
+      }
+      const r = await runStep(deps, step, approver, reviewed);
+      steps.push(r);
+      if (!r.ok) break;
+    }
+  } catch (e) {
+    steps.push({ kind: 'plan', id: 'changes', to: String(revision), ok: false, error: clip(`could not work out the changes: ${messageOf(e)}`, 2000, '-') });
+  }
+  const outcome = steps.every((x) => x.ok) ? 'applied' : 'failed';
+  const result: PlanResult = { revision, outcome, by: clip(approver.name, 200, 'unknown'), at: deps.now().toISOString(), steps };
+  const stored = await deps.store.finish(revision, outcome, result, result.at);
+  await deps.audit('central.plan.apply', stored ? { revision, outcome, steps } : { revision, outcome, steps, stored: false }, approver);
+  return result;
+}
+
 /** Decline the current waiting or failed revision. Nothing changes on the site. */
 export async function declineSitePlan(deps: ApplyDeps, revision: number, approver: Decliner): Promise<PlanResult> {
   const result: PlanResult = { revision, outcome: 'declined', by: clip(approver.name, 200, 'unknown'), at: deps.now().toISOString(), steps: [] };
