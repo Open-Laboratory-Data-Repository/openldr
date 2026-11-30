@@ -4,6 +4,13 @@
 
 Effectuez la maintenance sur l'hôte OpenLDR, dans le dossier Compose installé. Les exemples utilisent `~/Downloads/openldr_ce` sous Linux/macOS et `C:\openldr_ce` dans PowerShell. Remplacez ces chemins. Le terminal affiche déjà l'invite bleue ; saisissez seulement la commande. Les extraits de configuration indiquent le fichier à modifier ; ce ne sont pas des commandes. Ces images ne prouvent pas une opération réussie. Les données de démonstration sont facultatives.
 
+## Mises à jour prévues par le central
+
+Le central peut prévoir une version plus récente d'OpenLDR pour un site. Seuls l'application de bureau et son lanceur l'appliquent d'eux-mêmes, une fois que l'administrateur du site l'a approuvée.
+
+- Un serveur Docker ne se met pas à jour seul. Son étape de mise à jour affiche `This server runs in Docker. Update it by hand, as the upgrading guide says.` Suivez ce guide.
+- Une copie lancée depuis le code source affiche `This copy runs from source code. Update it with git.` Passez sur l'étiquette de la nouvelle version, installez, puis redémarrez.
+
 ## Préparer la version
 
 Planifiez une interruption. Conservez projet, fichier environnement et surcharges Compose. Ne changez pas les versions des moteurs de base. Lisez les notes de version.

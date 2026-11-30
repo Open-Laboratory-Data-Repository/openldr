@@ -43,6 +43,32 @@ Changes run in order: plugins, then content packs, then settings. The first fail
 
 If a plugin now asks for more permissions than you were shown, the step fails and asks you to look at the changes again. Open **View changes** and approve again.
 
+## Approve an OpenLDR update
+
+A plan can ask this site to run a newer OpenLDR. The site downloads it, checks its signature, and restarts into it. Only the desktop app and the launcher can do this.
+
+1. Open the row's dots menu and choose **View changes**.
+2. Find `Update OpenLDR 0.1.14 to 0.1.16`. It comes last. If a plugin needs the new version, it comes first, as `Update OpenLDR 0.1.14 to 0.1.16, then the rest after the restart`.
+3. Open the dots menu and choose **Approve**.
+4. Read **OpenLDR will restart. Sign-ins end for a few minutes.** Then select **Approve**.
+
+**Expected result:** A message says OpenLDR is updating. **State** shows **Updating to 0.1.16**. OpenLDR stops, the desktop app shows **Updating OpenLDR to 0.1.16**, and OpenLDR starts again on the new version. Sign in again. **State** then shows **Applied**. Central sees the new version at the next sync.
+
+Before it stops, OpenLDR makes a copy of its database. Keep enough free disk space for one more copy.
+
+## If an update fails
+
+If the new version does not start within 3 minutes, OpenLDR puts back the old version and the copy of the database, then starts the old version. **State** shows **Failed**, and the error under it says what happened, such as `OpenLDR 0.1.16: OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.14 was put back.`
+
+1. Open the row's dots menu and choose **View changes**.
+2. Read the error at the bottom of the sheet.
+3. Fix the cause, or ask central for a newer release.
+4. Open the dots menu and choose **Approve** again.
+
+A download that fails, or a release whose signature this install does not trust, fails before OpenLDR stops.
+
+If the copy of the database cannot be put back, OpenLDR stays stopped and the error says so. Put the copy back by hand before you start the old version. It is in the `update` folder inside the data folder.
+
 ## Approve a user request
 
 IT at central can ask this site to add a user, turn a user off, or give a user a new password. Each request is its own row on **Central changes**, such as `Add user ana as lab-technician`. To approve one, you also need **Manage users**, or **Reset passwords** for a password request.
@@ -66,6 +92,8 @@ pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
 ```
 
+When the changes include an OpenLDR update, `central changes` prints **OpenLDR will restart. Sign-ins end for a few minutes.** While it runs, the revision line says `Updating to 0.1.16`.
+
 For a user request, `central changes` prints its id. Approving an add or a reset that works prints the new password once. A disable prints none.
 
 ```shell
@@ -75,7 +103,8 @@ pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 
 ## Limits
 
-- A plan cannot change the OpenLDR version.
+- A Docker server, or a copy run from source code, cannot update itself. Its update step shows a problem. Update it by hand.
+- A plan never moves OpenLDR back to an older version.
 - A plan cannot remove a plugin or a pack. Taking one out of the plan leaves it installed.
 - A plan sets only the sync interval and the update check.
 

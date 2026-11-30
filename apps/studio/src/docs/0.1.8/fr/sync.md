@@ -223,7 +223,9 @@ Ouvrez le menu à points à côté des onglets et choisissez **Enregistrer le pl
 
 Pour donner à un site le même plan qu'un autre, choisissez **Copier le plan d’un autre site** et choisissez le site.
 
-Un plan ne peut pas changer la version d'OpenLDR, ni retirer un plugin ou un pack. Le retirer du plan le laisse installé sur le site.
+Pour mettre à jour OpenLDR sur le site, ouvrez le menu à points à côté des onglets et choisissez **Définir la version d’OpenLDR**. Saisissez une version comme `0.1.16`, ou laissez vide pour aucune. Le site ne se met à jour qu'après l'approbation de son administrateur. Un plan ne ramène jamais OpenLDR en arrière.
+
+Un plan ne peut pas retirer un plugin ou un pack. Le retirer du plan le laisse installé sur le site.
 
 ## Demander à un site d'ajouter ou de réinitialiser un utilisateur
 
@@ -279,6 +281,7 @@ Sur le central, sync plan définit et lit le plan d'un site. Set remplace tout l
 pnpm openldr sync plan show lab-a
 pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
 pnpm openldr sync plan copy lab-a lab-b
+pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --openldr 0.1.16
 ```
 
 Sur le central, sync job envoie et lit les demandes d'utilisateur. Désactiver et réinitialiser demandent --force.

@@ -43,6 +43,32 @@ As alterações correm por ordem: plugins, depois pacotes de conteúdo, depois d
 
 Se um plugin pedir agora mais permissões do que as que viu, o passo falha e pede-lhe que veja as alterações de novo. Abra **Ver alterações** e aprove de novo.
 
+## Aprovar uma atualização do OpenLDR
+
+Um plano pode pedir a este site que passe para uma versão mais recente do OpenLDR. O site descarrega-a, verifica a assinatura e reinicia nela. Só a aplicação de ambiente de trabalho e o lançador o fazem.
+
+1. Abra o menu de pontos da linha e escolha **Ver alterações**.
+2. Encontre `Atualizar o OpenLDR de 0.1.14 para 0.1.16`. Vem em último. Se um plugin precisar da nova versão, vem em primeiro, como `Atualizar o OpenLDR de 0.1.14 para 0.1.16, e o resto depois do reinício`.
+3. Abra o menu de pontos e escolha **Aprovar**.
+4. Leia **O OpenLDR vai reiniciar. As sessões terminam durante alguns minutos.** Depois selecione **Aprovar**.
+
+**Resultado esperado:** uma mensagem diz que o OpenLDR está a atualizar. **Estado** mostra **A atualizar para 0.1.16**. O OpenLDR para, a aplicação de ambiente de trabalho mostra **A atualizar o OpenLDR para 0.1.16**, e o OpenLDR arranca de novo na nova versão. Inicie sessão de novo. **Estado** mostra depois **Aplicada**. O central vê a nova versão na sincronização seguinte.
+
+Antes de parar, o OpenLDR faz uma cópia da base de dados. Mantenha espaço livre em disco para mais uma cópia.
+
+## Se uma atualização falhar
+
+Se a nova versão não arrancar em 3 minutos, o OpenLDR repõe a versão antiga e a cópia da base de dados, e arranca a versão antiga. **Estado** mostra **Falhou**, e o erro por baixo diz o que aconteceu, por exemplo `OpenLDR 0.1.16: OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.14 was put back.`
+
+1. Abra o menu de pontos da linha e escolha **Ver alterações**.
+2. Leia o erro no fundo da folha.
+3. Corrija a causa, ou peça ao central uma versão mais recente.
+4. Abra o menu de pontos e escolha **Aprovar** de novo.
+
+Uma transferência que falha, ou uma versão cuja assinatura esta instalação não reconhece, falha antes de o OpenLDR parar.
+
+Se a cópia da base de dados não puder ser reposta, o OpenLDR fica parado e o erro di-lo. Reponha a cópia à mão antes de arrancar a versão antiga. Está na pasta `update` dentro da pasta de dados.
+
 ## Aprovar um pedido de utilizador
 
 A informática do central pode pedir a este site que adicione um utilizador, o desative ou lhe dê uma nova palavra-passe. Cada pedido é uma linha em **Alterações do central**, por exemplo `Adicionar o utilizador ana como lab-technician`. Para aprovar um, precisa também de **Gerir utilizadores**, ou de **Repor palavras-passe** para um pedido de palavra-passe.
@@ -66,6 +92,8 @@ pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
 ```
 
+Quando as alterações incluem uma atualização do OpenLDR, `central changes` mostra `OpenLDR will restart. Sign-ins end for a few minutes.` Durante a atualização, a linha da revisão diz `Updating to 0.1.16`.
+
 Para um pedido de utilizador, `central changes` mostra o seu identificador. Aprovar uma adição ou uma reposição que resulte mostra a nova palavra-passe uma vez. Uma desativação não mostra nenhuma.
 
 ```shell
@@ -75,7 +103,8 @@ pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 
 ## Limites
 
-- Um plano não pode mudar a versão do OpenLDR.
+- Um servidor Docker, ou uma cópia a correr a partir do código-fonte, não se atualiza sozinho. O passo de atualização mostra um problema. Atualize-o à mão.
+- Um plano nunca faz o OpenLDR voltar a uma versão mais antiga.
 - Um plano não pode remover um plugin nem um pacote. Tirá-lo do plano deixa-o instalado.
 - Um plano só define o intervalo de sincronização e a verificação de atualizações.
 

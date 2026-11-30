@@ -261,6 +261,24 @@ O caminho na mensagem é o comando `openldr-standalone` da sua instalação. Sai
 
 Se o instalador continuar a recusar, uma base de dados deixada por um OpenLDR terminado à força pode ainda estar a funcionar. `stop` diz então `OpenLDR is not running.`, porque só resta a base de dados. Abra a aplicação uma vez e espere pelo Studio. Quando a aplicação inicia o OpenLDR, o OpenLDR para primeiro uma base de dados que tenha ficado a funcionar na mesma pasta de dados. Selecione depois **Sair** no menu da área de notificação, e execute de novo a linha de instalação.
 
+### Uma atualização aprovada a partir do central
+
+Com a sincronização ativa, o central pode planear uma versão mais recente do OpenLDR para este site. Quando um administrador do site a aprova em **Definições**, **Alterações do central**, a aplicação faz a atualização sozinha:
+
+1. Descarrega a versão e verifica a assinatura. Uma versão que esta instalação não reconhece não é usada.
+2. Para o OpenLDR e faz uma cópia da base de dados. Mantenha espaço livre em disco para mais uma cópia.
+3. Põe a nova versão no lugar e arranca-a. A janela mostra **A atualizar o OpenLDR para 0.1.16**.
+
+A versão antiga fica ao lado da nova, numa pasta cujo nome termina em `.old`, até à atualização seguinte.
+
+Se a nova versão não arrancar em 3 minutos, a aplicação repõe a versão antiga e a cópia da base de dados, e arranca a versão antiga. O site vê o erro em **Alterações do central**. Corrija a causa e aprove a atualização de novo. Se a cópia da base de dados não puder ser reposta, o OpenLDR fica parado e o erro di-lo. Reponha a cópia à mão a partir da pasta `update` na pasta de dados antes de arrancar a versão antiga.
+
+Um lançador usado sozinho, sem a aplicação, faz o mesmo. Para, atualiza e arranca de novo com as opções que tinha.
+
+### Atualizar um PC em modo de ligação
+
+Um PC em modo de ligação mostra o Studio do servidor, por isso a atualização do servidor não chega a ele. Quando o servidor tem uma versão mais recente, o menu da área de notificação oferece **Atualizar esta aplicação para 0.1.16**. Nada corre até o escolher. A aplicação atualiza então só a si mesma.
+
 ## Remover
 
 Saia primeiro do OpenLDR. Se o instalador recusar com `OpenLDR is running.`, siga os passos de **Atualizar**. No Linux e no macOS:
@@ -351,7 +369,8 @@ Ainda sem relato:
 ## Limites
 
 - Só este computador, exceto se **Partilhar na rede do laboratório** estiver marcado. A aplicação inicia o OpenLDR em `127.0.0.1`. A partilha abre uma segunda porta, cifrada, para os outros PC da rede do laboratório.
-- A aplicação não se atualiza sozinha. Execute de novo a linha de instalação.
+- A aplicação só se atualiza sozinha numa atualização aprovada a partir do central, ou a partir da área de notificação em modo de ligação. Caso contrário, execute de novo a linha de instalação.
+- As atualizações a partir do central estão provadas só no Linux. No Windows e no macOS ainda não estão.
 - A aplicação não tem a assinatura de nenhum editor em macOS nem em Windows.
 - No macOS, a janela pode abrir quando a aplicação arranca ao entrar na sessão. Não está provado.
 - `desktop.log` cresce sem limite, tal como `server.log` e `postgres.log`. Apague-o depois de selecionar **Sair**.
