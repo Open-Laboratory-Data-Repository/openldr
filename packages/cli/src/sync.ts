@@ -488,6 +488,7 @@ export async function runSyncPlanShow(siteId: string, opts: JsonOpt): Promise<nu
     const p = v.plan;
     const lines = [
       `site ${safe(siteId)}, revision ${v.revision}, saved ${v.savedAt ?? '-'} by ${safe(v.savedBy ?? '-')}`,
+      ...(p.openldrVersion !== undefined ? [`  OpenLDR ${safe(p.openldrVersion)}`] : []),
       ...p.plugins.map((b) => `  plugin ${safe(b.id)} ${safe(b.version)}`),
       ...p.packs.map((b) => `  pack ${safe(b.id)} ${safe(b.version)}`),
       ...(p.settings.syncIntervalMinutes !== undefined ? [`  sync interval ${p.settings.syncIntervalMinutes} min`] : []),
@@ -536,7 +537,7 @@ export async function runSyncPlanSet(
     if (opts.updateCheck !== 'on' && opts.updateCheck !== 'off') return fail(opts.json, '--update-check takes on or off');
     settings.updateCheckEnabled = opts.updateCheck === 'on';
   }
-  if (opts.openldr !== undefined && !/^\d+\.\d+\.\d+$/.test(opts.openldr)) return fail(opts.json, '--openldr takes a version such as 0.1.16');
+  if (opts.openldr !== undefined && !/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(opts.openldr)) return fail(opts.json, '--openldr takes a version such as 0.1.16');
   const ctx = await createAppContext(loadConfig());
   try {
     const plan = { plugins, packs, settings, ...(opts.openldr !== undefined ? { openldrVersion: opts.openldr } : {}) };

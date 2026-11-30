@@ -98,6 +98,11 @@ describe('SitePlanTab', () => {
     fireEvent.change(screen.getByLabelText('Version'), { target: { value: 'latest' } });
     await done();
     expect(await screen.findByRole('alert')).toBeTruthy();
+    // At most nine digits a part, as the plan parser allows (Codex #711).
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: '1234567890.1.1' } });
+    await done();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByText('1234567890.1.1', { selector: 'dd' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Version'), { target: { value: '0.1.16' } });
     await done();
     expect(await screen.findByText('0.1.16')).toBeTruthy();

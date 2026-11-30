@@ -663,6 +663,12 @@ describe('sync plan show|set|copy commands', () => {
     }
   });
 
+  it('show prints the OpenLDR version the plan names (Codex #711)', async () => {
+    planFns.getSitePlan.mockResolvedValueOnce({ ...view, plan: { ...view.plan, openldrVersion: '0.1.16' } });
+    await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('OpenLDR 0.1.16');
+  });
+
   it('show of a site with no plan says so', async () => {
     planFns.getSitePlan.mockResolvedValueOnce({ ...view, revision: null, plan: null, result: null });
     await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
@@ -685,6 +691,8 @@ describe('sync plan show|set|copy commands', () => {
     expect(planFns.saveSitePlan).toHaveBeenCalledWith(expect.anything(), 'lab-a', { plugins: [], packs: [], settings: {}, openldrVersion: '0.1.16' }, expect.anything());
     planFns.saveSitePlan.mockClear();
     await expect(runSyncPlanSet('lab-a', { openldr: 'latest', json: false })).resolves.toBe(1);
+    // The parser allows at most nine digits a part (Codex #711): refused here, not at save.
+    await expect(runSyncPlanSet('lab-a', { openldr: '1234567890.1.1', json: false })).resolves.toBe(1);
     expect(stderr()).toContain('--openldr takes a version such as 0.1.16');
     expect(planFns.saveSitePlan).not.toHaveBeenCalled();
   });

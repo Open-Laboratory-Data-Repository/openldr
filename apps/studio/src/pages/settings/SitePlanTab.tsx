@@ -300,7 +300,8 @@ function EditSheet({ editor, otherSites }: { editor: SitePlanEditor; otherSites:
     if (e.what === 'openldr') {
       const version = e.value.trim();
       if (version === '') { editor.putOpenldr(null); return close(); }
-      if (!/^\d+\.\d+\.\d+$/.test(version)) return setErr(t('sites.plan.badOpenldr'));
+      // The same rule as the plan parser: plain X.Y.Z, at most nine digits a part.
+      if (!/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(version)) return setErr(t('sites.plan.badOpenldr'));
       editor.putOpenldr(version);
       return close();
     }
