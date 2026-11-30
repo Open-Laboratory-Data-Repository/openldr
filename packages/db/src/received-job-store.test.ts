@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest';
+import { makeMigratedDb } from './migrations/internal/test-helpers';
+import { createReceivedJobStore } from './received-job-store';
+
+const ID1 = '11111111-1111-4111-8111-111111111111';
+const ID2 = '22222222-2222-4222-8222-222222222222';
+const job = (id: string) => ({ id, kind: 'reset_password', username: 'ana', role: null, name: null, email: null, requestedBy: 'it', requestedAt: '2026-11-30T12:00:00.000Z' });
+const AT = '2026-11-30T13:00:00.000Z';
+
+describe('received-job-store (site)', () => {
+  it('receives new jobs as waiting and never resets one it has', async () => {
+    const db = await makeMigratedDb();
+    const s = createReceivedJobStore(db as never);
+    expect(await s.receive([job(ID1), job(ID2)])).toEqual([ID1, ID2]);
+    expect(await s.start(ID1)).toBe(true);
+    expect(await s.receive([job(ID1)])).toEqual([]);
+    expect((await s.get(ID1))!.state).toBe('running');
+    expect((await s.list()).map((r) => r.id)).toEqual([ID1, ID2]);
+    await db.destroy();
+  });
+
+  it('start only from waiting; finish keeps the sealed secret until central has the result', async () => {
+    const db = await makeMigratedDb();
+    const s = createReceivedJobStore(db as never);
+    await s.receive([job(ID1)]);
+    expect(await s.finish(ID1, 'done', { outcome: 'done' }, AT, 'sealed')).toBe(false); // not running yet
+    expect(await s.start(ID1)).toBe(true);
+    expect(await s.start(ID1)).toBe(false);
+    expect(await s.finish(ID1, 'done', { outcome: 'done' }, AT, 'sealed')).toBe(true);
+    const unsent = await s.unsent();
+    expect(unsent.map((r) => [r.id, r.secret])).toEqual([[ID1, 'sealed']]);
+    await s.markSent(ID1, AT);
+    expect(await s.unsent()).toEqual([]);
+    const row = await s.get(ID1);
+    expect(row).toMatchObject({ state: 'done', resultSent: true });
+    expect(row!.secret).toBeNull();
+    await db.destroy();
+  });
+
+  it('declines only a waiting job; a running job at start becomes failed', async () => {
+    const db = await makeMigratedDb();
+    const s = createReceivedJobStore(db as never);
+    await s.receive([job(ID1), job(ID2)]);
+    expect(await s.finish(ID1, 'declined', { outcome: 'declined' }, AT, null)).toBe(true);
+    expect(await s.finish(ID1, 'declined', { outcome: 'declined' }, AT, null)).toBe(false);
+    await s.start(ID2);
+    expect(await s.recoverInterrupted({ outcome: 'failed' }, AT)).toBe(1);
+    expect((await s.get(ID2))!.state).toBe('failed');
+    expect(await s.recoverInterrupted({ outcome: 'failed' }, AT)).toBe(0);
+    await db.destroy();
+  });
+});

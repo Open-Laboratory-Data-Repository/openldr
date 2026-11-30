@@ -32,6 +32,8 @@ export * from './sync-site-cursor-store';
 export * from './sync-site-report-store';
 export * from './site-plan-store';
 export * from './received-plan-store';
+export * from './site-job-store';
+export * from './received-job-store';
 export * from './divergence-hash';
 export * from './marketplace-install-store';
 export * from './connector-store';

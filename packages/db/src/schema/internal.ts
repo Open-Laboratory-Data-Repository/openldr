@@ -156,6 +156,36 @@ export interface ReceivedPlanTable {
   result_sent: Generated<boolean>;
 }
 
+// Central management slice 3 (migration 149). JSON columns as in slice 2.
+export interface SiteJobsTable {
+  id: string;
+  site_id: string;
+  kind: string;
+  job: ColumnType<unknown, string, string>;
+  requested_by_id: string | null;
+  requested_by_name: string;
+  created_at: Generated<Date>;
+  state: string;
+  result: ColumnType<unknown | null, string | null, string | null>;
+  result_at: Date | null;
+}
+export interface SiteJobSecretsTable {
+  job_id: string;
+  site_id: string;
+  secret: string;
+  until: Date;
+}
+export interface ReceivedJobsTable {
+  id: string;
+  job: ColumnType<unknown, string, string>;
+  received_at: Generated<Date>;
+  state: string;
+  result: ColumnType<unknown | null, string | null, string | null>;
+  result_at: string | null;
+  result_sent: Generated<boolean>;
+  secret: string | null;
+}
+
 export interface OutboxEventsTable {
   claim_token: string | null;
   id: string;
@@ -1238,6 +1268,9 @@ export interface InternalSchema {
   site_plans: SitePlansTable;
   site_plan_results: SitePlanResultsTable;
   received_plan: ReceivedPlanTable;
+  site_jobs: SiteJobsTable;
+  site_job_secrets: SiteJobSecretsTable;
+  received_jobs: ReceivedJobsTable;
   outbox_events: OutboxEventsTable;
   ingest_batches: IngestBatchesTable;
   plugins: PluginsTable;
