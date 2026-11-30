@@ -184,7 +184,7 @@ The central service account needs manage-clients and view-clients in the Keycloa
 
 ## See each site's health
 
-On central, IT can see each enrolled site's latest report: its OpenLDR version, the kind of install, its plugins and its sync state. You need **Manage sites from central**. The Administrator role has it.
+On central, IT can see each enrolled site's latest report: its OpenLDR version, the kind of install, its plugins and its sync state. You need **Manage sites from central**. The Administrator role has it. With that permission alone, Sites is a read-only list with each site's health. Enrolling a site and changing its credentials need **Manage sync**.
 
 ### 1. Open Sites on central
 
@@ -192,7 +192,7 @@ Open **Settings**, then **Sites**. The table shows **Health**, **Version** and *
 
 ### 2. Read the health badge
 
-- **Healthy**: the site reported recently and its last sync worked.
+- **Healthy**: central received a report recently, and the site reports no failed send or receive, quarantine or divergence.
 - **Needs a look**: a send or receive failed after its last success, or a record is quarantined or diverged.
 - **Not heard from**: no report for longer than three of the site's sync intervals.
 - **Never reported**: central has no report from this site yet.
@@ -201,7 +201,7 @@ Open **Settings**, then **Sites**. The table shows **Health**, **Version** and *
 
 Open the site's dots menu and choose **View report**. The sheet shows the version, the install, the last send and receive with any error, what waits to be sent, free disk, and the plugins and packs installed.
 
-**Expected result:** A site with sync on shows its version and a recent **Last report**. A site sends its report only while sync is on, each time its sync runs.
+**Expected result:** A site with sync on shows its version and a recent **Last report**. A site sends its report only while sync is on: once when OpenLDR starts, then once per sync interval.
 
 ## Trust central TLS on the lab server
 

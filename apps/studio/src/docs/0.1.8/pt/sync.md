@@ -184,7 +184,7 @@ A conta de serviço central precisa de manage-clients e view-clients no realm Ke
 
 ## Ver o estado de cada site
 
-No central, a informática vê o último relatório de cada site inscrito: a versão do OpenLDR, o tipo de instalação, os plugins e o estado da sincronização. Precisa de **Gerir os sites a partir do central**. A função Administrador tem-no.
+No central, a informática vê o último relatório de cada site inscrito: a versão do OpenLDR, o tipo de instalação, os plugins e o estado da sincronização. Precisa de **Gerir os sites a partir do central**. A função Administrador tem-no. Só com essa permissão, Sites é uma lista só de leitura com o estado de cada site. Inscrever um site e mudar as credenciais precisam de **Gerir a sincronização**.
 
 ### 1. Abrir Sites no central
 
@@ -192,7 +192,7 @@ Abra **Definições** e depois **Sites**. A tabela mostra **Estado**, **Versão*
 
 ### 2. Ler o distintivo de estado
 
-- **Em bom estado**: o site enviou um relatório há pouco e a última sincronização correu bem.
+- **Em bom estado**: o central recebeu um relatório há pouco, e o site não indica nenhum envio ou receção falhado, quarentena ou divergência.
 - **A verificar**: um envio ou uma receção falhou depois do último sucesso, ou um registo está em quarentena ou em divergência.
 - **Sem notícias**: nenhum relatório há mais de três intervalos de sincronização do site.
 - **Nunca reportou**: o central ainda não tem nenhum relatório deste site.
@@ -201,7 +201,7 @@ Abra **Definições** e depois **Sites**. A tabela mostra **Estado**, **Versão*
 
 Abra o menu de pontos do site e escolha **Ver relatório**. O painel mostra a versão, a instalação, o último envio e a última receção com o erro, se houver, o que espera ser enviado, o disco livre, e os plugins e pacotes instalados.
 
-**Resultado esperado:** um site com a sincronização ativa mostra a versão e um **Último relatório** recente. Um site só envia o relatório com a sincronização ativa, a cada passagem.
+**Resultado esperado:** um site com a sincronização ativa mostra a versão e um **Último relatório** recente. Um site só envia o relatório com a sincronização ativa: uma vez quando o OpenLDR arranca e depois uma vez por intervalo de sincronização.
 
 ## Confiar no TLS central no servidor do laboratório
 

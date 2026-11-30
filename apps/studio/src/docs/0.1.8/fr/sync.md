@@ -184,7 +184,7 @@ Le compte de service central doit avoir manage-clients et view-clients dans le r
 
 ## Voir l'état de chaque site
 
-Sur le central, l'informatique voit le dernier rapport de chaque site inscrit : sa version d'OpenLDR, le type d'installation, ses plugins et l'état de sa synchronisation. Il faut **Gérer les sites depuis le central**. Le rôle Administrateur l'a.
+Sur le central, l'informatique voit le dernier rapport de chaque site inscrit : sa version d'OpenLDR, le type d'installation, ses plugins et l'état de sa synchronisation. Il faut **Gérer les sites depuis le central**. Le rôle Administrateur l'a. Avec cette seule permission, Sites est une liste en lecture seule avec l'état de chaque site. Inscrire un site et changer ses identifiants demandent **Gérer la synchronisation**.
 
 ### 1. Ouvrir Sites sur le central
 
@@ -192,7 +192,7 @@ Ouvrez **Paramètres**, puis **Sites**. Le tableau affiche **État**, **Version*
 
 ### 2. Lire le badge d'état
 
-- **En bon état** : le site a envoyé un rapport récemment et sa dernière synchronisation a réussi.
+- **En bon état** : le central a reçu un rapport récemment, et le site ne signale aucun envoi ou réception en échec, aucune quarantaine ni divergence.
 - **À vérifier** : un envoi ou une réception a échoué après sa dernière réussite, ou un enregistrement est en quarantaine ou en divergence.
 - **Sans nouvelles** : aucun rapport depuis plus de trois intervalles de synchronisation du site.
 - **Jamais signalé** : le central n'a encore aucun rapport de ce site.
@@ -201,7 +201,7 @@ Ouvrez **Paramètres**, puis **Sites**. Le tableau affiche **État**, **Version*
 
 Ouvrez le menu à points du site et choisissez **Voir le rapport**. Le panneau montre la version, l'installation, le dernier envoi et la dernière réception avec l'erreur éventuelle, ce qui attend d'être envoyé, le disque libre, et les plugins et packs installés.
 
-**Résultat attendu :** un site dont la synchronisation est active montre sa version et un **Dernier rapport** récent. Un site n'envoie son rapport que lorsque la synchronisation est active, à chaque passage.
+**Résultat attendu :** un site dont la synchronisation est active montre sa version et un **Dernier rapport** récent. Un site n'envoie son rapport que lorsque la synchronisation est active : une fois au démarrage d'OpenLDR, puis une fois par intervalle de synchronisation.
 
 ## Faire confiance au TLS central sur le serveur du laboratoire
 
