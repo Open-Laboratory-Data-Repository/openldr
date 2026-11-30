@@ -497,7 +497,7 @@ export async function runSyncPlanShow(siteId: string, opts: JsonOpt): Promise<nu
     const r = v.result;
     if (r) {
       lines.push(`last result: revision ${r.revision} ${r.outcome} by ${safe(r.by)} at ${r.at}`);
-      for (const st of r.steps.filter((x) => !x.ok)) lines.push(`  ${safe(`${st.kind} ${st.id} ${st.to}: ${st.error ?? ''}`)}`);
+      for (const st of r.steps.filter((x) => !x.ok)) lines.push(`  ${safe(`${st.kind === 'openldr' ? `OpenLDR ${st.to}` : `${st.kind} ${st.id} ${st.to}`}: ${st.error ?? ''}`)}`);
     } else {
       lines.push('last result: none yet');
     }

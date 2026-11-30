@@ -133,7 +133,8 @@ export function CentralChanges() {
   // A failed revision shows its failing step under the state, as a failed job does.
   const failedStep = state === 'failed' ? view?.result?.steps.find((x) => !x.ok) : undefined;
   const restarts = steps.some((x) => x.kind === 'openldr');
-  const changeCount = canApprove ? steps.length : (view?.result?.steps.length ?? 0);
+  // While OpenLDR updates there is nothing to count yet: '-' (slice 4 live check).
+  const changeCount = state === 'updating' ? '-' : canApprove ? steps.length : (view?.result?.steps.length ?? 0);
 
   return (
     <>

@@ -162,5 +162,11 @@ export async function prepareUpdate(input: PrepareUpdateInput): Promise<{ newRoo
     throw e;
   } finally {
     rmSync(dl, { recursive: true, force: true });
+    // The work folder too, when nothing else is in it (the live check found it left empty).
+    try {
+      if (readdirSync(input.workDir).length === 0) rmSync(input.workDir, { recursive: true, force: true });
+    } catch {
+      // Gone already, or unreadable: nothing to tidy.
+    }
   }
 }

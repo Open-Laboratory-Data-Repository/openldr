@@ -195,6 +195,8 @@ describe('CentralChanges and an OpenLDR update', () => {
     (api.fetchCentralChanges as any).mockResolvedValue(view({ state: 'updating', updatingTo: '0.1.16', steps: [] }));
     renderPage();
     expect(await screen.findByText('Updating to 0.1.16')).toBeTruthy();
+    // The changes column has nothing to count while the update runs (live check showed 0).
+    expect(screen.queryByText('0')).toBeNull();
     expect(await rowMenu()).toEqual(['View changes']);
   });
 

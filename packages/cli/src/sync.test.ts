@@ -669,6 +669,13 @@ describe('sync plan show|set|copy commands', () => {
     expect(stdout()).toContain('OpenLDR 0.1.16');
   });
 
+  it('show names a failed OpenLDR update as OpenLDR, as the site does (slice 4 live check)', async () => {
+    planFns.getSitePlan.mockResolvedValueOnce({ ...view, result: { ...view.result, steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.98', ok: false, error: 'did not start' }] } });
+    await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('  OpenLDR 0.1.98: did not start');
+    expect(stdout()).not.toContain('openldr openldr');
+  });
+
   it('show of a site with no plan says so', async () => {
     planFns.getSitePlan.mockResolvedValueOnce({ ...view, revision: null, plan: null, result: null });
     await expect(runSyncPlanShow('lab-a', { json: false })).resolves.toBe(0);

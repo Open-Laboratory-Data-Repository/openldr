@@ -94,7 +94,8 @@ const run = (version: string, at: ReturnType<typeof install>, keys = [KEY]) =>
 /** Nothing new beside the install, nothing left in the work folder, the old copy untouched. */
 function untouched(at: ReturnType<typeof install>): void {
   expect(existsSync(`${at.installRoot}.new`)).toBe(false);
-  expect(existsSync(at.workDir) ? readdirSync(at.workDir) : []).toEqual([]);
+  // The live check found an empty work folder left beside the install: it goes too.
+  expect(existsSync(at.workDir)).toBe(false);
   expect(readFileSync(join(at.installRoot, 'old-version'), 'utf8')).toBe('0.1.15');
 }
 
@@ -106,7 +107,7 @@ describe('prepareUpdate', () => {
     expect(out.newRoot).toBe(`${at.installRoot}.new`);
     expect(JSON.parse(readFileSync(join(out.newRoot, '..', `${'openldr-desktop.new'}`, 'resources', 'openldr-release.json'), 'utf8'))).toEqual({ version: '0.1.16', system: SYSTEM });
     expect(readFileSync(join(at.installRoot, 'old-version'), 'utf8')).toBe('0.1.15');
-    expect(existsSync(at.workDir) ? readdirSync(at.workDir) : []).toEqual([]);
+    expect(existsSync(at.workDir)).toBe(false);
   });
 
   // Codex Task 6 finding: Content-Length counts encoded bytes; only an unencoded body is compared.
