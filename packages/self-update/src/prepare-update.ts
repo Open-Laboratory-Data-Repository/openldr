@@ -42,7 +42,7 @@ const run = promisify(execFile);
  *  never held in memory. Returns its SHA-256. Content-Length counts the bytes on the wire, so it is
  *  compared only for a body sent without a content encoding (Codex Task 6: a gzip mirror). The
  *  signature and the hash are what prove a download whole either way. */
-async function download(get: typeof fetch, url: string, name: string, to: string): Promise<string> {
+export async function download(get: typeof fetch, url: string, name: string, to: string): Promise<string> {
   let res: Response;
   try {
     res = await get(url);

@@ -1,0 +1,131 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import { createHash, generateKeyPairSync } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { signReleaseSums } from '@openldr/core/release-signature';
+import { IMAGE_NAMES } from '@openldr/release';
+import { imagesListText, INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
+import { prepareDockerUpdate, readUpdateRequestFile, writeHelperHeartbeat, writeHelperResult } from './prepare-docker-update';
+
+// Central management slice 5: the helper fetches and checks a Docker release before anything stops.
+
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+const KEY = Buffer.from(publicKey.export({ type: 'spki', format: 'der' })).toString('base64');
+const PRIV = new Uint8Array(privateKey.export({ type: 'pkcs8', format: 'der' }));
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+const ATTEMPT = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
+
+const releases = new Map<string, Map<string, Buffer>>();
+let requests: string[] = [];
+
+function publish(version: string, o: { sig?: 'good' | 'other-key'; changeFile?: string; manual?: string; listVersion?: string; extraLine?: string } = {}): void {
+  const files = new Map<string, Buffer>();
+  for (const f of INSTALL_FILES) files.set(f.asset, Buffer.from(`${f.asset} for ${version}\n`));
+  const list: ImagesList = {
+    version: o.listVersion ?? version,
+    images: IMAGE_NAMES.map((name, i) => ({ name, digest: `sha256:${String(i).repeat(64)}` })),
+    files: INSTALL_FILES.map((f) => ({ asset: f.asset, sha256: sha(files.get(f.asset)!) })),
+    manual: o.manual ?? null,
+  };
+  const text = Buffer.from(`${imagesListText(list)}${o.extraLine ?? ''}`);
+  if (o.changeFile) files.set(o.changeFile, Buffer.from('changed after signing\n'));
+  const key = o.sig === 'other-key' ? new Uint8Array(generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'der' })) : PRIV;
+  files.set('IMAGES', text);
+  files.set('IMAGES.sig', Buffer.from(signReleaseSums(text, key)));
+  releases.set(version, files);
+}
+
+let server: Server;
+let base = '';
+beforeAll(async () => {
+  server = createServer((req, res) => {
+    requests.push(req.url ?? '');
+    const m = /^\/v([^/]+)\/(.+)$/.exec(req.url ?? '');
+    const file = m ? releases.get(m[1]!)?.get(m[2]!) : undefined;
+    if (!file) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-length': String(file.length) }).end(file);
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+});
+afterAll(() => new Promise<void>((r) => server.close(() => r())));
+beforeEach(() => { requests = []; });
+
+const work = () => mkdtempSync(join(tmpdir(), 'openldr-docker-prepare-'));
+const run = (version: string, running = '0.1.15') => prepareDockerUpdate({ version, running, workDir: work(), base, keys: [KEY] });
+
+describe('prepareDockerUpdate', () => {
+  it('a good release: the list is read and every install file is downloaded and checked', async () => {
+    publish('0.1.16');
+    const out = await run('0.1.16');
+    expect(out.list.version).toBe('0.1.16');
+    expect(out.list.images.map((i) => i.name)).toEqual([...IMAGE_NAMES].sort());
+    for (const f of INSTALL_FILES) expect(readFileSync(join(out.filesDir, f.asset), 'utf8')).toBe(`${f.asset} for 0.1.16\n`);
+  });
+
+  it('refuses a release signed with a key this install does not trust', async () => {
+    publish('0.1.17', { sig: 'other-key' });
+    await expect(run('0.1.17')).rejects.toThrow(/not signed by a key this install trusts/);
+  });
+
+  it('refuses an install file changed after IMAGES was signed', async () => {
+    publish('0.1.18', { changeFile: 'garage.toml' });
+    await expect(run('0.1.18')).rejects.toThrow(/garage\.toml does not match IMAGES/);
+  });
+
+  it('refuses a release marked manual, with its reason as the message', async () => {
+    publish('0.1.19', { manual: 'Add GARAGE_ADMIN_TOKEN to .env first, as the upgrading guide says.' });
+    await expect(run('0.1.19')).rejects.toThrow('This release needs a hand step: Add GARAGE_ADMIN_TOKEN to .env first, as the upgrading guide says.');
+  });
+
+  it('refuses IMAGES for another version than the one asked for', async () => {
+    publish('0.1.20', { listVersion: '0.1.21' });
+    await expect(run('0.1.20')).rejects.toThrow(/is for 0\.1\.21, not 0\.1\.20/);
+  });
+
+  it('refuses a signed list naming a file outside the allowed set (Review Focus 2)', async () => {
+    publish('0.1.22', { extraLine: `file ../.env ${'a'.repeat(64)}\n` });
+    await expect(run('0.1.22')).rejects.toThrow(/does not know/);
+  });
+
+  it('refuses a bad, older or same version before any download (Review Focus 1)', async () => {
+    for (const [v, re] of [['../0.1.16', /not a version/], ['1234567890.0.0', /not a version/], ['0.1.14', /older/], ['0.1.15', /already runs/]] as const) {
+      await expect(run(v)).rejects.toThrow(re);
+    }
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('the helper\'s files in the shared update folder', () => {
+  const dataDir = () => mkdtempSync(join(tmpdir(), 'openldr-docker-data-'));
+  const writeRequest = (d: string, body: unknown) => {
+    mkdirSync(join(d, 'update'), { recursive: true });
+    writeFileSync(join(d, 'update', 'request.json'), JSON.stringify(body));
+  };
+  const good = { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', revision: 3 };
+
+  it('tells an absent request from one that does not read, from a good one (Codex #755 B)', () => {
+    const d = dataDir();
+    expect(readUpdateRequestFile(d)).toEqual({ kind: 'absent' });
+    writeRequest(d, { ...good, version: '1234567890.0.0' });
+    expect(readUpdateRequestFile(d)).toEqual({ kind: 'invalid' });
+    writeRequest(d, { ...good, version: '../0.1.16' });
+    expect(readUpdateRequestFile(d)).toEqual({ kind: 'invalid' });
+    writeRequest(d, { ...good, attempt: 'not-a-uuid' });
+    expect(readUpdateRequestFile(d)).toEqual({ kind: 'invalid' });
+    writeRequest(d, good);
+    expect(readUpdateRequestFile(d)).toEqual({ kind: 'ok', req: good });
+  });
+
+  it('writes the result and the heartbeat readable by the api user (mode 0644)', () => {
+    const d = dataDir();
+    writeHelperResult(d, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'failed', error: 'why', at: '2026-11-30T18:00:00.000Z' });
+    writeHelperHeartbeat(d, { version: '0.1.15', at: '2026-11-30T18:00:00.000Z' });
+    expect(JSON.parse(readFileSync(join(d, 'update', 'result.json'), 'utf8'))).toMatchObject({ attempt: ATTEMPT, outcome: 'failed', error: 'why' });
+    expect(JSON.parse(readFileSync(join(d, 'update', 'updater.json'), 'utf8'))).toEqual({ version: '0.1.15', at: '2026-11-30T18:00:00.000Z' });
+    expect(statSync(join(d, 'update', 'result.json')).mode & 0o777).toBe(0o644);
+    expect(statSync(join(d, 'update', 'updater.json')).mode & 0o777).toBe(0o644);
+  });
+});
