@@ -167,7 +167,11 @@ export async function runCentralApproveJob(jobId: string, opts: JsonOpt): Promis
   if (!JOB_ID.test(jobId)) return fail(opts.json, `not a job id: ${safe(jobId)}`);
   const ctx = await createAppContext(loadConfig());
   try {
-    const out = await approveSiteJob(jobDeps(ctx), jobId.toLowerCase(), await approver(ctx));
+    // A failed job's reason is printed below in plain words. The approve step also logs it as a
+    // warning for the server's log; here that would repeat it as a raw JSON line, so only errors pass.
+    const base = jobDeps(ctx);
+    const deps = { ...base, logger: base.logger.child({}, { level: 'error' }) };
+    const out = await approveSiteJob(deps, jobId.toLowerCase(), await approver(ctx));
     if (out.result.outcome !== 'done') {
       if (opts.json) emit(true, out, '');
       else process.stderr.write(`the job failed: ${safe(out.result.error ?? '')}\n`);

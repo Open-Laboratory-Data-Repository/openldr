@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   approveSiteJob: vi.fn(),
   declineSiteJob: vi.fn(),
   servedCaller: vi.fn(async (): Promise<unknown> => 'local'),
+  jobDeps: vi.fn((): Record<string, unknown> => ({ logger: { child: () => ({}) } })),
 }));
 vi.mock('@openldr/config', () => ({ loadConfig: vi.fn(() => ({})) }));
 vi.mock('@openldr/bootstrap', () => {
@@ -22,7 +23,7 @@ vi.mock('@openldr/bootstrap', () => {
     StalePlanError,
     approveSiteJob: mocks.approveSiteJob,
     declineSiteJob: mocks.declineSiteJob,
-    jobDeps: vi.fn(() => ({})),
+    jobDeps: mocks.jobDeps,
   };
 });
 vi.mock('./served-caller', () => ({ servedCaller: mocks.servedCaller }));
@@ -190,6 +191,18 @@ describe('openldr central changes, approve-job and decline-job', () => {
     await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(1);
     expect(stderr()).toContain('no longer waiting');
     await expect(runCentralApproveJob('nope', { json: false })).resolves.toBe(1);
+  });
+
+  // The CLI prints a failed job's reason itself; the approve step's own warning stays in the
+  // server's log, not on the terminal as a raw JSON line.
+  it('approve-job runs with a logger that keeps errors but not the job-failed warning', async () => {
+    const quiet = { warn: vi.fn(), error: vi.fn() };
+    const child = vi.fn(() => quiet);
+    mocks.jobDeps.mockReturnValueOnce({ logger: { child } });
+    mocks.approveSiteJob.mockResolvedValueOnce({ result: { ...done, outcome: 'failed', error: 'there is no role tech at this site' }, temporaryPassword: null });
+    await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(1);
+    expect(child).toHaveBeenCalledWith({}, { level: 'error' });
+    expect(mocks.approveSiteJob).toHaveBeenCalledWith(expect.objectContaining({ logger: quiet }), JOB, expect.anything());
   });
 
   it('decline-job declines', async () => {
