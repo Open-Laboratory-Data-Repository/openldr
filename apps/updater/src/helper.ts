@@ -77,6 +77,8 @@ export function handOffCommand(registry: string, installDir: string, digest: str
     '-v', '/var/run/docker.sock:/var/run/docker.sock',
     '-v', `${installDir}:${installDir}`,
     '-e', `OPENLDR_INSTALL_DIR=${installDir}`,
+    // Compose then starts the new helper from this exact image, whatever .env's pin says (Codex #792).
+    '-e', `OPENLDR_UPDATER_IMAGE=${registry}/openldr-updater@${digest}`,
     `${registry}/openldr-updater@${digest}`, 'node', '/app/main.js', 'handoff',
   ];
 }

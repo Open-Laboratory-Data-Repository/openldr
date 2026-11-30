@@ -143,6 +143,19 @@ if [ "$SELF_UPDATE" -eq 1 ]; then
     postgres|pg) ;;
     *) echo "✗ Self-update needs the warehouse on the bundled Postgres, so it cannot be turned on with --target-db $TARGET_DB." >&2; exit 1 ;;
   esac
+  # An existing install: its saved .env decides, not this run's defaults (Codex #792).
+  if [ -f "$DIR/.env" ]; then
+    SAVED_ADAPTER="$(grep -E '^TARGET_STORE_ADAPTER=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d '\r"')"
+    SAVED_TARGET="$(grep -E '^TARGET_DATABASE_URL=' "$DIR/.env" | head -1 | cut -d= -f2- | tr -d '\r"')"
+    case "${SAVED_ADAPTER:-pg}" in
+      pg) ;;
+      *) echo "✗ Self-update needs the warehouse on the bundled Postgres, and this install's warehouse is $SAVED_ADAPTER." >&2; exit 1 ;;
+    esac
+    case "$SAVED_TARGET" in
+      ''|*@postgres:*|*@postgres/*) ;;
+      *) echo "✗ Self-update needs the warehouse on the bundled Postgres, and this install's warehouse is on another server." >&2; exit 1 ;;
+    esac
+  fi
 fi
 
 # The `openldr` operator CLI. It ships inside the api image (apps/server/Dockerfile), so the
@@ -1204,7 +1217,10 @@ cd "$DIR"
 COMPOSE_FILES="-f docker-compose.yml"
 [ "$MSSQL_DEMO" -eq 1 ] && COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.mssql.yml"
 [ "$MYSQL_DEMO" -eq 1 ] && COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.mysql.yml"
-[ "$SELF_UPDATE" -eq 1 ] && COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.updater.yml"
+# With self-update, COMPOSE_FILE in .env lists every overlay the install uses, the updater's
+# included. Explicit -f flags would override that list and drop any overlay not named here
+# (Codex #792), so the start reads it from .env instead.
+[ "$SELF_UPDATE" -eq 1 ] && COMPOSE_FILES=""
 # COMPOSE_PROFILES in .env already turns Keycloak on for a Keycloak install. The flag says it again
 # so this command does not depend on that line.
 [ "$AUTH" = "local" ] || COMPOSE_FILES="$COMPOSE_FILES --profile keycloak"

@@ -119,6 +119,8 @@ describe('handOffCommand (Codex #788)', () => {
     expect(cmd).toContain(`ghcr.io/x/openldr-updater@sha256:${'1'.repeat(64)}`);
     expect(cmd.join(' ')).not.toMatch(/openldr-updater:/);
     expect(cmd.slice(-3)).toEqual(['node', '/app/main.js', 'handoff']);
+    // The verified pin travels with the one-off, overriding a changed or missing .env pin (Codex #792).
+    expect(cmd).toContain(`OPENLDR_UPDATER_IMAGE=ghcr.io/x/openldr-updater@sha256:${'1'.repeat(64)}`);
   });
 });
 

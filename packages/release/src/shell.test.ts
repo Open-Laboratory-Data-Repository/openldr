@@ -2108,9 +2108,31 @@ describe('install.sh --self-update', () => {
     expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
   });
 
-  it('starts the stack with the overlay', () => {
+  it('starts the stack from the COMPOSE_FILE list in .env, which names the overlay', () => {
     const r = installSh(['--auth', 'local', '--self-update', '--ready-timeout', '0']);
-    expect(r.out).toMatch(/FAKE-DOCKER: compose .*-f docker-compose\.updater\.yml.* up -d/);
+    const up = r.out.split('\n').find((l) => /FAKE-DOCKER: compose .*up -d/.test(l)) ?? '';
+    expect(up, r.out).toMatch(/FAKE-DOCKER: compose +up -d/);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.updater\.yml$/m);
+  });
+
+  it('an existing install starts with the overlays its .env lists, not explicit -f flags that would drop them (Codex #792)', () => {
+    const existing = 'AUTH_ADAPTER=local\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\n';
+    const r = installSh(['--auth', 'local', '--self-update', '--ready-timeout', '0'], existing);
+    const up = r.out.split('\n').find((l) => /FAKE-DOCKER: compose .*up -d/.test(l)) ?? '';
+    expect(up, r.out).not.toMatch(/ -f /);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
+  });
+
+  it('an existing install whose saved warehouse is not the bundled Postgres is refused, with its .env untouched (Codex #792)', () => {
+    for (const existing of [
+      'AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=mysql\n',
+      'AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\nTARGET_DATABASE_URL=postgres://u:p@warehouse.lab:5432/openldr_target\n',
+    ]) {
+      const r = installSh(['--no-start', '--auth', 'local', '--self-update'], existing);
+      expect(r.code).not.toBe(0);
+      expect(r.out).toContain('Self-update needs the warehouse on the bundled Postgres');
+      expect(envOf(r.dir)).toBe(existing);
+    }
   });
 
   it('is refused on a host that is not Linux, and with a SQL Server or MySQL warehouse, before anything is written', () => {
