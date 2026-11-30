@@ -26,21 +26,28 @@ Use this when an update applied, then the new version stopped working. The backu
    docker compose stop updater api studio web gateway keycloak
    ```
 
-2. Back up what is there now, so nothing is lost if you change your mind. Leave out `keycloak` on local sign-in.
+2. Back up what is there now, so nothing is lost if you change your mind. The database names are the last part of `INTERNAL_DATABASE_URL` and `TARGET_DATABASE_URL` in `.env`, and `keycloak` with its profile on; change the list if yours differ. Leave out `keycloak` on local sign-in. Each run gets its own folder, and a failed dump stops it.
 
    ```sh
-   mkdir -p recovery/now && cp .env docker-compose*.yml recovery/now/
-   for db in openldr openldr_target keycloak; do docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "recovery/now/$db.dump" || break; done
+   R="recovery/$(date +%Y%m%d-%H%M%S)"
+   ( set -e; mkdir -p -m 700 "$R/now"; cp .env docker-compose*.yml "$R/now/"
+     for db in openldr openldr_target keycloak; do docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/now/$db.dump"; done
+   ) && echo "BACKED UP in $R" || echo "STOP: the backup did not finish"
    ```
 
 3. Copy the pre-update backup out of the helper's volume. Its name is your project name followed by `_updater-state`; `attempt.json` names the attempt.
 
    ```sh
    P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
-   docker run --rm -v "${P}_updater-state":/s -v "$PWD/recovery":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
+   docker run --rm -v "${P}_updater-state":/s -v "$PWD/$R":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
    ```
 
-4. Check that backup is whole before anything is changed. `recovery/backup-<attempt>/db/` must hold a `.dump` for every database in step 2, and `old/` must hold `.env` and `images.json`. If any is missing, stop: do not use that backup.
+4. Check that backup is whole before anything is changed. `$R/backup-<attempt>/db/` must hold a `.dump` for every database in step 2, and `old/` must hold `.env` and `images.json`. If any is missing, stop: do not use that backup. Then list each archive; a dump that does not list is empty or cut short. A listing is a basic check, not a full restore test:
+
+   ```sh
+   for f in "$R"/backup-<attempt>/db/*.dump; do docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || echo "STOP: $f does not read"; done
+   ```
+
 5. Put the old settings back. Copy `old/.env` over `.env`. Copy each other file in `old/` to its place, using the table below, but not `images.json` or `absent.json`. Then delete the installed file of each name `old/absent.json` lists.
 
    | File in `old/` | Goes to |
@@ -60,7 +67,7 @@ Use this when an update applied, then the new version stopped working. The backu
    ```sh
    docker compose exec -T postgres dropdb -U openldr --if-exists --force <name>
    docker compose exec -T postgres createdb -U openldr <name>
-   docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <name> < recovery/backup-<attempt>/db/<name>.dump
+   docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <name> < $R/backup-<attempt>/db/<name>.dump
    ```
 
 8. Start the old version without pulling, then the helper:
