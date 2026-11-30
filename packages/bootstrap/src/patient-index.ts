@@ -145,6 +145,10 @@ export function neutralOrder(engine: TargetEngine) {
 export function createPatientIndex(deps: {
   externalDb: Kysely<ExternalSchema>; systems: PatientIdentifierSystems; engine: TargetEngine;
   now?: () => Date; refKey?: Buffer;
+  /** Names from the facility register (internal database) for ids the warehouse `facilities`
+   *  table lacks. A facility made in Studio or by an import lives there; it reaches the warehouse
+   *  only through ingest, so a plugin's patient can name one the warehouse has never seen. */
+  registerFacilityNames?: (ids: string[]) => Promise<Map<string, string>>;
 }): PatientIndex {
   const { externalDb: db, systems } = deps;
   const now = deps.now ?? (() => new Date());
@@ -192,6 +196,11 @@ export function createPatientIndex(deps: {
     for (const part of chunks(ids)) {
       const rows = await db.selectFrom('facilities').select(['id', 'facility_name']).where('id', 'in', part).execute();
       for (const r of rows) out.set(r.id, r.facility_name);
+    }
+    const missing = ids.filter((id) => !out.get(id));
+    if (missing.length > 0 && deps.registerFacilityNames) {
+      const named = await deps.registerFacilityNames(missing).catch(() => new Map<string, string>());
+      for (const [id, name] of named) out.set(id, name);
     }
     return out;
   }

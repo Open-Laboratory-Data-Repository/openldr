@@ -27,6 +27,28 @@ async function build() {
 }
 
 describe('patient index: list', () => {
+  it('names a managing facility from the facility register when the warehouse has no row for it', async () => {
+    // 2026-11-30, lab server: lab-bench set Organization/fac-582e... (a register facility), the
+    // warehouse facilities table was empty, and the Patients page showed the raw reference.
+    const f = await buildPatientIndexFixture();
+    const asked: string[][] = [];
+    const index = createPatientIndex({
+      externalDb: f.externalDb, systems: f.systems, engine: 'postgres', now: NOW, refKey: randomBytes(32),
+      registerFacilityNames: async (ids) => { asked.push(ids); return new Map(ids.filter((i) => i === 'fac-hc').map((i) => [i, 'Demo Health Centre'])); },
+    });
+    await seedPatient(f.externalDb, { id: 'p1', surname: 'Demo', firstname: 'Asha', org: 'Organization/fac-hc' });
+    await seedPatient(f.externalDb, { id: 'p2', surname: 'Mwanza', firstname: 'John', org: 'Organization/fac-1' });
+    await f.externalDb.insertInto('facilities').values({ id: 'fac-1', facility_name: 'Chilenje Clinic' } as never).execute();
+
+    const out = await index.list(Q, { unmask: true });
+
+    const byId = new Map(out.rows.map((r) => [r.id, r.managingFacility]));
+    expect(byId.get('p1')).toEqual({ reference: 'Organization/fac-hc', name: 'Demo Health Centre' });
+    // The warehouse name still wins, and the register is asked only for what the warehouse lacks.
+    expect(byId.get('p2')).toEqual({ reference: 'Organization/fac-1', name: 'Chilenje Clinic' });
+    expect(asked).toEqual([['fac-hc']]);
+  });
+
   it('lists active patients unmasked, by name, with listed identifiers, facility and request stats', async () => {
     const { externalDb, index } = await build();
     await seedRequest(externalDb, { id: 'r1', patientId: 'hl7-111', authoredAt: '2026-01-02' });
