@@ -43,6 +43,19 @@ As alterações correm por ordem: plugins, depois pacotes de conteúdo, depois d
 
 Se um plugin pedir agora mais permissões do que as que viu, o passo falha e pede-lhe que veja as alterações de novo. Abra **Ver alterações** e aprove de novo.
 
+## Aprovar um pedido de utilizador
+
+A informática do central pode pedir a este site que adicione um utilizador, o desative ou lhe dê uma nova palavra-passe. Cada pedido é uma linha em **Alterações do central**, por exemplo `Adicionar o utilizador ana como lab-technician`. Para aprovar um, precisa também de **Gerir utilizadores**, ou de **Repor palavras-passe** para um pedido de palavra-passe.
+
+1. Abra **Definições** e depois **Alterações do central**.
+2. Abra o menu de pontos do pedido e escolha **Aprovar**.
+3. Leia quem o pediu no central e selecione **Aprovar**.
+4. Para um novo utilizador ou uma nova palavra-passe, copie a palavra-passe da folha e dê-a ao utilizador.
+
+**Resultado esperado:** O pedido mostra **Feito**. O utilizador tem de mudar a palavra-passe no primeiro início de sessão. A folha mostra-a uma vez; depois de a fechar, só a pessoa do central que a pediu a pode ler, uma vez, dentro de 7 dias.
+
+Para recusar um pedido, escolha antes **Recusar**. Nada muda neste site, e o central vê que recusou.
+
 ## Usar a CLI
 
 Siga [Comece aqui](/docs/start-here) para configurar a CLI. `central changes` mostra as alterações e o comando exato para as aprovar. O valor `--seen` prova que aprova o que viu. Se as alterações forem diferentes, o comando recusa.
@@ -51,6 +64,13 @@ Siga [Comece aqui](/docs/start-here) para configurar a CLI. `central changes` mo
 pnpm openldr central changes
 pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
+```
+
+Para um pedido de utilizador, `central changes` mostra o seu identificador. Aprová-lo mostra uma nova palavra-passe uma vez.
+
+```shell
+pnpm openldr central approve-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
+pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
 ## Limites

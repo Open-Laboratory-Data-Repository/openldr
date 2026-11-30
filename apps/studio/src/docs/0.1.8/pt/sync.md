@@ -225,6 +225,24 @@ Para dar a um site o mesmo plano de outro, escolha **Copiar o plano de outro sit
 
 Um plano não pode mudar a versão do OpenLDR, nem remover um plugin ou um pacote. Tirá-lo do plano deixa-o instalado no site.
 
+## Pedir a um site que adicione ou reponha um utilizador
+
+No central, a informática pode pedir a um site que adicione um utilizador, o desative ou reponha a sua palavra-passe. Precisa de **Gerir os sites a partir do central**. Nada acontece até o administrador do site aprovar o pedido.
+
+### 1. Abrir os utilizadores do site
+
+Abra **Definições** e depois **Sites**. Abra o menu de pontos do site, escolha **Ver relatório** e depois o separador **Utilizadores**.
+
+### 2. Enviar um pedido
+
+Abra o menu de pontos ao lado dos separadores e escolha **Adicionar utilizador**, **Desativar utilizador** ou **Repor a palavra-passe**. Escreva o nome de utilizador e, para um novo utilizador, a sua função no site. Abra o menu de pontos dessa folha e escolha **Enviar**. Uma desativação ou uma reposição pede primeiro confirmação.
+
+### 3. Ler a nova palavra-passe
+
+Quando o site aprovou um novo utilizador ou uma reposição, abra o menu de pontos do pedido e escolha **Mostrar palavra-passe**. Só a pessoa que o pediu a vê, uma única vez, dentro de 7 dias.
+
+**Resultado esperado:** O pedido mostra **A aguardar no site** até o administrador agir, depois **Feito**, **Recusado** ou **Falhou** com o motivo.
+
 ## Confiar no TLS central no servidor do laboratório
 
 Aceitar um certificado autoassinado no navegador não o torna fiável para o servidor do laboratório. O servidor do laboratório mantém a sua própria lista.
@@ -261,6 +279,15 @@ No central, sync plan define e lê o plano de um site. Set substitui o plano int
 pnpm openldr sync plan show lab-a
 pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
 pnpm openldr sync plan copy lab-a lab-b
+```
+
+No central, sync job envia e lê os pedidos de utilizador. Desativar e repor precisam de --force.
+
+```shell
+pnpm openldr sync job add-user lab-a ana --role lab-technician --name "Ana M"
+pnpm openldr sync job reset-password lab-a ana --force
+pnpm openldr sync job list lab-a
+pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
 ## Resolução de problemas

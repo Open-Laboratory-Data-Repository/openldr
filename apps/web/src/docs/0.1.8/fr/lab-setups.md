@@ -60,6 +60,7 @@ Pour que des personnes utilisent aussi Studio sur ce PC, ajoutez l'application d
 - Le partage est fait pour le réseau du laboratoire. N'ouvrez jamais à internet une application de bureau partagée.
 - Avec la synchronisation active, chaque site envoie au central sa version d'OpenLDR, ses plugins et l'état de sa synchronisation. L'informatique du central les voit sous Paramètres, Sites.
 - Le central peut aussi prévoir les plugins, les packs de contenu et les paramètres de synchronisation d'un site. L'administrateur du site approuve chaque changement, sous Paramètres, Changements du central.
+- Le central peut aussi demander à un site d'ajouter, de désactiver ou de réinitialiser un utilisateur. L'administrateur du site approuve chaque demande, et un nouveau mot de passe est affiché une fois de chaque côté.
 
 ## Limites
 

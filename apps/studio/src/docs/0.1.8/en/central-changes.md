@@ -43,6 +43,19 @@ Changes run in order: plugins, then content packs, then settings. The first fail
 
 If a plugin now asks for more permissions than you were shown, the step fails and asks you to look at the changes again. Open **View changes** and approve again.
 
+## Approve a user request
+
+IT at central can ask this site to add a user, turn a user off, or give a user a new password. Each request is its own row on **Central changes**, such as `Add user ana as lab-technician`. To approve one, you also need **Manage users**, or **Reset passwords** for a password request.
+
+1. Open **Settings**, then **Central changes**.
+2. Open the request's dots menu and choose **Approve**.
+3. Read who at central asked for it, then select **Approve**.
+4. For a new user or a new password, copy the password from the sheet and give it to the user.
+
+**Expected result:** The request shows **Done**. The user must change the password at first sign-in. The sheet shows it once; after you close it, only the person at central who asked can read it, once, within 7 days.
+
+To refuse a request, choose **Decline** instead. Nothing changes at this site, and central sees that you declined.
+
 ## Use the CLI
 
 Follow [Start here](/docs/start-here) for CLI setup. `central changes` prints the changes and the exact command to approve them. The `--seen` value proves you approve what you saw. If the changes differ, the command refuses.
@@ -51,6 +64,13 @@ Follow [Start here](/docs/start-here) for CLI setup. `central changes` prints th
 pnpm openldr central changes
 pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
+```
+
+For a user request, `central changes` prints its id. Approving it prints a new password once.
+
+```shell
+pnpm openldr central approve-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
+pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
 ## Limits
