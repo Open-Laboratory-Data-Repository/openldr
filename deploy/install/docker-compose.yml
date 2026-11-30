@@ -3,7 +3,7 @@
 # Do not use build: here.
 services:
   api:
-    image: ghcr.io/open-laboratory-data-repository/openldr-api:${OPENLDR_VERSION:-latest}
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-api:${OPENLDR_VERSION:-latest}
     # Let accepted requests and active workers finish before Docker forces a stop.
     stop_grace_period: ${OPENLDR_STOP_GRACE_PERIOD:-5m}
     env_file: .env
@@ -48,7 +48,7 @@ services:
   # copied from an older install may be readable by its owner only. It fails, and the api does
   # not start, when ca.pem is a folder or a link, or cannot be made. It reaches no network.
   trust-init:
-    image: ghcr.io/open-laboratory-data-repository/openldr-api:${OPENLDR_VERSION:-latest}
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-api:${OPENLDR_VERSION:-latest}
     user: "0:0"
     network_mode: none
     entrypoint: ["/bin/sh", "-c"]
@@ -59,17 +59,17 @@ services:
     restart: "no"
 
   studio:
-    image: ghcr.io/open-laboratory-data-repository/openldr-studio:${OPENLDR_VERSION:-latest}
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-studio:${OPENLDR_VERSION:-latest}
     expose: ["80"]
     restart: unless-stopped
 
   web:
-    image: ghcr.io/open-laboratory-data-repository/openldr-web:${OPENLDR_VERSION:-latest}
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-web:${OPENLDR_VERSION:-latest}
     expose: ["80"]
     restart: unless-stopped
 
   gateway:
-    image: ghcr.io/open-laboratory-data-repository/openldr-gateway:${OPENLDR_VERSION:-latest}
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-gateway:${OPENLDR_VERSION:-latest}
     environment:
       SERVER_NAME: ${SERVER_NAME:-localhost}
     ports:
@@ -132,7 +132,7 @@ services:
   # no Keycloak.
   keycloak:
     profiles: ["keycloak"]
-    image: ghcr.io/open-laboratory-data-repository/openldr-keycloak:${OPENLDR_VERSION:-latest}
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-keycloak:${OPENLDR_VERSION:-latest}
     # Production mode (`start`, not `start-dev`): persistent Postgres store instead of the throwaway H2
     # dev database. The stock image isn't pre-built for a specific DB vendor, so `start` (without
     # `--optimized`) auto-runs the build for KC_DB=postgres on boot. --import-realm still applies on the

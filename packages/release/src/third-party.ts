@@ -76,7 +76,9 @@ export function badImageRefs(refs: string[], list: ThirdPartyList): string[] {
     ...list.images.filter((i) => i.digest !== '').map(pinnedRef),
     ...list.exceptions.map((e) => e.image),
   ]);
-  return refs.filter((r) => !r.startsWith(OWN_IMAGE_PREFIX) && !allowed.has(r));
+  // Slice 5: `${OPENLDR_REGISTRY:-<our registry>}/openldr-...` is ours when its default is ours.
+  const own = (r: string) => r.replace(/^\$\{OPENLDR_REGISTRY:-([^}]+)\}\//, '$1/');
+  return refs.filter((r) => !own(r).startsWith(OWN_IMAGE_PREFIX) && !allowed.has(r));
 }
 
 export function replaceDigest(text: string, copy: string, oldDigest: string, newDigest: string): string {

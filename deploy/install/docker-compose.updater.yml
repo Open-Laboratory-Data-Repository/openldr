@@ -1,0 +1,33 @@
+# Central management slice 5: OpenLDR updates itself, once a site administrator approves an update
+# central planned. Added only by `install.sh --self-update`, which puts this file in COMPOSE_FILE in
+# .env, so every `docker compose` in this folder uses it.
+#
+# The `updater` service gets the Docker socket, which is root on this host, and the install folder at
+# the same path it has on the host (Compose reads bind mounts like ./config on the host side). The
+# api gets only the `update` volume it shares with the updater: never the socket, never the install
+# folder, never `updater-state`, where the updater keeps its backups and the step it reached.
+services:
+  api:
+    environment:
+      OPENLDR_DATA_DIR: /var/lib/openldr
+    volumes:
+      - update:/var/lib/openldr/update
+
+  updater:
+    image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-updater:${OPENLDR_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      OPENLDR_INSTALL_DIR: ${OPENLDR_INSTALL_DIR}
+      OPENLDR_REGISTRY: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}
+      OPENLDR_UPDATE_BASE: ${OPENLDR_UPDATE_BASE:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${OPENLDR_INSTALL_DIR}:${OPENLDR_INSTALL_DIR}
+      - update:/var/lib/openldr/update
+      - updater-state:/var/lib/openldr-updater
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  update:
+  updater-state:
