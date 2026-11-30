@@ -9,12 +9,48 @@ Faça a manutenção no anfitrião OpenLDR, na pasta Compose instalada. Os exemp
 O central pode planear uma versão mais recente do OpenLDR para um site. A aplicação de ambiente de trabalho, o lançador e um servidor Docker com a atualização automática ligada aplicam-na sozinhos, depois de o administrador do site a aprovar.
 
 - **Ligar a atualização automática** num servidor Docker em Linux: execute o instalador na pasta da instalação com `--dir <pasta> --self-update`. Acrescenta um contentor assistente, `updater`, com acesso ao socket do Docker: isso é acesso root neste anfitrião. Anfitriões Windows e macOS ainda não são suportados.
-- **O que o assistente faz.** Descarrega a lista assinada `IMAGES` da versão e verifica-a, descarrega cada imagem pela sua impressão digital, para os serviços da aplicação, copia as bases interna, analítica e do Keycloak, troca as imagens e os ficheiros da instalação, e arranca a nova versão. Se a nova versão não arrancar em 10 minutos, repõe os ficheiros antigos, as imagens antigas e as bases de dados, e arranca a versão antiga. O site vê a razão em Alterações do central.
+- **O que o assistente faz.** Descarrega a lista assinada `IMAGES` da versão e verifica-a, descarrega cada imagem pela sua impressão digital, para os serviços da aplicação, copia as bases interna e analítica (e a do Keycloak quando o perfil está ligado), troca as imagens e os ficheiros da instalação, e arranca a nova versão. Se a nova versão não arrancar em 10 minutos, repõe os ficheiros antigos, as imagens antigas e as bases de dados, e arranca a versão antiga. O site vê a razão em Alterações do central.
 - **Onde ficam as cópias.** O assistente guarda as últimas cópias das bases no seu próprio volume Docker, `updater-state`, em `backup-<attempt>/`. A API não pode ler nem escrever nesse volume.
 - **O que não faz.** Só copia bases do Postgres incluído: um armazém SQL Server, MySQL ou outro é recusado e continua a ser atualizado à mão com este guia. Não copia o armazenamento de objetos. Uma versão marcada «atualizar à mão» (precisa de uma nova chave no `.env` ou de outro passo manual) é recusada, e a razão aparece no site: siga este guia para ela.
-- **Uma nova versão que arrancou e depois falhou.** O assistente só volta atrás se a nova versão nunca arrancar. Se arrancou e depois deixou de funcionar, nada é reposto. Reponha as bases a partir de `updater-state` com os passos de reposição abaixo, e fixe a versão antiga.
+- **Uma nova versão que arrancou e depois falhou.** O assistente só volta atrás se a nova versão nunca arrancar. Se arrancou e depois deixou de funcionar, nada é reposto: siga **Voltar atrás à mão depois de uma atualização automática** mais abaixo.
 - Sem atualização automática, o passo de atualização de um servidor Docker mostra `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Siga este guia.
 - Uma cópia a correr a partir do código-fonte mostra `This copy runs from source code. Update it with git.` Mude para a etiqueta da nova versão, instale e arranque de novo.
+
+## Voltar atrás à mão depois de uma atualização automática
+
+Use isto quando uma atualização correu bem e depois a nova versão deixou de funcionar. A cópia é a feita mesmo antes da atualização. O trabalho guardado desde então perde-se ao repô-la: pare primeiro todas as escritas e anote o que foi registado desde então.
+
+1. Na pasta da instalação, pare os serviços da aplicação:
+
+   ```sh
+   docker compose stop api studio web gateway keycloak
+   ```
+
+   Retire `keycloak` aqui e no passo 6 numa instalação com início de sessão local.
+
+2. Tire a cópia do volume do assistente. O nome é o nome do projeto seguido de `_updater-state`. `attempt.json` indica a tentativa:
+
+   ```sh
+   P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
+   docker run --rm -v "${P}_updater-state":/s -v "$PWD/recovery":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
+   ```
+
+3. Reponha as definições antigas: copie `recovery/backup-<attempt>/old/.env` por cima de `.env`, e cada outro ficheiro de `old/` para o seu lugar (`garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` e `openldr-realm.json` vão para `config/`, o realm para `config/keycloak/`). Apague cada ficheiro listado em `old/absent.json`.
+4. Volte a etiquetar as imagens exatas de antes. `old/images.json` dá um identificador de imagem por serviço:
+
+   ```sh
+   docker tag <id> ghcr.io/open-laboratory-data-repository/openldr-<serviço>:<versão antiga>
+   ```
+
+5. Reponha cada base a partir de `recovery/backup-<attempt>/db/<nome>.dump` numa base vazia:
+
+   ```sh
+   docker compose exec -T postgres dropdb -U openldr --if-exists --force <nome>
+   docker compose exec -T postgres createdb -U openldr <nome>
+   docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <nome> < recovery/backup-<attempt>/db/<nome>.dump
+   ```
+
+6. Arranque a versão antiga sem descarregar: `docker compose up -d --pull never api studio web gateway keycloak`.
 
 ## Preparar a versão
 

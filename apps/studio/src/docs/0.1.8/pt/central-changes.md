@@ -71,14 +71,14 @@ Se a cópia da base de dados não puder ser reposta, o OpenLDR fica parado e o e
 
 ## Num servidor Docker
 
-Um servidor Docker atualiza-se da mesma forma depois de a informática ligar a atualização automática (`install.sh --self-update`). A nova versão pode levar até 10 minutos a arrancar, porque uma base de dados grande pode precisar de tempo. Se não arrancar a tempo, a versão antiga e as bases de dados são repostas.
+Um servidor Docker atualiza-se da mesma forma depois de a informática ligar a atualização automática (`install.sh --self-update`), com duas diferenças. Descarrega e verifica a versão antes de parar seja o que for, e as sessões só terminam quando os serviços param. E a nova versão pode levar até 10 minutos a arrancar, porque uma base de dados grande pode precisar de tempo. Se não arrancar a tempo, a versão antiga e as bases de dados são repostas.
 
 Sem atualização automática, o passo de atualização mostra um destes problemas:
 
 - `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` A informática não a ligou.
 - `The self-update helper on this server is not running.` Está ligada, mas o contentor do assistente parou. Peça à informática para o arrancar de novo.
 
-Se o assistente parar durante uma atualização, **Estado** mostra **Falhou** com `The self-update helper stopped during the update. OpenLDR still runs the version it had.`
+Se o assistente parar durante uma atualização enquanto o OpenLDR continua a correr, **Estado** mostra **Falhou** ao fim de 10 minutos com `The self-update helper stopped during the update. OpenLDR still runs the version it had.` Enquanto o próprio OpenLDR estiver parado, nada pode aparecer até voltar a correr.
 
 ## Aprovar um pedido de utilizador
 

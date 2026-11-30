@@ -71,14 +71,14 @@ Si la copie de la base de données ne peut pas être remise, OpenLDR reste arrê
 
 ## Sur un serveur Docker
 
-Un serveur Docker se met à jour de la même façon une fois que l'informatique a activé la mise à jour automatique (`install.sh --self-update`). La nouvelle version peut mettre jusqu'à 10 minutes à démarrer, car une grande base de données peut demander du temps. Si elle ne démarre pas à temps, l'ancienne version et ses bases de données sont remises.
+Un serveur Docker se met à jour de la même façon une fois que l'informatique a activé la mise à jour automatique (`install.sh --self-update`), avec deux différences. Il télécharge et vérifie la version avant tout arrêt, et les connexions ne s'interrompent qu'à l'arrêt des services. Et la nouvelle version peut mettre jusqu'à 10 minutes à démarrer, car une grande base de données peut demander du temps. Si elle ne démarre pas à temps, l'ancienne version et ses bases de données sont remises.
 
 Sans mise à jour automatique, l'étape de mise à jour affiche l'un de ces problèmes :
 
 - `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` L'informatique ne l'a pas activée.
 - `The self-update helper on this server is not running.` Elle est activée, mais son conteneur d'assistance s'est arrêté. Demandez à l'informatique de le redémarrer.
 
-Si l'assistant s'arrête pendant une mise à jour, **État** affiche **En échec** avec `The self-update helper stopped during the update. OpenLDR still runs the version it had.`
+Si l'assistant s'arrête pendant une mise à jour alors qu'OpenLDR continue de tourner, **État** affiche **En échec** après 10 minutes avec `The self-update helper stopped during the update. OpenLDR still runs the version it had.` Tant qu'OpenLDR lui-même est arrêté, rien ne peut s'afficher avant son redémarrage.
 
 ## Approuver une demande d'utilisateur
 

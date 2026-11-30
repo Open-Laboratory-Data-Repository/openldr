@@ -71,14 +71,14 @@ If the copy of the database cannot be put back, OpenLDR stays stopped and the er
 
 ## On a Docker server
 
-A Docker server updates itself the same way once IT has turned self-update on (`install.sh --self-update`). The new version can take up to 10 minutes to start, because a large database may need time to change. If it does not start in time, the old version and its databases are put back.
+A Docker server updates itself the same way once IT has turned self-update on (`install.sh --self-update`), with two differences. It downloads and checks the release, and copies the databases, before anything stops, so sign-ins end only once the services stop. And the new version can take up to 10 minutes to start, because a large database may need time to change. If it does not start in time, the old version and its databases are put back.
 
 Without self-update, the update step shows one of these problems:
 
 - `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` IT has not turned it on.
 - `The self-update helper on this server is not running.` It is on, but its helper container has stopped. Ask IT to start it again.
 
-If the helper stops during an update, **State** shows **Failed** with `The self-update helper stopped during the update. OpenLDR still runs the version it had.`
+If the helper stops during an update while OpenLDR keeps running, **State** shows **Failed** after 10 minutes with `The self-update helper stopped during the update. OpenLDR still runs the version it had.` While OpenLDR itself is stopped, nothing can show until it runs again.
 
 ## Approve a user request
 

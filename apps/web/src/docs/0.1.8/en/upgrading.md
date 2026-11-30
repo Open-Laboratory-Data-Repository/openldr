@@ -9,12 +9,48 @@ Run maintenance on the OpenLDR host, from your installed Compose folder. The exa
 Central can plan a newer OpenLDR for a site. The desktop app, its launcher, and a Docker server with self-update turned on apply it by themselves, once the site's administrator approves it.
 
 - **Turn self-update on** for a Docker server on Linux by running the installer in the install folder with `--dir <folder> --self-update`. It adds a helper container, `updater`, that has the Docker socket: that is root on this host. Windows and macOS hosts are not supported yet.
-- **What the helper does.** It downloads the release's signed `IMAGES` list and checks it, pulls each image by its digest, stops the app services, dumps the internal, warehouse and Keycloak databases, swaps the images and install files, and starts the new version. If the new version does not start within 10 minutes, it puts back the old files, the old images and the databases, and starts the old version. The site sees the reason under Central changes.
+- **What the helper does.** It downloads the release's signed `IMAGES` list and checks it, pulls each image by its digest, stops the app services, dumps the internal and warehouse databases (and Keycloak's when its profile is on), swaps the images and install files, and starts the new version. If the new version does not start within 10 minutes, it puts back the old files, the old images and the databases, and starts the old version. The site sees the reason under Central changes.
 - **Where the backups are.** The helper keeps the last database dumps in its own Docker volume, `updater-state`, under `backup-<attempt>/`. The api cannot read or write that volume.
 - **What it cannot do.** It backs up only databases on the bundled Postgres: a SQL Server, MySQL or other warehouse is refused, and stays a hand update with this guide. It does not back up object storage. A release marked "update by hand" (it needs a new `.env` key or another hand step) is refused, and the reason shows on the site: follow this guide for it.
-- **A new version that started, then failed.** The helper rolls back only when the new version never starts. If it started and then stopped working, nothing is rolled back. Restore the databases from `updater-state` with the restore steps below, and pin the old version.
+- **A new version that started, then failed.** The helper rolls back only when the new version never starts. If it started and then stopped working, nothing is rolled back: follow **Recover from a self-update by hand** below.
 - Without self-update, a Docker server's update step shows `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Follow this guide.
 - A copy run from source code shows `This copy runs from source code. Update it with git.` Check out the new release tag, install, and start it again.
+
+## Recover from a self-update by hand
+
+Use this when an update applied, then the new version stopped working. The backup is the copy taken just before the update. Work saved since then is lost when you restore it, so stop every writer first and note what was entered since.
+
+1. In the install folder, stop the app services:
+
+   ```sh
+   docker compose stop api studio web gateway keycloak
+   ```
+
+   Leave out `keycloak` here and in step 6 on an install with local sign-in.
+
+2. Copy the backup out of the helper's volume. Its name is your project name followed by `_updater-state`. `attempt.json` names the attempt:
+
+   ```sh
+   P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
+   docker run --rm -v "${P}_updater-state":/s -v "$PWD/recovery":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
+   ```
+
+3. Put the old settings back: copy `recovery/backup-<attempt>/old/.env` over `.env`, and each other file in `old/` to its place (`garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` and `openldr-realm.json` go under `config/`, the realm under `config/keycloak/`). Delete each file `old/absent.json` lists.
+4. Tag the exact old images again. `old/images.json` lists one image id per service:
+
+   ```sh
+   docker tag <id> ghcr.io/open-laboratory-data-repository/openldr-<service>:<old version>
+   ```
+
+5. Restore each database from `recovery/backup-<attempt>/db/<name>.dump` into a clean database:
+
+   ```sh
+   docker compose exec -T postgres dropdb -U openldr --if-exists --force <name>
+   docker compose exec -T postgres createdb -U openldr <name>
+   docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <name> < recovery/backup-<attempt>/db/<name>.dump
+   ```
+
+6. Start the old version without pulling: `docker compose up -d --pull never api studio web gateway keycloak`.
 
 ## Prepare the release
 
