@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import type { AppContext } from '@openldr/bootstrap';
-import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth, getSitePlan, saveSitePlan, copySitePlan } from '@openldr/bootstrap';
+import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth, getSitePlan, saveSitePlan, copySitePlan, addSiteJob, listSiteJobs, revealJobPassword, type JobRequester } from '@openldr/bootstrap';
 import { LAB_IDENTITY_FIELDS, LAB_LOGO_MAX_BYTES, LAB_LOGO_MIME } from '@openldr/config';
 import { requireCapability } from './rbac';
 import { recordAudit, actorFromRequest } from './audit-helper';
@@ -365,6 +365,40 @@ export function registerSettingsRoutes(app: FastifyInstance<any, any, any, any>,
   app.post('/api/settings/sync/sites/:siteId/plan/copy-from/:fromSiteId', CENTRAL_MANAGE, async (req, reply) => {
     const { siteId, fromSiteId } = req.params as { siteId: string; fromSiteId: string };
     try { return await copySitePlan(ctx, fromSiteId, siteId, actorFromRequest(req)); } catch (e) { return planError(e, reply); }
+  });
+
+  // Central management slice 3: user jobs for a site. A password is read once, by the user who
+  // asked, and never cached.
+  const requesterOf = (req: { user?: { id: string; username: string } }, audit: ReturnType<typeof actorFromRequest>): JobRequester => ({
+    key: `user:${req.user!.id}`, id: req.user!.id, name: req.user!.username, audit,
+  });
+  const jobError = (e: unknown, reply: FastifyReply) => {
+    const name = e instanceof Error ? e.name : '';
+    if (name === 'InvalidJobError') return reply.code(400).send({ error: 'invalid job' });
+    if (name === 'SiteNotFoundError' || name === 'JobNotFoundError') return reply.code(404).send({ error: (e as Error).message });
+    if (name === 'TooManyJobsError') return reply.code(409).send({ error: (e as Error).message });
+    if (name === 'NotYourPasswordError') return reply.code(403).send({ error: (e as Error).message });
+    if (name === 'PasswordGoneError') return reply.code(410).send({ error: (e as Error).message });
+    throw e;
+  };
+  app.get('/api/settings/sync/sites/:siteId/jobs', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId } = req.params as { siteId: string };
+    const q = req.query as { page?: string; pageSize?: string };
+    const pageSize = Math.min(Math.max(Number(q.pageSize) || 25, 1), 100);
+    const page = Math.max(Number(q.page) || 0, 0);
+    try { return await listSiteJobs(ctx, siteId, { offset: page * pageSize, limit: pageSize }, new Date(), `user:${req.user!.id}`); } catch (e) { return jobError(e, reply); }
+  });
+  app.post('/api/settings/sync/sites/:siteId/jobs', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId } = req.params as { siteId: string };
+    try { return reply.code(201).send(await addSiteJob(ctx, siteId, req.body, requesterOf(req, actorFromRequest(req)))); } catch (e) { return jobError(e, reply); }
+  });
+  app.post('/api/settings/sync/sites/:siteId/jobs/:jobId/password', CENTRAL_MANAGE, async (req, reply) => {
+    const { siteId, jobId } = req.params as { siteId: string; jobId: string };
+    reply.header('cache-control', 'no-store');
+    try {
+      const temporaryPassword = await revealJobPassword(ctx, siteId, jobId, requesterOf(req, actorFromRequest(req)));
+      return reply.code(200).send({ temporaryPassword });
+    } catch (e) { return jobError(e, reply); }
   });
 
   // Serve this server's public TLS cert (PEM) so a remote lab can trust a self-signed central. The

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import Fastify from 'fastify';
-import { createFhirStore } from '@openldr/db';
+import { createFhirStore, createSiteJobStore } from '@openldr/db';
 import { makeMigratedDb } from '@openldr/db/testing';
 import { registerSyncRoutes } from './sync-routes';
 
@@ -1108,5 +1108,51 @@ describe('sync routes — POST /api/sync/plan and /api/sync/plan-result', () => 
     expect(results).toEqual([{ siteId: SITE, revision: 2 }]);
     const bad = await app.inject({ method: 'POST', url: '/api/sync/plan-result', headers: AUTH, payload: { revision: 'x' } });
     expect(bad.statusCode).toBe(400);
+  });
+});
+
+// Central management slice 3: a site fetches its user jobs and sends back each result.
+describe('sync routes — POST /api/sync/jobs and /api/sync/job-result', () => {
+  async function jobsCtx(opts: { site?: any } = {}) {
+    const { ctx } = fakeCtx({ site: opts.site });
+    const db = await makeMigratedDb();
+    ctx.siteJobs = createSiteJobStore(db as never);
+    ctx.audit = { record: async () => undefined };
+    ctx.encryptSecret = (p: string) => `sealed(${p})`;
+    ctx.decryptSecret = (b: string) => b.slice(7, -1);
+    return ctx;
+  }
+  const ID = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
+  const job = (id: string) => ({ id, kind: 'reset_password', username: 'ana', role: null, name: null, email: null, requestedBy: 'it', requestedAt: '2026-11-30T12:00:00.000Z' });
+  const result = { jobId: ID, outcome: 'done', by: 'site-admin', at: '2026-11-30T12:05:00.000Z', error: null, temporaryPassword: 'Pass2wordFirst99' };
+
+  it("serves the token's site its waiting jobs only", async () => {
+    const ctx = await jobsCtx();
+    await ctx.siteJobs.addIfRoom(SITE, job(ID), { id: 'u', name: 'it', key: 'user:u' }, 50);
+    await ctx.siteJobs.addIfRoom('lab-B', job('8f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e'), { id: 'u', name: 'it', key: 'user:u' }, 50);
+    const res = await appWith(ctx).inject({ method: 'POST', url: '/api/sync/jobs', headers: AUTH, payload: {} });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ jobs: [job(ID)] });
+  });
+
+  it('a result: 204 stored, 200 already on a repeat, 400 when it does not fit', async () => {
+    const ctx = await jobsCtx();
+    await ctx.siteJobs.addIfRoom(SITE, job(ID), { id: 'u', name: 'it', key: 'user:u' }, 50);
+    const app = appWith(ctx);
+    const first = await app.inject({ method: 'POST', url: '/api/sync/job-result', headers: AUTH, payload: result });
+    expect(first.statusCode).toBe(204);
+    const again = await app.inject({ method: 'POST', url: '/api/sync/job-result', headers: AUTH, payload: result });
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toEqual({ already: true });
+    expect((await app.inject({ method: 'POST', url: '/api/sync/job-result', headers: AUTH, payload: { ...result, jobId: 'x' } })).statusCode).toBe(400);
+  });
+
+  it('both refuse no token with 401 and a revoked site with 403', async () => {
+    for (const url of ['/api/sync/jobs', '/api/sync/job-result']) {
+      const ctx = await jobsCtx();
+      expect((await appWith(ctx).inject({ method: 'POST', url, payload: {} })).statusCode).toBe(401);
+      const revoked = await jobsCtx({ site: { siteId: SITE, clientId: `sync-${SITE}`, status: 'revoked' } });
+      expect((await appWith(revoked).inject({ method: 'POST', url, headers: AUTH, payload: {} })).statusCode).toBe(403);
+    }
   });
 });

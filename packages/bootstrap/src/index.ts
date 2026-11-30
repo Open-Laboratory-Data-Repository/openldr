@@ -68,6 +68,7 @@ import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { createSitePlanRunner } from './site-plan-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
+import { sweepJobSecrets } from './site-jobs';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
@@ -2123,6 +2124,14 @@ const reporting: ReportingApi = {
     });
   }
   if (opts.startSyncWorkers) await ensureSyncStarted();
+  // Central management slice 3: a temporary password a site sent back is deleted 7 days after it
+  // arrived even when nobody opens the jobs page. Hourly, in the long-running server only.
+  const jobSecretSweep = opts.startSyncWorkers
+    ? setInterval(() => {
+        sweepJobSecrets({ siteJobs }).catch((err: unknown) => logger.warn({ err }, 'site jobs: could not delete expired passwords'));
+      }, 3_600_000)
+    : null;
+  jobSecretSweep?.unref?.();
 
 
   const pluginData = createPluginDataStore(internal.db);
@@ -2555,6 +2564,7 @@ const reporting: ReportingApi = {
     cfg,
     close() {
       closePromise ??= (async () => {
+        if (jobSecretSweep) clearInterval(jobSecretSweep);
         await workflowListeners.stopAll();
         // The runtime stops both workers and ends the push LISTEN client it owns.
         await syncRuntime.stop();
@@ -2731,6 +2741,11 @@ export type { EnrollResult } from './enrollment';
 export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
+export {
+  addSiteJob, listSiteJobs, serveJobs, takeJobResult, revealJobPassword, sweepJobSecrets, JOB_PASSWORD_DAYS,
+  InvalidJobError, TooManyJobsError, JobNotFoundError, NotYourPasswordError, PasswordGoneError,
+} from './site-jobs';
+export type { JobRequester, SiteJobView } from './site-jobs';
 export { planDifference, planDifferenceDeps } from './plan-difference';
 export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
 export type { ReviewedCapabilities } from './apply-site-plan';
