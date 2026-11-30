@@ -66,6 +66,15 @@ const plain = (e: unknown, candidate: string | null): string => {
 
 class Refused extends Error {}
 
+/** The directory had more partial matches than the search reads, so it cannot say the user is
+ *  absent. The job fails with this message; an add never goes ahead on it. */
+export class DirectorySearchIncompleteError extends Error {
+  constructor(username: string) {
+    super(`could not finish searching the user directory for ${username}: more than 5000 users match it; ask an administrator to check by hand`);
+    this.name = 'DirectorySearchIncompleteError';
+  }
+}
+
 /** The permission a job also needs, beyond central.approve. */
 const needs = (job: SiteJob): string => (job.kind === 'reset_password' ? 'users.reset_password' : 'users.manage');
 
@@ -173,7 +182,8 @@ export function jobRunLock(db: Kysely<any>): JobDeps['exclusive'] {
 }
 
 /** The directory entry with exactly this username, paging past partial matches until it is found
- *  or the directory runs out (at most 50 pages of 100). */
+ *  or the directory runs out. After 50 full pages of 100 it throws DirectorySearchIncompleteError:
+ *  absence was never shown, so "no such user" would be a guess (Codex #684). */
 export async function findDirectoryAccount(
   list: (opts: { search: string; first: number; max: number }) => Promise<{ id: string; username: string }[]>,
   username: string,
@@ -185,7 +195,7 @@ export async function findDirectoryAccount(
     if (exact) return { subject: exact.id, localId: null };
     if (hits.length < 100) return null;
   }
-  return null;
+  throw new DirectorySearchIncompleteError(username);
 }
 
 /** Jobs against this install, through the ports the Users page uses. */

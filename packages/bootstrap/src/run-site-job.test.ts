@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { makeMigratedDb } from '@openldr/db/testing';
 import { createReceivedJobStore } from '@openldr/db';
-import { approveSiteJob, declineSiteJob, recoverInterruptedJobs, findDirectoryAccount, StaleJobError, JobNotAllowedError, JobBusyError, type JobDeps } from './run-site-job';
+import { approveSiteJob, declineSiteJob, recoverInterruptedJobs, findDirectoryAccount, DirectorySearchIncompleteError, StaleJobError, JobNotAllowedError, JobBusyError, type JobDeps } from './run-site-job';
 import { parseJobResult } from '@openldr/sync';
 
 const ADD = '11111111-1111-4111-8111-111111111111';
@@ -163,6 +163,21 @@ describe('findDirectoryAccount', () => {
     expect(list.mock.calls.length).toBe(2);
     const none = vi.fn(async () => [{ id: 'x', username: 'anabel' }]);
     expect(await findDirectoryAccount(none as never, 'ana')).toBeNull();
+  });
+
+  // Codex #684: 50 full pages with no match does not prove there is no such user.
+  it('says the search is incomplete when it stops at the cap with pages still full', async () => {
+    const full = vi.fn(async ({ first = 0 }: { first?: number }) => Array.from({ length: 100 }, (_, i) => ({ id: `id-${first + i}`, username: `ana${first + i}` })));
+    await expect(findDirectoryAccount(full as never, 'ana')).rejects.toBeInstanceOf(DirectorySearchIncompleteError);
+    expect(full.mock.calls.length).toBe(50);
+  });
+
+  it('an add whose user search cannot finish fails and creates no account', async () => {
+    const { deps } = await setup({ findAccount: vi.fn(async () => { throw new DirectorySearchIncompleteError('ana'); }) });
+    const out = await approveSiteJob(deps, ADD, ADMIN);
+    expect(out.result).toMatchObject({ outcome: 'failed' });
+    expect(out.result.error).toContain('could not finish');
+    expect(deps.createAccount).not.toHaveBeenCalled();
   });
 });
 
