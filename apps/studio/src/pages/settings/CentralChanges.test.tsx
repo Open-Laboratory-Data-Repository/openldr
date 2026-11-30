@@ -6,7 +6,7 @@ import '@/i18n';
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, Toaster: () => null }));
 vi.mock('@/api', async (orig) => {
   const actual = await orig<typeof import('@/api')>();
-  return { ...actual, fetchCentralChanges: vi.fn(), approveCentralChanges: vi.fn(), declineCentralChanges: vi.fn() };
+  return { ...actual, fetchCentralChanges: vi.fn(), approveCentralChanges: vi.fn(), declineCentralChanges: vi.fn(), approveCentralJob: vi.fn(), declineCentralJob: vi.fn() };
 });
 import { toast } from 'sonner';
 import * as api from '@/api';
@@ -118,5 +118,59 @@ describe('CentralChanges approve confirm with many permissions', () => {
     expect(block.className).toContain('max-h-[40dvh]');
     expect(block.className).toContain('overflow-y-auto');
     expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+  });
+});
+
+// Central management slice 3: user jobs from central, one row each.
+describe('CentralChanges jobs', () => {
+  const JOB = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
+  const job = { id: JOB, kind: 'add_user' as const, username: 'ana', role: 'lab-technician', name: null, email: null, requestedBy: 'it-user', requestedAt: '2026-11-30T12:00:00.000Z' };
+  const jobRow = (over: Partial<api.CentralJobRow> = {}): api.CentralJobRow => ({ id: JOB, job, receivedAt: '2026-11-30T12:01:00.000Z', state: 'waiting', result: null, ...over });
+  const doneResult = { jobId: JOB, outcome: 'done' as const, by: 'site-admin', at: '2026-11-30T12:05:00.000Z', error: null, temporaryPassword: null, note: null };
+  async function jobMenu(): Promise<string[]> {
+    click(await screen.findByRole('button', { name: 'Actions for the request to add user ana' }));
+    return (await screen.findAllByRole('menuitem')).map((m) => m.textContent ?? '');
+  }
+
+  it('shows a waiting job in plain words even with no plan, with Approve and Decline', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue({ revision: null, jobs: [jobRow()] });
+    renderPage();
+    expect(await screen.findByText('Add user ana as lab-technician')).toBeTruthy();
+    expect(screen.getByText('it-user')).toBeTruthy();
+    expect(await jobMenu()).toEqual(['Approve', 'Decline']);
+  });
+
+  it('approving an add shows the temporary password once, in a sheet', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue({ revision: null, jobs: [jobRow()] });
+    (api.approveCentralJob as any).mockResolvedValue({ result: doneResult, temporaryPassword: 'Pass2wordFirst99' });
+    renderPage();
+    await jobMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(api.approveCentralJob).toHaveBeenCalledWith(JOB));
+    expect(await screen.findByText('Pass2wordFirst99')).toBeTruthy();
+  });
+
+  it('a 403 says the user permission is also needed; a 409 reloads; decline toasts', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue({ revision: null, jobs: [jobRow()] });
+    (api.approveCentralJob as any).mockRejectedValueOnce(Object.assign(new Error('approving this job also needs the users.manage permission'), { status: 403 }));
+    renderPage();
+    await jobMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('approving this job also needs the users.manage permission'));
+    (api.declineCentralJob as any).mockResolvedValue({ ...doneResult, outcome: 'declined' });
+    await jobMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Decline' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline' }));
+    await waitFor(() => expect(api.declineCentralJob).toHaveBeenCalledWith(JOB));
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('a finished job shows its outcome and offers nothing to approve', async () => {
+    (api.fetchCentralChanges as any).mockResolvedValue({ revision: null, jobs: [jobRow({ state: 'failed', result: { ...doneResult, outcome: 'failed', error: 'there is no role lab-technician at this site' } })] });
+    renderPage();
+    expect(await screen.findByText('there is no role lab-technician at this site')).toBeTruthy();
+    expect(await jobMenu()).toEqual(['No actions']);
   });
 });

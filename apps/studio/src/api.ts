@@ -792,7 +792,17 @@ export interface CentralChangeStep {
   problem: string | null;
 }
 export type CentralChangesState = 'waiting' | 'applying' | 'applied' | 'declined' | 'failed';
+/** Slice 3: a user job this site received. `job` is null when the site cannot read it. */
+export interface CentralJobRow {
+  id: string;
+  job: { id: string; kind: SiteJobKind; username: string; role: string | null; name: string | null; email: string | null; requestedBy: string; requestedAt: string } | null;
+  receivedAt: string;
+  state: 'waiting' | 'running' | 'done' | 'declined' | 'failed';
+  result: JobResult | null;
+}
 export interface CentralChangesView {
+  /** Slice 3: the user jobs this site received. */
+  jobs?: CentralJobRow[];
   revision: number | null;
   receivedAt?: string;
   state?: CentralChangesState;
@@ -820,6 +830,19 @@ export async function approveCentralChanges(revision: number, reviewed: Record<s
   const res = await authFetch(`/api/central-changes/${revision}/approve`, jbody({ reviewed }, 'POST'));
   if (!res.ok) throw await centralChangesError(res, "approve central's changes");
   return res.json() as Promise<PlanResult>;
+}
+
+/** Slice 3: runs one user job. The answer is the only place the site shows the new password. */
+export async function approveCentralJob(jobId: string): Promise<{ result: JobResult; temporaryPassword: string | null }> {
+  const res = await authFetch(`/api/central-changes/jobs/${encodeURIComponent(jobId)}/approve`, { method: 'POST' });
+  if (!res.ok) throw await centralChangesError(res, 'approve the request');
+  return res.json() as Promise<{ result: JobResult; temporaryPassword: string | null }>;
+}
+
+export async function declineCentralJob(jobId: string): Promise<JobResult> {
+  const res = await authFetch(`/api/central-changes/jobs/${encodeURIComponent(jobId)}/decline`, { method: 'POST' });
+  if (!res.ok) throw await centralChangesError(res, 'decline the request');
+  return res.json() as Promise<JobResult>;
 }
 
 export async function declineCentralChanges(revision: number): Promise<PlanResult> {

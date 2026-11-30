@@ -9,9 +9,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TablePagination } from '@/components/ui/table-pagination';
 import { StripedEmpty } from '@/components/ui/striped-empty';
 import { LoadingState } from '@/components/ui/spinner';
-import { approveCentralChanges, declineCentralChanges, fetchCentralChanges, type CentralChangesView, type PlanResult } from '@/api';
+import { approveCentralChanges, approveCentralJob, declineCentralJob, type CentralJobRow, declineCentralChanges, fetchCentralChanges, type CentralChangesView, type PlanResult } from '@/api';
 import { SettingsHeader } from './SettingsHeader';
 import { CentralChangesSheet } from './CentralChangesSheet';
+import { TemporaryPasswordSheet } from './TemporaryPasswordSheet';
 import { useSiteTime } from './useSiteTime';
 
 // Central management slice 2, site side: the revision central sent, which a site administrator
@@ -30,6 +31,9 @@ export function CentralChanges() {
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
+  // Slice 3: the user job being approved or declined, and a new password, shown once.
+  const [jobPending, setJobPending] = useState<{ what: 'approve' | 'decline'; row: CentralJobRow } | null>(null);
+  const [shownPassword, setShownPassword] = useState<{ username: string; password: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,6 +84,49 @@ export function CentralChanges() {
     }
   };
 
+  // Slice 3: a user job in plain words, for its row and its menu's label.
+  const jobWords = (r: CentralJobRow): string => {
+    const j = r.job;
+    if (!j) return t('centralChanges.job.unreadable');
+    if (j.kind === 'add_user') return t('centralChanges.job.add_user', { username: j.username, role: j.role });
+    return t(`centralChanges.job.${j.kind}`, { username: j.username });
+  };
+  const jobShort = (r: CentralJobRow): string => (r.job ? t(`centralChanges.job.short.${r.job.kind}`, { username: r.job.username }) : t('centralChanges.job.unreadable'));
+
+  const actJob = async () => {
+    if (!jobPending) return;
+    const { what, row } = jobPending;
+    setJobPending(null);
+    setBusy(true);
+    try {
+      if (what === 'approve') {
+        const out = await approveCentralJob(row.id);
+        if (out.result.outcome === 'done') {
+          toast.success(t('centralChanges.job.toastDone'));
+          if (out.temporaryPassword && row.job) setShownPassword({ username: row.job.username, password: out.temporaryPassword });
+        } else {
+          toast.error(t('centralChanges.job.toastFailed', { error: out.result.error ?? '' }));
+        }
+      } else {
+        await declineCentralJob(row.id);
+        toast.success(t('centralChanges.job.toastDeclined'));
+      }
+    } catch (e) {
+      const conflict = (e as { conflict?: string }).conflict;
+      if (conflict === 'busy') toast.info(t('centralChanges.job.toastBusy'));
+      else if (conflict === 'stale') toast.info(t('centralChanges.job.toastStale'));
+      else toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+      void load();
+    }
+  };
+
+  const jobs = view?.jobs ?? [];
+  type Item = { type: 'plan' } | { type: 'job'; row: CentralJobRow };
+  const items: Item[] = [...(revision !== null ? [{ type: 'plan' as const }] : []), ...jobs.map((row) => ({ type: 'job' as const, row }))];
+  const pageItems = items.slice(page * pageSize, page * pageSize + pageSize);
+
   const stateLabel = state ? t(`centralChanges.state.${state}`) : '';
   const changeCount = canApprove ? steps.length : (view?.result?.steps.length ?? 0);
 
@@ -92,10 +139,10 @@ export function CentralChanges() {
           {!loading && errored && (
             <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">{t('centralChanges.loadFailed')}</div>
           )}
-          {!loading && !errored && revision === null && (
+          {!loading && !errored && items.length === 0 && (
             <StripedEmpty className="flex-1">{t('centralChanges.none')}</StripedEmpty>
           )}
-          {!loading && !errored && revision !== null && (
+          {!loading && !errored && items.length > 0 && (
             <>
               <Table wrapperClassName="min-h-0 flex-1">
                 <TableHeader className="sticky top-0 z-10 bg-background">
@@ -103,16 +150,53 @@ export function CentralChanges() {
                     <TableHead className="px-4">{t('centralChanges.revision')}</TableHead>
                     {/* Hidden on a phone, so the row's ⋯ stays on screen without scrolling sideways. */}
                     <TableHead className="hidden sm:table-cell">{t('centralChanges.received')}</TableHead>
+                    <TableHead className="hidden sm:table-cell">{t('centralChanges.job.askedBy')}</TableHead>
                     <TableHead>{t('centralChanges.stateHead')}</TableHead>
                     <TableHead>{t('centralChanges.count')}</TableHead>
                     <TableHead className="w-16" />
                   </TableRow>
                 </TableHeader>
                 <TableBody className="[&_tr:last-child]:border-b">
-                  {page === 0 && (
-                    <TableRow>
+                  {pageItems.map((item) => item.type === 'job' ? (
+                    <TableRow key={item.row.id}>
+                      <TableCell className="px-4">{jobWords(item.row)}</TableCell>
+                      <TableCell className="hidden sm:table-cell"><span title={time.exact(item.row.receivedAt)}>{time.ago(item.row.receivedAt)}</span></TableCell>
+                      <TableCell className="hidden sm:table-cell">{item.row.job?.requestedBy ?? '-'}</TableCell>
+                      <TableCell>
+                        <div>{t(`centralChanges.job.state.${item.row.state}`)}</div>
+                        {item.row.result?.error && <div className="break-words text-xs text-destructive">{item.row.result.error}</div>}
+                        {item.row.result?.note && <div className="break-words text-xs text-muted-foreground">{item.row.result.note}</div>}
+                      </TableCell>
+                      <TableCell>1</TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" disabled={busy} aria-label={t('centralChanges.job.actionsFor', { what: jobShort(item.row) })}>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {item.row.state === 'waiting' && item.row.job ? (
+                                <>
+                                  <DropdownMenuItem onClick={() => setJobPending({ what: 'approve', row: item.row })}>{t('centralChanges.approve')}</DropdownMenuItem>
+                                  <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setJobPending({ what: 'decline', row: item.row })}>
+                                    {t('centralChanges.decline')}
+                                  </DropdownMenuItem>
+                                </>
+                              ) : (
+                                <DropdownMenuItem disabled>{t('centralChanges.job.noActions')}</DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    <TableRow key="plan">
                       <TableCell className="px-4 font-mono">{revision}</TableCell>
                       <TableCell className="hidden sm:table-cell">{view?.receivedAt ? <span title={time.exact(view.receivedAt)}>{time.ago(view.receivedAt)}</span> : '-'}</TableCell>
+                      <TableCell className="hidden sm:table-cell">-</TableCell>
                       <TableCell>{stateLabel}</TableCell>
                       <TableCell>{changeCount}</TableCell>
                       <TableCell>
@@ -136,16 +220,27 @@ export function CentralChanges() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  )}
+                  ))}
                 </TableBody>
               </Table>
-              <TablePagination page={page} pageSize={pageSize} total={1} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(0); }} />
+              <TablePagination page={page} pageSize={pageSize} total={items.length} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(0); }} />
             </>
           )}
         </div>
       </div>
 
       <CentralChangesSheet view={view} open={sheetOpen} onOpenChange={setSheetOpen} />
+      <TemporaryPasswordSheet shown={shownPassword} onClose={() => setShownPassword(null)} />
+      <ConfirmDialog
+        open={jobPending !== null}
+        onOpenChange={(o) => { if (!o) setJobPending(null); }}
+        title={jobPending ? t(`centralChanges.job.confirm${jobPending.what === 'approve' ? 'Approve' : 'Decline'}Title`, { what: jobShort(jobPending.row) }) : ''}
+        description={jobPending ? t(`centralChanges.job.confirm${jobPending.what === 'approve' ? 'Approve' : 'Decline'}Body`, { who: jobPending.row.job?.requestedBy ?? '' }) : ''}
+        confirmLabel={jobPending?.what === 'decline' ? t('centralChanges.decline') : t('centralChanges.approve')}
+        cancelLabel={t('centralChanges.cancel')}
+        destructive={jobPending?.what === 'decline'}
+        onConfirm={() => void actJob()}
+      />
 
       <ConfirmDialog
         open={pending === 'approve'}

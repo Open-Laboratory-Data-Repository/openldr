@@ -15,6 +15,16 @@ export function notifTitle(n: Notification, t: TFunction): string {
  * when there's no localized template for the type (or it resolves empty).
  */
 export function notifBody(n: Notification, t: TFunction): string | null {
+  // Central management slice 3: the central notice may be for user requests, a plan, or both.
+  if (n.type === 'central_changes_waiting') {
+    const m = (n.metadata ?? {}) as { revision?: number | null; jobs?: number };
+    const jobs = m.jobs ?? 0;
+    if (jobs > 0) {
+      const key = m.revision == null ? 'notifications.body.central_changes_jobs' : 'notifications.body.central_changes_both';
+      const resolved = t(key, { count: jobs, revision: m.revision, defaultValue: '' });
+      if (resolved) return resolved;
+    }
+  }
   const key = `notifications.body.${n.type}`;
   const resolved = t(key, { ...(n.metadata ?? {}), defaultValue: '' });
   return resolved || n.body;

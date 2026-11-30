@@ -32,3 +32,18 @@ describe('notif-text for update_available', () => {
     expect(body).toContain('0.1.1');
   });
 });
+
+// Central management slice 3: the notice may be for waiting user jobs, a waiting plan, or both.
+describe('notif-text for central_changes_waiting', () => {
+  const n = (metadata: Record<string, unknown>) => make({ type: 'central_changes_waiting' as never, metadata });
+  it('a plan revision alone', () => {
+    expect(notifBody(n({ revision: 4 }), t)).toBe("Revision 4 of central's changes waits for your approval.");
+  });
+  it('user requests alone, one and several', () => {
+    expect(notifBody(n({ revision: null, jobs: 1 }), t)).toBe('1 user request from central waits for your approval.');
+    expect(notifBody(n({ revision: null, jobs: 3 }), t)).toBe('3 user requests from central wait for your approval.');
+  });
+  it('both', () => {
+    expect(notifBody(n({ revision: 4, jobs: 2 }), t)).toBe("Revision 4 of central's changes and 2 user requests wait for your approval.");
+  });
+});
