@@ -283,7 +283,9 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
     return refuse(`This server's .env could not be read, so the update was not run: ${message(e)}`);
   }
   const running = envValue(env, 'OPENLDR_VERSION');
-  if (running === req.version) return 'none';
+  // A request present with no checkpoint is new: .env must still name the version it was asked from,
+  // even when .env already names the target (Codex #784). The api clears a settled request, so a
+  // finished update never reaches here.
   if (!running || !VERSION.test(running)) {
     return refuse(`This server runs the image tag "${(running ?? '').slice(0, 40)}", not a version, so it cannot update itself. Pin a version in .env as the upgrading guide says, then approve again.`);
   }

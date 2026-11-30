@@ -165,15 +165,22 @@ describe('runDockerUpdate', () => {
     expect(s.prepares()).toBe(0);
   });
 
-  it('no request, a request that does not read, or one for the running version: nothing happens', async () => {
+  it('no request, or a request that does not read: nothing happens', async () => {
     const s = setup();
     expect(await runDockerUpdate(s.deps)).toBe('none');
     writeFileSync(join(s.dataDir, 'update', 'request.json'), JSON.stringify({ ...request(), version: '1234567890.0.0' }));
     expect(await runDockerUpdate(s.deps)).toBe('none');
-    writeUpdateRequest(s.dataDir, request({ version: '0.1.15', from: '0.1.14' }));
-    expect(await runDockerUpdate(s.deps)).toBe('none');
     expect(s.prepares()).toBe(0);
     expect(s.result()).toBeNull();
+  });
+
+  it('a .env already set to the target, with the request still from the old version, is refused, not left waiting (Codex #784)', async () => {
+    const s = setup({ env: ENV.replace('OPENLDR_VERSION=0.1.15', 'OPENLDR_VERSION=0.1.16') });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('failed');
+    expect(s.result()).toMatchObject({ outcome: 'failed', from: '0.1.15' });
+    expect(s.log.filter((l) => l.startsWith('compose'))).toEqual([]);
+    expect(s.prepares()).toBe(0);
   });
 
   it('a finished attempt id is never run again, and a new one waits for an active attempt (Codex #759)', async () => {
