@@ -373,7 +373,7 @@ Still unreported:
 
 - This computer only, unless **Share on the lab network** is ticked. The app starts OpenLDR on `127.0.0.1`. Sharing opens a second, encrypted port for other PCs on the lab network.
 - The app updates itself only for an update approved from central, or from the tray in connect mode. Otherwise run the install line again.
-- Updates from central are not yet proven end to end on a packaged install. On Windows and macOS the update helper has not run at all.
+- Updates from central are proven on Linux for the launcher on its own: an update, a rollback and a refused download. The update run by the desktop app window, and the tray update in connect mode, are not proven on a packaged install yet. On Windows and macOS the update helper has not run at all.
 - The app carries no publisher's signature on macOS or Windows.
 - On macOS, the window may open when the app starts at sign-in. That is not proven.
 - `desktop.log` grows without limit, like `server.log` and `postgres.log`. Delete it after you select **Quit**.

@@ -373,7 +373,7 @@ Ainda sem relato:
 
 - Só este computador, exceto se **Partilhar na rede do laboratório** estiver marcado. A aplicação inicia o OpenLDR em `127.0.0.1`. A partilha abre uma segunda porta, cifrada, para os outros PC da rede do laboratório.
 - A aplicação só se atualiza sozinha numa atualização aprovada a partir do central, ou a partir da área de notificação em modo de ligação. Caso contrário, execute de novo a linha de instalação.
-- As atualizações a partir do central ainda não estão provadas de ponta a ponta numa instalação empacotada. No Windows e no macOS, o assistente de atualização nunca correu.
+- As atualizações a partir do central estão provadas no Linux para o lançador usado sozinho: uma atualização, uma reposição e uma transferência recusada. A atualização feita pela janela da aplicação, e a da área de notificação em modo de ligação, ainda não estão provadas numa instalação empacotada. No Windows e no macOS, o assistente de atualização nunca correu.
 - A aplicação não tem a assinatura de nenhum editor em macOS nem em Windows.
 - No macOS, a janela pode abrir quando a aplicação arranca ao entrar na sessão. Não está provado.
 - `desktop.log` cresce sem limite, tal como `server.log` e `postgres.log`. Apague-o depois de selecionar **Sair**.
