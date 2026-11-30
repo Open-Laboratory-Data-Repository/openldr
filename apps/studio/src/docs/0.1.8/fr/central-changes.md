@@ -65,7 +65,7 @@ pnpm openldr central decline 3
 
 **Un message indique qu'une application est déjà en cours.** Un autre administrateur, ou la CLI, applique les changements. Attendez, puis rechargez la page.
 
-**Une révision reste en cours d'application après un redémarrage.** OpenLDR la marque en échec au redémarrage. Approuvez-la à nouveau.
+**Une révision reste en cours d'application.** Une approbation faite avec la CLI est peut-être encore en cours. Attendez qu'elle se termine. Si OpenLDR a été arrêté pendant une application, il marque la révision en échec au redémarrage, sauf si une application par la CLI est encore en cours. Approuvez-la ensuite à nouveau.
 
 ## Guides associés
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@/i18n';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() }, Toaster: () => null }));
@@ -152,5 +152,46 @@ describe('SitePlanTab', () => {
     expect(within(plugins).queryByText('plugin-10')).toBeNull();
     // One pagination bar per table: plugins, packs and settings.
     expect(screen.getAllByRole('button', { name: 'Next page' })).toHaveLength(3);
+  });
+});
+
+// Codex #647: editing keeps the plan's order, and a late reply for another site never replaces the draft.
+describe('SitePlanTab order and site switches', () => {
+  it('changing a version keeps the order; a new entry goes at the end', async () => {
+    (api.saveSitePlan as any).mockResolvedValue(view({ revision: 4 }));
+    await openPlan(view({ plan: { plugins: [{ id: 'zeta', version: '1.0.0' }, { id: 'alpha', version: '1.0.0' }], packs: [], settings: {} } }));
+    click(screen.getByRole('button', { name: 'Actions for alpha' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change' }));
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: '2.0.0' } });
+    await done();
+    await menu('Add plugin');
+    fireEvent.change(screen.getByLabelText('ID'), { target: { value: 'beta' } });
+    fireEvent.change(screen.getByLabelText('Version'), { target: { value: '1.0.0' } });
+    await done();
+    await menu('Save plan');
+    await waitFor(() => expect(api.saveSitePlan).toHaveBeenCalledWith('lab-north', {
+      plugins: [{ id: 'zeta', version: '1.0.0' }, { id: 'alpha', version: '2.0.0' }, { id: 'beta', version: '1.0.0' }],
+      packs: [],
+      settings: {},
+    }));
+  });
+
+  it('a save that answers after the sheet moved to another site does not replace that site\'s plan', async () => {
+    let answer: (v: api.SitePlanView) => void = () => {};
+    (api.saveSitePlan as any).mockReturnValue(new Promise((r) => { answer = r; }));
+    (api.fetchSiteHealthOne as any).mockResolvedValue({ siteId: 'lab-north', name: null, status: 'active', health: 'ok', receivedAt: null, report: null });
+    (api.fetchSitePlan as any).mockImplementation(async (id: string) => (id === 'lab-north'
+      ? view()
+      : view({ siteId: 'lab-south', plan: { plugins: [{ id: 'south-only', version: '1.0.0' }], packs: [], settings: {} } })));
+    const { rerender } = render(<SiteReportSheet siteId="lab-north" open onOpenChange={() => {}} otherSites={[]} />);
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Plan' }), { button: 0, ctrlKey: false });
+    await screen.findByText('lab-bench');
+    await menu('Save plan');
+    rerender(<SiteReportSheet siteId="lab-south" open onOpenChange={() => {}} otherSites={[]} />);
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Plan' }), { button: 0, ctrlKey: false });
+    await screen.findByText('south-only');
+    await act(async () => { answer(view({ revision: 9 })); });
+    expect(screen.getByText('south-only')).toBeTruthy();
+    expect(screen.queryByText('lab-bench')).toBeNull();
   });
 });

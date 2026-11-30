@@ -65,7 +65,7 @@ pnpm openldr central decline 3
 
 **A message says an apply is already running.** Another administrator, or the CLI, is applying. Wait, then reload the page.
 
-**A revision stays Applying after a restart.** OpenLDR marks it Failed when it starts again. Approve it again.
+**A revision stays Applying.** An approval made with the CLI may still be running. Wait for it to finish. If OpenLDR was stopped during an apply, it marks the revision Failed when it starts again, unless a CLI apply is still running. Then approve it again.
 
 ## Related guides
 

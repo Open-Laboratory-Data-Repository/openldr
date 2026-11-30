@@ -131,3 +131,25 @@ describe('openldr central approve --seen', () => {
     expect(mocks.applySitePlan).not.toHaveBeenCalled();
   });
 });
+
+// Codex #646: scripts read the fingerprint from --json, and a stale approve fails before any registry read.
+describe('openldr central changes --json and stale approve', () => {
+  it('--json includes the seen fingerprint for an open revision', async () => {
+    await runCentralChanges({ json: true });
+    const j = JSON.parse(stdout());
+    expect(j.seen).toBe(seenFingerprint(steps as never));
+  });
+
+  it('approve of a revision that is not the current one fails before working out the changes', async () => {
+    await expect(runCentralApprove('2', { json: false, seen: 'abc' })).resolves.toBe(1);
+    expect(stderr()).toContain('this revision is no longer the current one');
+    expect(mocks.planDifference).not.toHaveBeenCalled();
+    expect(mocks.applySitePlan).not.toHaveBeenCalled();
+  });
+
+  it('approve of a revision already applied fails before working out the changes', async () => {
+    mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan, receivedAt: new Date(), state: 'applied', result, resultAt: result.at, resultSent: true });
+    await expect(runCentralApprove('3', { json: false, seen: 'abc' })).resolves.toBe(1);
+    expect(mocks.planDifference).not.toHaveBeenCalled();
+  });
+});

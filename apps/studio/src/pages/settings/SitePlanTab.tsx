@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
@@ -45,6 +45,10 @@ export function useSitePlanEditor(siteId: string | null, open: boolean) {
   const [editing, setEditing] = useState<Editing>(null);
 
   const take = (v: SitePlanView) => { setView(v); setDraft(v.plan ?? EMPTY); };
+  // The sheet is reused for another site. A save or copy that answers after the switch belongs to
+  // the old site, so its answer must not replace the shown site's plan.
+  const shownSite = useRef(siteId);
+  shownSite.current = siteId;
 
   useEffect(() => {
     if (!open || !siteId) return;
@@ -63,9 +67,11 @@ export function useSitePlanEditor(siteId: string | null, open: boolean) {
 
   const save = useCallback(async () => {
     if (!siteId) return;
+    const asked = siteId;
     setBusy(true);
     try {
-      const v = await saveSitePlan(siteId, draft);
+      const v = await saveSitePlan(asked, draft);
+      if (shownSite.current !== asked) return;
       take(v);
       toast.success(t('sites.plan.saved', { revision: v.revision }));
     } catch (e) {
@@ -77,9 +83,11 @@ export function useSitePlanEditor(siteId: string | null, open: boolean) {
 
   const copyFrom = useCallback(async (from: string) => {
     if (!siteId) return;
+    const asked = siteId;
     setBusy(true);
     try {
-      const v = await copySitePlan(siteId, from);
+      const v = await copySitePlan(asked, from);
+      if (shownSite.current !== asked) return;
       take(v);
       setEditing(null);
       toast.success(t('sites.plan.copied', { revision: v.revision, from }));
@@ -90,9 +98,11 @@ export function useSitePlanEditor(siteId: string | null, open: boolean) {
     }
   }, [siteId, t]);
 
+  // Plan order is install order: a changed entry keeps its place, a new one goes at the end.
   const putBundle = (kind: BundleKind, b: SitePlanBundle) => setDraft((d) => {
-    const rest = d[kind].filter((x) => x.id !== b.id);
-    return { ...d, [kind]: [...rest, b].sort((x, y) => x.id.localeCompare(y.id)) };
+    const at = d[kind].findIndex((x) => x.id === b.id);
+    const list = at >= 0 ? d[kind].map((x, i) => (i === at ? b : x)) : [...d[kind], b];
+    return { ...d, [kind]: list };
   });
   const removeBundle = (kind: BundleKind, id: string) => setDraft((d) => ({ ...d, [kind]: d[kind].filter((x) => x.id !== id) }));
   const putSetting = (key: SettingKey, value: number | boolean) => setDraft((d) => ({ ...d, settings: { ...d.settings, [key]: value } }));

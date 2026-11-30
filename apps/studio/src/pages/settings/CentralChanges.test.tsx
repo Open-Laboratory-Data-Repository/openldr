@@ -105,3 +105,18 @@ describe('CentralChanges', () => {
     expect(await screen.findByText('Update lab-bench 0.6.2 to 0.6.7')).toBeTruthy();
   });
 });
+
+// Codex #648: a long permission list scrolls inside the confirm, so its buttons stay reachable.
+describe('CentralChanges approve confirm with many permissions', () => {
+  it('puts the permissions in a bounded, scrolling block', async () => {
+    const caps = Array.from({ length: 40 }, (_, i) => `emit-fhir (resourceTypes: Type${i})`);
+    (api.fetchCentralChanges as any).mockResolvedValue(view({ steps: [{ ...steps[0], capabilities: caps }] }));
+    renderPage();
+    await rowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Approve' }));
+    const block = await screen.findByTestId('confirm-permissions');
+    expect(block.className).toContain('max-h-[40dvh]');
+    expect(block.className).toContain('overflow-y-auto');
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+  });
+});

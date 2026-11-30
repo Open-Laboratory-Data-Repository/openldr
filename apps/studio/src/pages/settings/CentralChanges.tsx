@@ -157,7 +157,10 @@ export function CentralChanges() {
             {permissionLines.length > 0 && (
               <span className="block">
                 <span className="block">{t('centralChanges.confirmPermissions')}</span>
-                {permissionLines.map((l) => <span key={l} className="block break-words font-mono text-xs">{l}</span>)}
+                {/* Bounded and scrolling, so a long list never pushes the buttons off a phone screen. */}
+                <span data-testid="confirm-permissions" className="mt-1 block max-h-[40dvh] overflow-y-auto">
+                  {permissionLines.map((l) => <span key={l} className="block break-words font-mono text-xs">{l}</span>)}
+                </span>
               </span>
             )}
           </span>

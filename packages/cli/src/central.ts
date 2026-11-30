@@ -71,7 +71,8 @@ export async function runCentralChanges(opts: JsonOpt): Promise<number> {
     const plan = parseSitePlan(row.plan);
     const open = row.state === 'waiting' || row.state === 'failed';
     const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
-    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result };
+    // seen: the fingerprint `central approve --seen` needs, for scripts that read --json.
+    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, ...(open ? { seen: seenFingerprint(steps as Step[]) } : {}) };
     const human = [
       `revision ${row.revision}, ${row.state}, received ${row.receivedAt.toISOString()}`,
       ...(open ? (steps.length === 0 ? ['no changes: this site already matches'] : steps.map((s) => stepLine(s as Step))) : []),
@@ -91,7 +92,11 @@ export async function runCentralApprove(revisionRaw: string, opts: JsonOpt & { s
   const ctx = await createAppContext(loadConfig());
   try {
     const row = await ctx.receivedPlan.get();
-    const plan = row ? parseSitePlan(row.plan) : null;
+    // A revision that is not the current open one is refused before any registry read.
+    if (!row || row.revision !== revision || (row.state !== 'waiting' && row.state !== 'failed')) {
+      return fail(opts.json, 'this revision is no longer the current one; run openldr central changes');
+    }
+    const plan = parseSitePlan(row.plan);
     // The changes now must be the ones the operator saw (the fingerprint from central changes).
     // A plugin that asks for more at install time is then refused by the apply.
     const steps = plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];

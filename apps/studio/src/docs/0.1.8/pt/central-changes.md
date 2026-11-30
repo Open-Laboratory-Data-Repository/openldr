@@ -65,7 +65,7 @@ pnpm openldr central decline 3
 
 **Uma mensagem diz que já está a decorrer uma aplicação.** Outro administrador, ou a CLI, está a aplicar. Espere e depois recarregue a página.
 
-**Uma revisão fica em A aplicar depois de um reinício.** O OpenLDR marca-a como falhada quando volta a arrancar. Aprove-a de novo.
+**Uma revisão fica em A aplicar.** Uma aprovação feita com a CLI pode ainda estar a correr. Espere que termine. Se o OpenLDR parou durante uma aplicação, marca a revisão como falhada quando volta a arrancar, a não ser que uma aplicação pela CLI ainda esteja a correr. Depois aprove-a de novo.
 
 ## Guias relacionados
 
