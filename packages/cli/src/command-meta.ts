@@ -467,6 +467,14 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'central changes': { kind: 'app', capability: 'central.approve' },
   'central approve': { kind: 'app', capability: 'central.approve' },
   'central decline': { kind: 'app', capability: 'central.approve' },
+  'central approve-job': { kind: 'app', capability: 'central.approve' },
+  'central decline-job': { kind: 'app', capability: 'central.approve' },
+  'sync job list': { kind: 'app', capability: 'central.manage' },
+  'sync job add-user': { kind: 'app', capability: 'central.manage' },
+  // Each turns off or replaces a person's access at a site once its admin approves: refuse without --force.
+  'sync job disable-user': { kind: 'app', capability: 'central.manage', destructive: true },
+  'sync job reset-password': { kind: 'app', capability: 'central.manage', destructive: true },
+  'sync job password': { kind: 'app', capability: 'central.manage' },
   // Re-points the duplicate's history at the survivor. There is no unmerge.
   'sync merge-patient': { kind: 'app', capability: 'sync.manage', destructive: true }, // :270
   'sync now': { kind: 'app', capability: 'sync.manage' }, // :137

@@ -3,6 +3,8 @@ import Fastify from 'fastify';
 import type { AppContext } from '@openldr/bootstrap';
 import { mergePatients } from '@openldr/bootstrap';
 import { registerSettingsRoutes } from './settings-routes';
+import { createSiteJobStore } from '@openldr/db';
+import { makeMigratedDb } from '@openldr/db/testing';
 import './auth-plugin';
 
 // Sync S6b: the merge-patient endpoint calls the module-level `mergePatients` orchestrator IMPORT
@@ -836,5 +838,78 @@ describe('settings site plan routes', () => {
     expect(bad.json()).toEqual({ error: 'invalid plan' });
     expect((await app.inject({ method: 'GET', url: '/api/settings/sync/sites/nope/plan' })).statusCode).toBe(404);
     expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-b/plan/copy-from/lab-a' })).statusCode).toBe(404);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Central management slice 3: user jobs for a site (settings routes at central)
+// ---------------------------------------------------------------------------
+describe('settings site job routes', () => {
+  async function jobsCtx() {
+    const ctx = fakeCtx();
+    ctx.__sites.set('lab-a', { siteId: 'lab-a', name: 'Lab A', clientId: 'sync-lab-a', enrolledAt: '2026-11-30T00:00:00Z', enrolledBy: null, status: 'active' });
+    const db = await makeMigratedDb();
+    await (db as never as { insertInto: (t: string) => { values: (v: unknown) => { execute: () => Promise<unknown> } } })
+      .insertInto('sync_sites').values({ site_id: 'lab-a', client_id: 'sync-lab-a', status: 'active' }).execute();
+    const c = ctx as unknown as Record<string, unknown>;
+    c.siteJobs = createSiteJobStore(db as never);
+    c.encryptSecret = (p: string) => `sealed(${p})`;
+    c.decryptSecret = (b: string) => b.slice(7, -1);
+    return ctx;
+  }
+  function appAs(ctx: AppContext, userId: string, capabilities: string[]) {
+    const app = Fastify();
+    app.addHook('onRequest', async (req) => {
+      req.user = { id: userId, username: userId, displayName: null, roles: [], capabilities };
+    });
+    registerSettingsRoutes(app, ctx);
+    return app;
+  }
+
+  it('403 without central.manage on all three', async () => {
+    const app = appAs(await jobsCtx(), 'it', ['sync.manage']);
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/jobs' })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs', payload: { kind: 'disable_user', username: 'ana' } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs/00000000-0000-4000-8000-000000000000/password' })).statusCode).toBe(403);
+  });
+
+  it('adds and lists jobs; 400 for a bad job and 404 for an unknown site', async () => {
+    const app = appAs(await jobsCtx(), 'it', ['central.manage']);
+    const add = await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs', payload: { kind: 'add_user', username: 'ana', role: 'tech' } });
+    expect(add.statusCode).toBe(201);
+    expect(add.json()).toMatchObject({ kind: 'add_user', username: 'ana', requestedBy: 'it' });
+    const list = await app.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/jobs?page=0&pageSize=10' });
+    expect(list.json()).toMatchObject({ total: 1, rows: [{ username: 'ana', state: 'waiting', passwordWaiting: false }] });
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs', payload: { kind: 'add_user', username: 'ana' } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/nope/jobs', payload: { kind: 'disable_user', username: 'ana' } })).statusCode).toBe(404);
+  });
+
+  it('the password: once to the requester, not cached; 403 to another user; then 410', async () => {
+    const ctx = await jobsCtx();
+    const mine = appAs(ctx, 'it', ['central.manage']);
+    const other = appAs(ctx, 'someone', ['central.manage']);
+    const job = (await mine.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs', payload: { kind: 'reset_password', username: 'ana' } })).json();
+    const { takeJobResult } = await import('@openldr/bootstrap');
+    await takeJobResult(ctx as never, 'lab-a', { jobId: job.id, outcome: 'done', by: 'site-admin', at: '2026-11-30T12:05:00.000Z', error: null, temporaryPassword: 'Pass2wordFirst99' });
+    const url = `/api/settings/sync/sites/lab-a/jobs/${job.id}/password`;
+    const listed = await mine.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/jobs' });
+    expect(listed.json().rows[0]).toMatchObject({ passwordWaiting: true, passwordIsMine: true });
+    expect(listed.body).not.toContain('Pass2word');
+    expect((await other.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/jobs' })).json().rows[0].passwordIsMine).toBe(false);
+    expect((await other.inject({ method: 'POST', url })).statusCode).toBe(403);
+    const shown = await mine.inject({ method: 'POST', url });
+    expect(shown.statusCode).toBe(200);
+    expect(shown.json()).toEqual({ temporaryPassword: 'Pass2wordFirst99' });
+    expect(shown.headers['cache-control']).toBe('no-store');
+    expect((await mine.inject({ method: 'POST', url })).statusCode).toBe(410);
+  });
+
+  it('400 for a job id that is not a UUID, and for paging that is not a small whole number', async () => {
+    const app = appAs(await jobsCtx(), 'it', ['central.manage']);
+    expect((await app.inject({ method: 'POST', url: '/api/settings/sync/sites/lab-a/jobs/not-a-uuid/password' })).statusCode).toBe(400);
+    for (const q of ['page=1.5', 'pageSize=2.5', 'page=-1', 'pageSize=0', 'pageSize=101', 'page=1e9', 'page=abc']) {
+      expect((await app.inject({ method: 'GET', url: `/api/settings/sync/sites/lab-a/jobs?${q}` })).statusCode, q).toBe(400);
+    }
+    expect((await app.inject({ method: 'GET', url: '/api/settings/sync/sites/lab-a/jobs?page=2&pageSize=10' })).statusCode).toBe(200);
   });
 });

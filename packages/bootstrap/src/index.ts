@@ -56,7 +56,7 @@ import { linkMatchingFacilityCodes } from './facility-link-matching';
 import { canRunOffThread, createPluginStore, type PluginHost, type PluginRuntime } from '@openldr/plugins';
 import { createPluginHost } from './plugin-host';
 import { loadPluginPatientRefKey } from './plugin-patient-ref';
-import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
+import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSiteJobStore, type SiteJobStore, createReceivedJobStore, type ReceivedJobStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
 import type { ReportDesign } from '@openldr/report-designer/pure';
 import { createBatchStore } from '@openldr/ingest';
 import { createSyncPushRunner, createSyncPullRunner, createAmendmentPullRunner, createSyncTokenProvider, createTerminologyBulkSync, readSyncConfig, combineCycleResults, type PushBatch, type PushResponse, type SyncConfig } from '@openldr/sync';
@@ -67,7 +67,10 @@ import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, ty
 import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { createSitePlanRunner } from './site-plan-runner';
+import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
+import { sweepJobSecrets } from './site-jobs';
+import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
@@ -589,6 +592,10 @@ export interface AppContext {
   sitePlans: SitePlanStore;
   /** Central management slice 2, site side: the plan this site last received (migration 148). */
   receivedPlan: ReceivedPlanStore;
+  /** Central management slice 3, central side: user jobs for each site. */
+  siteJobs: SiteJobStore;
+  /** Central management slice 3, site side: the jobs this site received. */
+  receivedJobs: ReceivedJobStore;
   workflows: {
     store: WorkflowStore;
     runs: WorkflowRunStore;
@@ -1771,6 +1778,8 @@ const reporting: ReportingApi = {
   const syncSiteReports = createSyncSiteReportStore(internal.db);
   const sitePlans = createSitePlanStore(internal.db);
   const receivedPlan = createReceivedPlanStore(internal.db);
+  const siteJobs = createSiteJobStore(internal.db);
+  const receivedJobs = createReceivedJobStore(internal.db);
   const QUARANTINE_THRESHOLD = 3; // Sync S7-A: consecutive bulk-apply failures before quarantine
   const syncDecrypt = (blob: string): string => open(blob, parseSecretKey(cfg.SECRETS_ENCRYPTION_KEY ?? ''));
   // Symmetric seal/open pair exposed on AppContext so the sync settings route + CLI can write-encrypt
@@ -2065,7 +2074,34 @@ const reporting: ReportingApi = {
       }),
       logger,
     });
-    const worker = createDrainWorker({ runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
+    // Central management slice 3: in the same cycle, after the plan, the site sends its job results
+    // and fetches its open jobs. A job only waits here for a site admin; nothing is run.
+    const jobRunner = createSiteJobRunner({
+      getToken: () => tokenProvider.getToken(),
+      fetchJobs: async (token) => (await (await postSync(`${syncCfg.centralUrl}/api/sync/jobs`, {}, token)).json()) as { jobs: unknown[] },
+      sendResult: async (result, token) => {
+        const res = await postSync(`${syncCfg.centralUrl}/api/sync/job-result`, result, token);
+        const body = res.status === 204 ? null : await res.json().catch(() => null);
+        return readJobResultAnswer(res.status, body);
+      },
+      store: receivedJobs,
+      unseal: (sealed) => syncDecrypt(sealed),
+      onNewJobs: async (ids) => {
+        for (const id of ids) {
+          await recordAuditEvent({ audit, logger }, { actorType: 'system', actorId: null, actorName: 'central' }, {
+            action: 'central.job.received', entityType: 'central_job', entityId: id, metadata: { jobId: id },
+          });
+        }
+      },
+      logger,
+    });
+    const both = {
+      async runCycle() {
+        await runner.runCycle();
+        return jobRunner.runCycle();
+      },
+    };
+    const worker = createDrainWorker({ runner: both, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
     return { worker };
   };
 
@@ -2116,7 +2152,22 @@ const reporting: ReportingApi = {
       logger.warn({ err }, 'central plan: could not recover an interrupted apply');
     });
   }
+  // Slice 3: the same for a user job left running by a stop, under the job lock, so a job a CLI
+  // command is running right now is left alone.
+  if (opts.startSyncWorkers) {
+    await recoverInterruptedJobs(receivedJobs, new Date(), jobRunLock(internal.db)).catch((err: unknown) => {
+      logger.warn({ err }, 'central jobs: could not recover an interrupted job');
+    });
+  }
   if (opts.startSyncWorkers) await ensureSyncStarted();
+  // Central management slice 3: a temporary password a site sent back is deleted 7 days after it
+  // arrived even when nobody opens the jobs page. Hourly, in the long-running server only.
+  const jobSecretSweep = opts.startSyncWorkers
+    ? setInterval(() => {
+        sweepJobSecrets({ siteJobs }).catch((err: unknown) => logger.warn({ err }, 'site jobs: could not delete expired passwords'));
+      }, 3_600_000)
+    : null;
+  jobSecretSweep?.unref?.();
 
 
   const pluginData = createPluginDataStore(internal.db);
@@ -2505,6 +2556,8 @@ const reporting: ReportingApi = {
     syncSiteReports,
     sitePlans,
     receivedPlan,
+    siteJobs,
+    receivedJobs,
     workflows,
     plugins,
     pluginData,
@@ -2547,6 +2600,7 @@ const reporting: ReportingApi = {
     cfg,
     close() {
       closePromise ??= (async () => {
+        if (jobSecretSweep) clearInterval(jobSecretSweep);
         await workflowListeners.stopAll();
         // The runtime stops both workers and ends the push LISTEN client it owns.
         await syncRuntime.stop();
@@ -2723,6 +2777,15 @@ export type { EnrollResult } from './enrollment';
 export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
+export {
+  addSiteJob, listSiteJobs, serveJobs, takeJobResult, revealJobPassword, sweepJobSecrets, JOB_PASSWORD_DAYS,
+  InvalidJobError, TooManyJobsError, JobNotFoundError, NotYourPasswordError, PasswordGoneError,
+} from './site-jobs';
+export type { JobRequester, SiteJobView } from './site-jobs';
+export {
+  approveSiteJob, declineSiteJob, recoverInterruptedJobs, jobRunLock, jobDeps, StaleJobError, JobBusyError, JobNotAllowedError,
+} from './run-site-job';
+export type { JobApprover, JobDecliner, JobDeps, SiteAccount } from './run-site-job';
 export { planDifference, planDifferenceDeps } from './plan-difference';
 export { applySitePlan, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
 export type { ReviewedCapabilities } from './apply-site-plan';

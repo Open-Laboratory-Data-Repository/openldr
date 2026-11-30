@@ -225,6 +225,24 @@ To give a site the same plan as another, choose **Copy plan from another site** 
 
 A plan cannot change the OpenLDR version, and it cannot remove a plugin or a pack. Taking one out of the plan leaves it installed at the site.
 
+## Ask a site to add or reset a user
+
+On central, IT can ask a site to add a user, disable a user, or reset a user's password. You need **Manage sites from central**. Nothing happens until the site's administrator approves the request there.
+
+### 1. Open the site's users
+
+Open **Settings**, then **Sites**. Open the site's dots menu, choose **View report**, then choose the **Users** tab.
+
+### 2. Send a request
+
+Open the dots menu beside the tabs and choose **Add user**, **Disable user** or **Reset password**. Type the username, and for a new user the role it gets at the site. Open the dots menu in that sheet and choose **Send**. A disable or a reset asks you to confirm first.
+
+### 3. Read the new password
+
+When the site has approved a new user or a reset, open the request's dots menu and choose **Show password**. Only you, who asked, see it, and only once, within 7 days of central receiving the site's answer. A disable has no password.
+
+**Expected result:** The request shows **Waiting at the site** until its administrator acts, then **Done**, **Declined** or **Failed** with the reason.
+
 ## Trust central TLS on the lab server
 
 A browser accepting a self-signed certificate does not make the lab server trust it. The lab server keeps its own list.
@@ -261,6 +279,17 @@ On central, sync plan sets and reads a site's plan. Set replaces the whole plan.
 pnpm openldr sync plan show lab-a
 pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
 pnpm openldr sync plan copy lab-a lab-b
+```
+
+On central, sync job sends and reads user requests. Disable and reset need --force.
+
+```shell
+pnpm openldr sync job add-user lab-a ana --role lab-technician --name "Ana M"
+pnpm openldr sync job disable-user lab-a ben --force
+pnpm openldr sync job reset-password lab-a ana --force
+pnpm openldr sync job list lab-a
+pnpm openldr sync job list lab-a --offset 50
+pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
 ## Troubleshooting

@@ -225,6 +225,24 @@ Pour donner à un site le même plan qu'un autre, choisissez **Copier le plan d�
 
 Un plan ne peut pas changer la version d'OpenLDR, ni retirer un plugin ou un pack. Le retirer du plan le laisse installé sur le site.
 
+## Demander à un site d'ajouter ou de réinitialiser un utilisateur
+
+Sur le central, l'informatique peut demander à un site d'ajouter un utilisateur, de le désactiver ou de réinitialiser son mot de passe. Il faut **Gérer les sites depuis le central**. Rien ne se passe tant que l'administrateur du site n'approuve pas la demande.
+
+### 1. Ouvrir les utilisateurs du site
+
+Ouvrez **Paramètres**, puis **Sites**. Ouvrez le menu à points du site, choisissez **Voir le rapport**, puis l'onglet **Utilisateurs**.
+
+### 2. Envoyer une demande
+
+Ouvrez le menu à points à côté des onglets et choisissez **Ajouter un utilisateur**, **Désactiver l'utilisateur** ou **Réinitialiser le mot de passe**. Saisissez le nom d'utilisateur et, pour un nouvel utilisateur, son rôle sur le site. Ouvrez le menu à points de cette fiche et choisissez **Envoyer**. Une désactivation ou une réinitialisation demande d'abord une confirmation.
+
+### 3. Lire le nouveau mot de passe
+
+Quand le site a approuvé un nouvel utilisateur ou une réinitialisation, ouvrez le menu à points de la demande et choisissez **Afficher le mot de passe**. Vous seul, qui l'avez demandé, le voyez, une seule fois, dans les 7 jours qui suivent la réception de la réponse du site par le central. Une désactivation n'a pas de mot de passe.
+
+**Résultat attendu :** La demande affiche **En attente sur le site** jusqu'à l'action de son administrateur, puis **Fait**, **Refusée** ou **En échec** avec la raison.
+
 ## Faire confiance au TLS central sur le serveur du laboratoire
 
 Accepter un certificat autosigné dans le navigateur ne le rend pas fiable pour le serveur du laboratoire. Le serveur du laboratoire tient sa propre liste.
@@ -261,6 +279,17 @@ Sur le central, sync plan définit et lit le plan d'un site. Set remplace tout l
 pnpm openldr sync plan show lab-a
 pnpm openldr sync plan set lab-a --plugin lab-bench@0.6.7 --pack lab-profile@0.1.0 --sync-interval 30
 pnpm openldr sync plan copy lab-a lab-b
+```
+
+Sur le central, sync job envoie et lit les demandes d'utilisateur. Désactiver et réinitialiser demandent --force.
+
+```shell
+pnpm openldr sync job add-user lab-a ana --role lab-technician --name "Ana M"
+pnpm openldr sync job disable-user lab-a ben --force
+pnpm openldr sync job reset-password lab-a ana --force
+pnpm openldr sync job list lab-a
+pnpm openldr sync job list lab-a --offset 50
+pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
 ## Dépannage

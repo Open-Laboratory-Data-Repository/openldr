@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockCtx = vi.hoisted(() => ({ close: vi.fn(), receivedPlan: { get: vi.fn() } }));
+const mockCtx = vi.hoisted(() => ({ close: vi.fn(), receivedPlan: { get: vi.fn() }, receivedJobs: { list: vi.fn(async () => [] as unknown[]) } }));
 const mocks = vi.hoisted(() => ({
   applySitePlan: vi.fn(),
   declineSitePlan: vi.fn(),
   planDifference: vi.fn(),
+  approveSiteJob: vi.fn(),
+  declineSiteJob: vi.fn(),
   servedCaller: vi.fn(async (): Promise<unknown> => 'local'),
+  jobDeps: vi.fn((): Record<string, unknown> => ({ logger: { child: () => ({}) } })),
 }));
 vi.mock('@openldr/config', () => ({ loadConfig: vi.fn(() => ({})) }));
 vi.mock('@openldr/bootstrap', () => {
@@ -18,12 +21,15 @@ vi.mock('@openldr/bootstrap', () => {
     planDifferenceDeps: vi.fn(() => ({})),
     applyDeps: vi.fn(() => ({})),
     StalePlanError,
+    approveSiteJob: mocks.approveSiteJob,
+    declineSiteJob: mocks.declineSiteJob,
+    jobDeps: mocks.jobDeps,
   };
 });
 vi.mock('./served-caller', () => ({ servedCaller: mocks.servedCaller }));
 vi.mock('./cli-actor', () => ({ cliActor: () => ({ actorType: 'cli', actorId: null, actorName: 'fred' }), servedCaller: () => null }));
 
-import { runCentralChanges, runCentralApprove, runCentralDecline, seenFingerprint } from './central';
+import { runCentralChanges, runCentralApprove, runCentralDecline, seenFingerprint, runCentralApproveJob, runCentralDeclineJob } from './central';
 import { StalePlanError } from '@openldr/bootstrap';
 
 const plan = { plugins: [{ id: 'lab-bench', version: '0.6.7' }], packs: [], settings: { syncIntervalMinutes: 30 } };
@@ -151,5 +157,57 @@ describe('openldr central changes --json and stale approve', () => {
     mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan, receivedAt: new Date(), state: 'applied', result, resultAt: result.at, resultSent: true });
     await expect(runCentralApprove('3', { json: false, seen: 'abc' })).resolves.toBe(1);
     expect(mocks.planDifference).not.toHaveBeenCalled();
+  });
+});
+
+// Central management slice 3: user jobs from central, at the site.
+describe('openldr central changes, approve-job and decline-job', () => {
+  const JOB = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
+  const job = { id: JOB, kind: 'add_user', username: 'ana', role: 'tech', name: null, email: null, requestedBy: 'it-user', requestedAt: '2026-11-30T12:00:00.000Z' };
+  const done = { jobId: JOB, outcome: 'done', by: 'fred', at: '2026-11-30T12:05:00.000Z', error: null, temporaryPassword: null, note: null };
+
+  it('changes lists waiting jobs with the command to approve each', async () => {
+    mockCtx.receivedJobs.list.mockResolvedValueOnce([{ id: JOB, job, receivedAt: new Date('2026-11-30T12:01:00.000Z'), state: 'waiting', result: null, resultAt: null, resultSent: false }]);
+    await runCentralChanges({ json: false });
+    expect(stdout()).toContain('add user ana as tech, asked by it-user');
+    expect(stdout()).toContain(`openldr central approve-job ${JOB}`);
+  });
+
+  it('approve-job prints the password once, as the local operator', async () => {
+    mocks.approveSiteJob.mockResolvedValue({ result: done, temporaryPassword: 'Pass2wordFirst99' });
+    await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(0);
+    expect(mocks.approveSiteJob).toHaveBeenCalledWith(expect.anything(), JOB, expect.objectContaining({ name: 'fred', capabilities: 'all' }));
+    expect(stdout()).toContain('Pass2wordFirst99');
+    expect(stdout()).toContain('will not be shown again');
+  });
+
+  it('approve-job: a failed job, a missing permission, a stale job and a bad id exit 1', async () => {
+    mocks.approveSiteJob.mockResolvedValueOnce({ result: { ...done, outcome: 'failed', error: 'there is no role tech at this site' }, temporaryPassword: null });
+    await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('there is no role tech at this site');
+    mocks.approveSiteJob.mockRejectedValueOnce(Object.assign(new Error('approving this job also needs the users.manage permission'), { name: 'JobNotAllowedError' }));
+    await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(1);
+    mocks.approveSiteJob.mockRejectedValueOnce(Object.assign(new Error('stale'), { name: 'StaleJobError' }));
+    await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(1);
+    expect(stderr()).toContain('no longer waiting');
+    await expect(runCentralApproveJob('nope', { json: false })).resolves.toBe(1);
+  });
+
+  // The CLI prints a failed job's reason itself; the approve step's own warning stays in the
+  // server's log, not on the terminal as a raw JSON line.
+  it('approve-job runs with a logger that keeps errors but not the job-failed warning', async () => {
+    const quiet = { warn: vi.fn(), error: vi.fn() };
+    const child = vi.fn(() => quiet);
+    mocks.jobDeps.mockReturnValueOnce({ logger: { child } });
+    mocks.approveSiteJob.mockResolvedValueOnce({ result: { ...done, outcome: 'failed', error: 'there is no role tech at this site' }, temporaryPassword: null });
+    await expect(runCentralApproveJob(JOB, { json: false })).resolves.toBe(1);
+    expect(child).toHaveBeenCalledWith({}, { level: 'error' });
+    expect(mocks.approveSiteJob).toHaveBeenCalledWith(expect.objectContaining({ logger: quiet }), JOB, expect.anything());
+  });
+
+  it('decline-job declines', async () => {
+    mocks.declineSiteJob.mockResolvedValue({ ...done, outcome: 'declined' });
+    await expect(runCentralDeclineJob(JOB, { json: false })).resolves.toBe(0);
+    expect(mocks.declineSiteJob).toHaveBeenCalledWith(expect.anything(), JOB, expect.objectContaining({ name: 'fred' }));
   });
 });

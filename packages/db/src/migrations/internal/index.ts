@@ -147,6 +147,7 @@ import * as m145 from './145_plugin_data_role';
 import * as m146 from './146_issued_editions';
 import * as m147 from './147_sync_site_reports';
 import * as m148 from './148_site_plans';
+import * as m149 from './149_site_jobs';
 
 export const internalMigrations: Record<string, Migration> = {
   '001_fhir_resources': { up: m001.up, down: m001.down },
@@ -298,4 +299,5 @@ export const internalMigrations: Record<string, Migration> = {
   '146_issued_editions': { up: m146.up, down: m146.down },
   '147_sync_site_reports': { up: m147.up, down: m147.down },
   '148_site_plans': { up: m148.up, down: m148.down },
+  '149_site_jobs': { up: m149.up, down: m149.down },
 };

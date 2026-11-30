@@ -60,6 +60,7 @@ To let people use Studio on this PC as well, add the desktop app set to **Connec
 - Sharing is for the lab's own network. Never open a shared desktop app to the internet.
 - With sync on, each site reports its OpenLDR version, plugins and sync state to central. IT at central sees them under Settings, Sites.
 - Central can also plan a site's plugins, content packs and sync settings. The site's administrator approves every change, under Settings, Central changes.
+- Central can also ask a site to add, disable or reset a user. The site's administrator approves each request, and a new password is shown once to each side.
 
 ## Limits
 

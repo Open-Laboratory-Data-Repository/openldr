@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, servePlan, takePlanResult, type AppContext } from '@openldr/bootstrap';
+import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, servePlan, takePlanResult, serveJobs, takeJobResult, type AppContext } from '@openldr/bootstrap';
 import { parseSiteReport, SITE_REPORT_MAX_BYTES, type PushBatch, type PushResponse, type SyncRecord } from '@openldr/sync';
 
 // Site principal derived from a machine client's bearer token. The user-auth onRequest hook
@@ -251,6 +251,26 @@ export function registerSyncRoutes(app: FastifyInstance<any, any, any, any>, ctx
     if (!principal) return;
     const outcome = await takePlanResult(ctx, principal.siteId, req.body);
     if (outcome === 'invalid') return reply.code(400).send({ error: 'invalid result' });
+    return reply.code(204).send();
+  });
+
+  // POST /api/sync/jobs — central management slice 3. The site's waiting user jobs, oldest first.
+  // Site-scoped by the token. Nothing here runs a job: the site's admin approves each one.
+  app.post('/api/sync/jobs', async (req, reply) => {
+    const principal = await sitePrincipal(req, reply, ctx);
+    if (!principal) return;
+    return reply.code(200).send({ jobs: await serveJobs(ctx, principal.siteId) });
+  });
+
+  // POST /api/sync/job-result — what the site did with one job. The first result wins (204); a
+  // repeat answers { already: true } (200), so the site stops resending. A temporary password in
+  // the body is sealed at once and never logged.
+  app.post('/api/sync/job-result', async (req, reply) => {
+    const principal = await sitePrincipal(req, reply, ctx);
+    if (!principal) return;
+    const outcome = await takeJobResult(ctx, principal.siteId, req.body);
+    if (outcome === 'invalid') return reply.code(400).send({ error: 'invalid result' });
+    if (outcome === 'already') return reply.code(200).send({ already: true });
     return reply.code(204).send();
   });
 

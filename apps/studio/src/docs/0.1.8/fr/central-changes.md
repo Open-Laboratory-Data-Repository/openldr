@@ -7,7 +7,7 @@ Le central peut prévoir les plugins, les packs de contenu et les paramètres de
 Quand le central envoie un nouveau plan, vous recevez une notification : des changements attendent votre approbation.
 
 1. Ouvrez **Paramètres**, puis **Changements du central**.
-2. Lisez la ligne : **Révision**, **Reçue**, **État** et **Changements**.
+2. Lisez la ligne : **Demande** (par exemple Plan, révision 3), **Reçue**, **État** et **Changements**.
 3. Ouvrez le menu à points de la ligne et choisissez **Voir les changements**.
 4. Lisez chaque changement, par exemple `Mettre à jour lab-bench de 0.6.2 vers 0.6.7` ou `Régler l'intervalle de synchronisation sur 30 minutes`.
 5. Lisez **Permissions** sous un plugin. Approuver donne ces permissions au plugin.
@@ -43,6 +43,19 @@ Les changements s'exécutent dans l'ordre : plugins, puis packs de contenu, puis
 
 Si un plugin demande maintenant plus de permissions que celles affichées, l'étape échoue et vous demande de revoir les changements. Ouvrez **Voir les changements** et approuvez à nouveau.
 
+## Approuver une demande d'utilisateur
+
+L'informatique du central peut demander à ce site d'ajouter un utilisateur, de le désactiver ou de lui donner un nouveau mot de passe. Chaque demande est une ligne de **Changements du central**, par exemple `Ajouter l'utilisateur ana comme lab-technician`. Pour en approuver une, il faut aussi **Gérer les utilisateurs**, ou **Réinitialiser les mots de passe** pour une demande de mot de passe.
+
+1. Ouvrez **Paramètres**, puis **Changements du central**.
+2. Ouvrez le menu à points de la demande et choisissez **Approuver**.
+3. Lisez qui l'a demandée au central, puis sélectionnez **Approuver**.
+4. Pour un nouvel utilisateur ou un nouveau mot de passe, copiez le mot de passe depuis la fiche et donnez-le à l'utilisateur.
+
+**Résultat attendu :** La demande affiche **Fait**. L'utilisateur doit changer le mot de passe à la première connexion. La fiche l'affiche une fois ; après sa fermeture, seule la personne du central qui l'a demandé peut le lire, une fois, dans les 7 jours qui suivent la réception du résultat par le central.
+
+Pour refuser une demande, choisissez plutôt **Refuser**. Rien ne change sur ce site, et le central voit que vous avez refusé.
+
 ## Utiliser la CLI
 
 Suivez [Commencer ici](/docs/start-here) pour installer la CLI. `central changes` affiche les changements et la commande exacte pour les approuver. La valeur `--seen` prouve que vous approuvez ce que vous avez vu. Si les changements diffèrent, la commande refuse.
@@ -51,6 +64,13 @@ Suivez [Commencer ici](/docs/start-here) pour installer la CLI. `central changes
 pnpm openldr central changes
 pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
+```
+
+Pour une demande d'utilisateur, `central changes` affiche son identifiant. Approuver un ajout ou une réinitialisation qui réussit affiche le nouveau mot de passe une fois. Une désactivation n'en affiche aucun.
+
+```shell
+pnpm openldr central approve-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
+pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
 ## Limites

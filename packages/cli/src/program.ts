@@ -38,7 +38,8 @@ import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, r
 import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
-import { runCentralChanges, runCentralApprove, runCentralDecline } from './central';
+import { runCentralChanges, runCentralApproveJob, runCentralDeclineJob, runCentralApprove, runCentralDecline } from './central';
+import { runSyncJobList, runSyncJobAdd, runSyncJobDisable, runSyncJobReset, runSyncJobPassword } from './sync-jobs';
 import { runSyncStatus, runSyncNow, runSyncEnroll, runSyncList, runSyncHealth, runSyncSite, runSyncPlanShow, runSyncPlanSet, runSyncPlanCopy, runSyncRotate, runSyncRevoke, runSyncAmend, runSyncMergePatient, runSyncExport, runSyncImport, runSyncQuarantineList, runSyncQuarantineRetry, runSyncDivergenceList, runSyncDivergenceShow, runSyncDivergenceClear } from './sync';
 import { runErrorsList } from './errors';
 import { runUpdateCheck, UPDATE_ERROR_EXIT } from './update';
@@ -1247,6 +1248,37 @@ export function buildProgram(): Command {
     .action(async (fromSiteId: string, toSiteId: string, opts: { json: boolean }) => {
       try { process.exitCode = await runSyncPlanCopy(fromSiteId, toSiteId, opts); } catch (err) { process.stderr.write(`sync plan copy failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
+  // Central management slice 3: user jobs IT asks one site to run. Each waits for that site's admin.
+  const jobGroup = syncGroup.command('job').description("Central: ask a site to add, disable or reset a user; its admin approves each one there");
+  jobGroup.command('list <siteId>').description("List a site's user jobs and their results, newest first")
+    .option('--offset <n>', 'skip this many jobs (default 0)')
+    .option('--limit <n>', 'jobs to list, 1 to 100 (default 50)')
+    .option('--json', 'emit JSON', false)
+    .action(async (siteId: string, opts: { offset?: string; limit?: string; json: boolean }) => {
+      try { process.exitCode = await runSyncJobList(siteId, opts); } catch (err) { process.stderr.write(`sync job list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  jobGroup.command('add-user <siteId> <username>').description('Ask the site to add a user with one role')
+    .requiredOption('--role <slug>', "the user's role at the site")
+    .option('--name <name>', "the user's name")
+    .option('--email <email>', "the user's email")
+    .option('--json', 'emit JSON', false)
+    .action(async (siteId: string, username: string, opts: { role: string; name?: string; email?: string; json: boolean }) => {
+      try { process.exitCode = await runSyncJobAdd(siteId, username, opts); } catch (err) { process.stderr.write(`sync job add-user failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  jobGroup.command('disable-user <siteId> <username>').description("Ask the site to turn a user's account off (refuses without --force)")
+    .option('--force', 'confirm', false).option('--json', 'emit JSON', false)
+    .action(async (siteId: string, username: string, opts: { force: boolean; json: boolean }) => {
+      try { process.exitCode = await runSyncJobDisable(siteId, username, opts); } catch (err) { process.stderr.write(`sync job disable-user failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  jobGroup.command('reset-password <siteId> <username>').description("Ask the site to give a user a new temporary password (refuses without --force)")
+    .option('--force', 'confirm', false).option('--json', 'emit JSON', false)
+    .action(async (siteId: string, username: string, opts: { force: boolean; json: boolean }) => {
+      try { process.exitCode = await runSyncJobReset(siteId, username, opts); } catch (err) { process.stderr.write(`sync job reset-password failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  jobGroup.command('password <siteId> <jobId>').description('Show, once, the temporary password a site sent back for your job').option('--json', 'emit JSON', false)
+    .action(async (siteId: string, jobId: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runSyncJobPassword(siteId, jobId, opts); } catch (err) { process.stderr.write(`sync job password failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   // Central management slice 2, at a site: the changes central plans for this site.
   const centralGroup = program.command('central').description("This site's changes from central: see, approve or decline them");
   centralGroup.command('changes').description('Show what central plans to change on this site').option('--json', 'emit JSON', false)
@@ -1262,6 +1294,14 @@ export function buildProgram(): Command {
   centralGroup.command('decline <revision>').description("Decline central's changes for this revision").option('--json', 'emit JSON', false)
     .action(async (revision: string, opts: { json: boolean }) => {
       try { process.exitCode = await runCentralDecline(revision, opts); } catch (err) { process.stderr.write(`central decline failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  centralGroup.command('approve-job <jobId>').description('Run one user job from central (prints a new password once)').option('--json', 'emit JSON', false)
+    .action(async (jobId: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runCentralApproveJob(jobId, opts); } catch (err) { process.stderr.write(`central approve-job failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  centralGroup.command('decline-job <jobId>').description('Decline one user job from central').option('--json', 'emit JSON', false)
+    .action(async (jobId: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runCentralDeclineJob(jobId, opts); } catch (err) { process.stderr.write(`central decline-job failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   syncGroup.command('rotate <siteId>').description('Rotate a site client secret (prints the new secret once)').option('--json', 'emit JSON', false)
     .action(async (siteId: string, opts: { json: boolean }) => {

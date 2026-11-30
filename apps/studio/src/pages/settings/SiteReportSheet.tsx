@@ -14,6 +14,7 @@ import { fetchSiteHealthOne, type DirectionOutcome, type SiteHealthRow, type Sit
 import { SiteHealthBadge } from './SiteHealthBadge';
 import { useSiteTime } from './useSiteTime';
 import { SitePlanMenuItems, SitePlanTab, useSitePlanEditor, type OtherSite } from './SitePlanTab';
+import { SiteJobsMenuItems, SiteJobsTab, useSiteJobsEditor } from './SiteJobsTab';
 
 // Central management: one site at central. The Report tab (slice 1) is read-only. The Plan tab
 // (slice 2) edits what central plans for the site. Opened from the row menu on Settings > Sites by a
@@ -44,8 +45,9 @@ export function SiteReportSheet({ siteId, open, onOpenChange, otherSites = [] }:
   const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
-  const [tab, setTab] = useState<'report' | 'plan'>('report');
+  const [tab, setTab] = useState<'report' | 'plan' | 'users'>('report');
   const plan = useSitePlanEditor(siteId, open);
+  const jobs = useSiteJobsEditor(siteId, open && tab === 'users');
   useEffect(() => { if (open) setTab('report'); }, [open, siteId]);
   const copyFrom = otherSites.filter((s) => s.siteId !== siteId);
 
@@ -88,13 +90,26 @@ export function SiteReportSheet({ siteId, open, onOpenChange, otherSites = [] }:
           <SheetDescription>{t('sites.report.description', { siteId: row?.name ? `${row.name} (${siteId})` : siteId })}</SheetDescription>
         </SheetHeader>
 
-        <Tabs value={tab} onValueChange={(v) => setTab(v as 'report' | 'plan')} className="flex min-h-0 flex-1 flex-col">
+        <Tabs value={tab} onValueChange={(v) => setTab(v as 'report' | 'plan' | 'users')} className="flex min-h-0 flex-1 flex-col">
         {/* The rule lives on this row, so it runs under both the tabs and the ⋯ menu. */}
         <div className="flex items-center justify-between gap-2 border-b border-border px-4">
           <TabsList className="border-b-0">
             <TabsTrigger value="report">{t('sites.plan.tabReport')}</TabsTrigger>
             <TabsTrigger value="plan">{t('sites.plan.tabPlan')}</TabsTrigger>
+            <TabsTrigger value="users">{t('sites.jobs.tabUsers')}</TabsTrigger>
           </TabsList>
+          {tab === 'users' && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={t('sites.jobs.actions')}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <SiteJobsMenuItems editor={jobs} />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {tab === 'plan' && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -199,6 +214,9 @@ export function SiteReportSheet({ siteId, open, onOpenChange, otherSites = [] }:
         </TabsContent>
         <TabsContent value="plan" className="mt-0 data-[state=inactive]:hidden">
           <SitePlanTab editor={plan} otherSites={copyFrom} />
+        </TabsContent>
+        <TabsContent value="users" className="mt-0 data-[state=inactive]:hidden">
+          <SiteJobsTab editor={jobs} />
         </TabsContent>
         </Tabs>
       </SheetContent>

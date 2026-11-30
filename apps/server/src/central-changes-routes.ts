@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import {
   applyDeps, applySitePlan, declineSitePlan, planDifference, planDifferenceDeps, StalePlanError, type AppContext,
+  approveSiteJob, declineSiteJob, jobDeps,
 } from '@openldr/bootstrap';
-import { parseSitePlan } from '@openldr/sync';
+import { parseSitePlan, parseSiteJob } from '@openldr/sync';
 import { requireCapability } from './rbac';
 
 // Central management slice 2, site side: a site administrator sees the changes central plans for
@@ -10,15 +11,21 @@ import { requireCapability } from './rbac';
 const APPROVE = { preHandler: requireCapability('central.approve') };
 
 export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any, any>, ctx: AppContext): void {
+  // Slice 3: the user jobs this site received, newest state first as stored. Never a password.
+  const jobsView = async () => (await ctx.receivedJobs.list()).map((r) => ({
+    id: r.id, job: parseSiteJob(r.job), receivedAt: r.receivedAt.toISOString(), state: r.state, result: r.result,
+  }));
+
   app.get('/api/central-changes', APPROVE, async () => {
     const row = await ctx.receivedPlan.get();
-    if (!row) return { revision: null };
+    const jobs = await jobsView();
+    if (!row) return { revision: null, jobs };
     const plan = parseSitePlan(row.plan);
     // The changes are worked out only while they can still be approved; afterwards the result says
     // what happened.
     const open = row.state === 'waiting' || row.state === 'failed';
     const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
-    return { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result };
+    return { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, jobs };
   });
 
   // A positive whole number that fits received_plan.revision (a Postgres integer).
@@ -65,6 +72,41 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
       return await declineSitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username });
     } catch (e) {
       return conflict(e, reply);
+    }
+  });
+
+  // Slice 3: approve or decline one user job. The approver also needs the site's own user
+  // permission for the job; the job checks that. The answer is the only place the password is
+  // shown at the site, so it is never cached.
+  const JOB_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const jobConflict = (e: unknown, reply: { code(n: number): { send(b: unknown): unknown } }) => {
+    const name = (e as Error)?.name;
+    if (name === 'StaleJobError') return reply.code(409).send({ error: 'stale' });
+    if (name === 'JobBusyError') return reply.code(409).send({ error: 'busy' });
+    if (name === 'JobNotAllowedError') return reply.code(403).send({ error: (e as Error).message });
+    throw e;
+  };
+
+  app.post('/api/central-changes/jobs/:jobId/approve', APPROVE, async (req, reply) => {
+    const { jobId } = req.params as { jobId: string };
+    reply.header('cache-control', 'no-store');
+    if (!JOB_ID.test(jobId)) return reply.code(400).send({ error: 'invalid job id' });
+    const u = req.user!;
+    try {
+      return await approveSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: u.id, name: u.username, capabilities: u.capabilities });
+    } catch (e) {
+      return jobConflict(e, reply);
+    }
+  });
+
+  app.post('/api/central-changes/jobs/:jobId/decline', APPROVE, async (req, reply) => {
+    const { jobId } = req.params as { jobId: string };
+    if (!JOB_ID.test(jobId)) return reply.code(400).send({ error: 'invalid job id' });
+    const u = req.user!;
+    try {
+      return await declineSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: u.id, name: u.username });
+    } catch (e) {
+      return jobConflict(e, reply);
     }
   });
 }

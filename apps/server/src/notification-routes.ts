@@ -34,8 +34,21 @@ export function registerNotificationRoutes(app: FastifyInstance<any, any, any, a
           return undefined;
         })
         : undefined;
-      const centralChanges = waiting && waiting.state === 'waiting'
-        ? { revision: waiting.revision, receivedAt: waiting.receivedAt.toISOString() }
+      // Slice 3: waiting user jobs from central count too.
+      const jobs = mayApprove
+        ? (await Promise.resolve(ctx.receivedJobs?.list()).catch((err: unknown) => {
+          ctx.logger.warn({ err }, 'received jobs read failed; notification feed continues without them');
+          return undefined;
+        }) ?? []).filter((j) => j.state === 'waiting')
+        : [];
+      const planWaits = Boolean(waiting && waiting.state === 'waiting');
+      const firstJobAt = jobs.map((j) => j.receivedAt.getTime()).sort((a, b) => a - b)[0];
+      const centralChanges = planWaits || jobs.length > 0
+        ? {
+          revision: planWaits ? waiting!.revision : null,
+          jobs: jobs.length,
+          receivedAt: (planWaits ? waiting!.receivedAt : new Date(firstJobAt!)).toISOString(),
+        }
         : null;
       return await listNotifications({ ...ctx, updateState, centralChanges }, userId(req), {
         limit,
