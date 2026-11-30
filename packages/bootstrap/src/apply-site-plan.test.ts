@@ -288,7 +288,7 @@ describe('capability objects', () => {
 
   it('applies when the labels shown match, and acknowledges the manifest objects', async () => {
     const { d } = objDeps();
-    const r = await applySitePlan(d, 3, approver, { 'lab-bench': ['host:db', 'emit-fhir (resourceTypes: Patient)'] });
+    const r = await applySitePlan(d, 3, approver, { 'lab-bench': ['host:db', 'emit-fhir (resourceTypes: ["Patient"])'] });
     expect(r.outcome).toBe('applied');
     expect(d.install).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       approval: { approvedBy: 'site-admin', acknowledgedCapabilities: objCaps },
@@ -299,7 +299,7 @@ describe('capability objects', () => {
     const { d } = objDeps();
     const r = await applySitePlan(d, 3, approver, { 'lab-bench': ['host:db'] });
     expect(r.outcome).toBe('failed');
-    expect(r.steps[0].error).toContain('emit-fhir (resourceTypes: Patient)');
+    expect(r.steps[0].error).toContain('emit-fhir (resourceTypes: ["Patient"])');
     expect(r.steps[0].error).not.toContain('[object Object]');
     expect(d.install).not.toHaveBeenCalled();
   });

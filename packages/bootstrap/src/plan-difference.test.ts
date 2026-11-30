@@ -101,6 +101,6 @@ describe('planDifference', () => {
     const steps = await planDifference(deps({
       findBundle: async () => ({ manifest: { type: 'plugin', capabilities: [{ kind: 'host:db' }, { kind: 'emit-fhir', resourceTypes: ['Patient'] }] } }),
     }), plan({ plugins: [{ id: 'lab-bench', version: '0.6.2' }] }));
-    expect((steps[0] as { capabilities: string[] }).capabilities).toEqual(['host:db', 'emit-fhir (resourceTypes: Patient)']);
+    expect((steps[0] as { capabilities: string[] }).capabilities).toEqual(['host:db', 'emit-fhir (resourceTypes: ["Patient"])']);
   });
 });
