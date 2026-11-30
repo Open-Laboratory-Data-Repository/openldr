@@ -106,6 +106,8 @@ A base interna usa sempre Postgres. Escolha o motor do armazém através de TARG
 | `BLOB_ADAPTER` | minio | Armazenamento de ficheiros: minio ou fs. minio usa um serviço S3, como o Garage incluído. fs guarda os ficheiros na pasta indicada por `BLOB_DIR`. |
 | `BLOB_DIR` | Obrigatório para fs | Pasta que guarda os ficheiros armazenados. |
 | `OPENLDR_INSTALL_KIND` | server | O tipo de instalação: desktop, launcher ou server. A aplicação de ambiente de trabalho e o lançador definem-no. Um site com a sincronização ativa comunica-o ao central. Deixe-o vazio numa instalação Docker. |
+| `OPENLDR_DATA_DIR` | vazio | A pasta de dados do lançador. Uma atualização do OpenLDR aprovada escreve aqui o pedido. A aplicação de ambiente de trabalho e o lançador definem-no. Deixe-o vazio numa instalação Docker. |
+| `OPENLDR_RELEASE_DIR` | vazio | A pasta que contém openldr-release.json. O lançador define-o só quando corre a partir de uma versão publicada. Sem ele, o OpenLDR não se atualiza sozinho. |
 | `S3_ENDPOINT`, `S3_BUCKET` | Obrigatórios para minio | Endereço do serviço de objetos e bucket. |
 | `S3_REGION`, `S3_FORCE_PATH_STYLE` | us-east-1, true | Região S3 e endereçamento por caminho. |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Credenciais privadas, obrigatórias para minio | Acesso ao armazenamento de objetos. O Garage exige o formato de chave suportado. |
