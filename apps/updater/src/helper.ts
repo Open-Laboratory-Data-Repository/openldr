@@ -68,3 +68,16 @@ export function startHelper(d: HelperDeps, t: HelperTimings = { heartbeatMs: 60_
     clearInterval(tickTimer);
   };
 }
+
+/** The one-off container the old helper starts to replace itself: the new updater image by the
+ *  digest IMAGES verified, never pulled, running `main.js handoff` (Codex #788). */
+export function handOffCommand(registry: string, installDir: string, digest: string): string[] {
+  return [
+    'run', '--rm', '-d', '--pull=never',
+    '-v', '/var/run/docker.sock:/var/run/docker.sock',
+    '-v', `${installDir}:${installDir}`,
+    '-e', `OPENLDR_INSTALL_DIR=${installDir}`,
+    `${registry}/openldr-updater@${digest}`, 'node', '/app/main.js', 'handoff',
+  ];
+}
+

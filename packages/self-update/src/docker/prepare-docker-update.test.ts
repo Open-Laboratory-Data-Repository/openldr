@@ -98,6 +98,19 @@ describe('prepareDockerUpdate', () => {
     expect(readdirSync(w)).toEqual(['other-run']);
   });
 
+  it('an empty OPENLDR_UPDATE_BASE, as the overlay passes when it is unset, means the default address (Codex #788)', async () => {
+    const urls: string[] = [];
+    const saved = process.env.OPENLDR_UPDATE_BASE;
+    process.env.OPENLDR_UPDATE_BASE = '';
+    try {
+      await prepareDockerUpdate({ version: '0.1.16', running: '0.1.15', workDir: work(), keys: [KEY], fetch: (async (u: string) => { urls.push(u); return new Response(null, { status: 404 }); }) as typeof fetch }).catch(() => undefined);
+    } finally {
+      if (saved === undefined) delete process.env.OPENLDR_UPDATE_BASE;
+      else process.env.OPENLDR_UPDATE_BASE = saved;
+    }
+    expect(urls[0]).toBe('https://github.com/Open-Laboratory-Data-Repository/openldr/releases/download/v0.1.16/IMAGES');
+  });
+
   it('refuses a bad, older or same version before any download (Review Focus 1)', async () => {
     for (const [v, re] of [['../0.1.16', /not a version/], ['1234567890.0.0', /not a version/], ['0.1.14', /older/], ['0.1.15', /already runs/]] as const) {
       await expect(run(v)).rejects.toThrow(re);

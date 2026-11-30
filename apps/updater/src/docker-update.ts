@@ -54,7 +54,7 @@ type Step =
   | 'prepared' | 'stopping' | 'stopped' | 'dumped' | 'files-written' | 'started-new'
   | 'rb-stopped' | 'rb-files-restored' | 'rb-db-restored' | 'rb-result-written' | 'rb-started-old' | 'done';
 
-interface Attempt { attempt: string; version: string; from: string; revision: number; step: Step; startedNewAt?: string; why?: string }
+interface Attempt { attempt: string; version: string; from: string; revision: number; step: Step; startedNewAt?: string; why?: string; updaterDigest?: string }
 
 const APP_SERVICES = ['api', 'studio', 'web', 'gateway'];
 const WAIT_MS = 600_000;
@@ -121,6 +121,25 @@ function databases(env: string): string[] {
 // ---- the helper's own state --------------------------------------------------------------------
 
 const attemptPath = (d: DockerUpdateDeps) => join(d.stateDir, 'attempt.json');
+const handOffPath = (stateDir: string) => join(stateDir, 'handoff.json');
+
+/** The helper image to hand over to, written only when an update applied (Codex #788): its version
+ *  and the digest IMAGES verified. Null when there is none, or once this helper is that version (the
+ *  hand-off is done, and the record goes). Never from .env alone. */
+export function pendingHandOff(stateDir: string, ownVersion: string): { version: string; digest: string } | null {
+  let h: { version?: unknown; digest?: unknown };
+  try {
+    h = JSON.parse(readFileSync(handOffPath(stateDir), 'utf8')) as typeof h;
+  } catch {
+    return null;
+  }
+  if (typeof h.version !== 'string' || !VERSION.test(h.version) || typeof h.digest !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(h.digest)) return null;
+  if (h.version === ownVersion) {
+    rmSync(handOffPath(stateDir), { force: true });
+    return null;
+  }
+  return { version: h.version, digest: h.digest };
+}
 const finishedPath = (d: DockerUpdateDeps) => join(d.stateDir, 'finished.json');
 const backupDir = (d: DockerUpdateDeps, attempt: string) => join(d.stateDir, `backup-${attempt}`);
 
@@ -316,6 +335,9 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
       if (!IMAGE_ID.test(images[service] ?? '')) throw new Error(`No image id was found for the ${service} service, so the update was not run.`);
     }
     saveOldState(d, a.attempt, images);
+    // The updater image this release ships, as verified in IMAGES: the only one the helper will hand
+    // over to after the update applied (Codex #788).
+    a.updaterDigest = prepared.list.images.find((i) => i.name === 'openldr-updater')?.digest;
   } catch (e) {
     return refuse(message(e));
   }
@@ -371,6 +393,7 @@ async function waitForStart(d: DockerUpdateDeps, a: Attempt): Promise<DockerUpda
   const deadline = Date.parse(a.startedNewAt ?? d.now().toISOString()) + WAIT_MS;
   for (;;) {
     if (started(d, a.attempt)) {
+      if (a.updaterDigest) writeJson(handOffPath(d.stateDir), { version: a.version, digest: a.updaterDigest });
       finish(d, a);
       return 'applied';
     }

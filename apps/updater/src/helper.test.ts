@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { startHelper, type HelperDeps } from './helper';
+import { handOffCommand, startHelper, type HelperDeps } from './helper';
 
 // Central management slice 5: the helper's loop. The heartbeat runs on its own timer, so a long
 // update never makes the api think the helper stopped; ticks never overlap; the helper hands over
@@ -109,3 +109,14 @@ describe('the Compose overlay (amendment G and the anti-goals)', () => {
     expect(u).toContain('restart: unless-stopped');
   });
 });
+
+describe('handOffCommand (Codex #788)', () => {
+  it('runs the verified image by digest, never pulling, and Compose recreates the helper without pulling', () => {
+    const cmd = handOffCommand('ghcr.io/x', '/srv/openldr', `sha256:${'1'.repeat(64)}`);
+    expect(cmd).toContain('--pull=never');
+    expect(cmd).toContain(`ghcr.io/x/openldr-updater@sha256:${'1'.repeat(64)}`);
+    expect(cmd.join(' ')).not.toMatch(/openldr-updater:/);
+    expect(cmd.slice(-3)).toEqual(['node', '/app/main.js', 'handoff']);
+  });
+});
+

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
 import { IMAGE_NAMES } from '@openldr/release';
 import { writeUpdateRequest, type UpdateRequest } from '@openldr/bootstrap/update-files';
-import { resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
+import { pendingHandOff, resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
 
 // Central management slice 5: the Docker helper's update, with fake docker, compose and Postgres
 // tools on a real temporary install folder, state volume and shared update folder.
@@ -359,6 +359,32 @@ describe('runDockerUpdate, Codex #782', () => {
     expect(await resumeDockerUpdate(s.deps)).toBe('failed');
     expect(s.result()!.error).toMatch(/left stopped/);
     expect(s.log.filter((l) => l.startsWith('compose up'))).toEqual([]);
+  });
+});
+
+// Codex #788: the helper hands over only to the updater image of an update that applied, by the
+// digest it verified, never because .env names a newer version.
+describe('pendingHandOff', () => {
+  it('after an update applied, names the new version and the verified updater digest, until the new helper runs', async () => {
+    const s = setup();
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('applied');
+    expect(pendingHandOff(s.stateDir, '0.1.15')).toEqual({ version: '0.1.16', digest: `sha256:${'1'.repeat(64)}` });
+    expect(pendingHandOff(s.stateDir, '0.1.16')).toBeNull();
+    expect(pendingHandOff(s.stateDir, '0.1.15')).toBeNull();
+  });
+
+  it('a .env edited by hand, a rollback, or a failed update hands over nothing', async () => {
+    const edited = setup({ env: ENV.replace('0.1.15', '0.1.16') });
+    expect(pendingHandOff(edited.stateDir, '0.1.15')).toBeNull();
+    const rb = setup({ startsNew: false });
+    writeUpdateRequest(rb.dataDir, request());
+    expect(await runDockerUpdate(rb.deps)).toBe('rolled_back');
+    expect(pendingHandOff(rb.stateDir, '0.1.15')).toBeNull();
+    const failed = setup({ prepareError: 'not signed' });
+    writeUpdateRequest(failed.dataDir, request());
+    expect(await runDockerUpdate(failed.deps)).toBe('failed');
+    expect(pendingHandOff(failed.stateDir, '0.1.15')).toBeNull();
   });
 });
 

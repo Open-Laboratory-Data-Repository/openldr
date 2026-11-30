@@ -3,8 +3,8 @@ import { chmodSync, chownSync, mkdirSync, readFileSync, statfsSync } from 'node:
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { prepareDockerUpdate, writeHelperHeartbeat, type FileOwner } from '@openldr/self-update';
-import { resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
-import { startHelper } from './helper';
+import { pendingHandOff, resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
+import { handOffCommand, startHelper } from './helper';
 
 // Central management slice 5: the `updater` container's entry. It wires the update and the loop to
 // the real Docker, Compose and PostgreSQL tools in this image. `main.js handoff` is the one-off
@@ -87,20 +87,12 @@ function deps(): DockerUpdateDeps {
   };
 }
 
-/** -1, 0 or 1 for two X.Y.Z versions; 0 when either is not one. */
-function compare(a: string, b: string): number {
-  const x = /^(\d+)\.(\d+)\.(\d+)$/.exec(a);
-  const y = /^(\d+)\.(\d+)\.(\d+)$/.exec(b);
-  if (!x || !y) return 0;
-  for (let i = 1; i <= 3; i++) if (Number(x[i]) !== Number(y[i])) return Number(x[i]) < Number(y[i]) ? -1 : 1;
-  return 0;
-}
-
 async function main(): Promise<void> {
   if (!installDir) throw new Error('OPENLDR_INSTALL_DIR is not set, so the helper does not know the install folder.');
   if (process.argv[2] === 'handoff') {
     // Run from the new image by the old helper: replace the `updater` container, then end.
-    await compose(['up', '-d', '--no-deps', 'updater']);
+    // The image was pulled by digest and tagged by the old helper: never pull here (Codex #788).
+    await compose(['up', '-d', '--no-deps', '--pull', 'never', 'updater']);
     return;
   }
   const d = deps();
@@ -118,17 +110,13 @@ async function main(): Promise<void> {
     heartbeat: () => writeHelperHeartbeat(DATA_DIR, { version: ownVersion, at: new Date().toISOString() }, API_USER),
     resume: () => resumeDockerUpdate(d),
     update: () => runDockerUpdate(d),
-    needsHandOff: () => compare(ownVersion, envValue('OPENLDR_VERSION') ?? '') < 0,
+    // Only after an update applied, to the image it verified (Codex #788): never from .env alone.
+    needsHandOff: () => pendingHandOff(STATE_DIR, ownVersion) !== null,
     handOff: async () => {
-      const version = envValue('OPENLDR_VERSION') ?? '';
-      log(`helper ${ownVersion}: handing over to the helper of ${version}`);
-      await run('docker', [
-        'run', '--rm', '-d',
-        '-v', '/var/run/docker.sock:/var/run/docker.sock',
-        '-v', `${installDir}:${installDir}`,
-        '-e', `OPENLDR_INSTALL_DIR=${installDir}`,
-        `${registry}/openldr-updater:${version}`, 'node', '/app/main.js', 'handoff',
-      ]);
+      const h = pendingHandOff(STATE_DIR, ownVersion);
+      if (!h) return;
+      log(`helper ${ownVersion}: handing over to the helper of ${h.version} (${h.digest})`);
+      await run('docker', handOffCommand(registry, installDir, h.digest));
     },
     log,
   });

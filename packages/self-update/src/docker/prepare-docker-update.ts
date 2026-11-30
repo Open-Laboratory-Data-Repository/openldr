@@ -44,7 +44,8 @@ export async function prepareDockerUpdate(input: PrepareDockerUpdateInput): Prom
   if (order < 0) throw new Error(`OpenLDR ${v} is older than ${input.running}, which this server runs. A plan never moves OpenLDR back.`);
 
   const get = input.fetch ?? fetch;
-  const base = (input.base ?? process.env.OPENLDR_UPDATE_BASE ?? DEFAULT_UPDATE_BASE).replace(/\/+$/, '');
+  // An empty value, as the Compose overlay passes when OPENLDR_UPDATE_BASE is unset, means the default (Codex #788).
+  const base = (input.base || process.env.OPENLDR_UPDATE_BASE || DEFAULT_UPDATE_BASE).replace(/\/+$/, '');
   const url = (file: string) => `${base}/v${v}/${file}`;
   mkdirSync(input.workDir, { recursive: true });
   const dl = mkdtempSync(join(input.workDir, 'docker-'));
