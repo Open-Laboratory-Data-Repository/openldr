@@ -1588,6 +1588,7 @@ export const pt: EnShape = {
       terminology_import_done: 'Importação de terminologia concluída',
       terminology_import_failed: 'Falha na importação de terminologia',
       update_available: 'Atualização disponível',
+      central_changes_waiting: 'Alterações do central',
     },
     body: {
       sync_diverged: 'Sincronização divergente para {{entityId}}',
@@ -1600,6 +1601,7 @@ export const pt: EnShape = {
       terminology_import_done: '{{systemType}} importado ({{conceptsLoaded}} conceitos).',
       terminology_import_failed: 'Falha na importação de {{systemType}}: {{error}}',
       update_available: 'A versão {{version}} está disponível. Esta instalação utiliza {{running}}.',
+      central_changes_waiting: 'A revisão {{revision}} das alterações do central aguarda a sua aprovação.',
     },
     history: {
       viewAll: 'Ver tudo',

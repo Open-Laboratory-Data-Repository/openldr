@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  centralChangesToNotification,
   syncRowToNotification,
   auditRowToNotification,
   passesPrefs,
@@ -109,5 +110,26 @@ describe('passesPrefs', () => {
   it('PRIORITY_RANK orders info < warning < critical', () => {
     expect(PRIORITY_RANK.info).toBeLessThan(PRIORITY_RANK.warning);
     expect(PRIORITY_RANK.warning).toBeLessThan(PRIORITY_RANK.critical);
+  });
+});
+
+// Central management slice 2: changes from central wait for a site administrator.
+describe('centralChangesToNotification', () => {
+  it('names the waiting revision and links to Central changes', () => {
+    expect(centralChangesToNotification({ revision: 4, receivedAt: '2026-11-30T12:00:00.000Z' })).toEqual({
+      id: 'central-changes:4',
+      type: 'central_changes_waiting',
+      priority: 'warning',
+      title: 'Changes from central wait for approval',
+      body: 'Revision 4 waits for a site administrator.',
+      linkTo: '/settings/central-changes',
+      createdAt: '2026-11-30T12:00:00.000Z',
+      readAt: null,
+      metadata: { revision: 4 },
+    });
+  });
+
+  it('is null when nothing waits', () => {
+    expect(centralChangesToNotification(null)).toBeNull();
   });
 });

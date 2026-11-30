@@ -4026,7 +4026,8 @@ export type NotificationType =
   | 'sync_diverged' | 'sync_failed' | 'sync_quarantined'
   | 'plugin_crashed' | 'system_crashed' | 'auth_failed' | 'site_revoked'
   | 'terminology_import_done' | 'terminology_import_failed'
-  | 'update_available';
+  | 'update_available'
+  | 'central_changes_waiting';
 
 export interface Notification {
   id: string;

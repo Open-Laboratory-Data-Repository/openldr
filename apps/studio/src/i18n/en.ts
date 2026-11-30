@@ -1600,6 +1600,7 @@ export const en = {
       terminology_import_done: 'Terminology import complete',
       terminology_import_failed: 'Terminology import failed',
       update_available: 'Update available',
+      central_changes_waiting: 'Changes from central',
     },
     body: {
       sync_diverged: 'Sync diverged for {{entityId}}',
@@ -1612,6 +1613,7 @@ export const en = {
       terminology_import_done: '{{systemType}} imported ({{conceptsLoaded}} concepts).',
       terminology_import_failed: '{{systemType}} import failed: {{error}}',
       update_available: 'Version {{version}} is available. This install is running {{running}}.',
+      central_changes_waiting: "Revision {{revision}} of central's changes waits for your approval.",
     },
     history: {
       viewAll: 'View all',

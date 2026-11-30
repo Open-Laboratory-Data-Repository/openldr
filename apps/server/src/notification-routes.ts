@@ -25,7 +25,19 @@ export function registerNotificationRoutes(app: FastifyInstance<any, any, any, a
         ctx.logger.warn({ err }, 'update state read failed; notification feed continues without it');
         return undefined;
       });
-      return await listNotifications({ ...ctx, updateState }, userId(req), {
+      // Central management slice 2: a waiting plan revision, only for a user who may approve it.
+      // Its own catch, for the same reason as the update read above.
+      const mayApprove = req.user?.capabilities?.includes('central.approve') ?? false;
+      const waiting = mayApprove
+        ? await Promise.resolve(ctx.receivedPlan?.get()).catch((err: unknown) => {
+          ctx.logger.warn({ err }, 'received plan read failed; notification feed continues without it');
+          return undefined;
+        })
+        : undefined;
+      const centralChanges = waiting && waiting.state === 'waiting'
+        ? { revision: waiting.revision, receivedAt: waiting.receivedAt.toISOString() }
+        : null;
+      return await listNotifications({ ...ctx, updateState, centralChanges }, userId(req), {
         limit,
         offset,
         unreadOnly: q.unreadOnly === 'true',

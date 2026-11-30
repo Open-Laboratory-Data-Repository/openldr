@@ -39,6 +39,7 @@ import { registerNetworkRoutes } from './network-routes';
 import { registerSettingsRoutes } from './settings-routes';
 import { registerActivityRoutes } from './activity-routes';
 import { registerNotificationRoutes } from './notification-routes';
+import { registerCentralChangesRoutes } from './central-changes-routes';
 import { registerMePreferencesRoutes } from './me-preferences-routes';
 import { registerSetupRoutes } from './setup-routes';
 import { registerSampleDataRoutes } from './sample-data-routes';
@@ -254,6 +255,7 @@ export async function buildApp(ctx: AppContext) {
   registerSettingsRoutes(app, ctx);
   registerActivityRoutes(app, ctx);
   registerNotificationRoutes(app, ctx);
+  registerCentralChangesRoutes(app, ctx);
   registerMePreferencesRoutes(app, ctx);
   registerSetupRoutes(app, ctx);
   registerSampleDataRoutes(app, ctx);

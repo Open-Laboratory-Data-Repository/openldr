@@ -155,3 +155,28 @@ describe('notification routes', () => {
     expect(after.json().notifications).toEqual([]);
   });
 });
+
+// Central management slice 2: a waiting plan revision shows only to a user who may approve it.
+describe('notification routes: changes from central', () => {
+  async function ctxWith(state: string) {
+    const ctx = await buildCtx();
+    ctx.receivedPlan = { get: async () => ({ revision: 4, plan: {}, receivedAt: new Date('2026-11-30T12:00:00.000Z'), state, result: null, resultAt: null, resultSent: false }) };
+    return ctx;
+  }
+  const types = (res: { json(): { notifications: { type: string }[] } }) => res.json().notifications.map((n) => n.type);
+
+  it('shows the notice to a holder of central.approve while a revision waits', async () => {
+    const res = await appWithUser([], await ctxWith('waiting'), ['notifications.view', 'central.approve']).inject({ method: 'GET', url: '/api/notifications' });
+    expect(types(res)).toContain('central_changes_waiting');
+  });
+
+  it('not to a user without central.approve', async () => {
+    const res = await appWithUser([], await ctxWith('waiting'), ['notifications.view']).inject({ method: 'GET', url: '/api/notifications' });
+    expect(types(res)).not.toContain('central_changes_waiting');
+  });
+
+  it('not once the revision is applied', async () => {
+    const res = await appWithUser([], await ctxWith('applied'), ['notifications.view', 'central.approve']).inject({ method: 'GET', url: '/api/notifications' });
+    expect(types(res)).not.toContain('central_changes_waiting');
+  });
+});

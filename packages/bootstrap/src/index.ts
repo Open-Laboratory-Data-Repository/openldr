@@ -2789,7 +2789,7 @@ export type { StorageCopyReport } from './storage-copy';
 export {
   listNotifications, markNotificationsRead, markAllNotificationsRead,
   getNotificationPrefs, saveNotificationPrefs,
-  syncRowToNotification, auditRowToNotification, passesPrefs, PRIORITY_RANK,
+  syncRowToNotification, auditRowToNotification, centralChangesToNotification, passesPrefs, PRIORITY_RANK,
 } from './notifications';
 export type { Notification, NotificationType, NotificationPriority, NotificationPreference, NotificationCtx } from './notifications';
 
