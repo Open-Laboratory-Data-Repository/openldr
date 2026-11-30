@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { makeMigratedDb } from '@openldr/db/testing';
 import { createReceivedJobStore } from '@openldr/db';
-import { createSiteJobRunner, type SiteJobRunnerDeps } from './site-job-runner';
+import { createSiteJobRunner, readJobResultAnswer, type SiteJobRunnerDeps } from './site-job-runner';
 
 const ID1 = '11111111-1111-4111-8111-111111111111';
 const ID2 = '22222222-2222-4222-8222-222222222222';
@@ -73,5 +73,31 @@ describe('site job runner', () => {
     await store.finish(ID1, 'done', { jobId: ID1, outcome: 'done', by: 'site-admin', at: AT, error: null, temporaryPassword: null }, AT, 'sealed(Pass2wordFirst99)');
     await createSiteJobRunner(deps).runCycle();
     expect(JSON.stringify([logger.warn.mock.calls, logger.debug.mock.calls, logger.error.mock.calls])).not.toContain('Pass2word');
+  });
+
+  it('one result that cannot be sent does not hold back the others', async () => {
+    const ID3 = '33333333-3333-4333-8333-333333333333';
+    const send = vi.fn(async (r: { jobId: string }) => { if (r.jobId === ID1) throw Object.assign(new Error('central responded 400'), { status: 400 }); return 'stored' as const; });
+    const { deps, store, logger } = await setup({ sendResult: send as never });
+    await store.receive([job(ID1), job(ID3)]);
+    for (const id of [ID1, ID3]) {
+      await store.start(id);
+      await store.finish(id, 'done', { jobId: id, outcome: 'done', by: 'site-admin', at: AT, error: null, temporaryPassword: null }, AT, 'sealed(Pass2wordFirst99)');
+    }
+    await createSiteJobRunner(deps).runCycle();
+    expect((await store.outbound()).map((o) => o.row.id)).toEqual([ID1]);
+    expect(await store.get(ID3)).toMatchObject({ resultSent: true });
+    expect(JSON.stringify(logger.warn.mock.calls)).toContain(ID1);
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('Pass2word');
+  });
+});
+
+describe('readJobResultAnswer', () => {
+  it('only 204, or 200 with already: true, means central has the result', () => {
+    expect(readJobResultAnswer(204, null)).toBe('stored');
+    expect(readJobResultAnswer(200, { already: true })).toBe('already');
+    for (const [status, body] of [[200, {}], [200, { already: 'yes' }], [202, null], [201, { ok: true }], [200, null]] as const) {
+      expect(() => readJobResultAnswer(status, body), `${status} ${JSON.stringify(body)}`).toThrow();
+    }
   });
 });

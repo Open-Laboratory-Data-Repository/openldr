@@ -67,7 +67,7 @@ import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, ty
 import { createDrainWorker } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { createSitePlanRunner } from './site-plan-runner';
-import { createSiteJobRunner } from './site-job-runner';
+import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
@@ -2079,7 +2079,11 @@ const reporting: ReportingApi = {
     const jobRunner = createSiteJobRunner({
       getToken: () => tokenProvider.getToken(),
       fetchJobs: async (token) => (await (await postSync(`${syncCfg.centralUrl}/api/sync/jobs`, {}, token)).json()) as { jobs: unknown[] },
-      sendResult: async (result, token) => ((await postSync(`${syncCfg.centralUrl}/api/sync/job-result`, result, token)).status === 200 ? 'already' : 'stored'),
+      sendResult: async (result, token) => {
+        const res = await postSync(`${syncCfg.centralUrl}/api/sync/job-result`, result, token);
+        const body = res.status === 204 ? null : await res.json().catch(() => null);
+        return readJobResultAnswer(res.status, body);
+      },
       store: receivedJobs,
       unseal: (sealed) => syncDecrypt(sealed),
       onNewJobs: async (ids) => {
