@@ -60,7 +60,13 @@ describe('installMarketplaceBundle', () => {
     expect(s.marketplacePacks.install).toHaveBeenCalledWith(expect.anything(), { actor: { ...actor, capabilities: 'all' }, auditActor });
   });
 
+  it('refuses a content pack when the installer capabilities were not given, before touching the store', async () => {
+    const s = stores();
+    await expect(installMarketplaceBundle(s as never, bundleOf('content-pack'), { actor })).rejects.toThrow(/what the installer may grant/);
+    expect(s.marketplacePacks.install).not.toHaveBeenCalled();
+  });
+
   it('says so when the store for that kind is missing', async () => {
-    await expect(installMarketplaceBundle({} as never, bundleOf('content-pack'), { actor })).rejects.toThrow(/content pack/);
+    await expect(installMarketplaceBundle({} as never, bundleOf('content-pack'), { actor, installerCapabilities: 'all' })).rejects.toThrow(/content pack/);
   });
 });

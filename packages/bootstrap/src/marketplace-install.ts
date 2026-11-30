@@ -17,7 +17,8 @@ export interface InstallStores {
 
 export interface InstallBundleOptions {
   actor: { id?: string | null; name: string };
-  /** What the installer may grant a content pack. Absent means 'all', as the pack installer reads it. */
+  /** What the installer may grant a content pack. Required for a pack: a pack install without it is
+   *  refused, because the pack installer would read a missing value as 'all'. Unused otherwise. */
   installerCapabilities?: InstallerCapabilities;
   /** For a plugin or a form: who approved, and the capabilities they acknowledged. */
   approval?: InstallApproval;
@@ -34,8 +35,9 @@ export async function installMarketplaceBundle(stores: InstallStores, bundle: Bu
   const type = bundle.manifest.type;
   if (type === 'content-pack') {
     if (!stores.marketplacePacks) throw new Error('cannot install a content pack here');
+    if (opts.installerCapabilities === undefined) throw new Error('a content pack install must say what the installer may grant');
     const result = await stores.marketplacePacks.install(bundle, {
-      actor: { ...opts.actor, ...(opts.installerCapabilities !== undefined ? { capabilities: opts.installerCapabilities } : {}) },
+      actor: { ...opts.actor, capabilities: opts.installerCapabilities },
       ...(opts.auditActor ? { auditActor: opts.auditActor } : {}),
       ...(opts.sourceRef ? { sourceRef: opts.sourceRef } : {}),
     });
