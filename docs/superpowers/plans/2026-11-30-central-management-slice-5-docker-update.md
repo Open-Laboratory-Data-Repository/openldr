@@ -478,3 +478,15 @@ request and never the heartbeat age. The helper does not read the database.
   its checkpoint, resume twice, and check the end state, including after `files-written` before
   any `up`, after a success whose request the api already cleared, and after the old api already
   settled a rollback result.
+
+### D3. Two corrections to D2 (relay #759)
+
+- **A new attempt starts only** when there is no active checkpoint (no `attempt.json`, or one at
+  `done`) **and** the request's attempt id is not one the helper already finished. The helper keeps
+  the ids of finished attempts in `updater-state/finished.json`. Tests: a request repeating a
+  finished id is refused, and a request with a new id while another attempt is active waits until
+  that one is `done`.
+- **The rollback's result is a checkpoint of its own.** After the database restore, the helper
+  writes `result.json`, then the checkpoint `rb-result-written`, then starts the old api, then
+  `rb-started-old`. Resume at `rb-started-old`, or at `rb-result-written` with the old api healthy,
+  marks `done` even when the request and the result are both gone (the old api settled them).
