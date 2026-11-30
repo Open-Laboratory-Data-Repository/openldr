@@ -52,7 +52,7 @@ IT at central can ask this site to add a user, turn a user off, or give a user a
 3. Read who at central asked for it, then select **Approve**.
 4. For a new user or a new password, copy the password from the sheet and give it to the user.
 
-**Expected result:** The request shows **Done**. The user must change the password at first sign-in. The sheet shows it once; after you close it, only the person at central who asked can read it, once, within 7 days.
+**Expected result:** The request shows **Done**. The user must change the password at first sign-in. The sheet shows it once; after you close it, only the person at central who asked can read it, once, within 7 days of central receiving the result.
 
 To refuse a request, choose **Decline** instead. Nothing changes at this site, and central sees that you declined.
 
@@ -66,7 +66,7 @@ pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
 ```
 
-For a user request, `central changes` prints its id. Approving it prints a new password once.
+For a user request, `central changes` prints its id. Approving an add or a reset that works prints the new password once. A disable prints none.
 
 ```shell
 pnpm openldr central approve-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e

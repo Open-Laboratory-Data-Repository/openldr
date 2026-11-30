@@ -239,7 +239,7 @@ Open the dots menu beside the tabs and choose **Add user**, **Disable user** or 
 
 ### 3. Read the new password
 
-When the site has approved a new user or a reset, open the request's dots menu and choose **Show password**. Only you, who asked, see it, and only once, within 7 days.
+When the site has approved a new user or a reset, open the request's dots menu and choose **Show password**. Only you, who asked, see it, and only once, within 7 days of central receiving the site's answer. A disable has no password.
 
 **Expected result:** The request shows **Waiting at the site** until its administrator acts, then **Done**, **Declined** or **Failed** with the reason.
 
@@ -285,8 +285,10 @@ On central, sync job sends and reads user requests. Disable and reset need --for
 
 ```shell
 pnpm openldr sync job add-user lab-a ana --role lab-technician --name "Ana M"
+pnpm openldr sync job disable-user lab-a ben --force
 pnpm openldr sync job reset-password lab-a ana --force
 pnpm openldr sync job list lab-a
+pnpm openldr sync job list lab-a --offset 50
 pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 

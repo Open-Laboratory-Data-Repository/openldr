@@ -52,7 +52,7 @@ L'informatique du central peut demander à ce site d'ajouter un utilisateur, de 
 3. Lisez qui l'a demandée au central, puis sélectionnez **Approuver**.
 4. Pour un nouvel utilisateur ou un nouveau mot de passe, copiez le mot de passe depuis la fiche et donnez-le à l'utilisateur.
 
-**Résultat attendu :** La demande affiche **Fait**. L'utilisateur doit changer le mot de passe à la première connexion. La fiche l'affiche une fois ; après sa fermeture, seule la personne du central qui l'a demandé peut le lire, une fois, dans les 7 jours.
+**Résultat attendu :** La demande affiche **Fait**. L'utilisateur doit changer le mot de passe à la première connexion. La fiche l'affiche une fois ; après sa fermeture, seule la personne du central qui l'a demandé peut le lire, une fois, dans les 7 jours qui suivent la réception du résultat par le central.
 
 Pour refuser une demande, choisissez plutôt **Refuser**. Rien ne change sur ce site, et le central voit que vous avez refusé.
 
@@ -66,7 +66,7 @@ pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
 ```
 
-Pour une demande d'utilisateur, `central changes` affiche son identifiant. L'approuver affiche un nouveau mot de passe une fois.
+Pour une demande d'utilisateur, `central changes` affiche son identifiant. Approuver un ajout ou une réinitialisation qui réussit affiche le nouveau mot de passe une fois. Une désactivation n'en affiche aucun.
 
 ```shell
 pnpm openldr central approve-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e

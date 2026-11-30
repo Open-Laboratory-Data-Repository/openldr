@@ -52,7 +52,7 @@ A informática do central pode pedir a este site que adicione um utilizador, o d
 3. Leia quem o pediu no central e selecione **Aprovar**.
 4. Para um novo utilizador ou uma nova palavra-passe, copie a palavra-passe da folha e dê-a ao utilizador.
 
-**Resultado esperado:** O pedido mostra **Feito**. O utilizador tem de mudar a palavra-passe no primeiro início de sessão. A folha mostra-a uma vez; depois de a fechar, só a pessoa do central que a pediu a pode ler, uma vez, dentro de 7 dias.
+**Resultado esperado:** O pedido mostra **Feito**. O utilizador tem de mudar a palavra-passe no primeiro início de sessão. A folha mostra-a uma vez; depois de a fechar, só a pessoa do central que a pediu a pode ler, uma vez, dentro de 7 dias depois de o central receber o resultado.
 
 Para recusar um pedido, escolha antes **Recusar**. Nada muda neste site, e o central vê que recusou.
 
@@ -66,7 +66,7 @@ pnpm openldr central approve 3 --seen 1a2b3c4d5e6f
 pnpm openldr central decline 3
 ```
 
-Para um pedido de utilizador, `central changes` mostra o seu identificador. Aprová-lo mostra uma nova palavra-passe uma vez.
+Para um pedido de utilizador, `central changes` mostra o seu identificador. Aprovar uma adição ou uma reposição que resulte mostra a nova palavra-passe uma vez. Uma desativação não mostra nenhuma.
 
 ```shell
 pnpm openldr central approve-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e

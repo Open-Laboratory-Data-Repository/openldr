@@ -239,7 +239,7 @@ Ouvrez le menu à points à côté des onglets et choisissez **Ajouter un utilis
 
 ### 3. Lire le nouveau mot de passe
 
-Quand le site a approuvé un nouvel utilisateur ou une réinitialisation, ouvrez le menu à points de la demande et choisissez **Afficher le mot de passe**. Vous seul, qui l'avez demandé, le voyez, une seule fois, dans les 7 jours.
+Quand le site a approuvé un nouvel utilisateur ou une réinitialisation, ouvrez le menu à points de la demande et choisissez **Afficher le mot de passe**. Vous seul, qui l'avez demandé, le voyez, une seule fois, dans les 7 jours qui suivent la réception de la réponse du site par le central. Une désactivation n'a pas de mot de passe.
 
 **Résultat attendu :** La demande affiche **En attente sur le site** jusqu'à l'action de son administrateur, puis **Fait**, **Refusée** ou **En échec** avec la raison.
 
@@ -285,8 +285,10 @@ Sur le central, sync job envoie et lit les demandes d'utilisateur. Désactiver e
 
 ```shell
 pnpm openldr sync job add-user lab-a ana --role lab-technician --name "Ana M"
+pnpm openldr sync job disable-user lab-a ben --force
 pnpm openldr sync job reset-password lab-a ana --force
 pnpm openldr sync job list lab-a
+pnpm openldr sync job list lab-a --offset 50
 pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 

@@ -239,7 +239,7 @@ Abra o menu de pontos ao lado dos separadores e escolha **Adicionar utilizador**
 
 ### 3. Ler a nova palavra-passe
 
-Quando o site aprovou um novo utilizador ou uma reposição, abra o menu de pontos do pedido e escolha **Mostrar palavra-passe**. Só a pessoa que o pediu a vê, uma única vez, dentro de 7 dias.
+Quando o site aprovou um novo utilizador ou uma reposição, abra o menu de pontos do pedido e escolha **Mostrar palavra-passe**. Só a pessoa que o pediu a vê, uma única vez, dentro de 7 dias depois de o central receber a resposta do site. Uma desativação não tem palavra-passe.
 
 **Resultado esperado:** O pedido mostra **A aguardar no site** até o administrador agir, depois **Feito**, **Recusado** ou **Falhou** com o motivo.
 
@@ -285,8 +285,10 @@ No central, sync job envia e lê os pedidos de utilizador. Desativar e repor pre
 
 ```shell
 pnpm openldr sync job add-user lab-a ana --role lab-technician --name "Ana M"
+pnpm openldr sync job disable-user lab-a ben --force
 pnpm openldr sync job reset-password lab-a ana --force
 pnpm openldr sync job list lab-a
+pnpm openldr sync job list lab-a --offset 50
 pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 ```
 
