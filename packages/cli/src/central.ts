@@ -89,11 +89,16 @@ export async function runCentralChanges(opts: JsonOpt): Promise<number> {
     const open = row.state === 'waiting' || row.state === 'failed';
     const steps = open && plan ? await planDifference(planDifferenceDeps(ctx), plan) : [];
     // seen: the fingerprint `central approve --seen` needs, for scripts that read --json.
-    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, steps, result: row.result, ...(open ? { seen: seenFingerprint(steps as Step[]) } : {}), jobs };
-    const state = row.state === 'updating' && plan?.openldrVersion ? `Updating to ${plan.openldrVersion}` : row.state;
+    // Slice 4: while OpenLDR updates, the version it updates to, as the route sends it (Codex #741).
+    const updatingTo = row.state === 'updating' && plan?.openldrVersion ? plan.openldrVersion : null;
+    const payload = { revision: row.revision, receivedAt: row.receivedAt.toISOString(), state: row.state, ...(updatingTo ? { updatingTo } : {}), steps, result: row.result, ...(open ? { seen: seenFingerprint(steps as Step[]) } : {}), jobs };
+    const state = updatingTo ? `Updating to ${updatingTo}` : row.state;
     const restarts = open && steps.some((s) => s.kind === 'openldr');
+    // A failed revision names its failing step and reason first, as Studio shows it (Codex #741).
+    const bad = row.state === 'failed' ? (row.result as { steps?: Array<{ kind: string; id: string; to: string; ok: boolean; error: string | null }> } | null)?.steps?.find((x) => !x.ok) : undefined;
     const human = [
       `revision ${row.revision}, ${safe(state)}, received ${row.receivedAt.toISOString()}`,
+      ...(bad ? [`failed at ${safe(`${resultName(bad)}: ${bad.error ?? ''}`)}`] : []),
       ...(open ? (steps.length === 0 ? ['no changes: this site already matches'] : steps.map((s) => stepLine(s as Step))) : []),
       ...(restarts ? [RESTART_WARNING] : []),
       ...(open ? [`to approve these changes: openldr central approve ${row.revision} --seen ${seenFingerprint(steps as Step[])}`] : []),

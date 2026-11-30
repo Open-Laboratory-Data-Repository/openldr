@@ -239,6 +239,22 @@ describe('openldr central and an OpenLDR update', () => {
     expect(mocks.planDifference).not.toHaveBeenCalled();
   });
 
+  it('--json carries updatingTo while the update runs, as the route does (Codex #741)', async () => {
+    mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan: { ...plan, openldrVersion: '0.1.16' }, receivedAt: new Date('2026-11-30T11:00:00.000Z'), state: 'updating', result: null, resultAt: null, resultSent: false });
+    await runCentralChanges({ json: true });
+    expect(JSON.parse(stdout())).toMatchObject({ revision: 3, state: 'updating', updatingTo: '0.1.16', steps: [] });
+  });
+
+  it('a failed revision prints the failing step and its reason before the steps to retry (Codex #741)', async () => {
+    const failed = { revision: 3, outcome: 'failed', by: 'fred', at: '2026-11-30T12:00:00.000Z', steps: [{ kind: 'openldr', id: 'openldr', to: '0.1.16', ok: false, error: 'OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.14 was put back.' }] };
+    mockCtx.receivedPlan.get.mockResolvedValueOnce({ revision: 3, plan, receivedAt: new Date('2026-11-30T11:00:00.000Z'), state: 'failed', result: failed, resultAt: failed.at, resultSent: false });
+    mocks.planDifference.mockResolvedValue([update(false)]);
+    await runCentralChanges({ json: false });
+    const text = stdout();
+    expect(text).toContain('failed at OpenLDR 0.1.16: OpenLDR 0.1.16 did not start within 180 seconds, so 0.1.14 was put back.');
+    expect(text.indexOf('failed at OpenLDR')).toBeLessThan(text.indexOf('- Update OpenLDR'));
+  });
+
   it('approve that starts an update says the rest already ran, unless the update came first', async () => {
     mocks.planDifference.mockResolvedValue([...steps, update(false)]);
     mocks.applySitePlan.mockResolvedValue({ revision: 3, outcome: 'updating', version: '0.1.16', at: '2026-11-30T12:00:00.000Z' });
