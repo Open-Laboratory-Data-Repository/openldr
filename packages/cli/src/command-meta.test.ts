@@ -356,6 +356,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'sync enroll': ['siteId', '--name', '--central-url'],
   'sync rotate': ['siteId'],
   'sync revoke': ['siteId'],
+  'sync site': ['siteId'],
   'sync amend': ['--resource-type', '--id', '--status', '--reason', '--patch', '--agent', '--activity'],
   'sync merge-patient': ['--survivor', '--duplicate', '--reason', '--agent'],
   'sync export': ['--kind', '--site', '--from'],

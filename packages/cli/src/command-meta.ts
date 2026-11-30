@@ -456,6 +456,9 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // (packages/bootstrap/src/sync-bundle.ts:280, :317).
   'sync import': { kind: 'app', capability: 'sync.manage', destructive: true, paths: [inFile('file')] },
   'sync list': { kind: 'app', capability: 'sync.manage' }, // :332
+  // Central management slice 1: GET /api/settings/sync/site-health and /:siteId need central.manage.
+  'sync health': { kind: 'app', capability: 'central.manage' },
+  'sync site': { kind: 'app', capability: 'central.manage' },
   // Re-points the duplicate's history at the survivor. There is no unmerge.
   'sync merge-patient': { kind: 'app', capability: 'sync.manage', destructive: true }, // :270
   'sync now': { kind: 'app', capability: 'sync.manage' }, // :137

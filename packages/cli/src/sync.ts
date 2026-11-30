@@ -3,6 +3,8 @@ import {
   createAppContext,
   enrollSite,
   listSites,
+  listSiteHealth,
+  getSiteHealth,
   rotateSite,
   revokeSite,
   exportPushBundle,
@@ -355,6 +357,90 @@ export async function runSyncList(opts: JsonOpt): Promise<number> {
     const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
     const line = (cells: string[]): string => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
     process.stdout.write([line(headers), ...rows.map(line)].join('\n') + '\n');
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+// `openldr sync health` and `openldr sync site <id>` — central management slice 1. IT at central
+// reads each enrolled site's latest report and health. The same listSiteHealth / getSiteHealth the
+// /api/settings/sync/site-health routes call, so the CLI and Studio agree.
+
+const table = (headers: string[], rows: string[][]): string => {
+  const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+  const line = (cells: string[]): string => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+  return [line(headers), ...rows.map(line)].join('\n');
+};
+
+export async function runSyncHealth(opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const rows = await listSiteHealth(ctx);
+    if (opts.json) {
+      emit(true, rows, '');
+      return 0;
+    }
+    if (rows.length === 0) {
+      process.stdout.write('no sites enrolled\n');
+      return 0;
+    }
+    process.stdout.write(table(
+      ['SITE ID', 'NAME', 'HEALTH', 'VERSION', 'KIND', 'LAST REPORT'],
+      rows.map((r) => [r.siteId, r.name ?? '-', r.health, r.report?.version ?? '-', r.report?.installKind ?? '-', r.receivedAt ?? '-']),
+    ) + '\n');
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** Bytes as GB with one decimal, counted the way Windows shows them (1 GB = 1024^3 bytes). */
+const gb = (bytes: number | null): string => (bytes === null ? '-' : `${(bytes / 1024 ** 3).toFixed(1)} GB`);
+
+type Direction = { lastSuccessAt: string | null; lastErrorAt: string | null; lastError: string | null } | null;
+const direction = (d: Direction): string => {
+  if (!d) return 'off';
+  const parts = [`last success ${d.lastSuccessAt ?? 'never'}`];
+  if (d.lastErrorAt) parts.push(`last error ${d.lastErrorAt}: ${d.lastError ?? ''}`.trimEnd());
+  return parts.join('; ');
+};
+
+export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number> {
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const row = await getSiteHealth(ctx, siteId);
+    if (!row) return fail(opts.json, `site not found: ${siteId}`);
+    if (opts.json) {
+      emit(true, row, '');
+      return 0;
+    }
+    const head = [
+      `site        = ${row.siteId}${row.name ? ` (${row.name})` : ''}`,
+      `status      = ${row.status}`,
+      `health      = ${row.health}`,
+      `last report = ${row.receivedAt ?? '-'}`,
+    ];
+    const r = row.report;
+    if (!r) {
+      process.stdout.write([...head, '', 'this site has not reported yet'].join('\n') + '\n');
+      return 0;
+    }
+    const body = [
+      `version     = ${r.version}`,
+      `kind        = ${r.installKind}`,
+      `sync mode   = ${r.sync.mode}, every ${r.intervalMinutes} min`,
+      `push        = ${direction(r.sync.push)}`,
+      `pull        = ${direction(r.sync.pull)}`,
+      `waiting     = ${r.sync.pendingPush}${r.sync.oldestPendingAt ? ` (oldest ${r.sync.oldestPendingAt})` : ''}`,
+      `quarantined = ${r.sync.quarantined}`,
+      `divergences = ${r.sync.divergences}`,
+      `free disk   = ${gb(r.diskFreeBytes)}`,
+    ];
+    const bundles = r.bundles.length === 0
+      ? 'no plugins or packs installed'
+      : table(['ID', 'VERSION', 'TYPE', 'STATUS'], r.bundles.map((b) => [b.id, b.version, b.type, b.status]));
+    process.stdout.write([...head, ...body, '', bundles].join('\n') + '\n');
     return 0;
   } finally {
     await ctx.close();
