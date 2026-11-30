@@ -73,7 +73,8 @@ export async function addSiteJob(ctx: Ctx, siteId: string, input: unknown, by: J
   if (!job) throw new InvalidJobError();
   await requireSite(ctx, siteId, true);
   const added = await ctx.siteJobs.addIfRoom(siteId, job, { id: by.id, name: by.name, key: by.key }, SITE_JOBS_MAX_OPEN);
-  if (!added) throw new TooManyJobsError(siteId);
+  if (added === 'unavailable') throw new SiteNotFoundError(siteId);
+  if (added === 'full') throw new TooManyJobsError(siteId);
   await recordAuditEvent(ctx, by.audit, {
     action: 'central.job.add', entityType: 'sync_site', entityId: siteId,
     metadata: { jobId: job.id, kind: job.kind, username: job.username, role: job.role },

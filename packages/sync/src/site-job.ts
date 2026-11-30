@@ -67,10 +67,11 @@ const time = (v: unknown): string => {
   if (!isIsoTime(s)) throw new Bad();
   return s;
 };
+// Lowercase, as Postgres reads a uuid back: one job never looks like two.
 const uuid = (v: unknown): string => {
   const s = str(v, 36);
   if (!UUID.test(s)) throw new Bad();
-  return s;
+  return s.toLowerCase();
 };
 
 /** Parse a job. Returns null on any bad field. Never throws. */

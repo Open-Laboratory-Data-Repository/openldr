@@ -54,18 +54,20 @@ const COLUMNS = ['id', 'job', 'received_at', 'state', 'result', 'result_at', 're
 export function createReceivedJobStore(db: Kysely<InternalSchema>): ReceivedJobStore {
   return {
     async receive(jobs) {
+      // Only ids this call really inserted count as new: RETURNING gives nothing for a row the
+      // conflict skipped, so a repeat delivery, or another writer at the same moment, is never new.
+      // pg-mem reports a skipped row as inserted, so the ids that exist are read first as well.
       if (jobs.length === 0) return [];
-      // Only the site's job worker calls receive, so reading which ids exist first is safe. The
-      // insert still ignores a conflict, so a second writer cannot fail it.
       const have = new Set((await db.selectFrom('received_jobs').select('id').where('id', 'in', jobs.map((j) => j.id)).execute()).map((r) => r.id));
       const added: string[] = [];
       for (const j of jobs) {
         if (have.has(j.id) || added.includes(j.id)) continue;
-        await db.insertInto('received_jobs')
+        const r = await db.insertInto('received_jobs')
           .values({ id: j.id, job: JSON.stringify(j), state: 'waiting', result: null, result_at: null, result_sent: false, secret: null })
           .onConflict((oc) => oc.column('id').doNothing())
-          .execute();
-        added.push(j.id);
+          .returning('id')
+          .executeTakeFirst();
+        if (r) added.push(r.id);
       }
       return added;
     },

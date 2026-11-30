@@ -849,6 +849,8 @@ describe('settings site job routes', () => {
     const ctx = fakeCtx();
     ctx.__sites.set('lab-a', { siteId: 'lab-a', name: 'Lab A', clientId: 'sync-lab-a', enrolledAt: '2026-11-30T00:00:00Z', enrolledBy: null, status: 'active' });
     const db = await makeMigratedDb();
+    await (db as never as { insertInto: (t: string) => { values: (v: unknown) => { execute: () => Promise<unknown> } } })
+      .insertInto('sync_sites').values({ site_id: 'lab-a', client_id: 'sync-lab-a', status: 'active' }).execute();
     const c = ctx as unknown as Record<string, unknown>;
     c.siteJobs = createSiteJobStore(db as never);
     c.encryptSecret = (p: string) => `sealed(${p})`;

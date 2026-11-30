@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import pg from 'pg';
 import { createSiteJobStore } from './site-job-store';
+import { createReceivedJobStore } from './received-job-store';
 import { up } from './migrations/internal/149_site_jobs';
 
 // A temporary password at central must be read once only. takeSecret is one DELETE ... RETURNING,
@@ -31,7 +32,7 @@ describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', 
     }
     await up(dbs[0]!);
     // addIfRoom locks the site's sync_sites row; only that column is needed here.
-    await sql`create table sync_sites (site_id text primary key)`.execute(dbs[0]!);
+    await sql`create table sync_sites (site_id text primary key, status text not null default 'active')`.execute(dbs[0]!);
     await sql`insert into sync_sites (site_id) values ('lab-a')`.execute(dbs[0]!);
   });
 
@@ -78,8 +79,36 @@ describe.skipIf(!url)('a job password taken twice at once, on real PostgreSQL', 
         createSiteJobStore(dbs[0]!).addIfRoom(site, { id: randomUUID(), kind: 'disable_user' }, IT, 50),
         createSiteJobStore(dbs[1]!).addIfRoom(site, { id: randomUUID(), kind: 'disable_user' }, IT, 50),
       ]);
-      expect([...answers].sort(), String(round)).toEqual([false, true]);
+      expect([...answers].sort(), String(round)).toEqual(['added', 'full']);
       expect(await createSiteJobStore(dbs[0]!).openCount(site)).toBe(50);
+    }
+  });
+
+  it('a site revoked while an add waits for the lock gets no job', async () => {
+    await sql`insert into sync_sites (site_id) values ('lab-revoking')`.execute(dbs[0]!);
+    // Hold the site's row lock in one transaction, revoke inside it, and add from the other pool.
+    // The add is returned inside an object, so the transaction commits (releasing the lock)
+    // without waiting for the add, which is waiting for that lock.
+    const { add } = await dbs[0]!.transaction().execute(async (trx) => {
+      await trx.selectFrom('sync_sites').select('site_id').where('site_id', '=', 'lab-revoking').forUpdate().execute();
+      const pending = createSiteJobStore(dbs[1]!).addIfRoom('lab-revoking', { id: randomUUID(), kind: 'disable_user' }, IT, 50);
+      await new Promise((r) => setTimeout(r, 200));
+      await trx.updateTable('sync_sites').set({ status: 'revoked' }).where('site_id', '=', 'lab-revoking').execute();
+      return { add: pending };
+    });
+    expect(await add).toBe('unavailable');
+    expect(await createSiteJobStore(dbs[0]!).openCount('lab-revoking')).toBe(0);
+  });
+
+  it('two receives of the same jobs at once: each job is new exactly once', async () => {
+    const job = (id: string) => ({ id, kind: 'disable_user', username: 'ana', role: null, name: null, email: null, requestedBy: 'it', requestedAt: '2026-11-30T12:00:00.000Z' });
+    for (let round = 0; round < 10; round++) {
+      const ids = [randomUUID(), randomUUID(), randomUUID()];
+      const [a, b] = await Promise.all([
+        createReceivedJobStore(dbs[0]!).receive(ids.map(job)),
+        createReceivedJobStore(dbs[1]!).receive(ids.map(job)),
+      ]);
+      expect([...a, ...b].sort(), String(round)).toEqual([...ids].sort());
     }
   });
 });

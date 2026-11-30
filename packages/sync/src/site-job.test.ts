@@ -45,6 +45,11 @@ describe('parseSiteJob', () => {
     expect(parseSiteJob('nope')).toBeNull();
   });
 
+  it('reads an id in any case as lowercase, as Postgres returns it', () => {
+    expect(parseSiteJob(job({ id: ID.toUpperCase() }))!.id).toBe(ID);
+    expect(parseJobResult(result({ jobId: ID.toUpperCase() }))!.jobId).toBe(ID);
+  });
+
   it('holds at most 50 open jobs per site', () => {
     expect(SITE_JOBS_MAX_OPEN).toBe(50);
   });

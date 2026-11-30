@@ -14,8 +14,10 @@ describe('received-job-store (site)', () => {
     expect(await s.receive([job(ID1), job(ID2)])).toEqual([ID1, ID2]);
     expect(await s.start(ID1)).toBe(true);
     expect(await s.receive([job(ID1)])).toEqual([]);
+    // A job sent twice in one batch is new once.
+    expect(await s.receive([job('33333333-3333-4333-8333-333333333333'), job('33333333-3333-4333-8333-333333333333')])).toEqual(['33333333-3333-4333-8333-333333333333']);
     expect((await s.get(ID1))!.state).toBe('running');
-    expect((await s.list()).map((r) => r.id)).toEqual([ID1, ID2]);
+    expect((await s.list()).map((r) => r.id)).toEqual([ID1, ID2, '33333333-3333-4333-8333-333333333333']);
     await db.destroy();
   });
 

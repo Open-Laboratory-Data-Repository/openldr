@@ -1116,6 +1116,9 @@ describe('sync routes — POST /api/sync/jobs and /api/sync/job-result', () => {
   async function jobsCtx(opts: { site?: any } = {}) {
     const { ctx } = fakeCtx({ site: opts.site });
     const db = await makeMigratedDb();
+    for (const siteId of [SITE, 'lab-B']) {
+      await (db as any).insertInto('sync_sites').values({ site_id: siteId, client_id: `sync-${siteId}`, status: 'active' }).execute();
+    }
     ctx.siteJobs = createSiteJobStore(db as never);
     ctx.audit = { record: async () => undefined };
     ctx.encryptSecret = (p: string) => `sealed(${p})`;

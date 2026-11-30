@@ -9,9 +9,17 @@ const result = (id: string, outcome = 'done') => ({ jobId: id, outcome, by: 'sit
 const NOW = new Date('2026-11-30T14:00:00Z');
 const it_ = { id: 'u-it', name: 'it', key: 'user:u-it' };
 
+// addIfRoom checks the site under a lock, so each test enrols the sites it uses.
+async function site(db: unknown, siteId: string, status: 'active' | 'revoked') {
+  await (db as { insertInto: (t: string) => { values: (v: unknown) => { execute: () => Promise<unknown> } } })
+    .insertInto('sync_sites').values({ site_id: siteId, client_id: `sync-${siteId}`, status }).execute();
+}
+
 describe('site-job-store (central)', () => {
   it('adds jobs, counts and lists the open ones oldest first, for that site only', async () => {
     const db = await makeMigratedDb();
+    await site(db, 'lab-a', 'active');
+    await site(db, 'lab-b', 'active');
     const s = createSiteJobStore(db as never);
     await s.addIfRoom('lab-a', job(ID1), it_, 50);
     await s.addIfRoom('lab-a', job(ID2, 'ben'), it_, 50);
@@ -27,6 +35,7 @@ describe('site-job-store (central)', () => {
 
   it('keeps the first result and answers already to a second; unknown for another site', async () => {
     const db = await makeMigratedDb();
+    await site(db, 'lab-a', 'active');
     const s = createSiteJobStore(db as never);
     await s.addIfRoom('lab-a', job(ID1), it_, 50);
     expect(await s.putResult('lab-b', ID1, result(ID1), 'done', null, null)).toBe('unknown');
@@ -42,6 +51,7 @@ describe('site-job-store (central)', () => {
 
   it('gives a secret once, never to another site, and deletes expired ones', async () => {
     const db = await makeMigratedDb();
+    await site(db, 'lab-a', 'active');
     const s = createSiteJobStore(db as never);
     await s.addIfRoom('lab-a', job(ID1), it_, 50);
     await s.addIfRoom('lab-a', job(ID2, 'ben'), it_, 50);
@@ -61,11 +71,15 @@ describe('site-job-store (central)', () => {
     await db.destroy();
   });
 
-  it('refuses a job past the per-site limit', async () => {
+  it('refuses a job past the per-site limit, and one for a site that is gone or revoked', async () => {
     const db = await makeMigratedDb();
+    await site(db, 'lab-a', 'active');
+    await site(db, 'lab-old', 'revoked');
     const s = createSiteJobStore(db as never);
-    expect(await s.addIfRoom('lab-a', job(ID1), it_, 1)).toBe(true);
-    expect(await s.addIfRoom('lab-a', job(ID2, 'ben'), it_, 1)).toBe(false);
+    expect(await s.addIfRoom('lab-a', job(ID1), it_, 1)).toBe('added');
+    expect(await s.addIfRoom('lab-a', job(ID2, 'ben'), it_, 1)).toBe('full');
+    expect(await s.addIfRoom('lab-old', job(ID2, 'ben'), it_, 1)).toBe('unavailable');
+    expect(await s.addIfRoom('nope', job(ID2, 'ben'), it_, 1)).toBe('unavailable');
     expect(await s.openCount('lab-a')).toBe(1);
     await db.destroy();
   });

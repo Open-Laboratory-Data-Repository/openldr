@@ -28,8 +28,9 @@ export interface SiteJobRow {
 
 export interface SiteJobStore {
   /** Adds the job unless the site already has `max` waiting. One site at a time: the site's
-   *  sync_sites row is locked for the count and the insert. False when there is no room. */
-  addIfRoom(siteId: string, job: { id: string; kind: string }, by: { id: string | null; name: string; key: string }, max: number): Promise<boolean>;
+   *  sync_sites row is locked, and its status read, for the count and the insert. 'unavailable'
+   *  when the site is not enrolled or not active, 'full' when there is no room. */
+  addIfRoom(siteId: string, job: { id: string; kind: string }, by: { id: string | null; name: string; key: string }, max: number): Promise<'added' | 'full' | 'unavailable'>;
   openCount(siteId: string): Promise<number>;
   /** The site's waiting jobs, oldest first. */
   listOpen(siteId: string): Promise<unknown[]>;
@@ -75,15 +76,17 @@ export function createSiteJobStore(db: Kysely<InternalSchema>): SiteJobStore {
     async addIfRoom(siteId, job, by, max) {
       return db.transaction().execute(async (trx) => {
         // Two adds for one site wait here for each other, so the count below is not stale.
-        await trx.selectFrom('sync_sites').select('site_id').where('site_id', '=', siteId).forUpdate().execute();
+        const site = await trx.selectFrom('sync_sites').select('status').where('site_id', '=', siteId).forUpdate().executeTakeFirst();
+        // Read under the lock, so a revoke that lands first is seen here.
+        if (!site || site.status !== 'active') return 'unavailable';
         const r = await trx.selectFrom('site_jobs').select((eb) => eb.fn.countAll<number>().as('n'))
           .where('site_id', '=', siteId).where('state', '=', 'waiting').executeTakeFirst();
-        if (Number(r?.n ?? 0) >= max) return false;
+        if (Number(r?.n ?? 0) >= max) return 'full';
         await trx.insertInto('site_jobs').values({
           id: job.id, site_id: siteId, kind: job.kind, job: JSON.stringify(job),
           requested_by_id: by.id, requested_by_name: by.name, requested_by_key: by.key, state: 'waiting', result: null, result_at: null,
         }).execute();
-        return true;
+        return 'added';
       });
     },
     async openCount(siteId) {

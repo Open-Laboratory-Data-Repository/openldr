@@ -14,6 +14,11 @@ const T0 = new Date('2026-11-30T12:00:00.000Z');
 
 async function setup(sites: Record<string, 'active' | 'revoked'> = { 'lab-a': 'active', 'lab-b': 'active', 'lab-old': 'revoked' }) {
   const db = await makeMigratedDb();
+  // The store checks the site again under its lock, so the database holds the same sites.
+  for (const [siteId, status] of Object.entries(sites)) {
+    await (db as never as { insertInto: (t: string) => { values: (v: unknown) => { execute: () => Promise<unknown> } } })
+      .insertInto('sync_sites').values({ site_id: siteId, client_id: `sync-${siteId}`, status }).execute();
+  }
   const audit = vi.fn(async () => undefined);
   const logged: unknown[] = [];
   const log = (...a: unknown[]) => { logged.push(a); };
