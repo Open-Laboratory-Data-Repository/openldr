@@ -367,7 +367,15 @@ export async function runSyncList(opts: JsonOpt): Promise<number> {
 // reads each enrolled site's latest report and health. The same listSiteHealth / getSiteHealth the
 // /api/settings/sync/site-health routes call, so the CLI and Studio agree.
 
-const table = (headers: string[], rows: string[][]): string => {
+// A report's strings come from the site. In plain text, show line breaks and terminal control
+// characters as escapes, so a value can never start a new row or move the cursor. --json stays exact.
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+const NAMED: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+const safe = (v: string): string =>
+  v.replace(CONTROL, (c) => NAMED[c] ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+const table = (headers: string[], rawRows: string[][]): string => {
+  const rows = rawRows.map((r) => r.map(safe));
   const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
   const line = (cells: string[]): string => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
   return [line(headers), ...rows.map(line)].join('\n');
@@ -403,7 +411,7 @@ const direction = (d: Direction): string => {
   if (!d) return 'off';
   const parts = [`last success ${d.lastSuccessAt ?? 'never'}`];
   if (d.lastErrorAt) parts.push(`last error ${d.lastErrorAt}: ${d.lastError ?? ''}`.trimEnd());
-  return parts.join('; ');
+  return safe(parts.join('; '));
 };
 
 export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number> {
@@ -416,18 +424,23 @@ export async function runSyncSite(siteId: string, opts: JsonOpt): Promise<number
       return 0;
     }
     const head = [
-      `site        = ${row.siteId}${row.name ? ` (${row.name})` : ''}`,
+      `site        = ${safe(row.siteId)}${row.name ? ` (${safe(row.name)})` : ''}`,
       `status      = ${row.status}`,
       `health      = ${row.health}`,
       `last report = ${row.receivedAt ?? '-'}`,
     ];
     const r = row.report;
     if (!r) {
-      process.stdout.write([...head, '', 'this site has not reported yet'].join('\n') + '\n');
+      // A receive time with no report means central holds one it can no longer read (for example
+      // from an older or newer site). The next report replaces it.
+      const why = row.receivedAt
+        ? 'the last report could not be read; the next one replaces it'
+        : 'this site has not reported yet';
+      process.stdout.write([...head, '', why].join('\n') + '\n');
       return 0;
     }
     const body = [
-      `version     = ${r.version}`,
+      `version     = ${safe(r.version)}`,
       `kind        = ${r.installKind}`,
       `sync mode   = ${r.sync.mode}, every ${r.intervalMinutes} min`,
       `push        = ${direction(r.sync.push)}`,

@@ -540,6 +540,47 @@ describe('sync health|site commands', () => {
     expect(stdout()).toBe(JSON.stringify(row, null, 2) + '\n');
   });
 
+  it('sync site says when the stored report cannot be read, apart from never reported', async () => {
+    getSiteHealth.mockResolvedValueOnce({ ...never, receivedAt: '2026-11-30T11:00:00.000Z' });
+    await expect(runSyncSite('lab-b', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(text).toContain('the last report could not be read');
+    expect(text).not.toContain('has not reported yet');
+  });
+
+  it('escapes line breaks and terminal control characters from the site in plain text', async () => {
+    const hostile = {
+      ...row,
+      report: {
+        ...row.report,
+        version: '0.1.15\nlab-z  Lab Z  ok',
+        bundles: [{ id: 'evil\u001b[2Jid', version: '1\r2', type: 'plugin', status: 'on\u0007' }],
+        sync: { ...row.report.sync, pull: { lastSuccessAt: null, lastErrorAt: '2026-11-30T11:55:00.000Z', lastError: 'bad\nhealth      = ok' } },
+      },
+    };
+    getSiteHealth.mockResolvedValueOnce(hostile);
+    await expect(runSyncSite('lab-a', { json: false })).resolves.toBe(0);
+    const text = stdout();
+    expect(text).not.toMatch(/\u001b|\u0007|\r/);
+    expect(text).toContain('0.1.15\\nlab-z');
+    expect(text).toContain('evil\\u001b[2Jid');
+    expect(text).toContain('bad\\nhealth');
+    // Only the real health line starts with "health".
+    expect(text.split('\n').filter((l) => l.startsWith('health'))).toHaveLength(1);
+
+    out.mockClear();
+    listSiteHealth.mockResolvedValueOnce([hostile]);
+    await expect(runSyncHealth({ json: false })).resolves.toBe(0);
+    expect(stdout().trimEnd().split('\n')).toHaveLength(2); // the head and one row
+  });
+
+  it('keeps --json lossless', async () => {
+    const hostile = { ...row, report: { ...row.report, version: '0.1.15\nx' } };
+    getSiteHealth.mockResolvedValueOnce(hostile);
+    await expect(runSyncSite('lab-a', { json: true })).resolves.toBe(0);
+    expect(JSON.parse(stdout()).report.version).toBe('0.1.15\nx');
+  });
+
   it('sync site of an unknown id exits 1', async () => {
     getSiteHealth.mockResolvedValueOnce(undefined);
     await expect(runSyncSite('nope', { json: false })).resolves.toBe(1);

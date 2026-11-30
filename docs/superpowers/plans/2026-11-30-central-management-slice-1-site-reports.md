@@ -323,6 +323,13 @@ When one source fails inside `buildSiteReport`, that field gets its empty value 
 
 ### Task 7: CLI
 
+> **Changed while building (2026-11-30, agreed with Codex):** `sync list` stays as it was. It needs
+> only `sync.manage`, and adding report columns would show site reports to people without
+> `central.manage`. Instead there are two new commands, both needing `central.manage`:
+> `openldr sync health [--json]` (the table below) and `openldr sync site <siteId> [--json]`.
+> Plain-text output escapes line breaks and control characters from the site. A receive time with
+> no readable report prints "the last report could not be read; the next one replaces it".
+
 **Files:**
 - Modify: `packages/cli/src/sync.ts` (`sync list` columns and a new `sync site <id>`) and
   `packages/cli/src/sync.test.ts`
