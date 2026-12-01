@@ -1,5 +1,5 @@
 import type { Config } from '@openldr/config';
-import { createAppContext, createIngestContext, createDbContext, seedDatabase, seedEssentials, drainCrashMarkersToAudit, finishUpdateAtStart, startUpdateCheck, recordLoadedTrust, nodeExtraCertificates, type AppContext } from '@openldr/bootstrap';
+import { createAppContext, createIngestContext, createDbContext, seedDatabase, seedEssentials, drainCrashMarkersToAudit, finishUpdateAtStart, startUpdateCheck, startUpdateWatch, recordLoadedTrust, nodeExtraCertificates, type AppContext } from '@openldr/bootstrap';
 import type { Logger } from '@openldr/core';
 import { buildApp } from './app';
 import { createUpdateFetch } from './update-fetch';
@@ -186,7 +186,20 @@ export async function startServer(cfg: Config, logger: Logger): Promise<RunningS
     // Slice 4: listening is the new version's health signal. It writes the started file the update
     // helper waits on, then ends the plan or runs the rest of it. A listen that failed never gets here.
     await finishUpdateAtStart(ctx, 'listening');
-    return { address, context: ctx, close: shutdown };
+    // Slice 5: a Docker server keeps running while its helper prepares an update, so it settles the
+    // helper's refusal, or a helper gone quiet, every minute while it runs.
+    const stopUpdateWatch = startUpdateWatch(ctx);
+    // The same promise on every call, as shutdown's own (the close-twice test).
+    let closing: Promise<void> | undefined;
+    const close = (): Promise<void> => {
+      closing ??= (async () => {
+        // A check still running finishes before the context closes (Codex #769).
+        await stopUpdateWatch();
+        await shutdown();
+      })();
+      return closing;
+    };
+    return { address, context: ctx, close };
   } catch (err) {
     for (let i = opened.length - 1; i >= 0; i--) {
       try {

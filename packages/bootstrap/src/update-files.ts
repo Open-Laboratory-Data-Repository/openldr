@@ -116,6 +116,16 @@ export function readUpdateRequest(dataDir: string): UpdateRequest | null {
   return requestOf(readJson(requestPath(dataDir)));
 }
 
+/** Central management slice 5: the Docker helper's reader. It uses this same validator, and tells a
+ *  missing file from one that does not read (Codex #755 B, #774). The helper acts on neither. */
+export type UpdateRequestFile = { kind: 'absent' } | { kind: 'invalid' } | { kind: 'ok'; req: UpdateRequest };
+
+export function readUpdateRequestFile(dataDir: string): UpdateRequestFile {
+  if (!existsSync(requestPath(dataDir))) return { kind: 'absent' };
+  const req = requestOf(readJson(requestPath(dataDir)));
+  return req ? { kind: 'ok', req } : { kind: 'invalid' };
+}
+
 function requestOf(r: Record<string, unknown> | null): UpdateRequest | null {
   if (!r) return null;
   if (!text(r.attempt) || !UUID.test(r.attempt)) return null;
@@ -145,6 +155,18 @@ export function readUpdateResult(dataDir: string): UpdateResult | null {
   if (r.outcome !== 'rolled_back' && r.outcome !== 'failed') return null;
   if (!text(r.error) || !text(r.at, 64)) return null;
   return { attempt: r.attempt, version: r.version, from: r.from, outcome: r.outcome, error: r.error, at: r.at };
+}
+
+/** Central management slice 5: the Docker self-update helper writes this every minute, so the api
+ *  knows the helper is there and running. Only the helper writes it. */
+export const UPDATER_HEARTBEAT = 'updater.json';
+
+export interface UpdaterHeartbeat { version: string; at: string }
+
+export function readUpdaterHeartbeat(dataDir: string): UpdaterHeartbeat | null {
+  const r = readJson(join(folder(dataDir), UPDATER_HEARTBEAT));
+  if (!r || !text(r.version) || !VERSION.test(r.version) || !text(r.at, 64) || Number.isNaN(Date.parse(r.at))) return null;
+  return { version: r.version, at: r.at };
 }
 
 /** Removes the request and the result. The started files stay: the helper may still be reading. */

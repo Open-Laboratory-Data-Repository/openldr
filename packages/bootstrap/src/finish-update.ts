@@ -4,7 +4,7 @@ import { applyDeps, continueAfterUpdate, planApplyLock, type ApplyLock, type App
 import { CE_VERSION } from './plugin-registry';
 import { recordAuditEvent } from './record-audit';
 import {
-  clearStartedExcept, clearUpdateRequest, readUpdateRequest, readUpdateResult, writeStarted, type UpdateApprover,
+  clearStartedExcept, clearUpdateRequest, readUpdateRequest, readUpdateResult, readUpdaterHeartbeat, writeStarted, type UpdateApprover,
 } from './update-files';
 // Type-only: index.ts re-exports this module, so a value import of AppContext would make a cycle.
 import type { AppContext } from './index';
@@ -65,14 +65,8 @@ export async function finishUpdate(deps: FinishUpdateDeps, phase: FinishUpdatePh
       return 'none';
     }
 
-    const end = async (outcome: 'applied' | 'failed', steps: PlanStepResult[], by: string, extra: Record<string, unknown> = {}): Promise<FinishUpdateOutcome> => {
-      const at = deps.now().toISOString();
-      const result: PlanResult = { revision: row.revision, outcome, by: clip(by, 200), at, steps };
-      const stored = await deps.store.finish(row.revision, outcome, result, at);
-      clearUpdateRequest(deps.dataDir);
-      await deps.audit('central.plan.apply', { revision: row.revision, outcome, steps, ...extra, ...(stored ? {} : { stored: false }) }, { id: null, name: by });
-      return outcome;
-    };
+    const end = (outcome: 'applied' | 'failed', steps: PlanStepResult[], by: string, extra: Record<string, unknown> = {}) =>
+      endRevision(deps, row.revision, outcome, steps, by, extra);
 
     // The state changed, then the process stopped before the request was written.
     if (!req || req.revision !== row.revision) {
@@ -109,6 +103,92 @@ export async function finishUpdate(deps: FinishUpdateDeps, phase: FinishUpdatePh
     if (deps.running === req.from) return 'waiting';
     return end('failed', [...req.done, step(false, `This site runs OpenLDR ${deps.running}, not ${req.version} or ${req.from}.`)], req.approver.name, attempt);
   });
+}
+
+/** Ends the revision the update held as `updating`, clears the request, and audits it. */
+async function endRevision(deps: FinishUpdateDeps, revision: number, outcome: 'applied' | 'failed', steps: PlanStepResult[], by: string, extra: Record<string, unknown> = {}): Promise<'applied' | 'failed'> {
+  const at = deps.now().toISOString();
+  const result: PlanResult = { revision, outcome, by: clip(by, 200), at, steps };
+  const stored = await deps.store.finish(revision, outcome, result, at);
+  clearUpdateRequest(deps.dataDir);
+  await deps.audit('central.plan.apply', { revision, outcome, steps, ...extra, ...(stored ? {} : { stored: false }) }, { id: null, name: by });
+  return outcome;
+}
+
+/** A Docker server's helper counts as quiet once its heartbeat is this old (slice 5). */
+const QUIET_MS = 10 * 60_000;
+const QUIET_LINE = 'The self-update helper stopped during the update. OpenLDR still runs the version it had.';
+
+/** Central management slice 5. On a Docker server the api keeps running while its helper prepares,
+ *  so the boot step alone cannot settle an update. Run every minute on a server install, under the
+ *  apply lock, it settles: a request that does not read (as boot does), a result the helper wrote
+ *  for this attempt (a refusal before anything stopped), and a helper quiet for 10 minutes. A
+ *  success is never settled here: that is the new server's `listening` step. */
+export async function checkUpdateWhileRunning(deps: FinishUpdateDeps, now: Date): Promise<'none' | 'failed'> {
+  return deps.exclusive(async () => {
+    const row = await deps.store.get();
+    if (!row || row.state !== 'updating') return 'none';
+    const req = readUpdateRequest(deps.dataDir);
+    if (!req || req.revision !== row.revision) {
+      const p = row.plan as { openldrVersion?: unknown } | null;
+      const to = typeof p?.openldrVersion === 'string' ? p.openldrVersion : '-';
+      return endRevision(deps, row.revision, 'failed', [{ kind: 'openldr', id: 'openldr', to, ok: false, error: 'The update did not start.' }], 'system') as Promise<'failed'>;
+    }
+    const step = (error: string): PlanStepResult => ({ kind: 'openldr', id: 'openldr', to: req.version, ok: false, error: clip(error, 2000) });
+    const res = readUpdateResult(deps.dataDir);
+    if (res && res.attempt === req.attempt) {
+      return endRevision(deps, row.revision, 'failed', [...req.done, step(res.error)], req.approver.name, { attempt: req.attempt }) as Promise<'failed'>;
+    }
+    const beat = readUpdaterHeartbeat(deps.dataDir);
+    const age = beat ? now.getTime() - Date.parse(beat.at) : Infinity;
+    // A beat more than 60 s ahead does not count, as in updateSupport: it could hold the revision
+    // `updating` for as long as its clock runs ahead (Codex #769).
+    if (age > QUIET_MS || age < -60_000) {
+      return endRevision(deps, row.revision, 'failed', [...req.done, step(QUIET_LINE)], req.approver.name, { attempt: req.attempt }) as Promise<'failed'>;
+    }
+    return 'none';
+  });
+}
+
+export interface WatchUpdatesOptions {
+  installKind: string | undefined;
+  deps: FinishUpdateDeps | null;
+  logger: { info(obj: object, msg: string): void; warn(obj: object, msg: string): void };
+  check?: typeof checkUpdateWhileRunning;
+  intervalMs?: number;
+}
+
+/** Slice 5: runs checkUpdateWhileRunning at once and every minute on a Docker server, never two at
+ *  a time. Returns the stop. Does nothing on a desktop or launcher install (its launcher restarts
+ *  the server for an update), or without a data folder. */
+export function watchUpdates(o: WatchUpdatesOptions): () => Promise<void> {
+  const deps = o.deps;
+  if (o.installKind !== 'server' || !deps) return async () => {};
+  const check = o.check ?? checkUpdateWhileRunning;
+  let running: Promise<void> | null = null;
+  let stopped = false;
+  const tick = (): void => {
+    if (running || stopped) return;
+    running = check(deps, deps.now())
+      .then((outcome) => { if (outcome !== 'none') o.logger.info({ outcome }, 'central plan: OpenLDR update settled while running'); })
+      .catch((err: unknown) => o.logger.warn({ err }, 'central plan: could not check an OpenLDR update'))
+      .finally(() => { running = null; });
+  };
+  tick();
+  const timer = setInterval(tick, o.intervalMs ?? 60_000);
+  timer.unref?.();
+  // Resolves once a check already running has finished, so the caller can close the database after
+  // it (Codex #769).
+  return async () => {
+    stopped = true;
+    clearInterval(timer);
+    await running;
+  };
+}
+
+/** watchUpdates against this install. apps/server/src/start.ts runs it once the server listens. */
+export function startUpdateWatch(ctx: AppContext): () => Promise<void> {
+  return watchUpdates({ installKind: ctx.cfg.OPENLDR_INSTALL_KIND, deps: finishUpdateDeps(ctx), logger: ctx.logger });
 }
 
 /** Polled by a running launcher. The version an approved update asks for, while this is not that

@@ -2790,8 +2790,8 @@ export { planDifference, planDifferenceDeps, updateSupport } from './plan-differ
 export { applySitePlan, continueAfterUpdate, declineSitePlan, applyDeps, StalePlanError, recoverInterruptedApply, ApplyBusyError, auditActorOf, planApplyLock } from './apply-site-plan';
 export type { ReviewedCapabilities, UpdateStarted } from './apply-site-plan';
 export * from './update-files';
-export { finishUpdate, finishUpdateDeps, finishUpdateAtStart, pendingUpdateVersion, currentApproverOf } from './finish-update';
-export type { FinishUpdateDeps, FinishUpdateOutcome, FinishUpdatePhase } from './finish-update';
+export { finishUpdate, finishUpdateDeps, finishUpdateAtStart, pendingUpdateVersion, currentApproverOf, checkUpdateWhileRunning, watchUpdates, startUpdateWatch } from './finish-update';
+export type { FinishUpdateDeps, FinishUpdateOutcome, FinishUpdatePhase, WatchUpdatesOptions } from './finish-update';
 export type { ApplyDeps, Approver } from './apply-site-plan';
 export { createSitePlanRunner } from './site-plan-runner';
 export type { PlanStep, PlanDifferenceDeps } from './plan-difference';

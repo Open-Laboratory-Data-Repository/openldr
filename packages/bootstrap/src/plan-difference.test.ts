@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SitePlan } from '@openldr/sync';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { planDifference, updateSupport, type PlanDifferenceDeps } from './plan-difference';
 
 function deps(over: Partial<PlanDifferenceDeps> = {}): PlanDifferenceDeps {
@@ -178,8 +181,54 @@ describe('updateSupport', () => {
     const ok = { OPENLDR_INSTALL_KIND: 'desktop' as const, OPENLDR_DATA_DIR: '/d', OPENLDR_RELEASE_DIR: '/r' };
     expect(updateSupport(ok)).toBeNull();
     expect(updateSupport({ ...ok, OPENLDR_INSTALL_KIND: 'launcher' })).toBeNull();
-    expect(updateSupport({ ...ok, OPENLDR_INSTALL_KIND: 'server' })).toBe('This server runs in Docker. Update it by hand, as the upgrading guide says.');
     expect(updateSupport({ ...ok, OPENLDR_RELEASE_DIR: undefined })).toBe('This copy runs from source code. Update it with git.');
     expect(updateSupport({ ...ok, OPENLDR_DATA_DIR: undefined })).toBe('This server cannot restart itself.');
   });
 });
+
+// Central management slice 5: a Docker server updates itself only while its self-update helper beats.
+describe('updateSupport for a Docker server', () => {
+  const OFF = 'Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.';
+  const STALE = 'The self-update helper on this server is not running.';
+  const now = new Date('2026-11-30T18:00:00.000Z');
+  const dataDir = () => mkdtempSync(join(tmpdir(), 'openldr-heartbeat-'));
+  const beat = (dir: string, at: string, version = '0.1.16') => {
+    mkdirSync(join(dir, 'update'), { recursive: true });
+    writeFileSync(join(dir, 'update', 'updater.json'), JSON.stringify({ version, at }));
+  };
+  const server = (dir: string | undefined) => ({ OPENLDR_INSTALL_KIND: 'server' as const, OPENLDR_DATA_DIR: dir, OPENLDR_RELEASE_DIR: undefined });
+
+  it('with no data folder or no heartbeat, self-update is off', () => {
+    expect(updateSupport(server(undefined), now)).toBe(OFF);
+    expect(updateSupport(server(dataDir()), now)).toBe(OFF);
+  });
+
+  it('a heartbeat under 3 minutes old means the helper can run the update', () => {
+    const d = dataDir();
+    beat(d, '2026-11-30T17:58:00.000Z');
+    expect(updateSupport(server(d), now)).toBeNull();
+  });
+
+  it('a heartbeat over 3 minutes old means the helper is not running', () => {
+    const d = dataDir();
+    beat(d, '2026-11-30T17:56:00.000Z');
+    expect(updateSupport(server(d), now)).toBe(STALE);
+  });
+
+  it('fresh means under 3 minutes: 179999 ms counts, 180000 ms does not (Codex #767)', () => {
+    const d = dataDir();
+    beat(d, new Date(now.getTime() - 179_999).toISOString());
+    expect(updateSupport(server(d), now)).toBeNull();
+    beat(d, new Date(now.getTime() - 180_000).toISOString());
+    expect(updateSupport(server(d), now)).toBe(STALE);
+  });
+
+  it('a heartbeat that does not read counts as none', () => {
+    const d = dataDir();
+    beat(d, 'not a date');
+    expect(updateSupport(server(d), now)).toBe(OFF);
+    beat(d, '2026-11-30T17:59:00.000Z', '../0.1.16');
+    expect(updateSupport(server(d), now)).toBe(OFF);
+  });
+});
+

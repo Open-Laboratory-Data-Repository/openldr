@@ -69,6 +69,17 @@ Un téléchargement qui échoue, une version dont la signature n'est pas reconnu
 
 Si la copie de la base de données ne peut pas être remise, OpenLDR reste arrêté et l'erreur le dit. Remettez la copie à la main avant de démarrer l'ancienne version. Elle se trouve dans le dossier `update` du dossier de données.
 
+## Sur un serveur Docker
+
+Un serveur Docker se met à jour de la même façon une fois que l'informatique a activé la mise à jour automatique (`install.sh --self-update`), avec deux différences. Il télécharge et vérifie la version avant tout arrêt, et les connexions ne s'interrompent qu'à l'arrêt des services. Et la nouvelle version peut mettre jusqu'à 10 minutes à démarrer, car une grande base de données peut demander du temps. Si elle ne démarre pas à temps, l'ancienne version et ses bases de données sont remises.
+
+Sans mise à jour automatique, l'étape de mise à jour affiche l'un de ces problèmes :
+
+- `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` L'informatique ne l'a pas activée.
+- `The self-update helper on this server is not running.` Elle est activée, mais son conteneur d'assistance s'est arrêté. Demandez à l'informatique de le redémarrer.
+
+Si l'assistant s'arrête pendant une mise à jour alors qu'OpenLDR continue de tourner, **État** affiche **En échec** après 10 minutes avec `The self-update helper stopped during the update. OpenLDR still runs the version it had.` Tant qu'OpenLDR lui-même est arrêté, rien ne peut s'afficher avant son redémarrage.
+
 ## Approuver une demande d'utilisateur
 
 L'informatique du central peut demander à ce site d'ajouter un utilisateur, de le désactiver ou de lui donner un nouveau mot de passe. Chaque demande est une ligne de **Changements du central**, par exemple `Ajouter l'utilisateur ana comme lab-technician`. Pour en approuver une, il faut aussi **Gérer les utilisateurs**, ou **Réinitialiser les mots de passe** pour une demande de mot de passe.
@@ -103,7 +114,7 @@ pnpm openldr central decline-job 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 
 ## Limites
 
-- Un serveur Docker, ou une copie lancée depuis le code source, ne peut pas se mettre à jour seul. Son étape de mise à jour affiche un problème. Mettez-le à jour à la main.
+- Un serveur Docker se met à jour seul seulement avec la mise à jour automatique activée, et seulement sous Linux. Une copie lancée depuis le code source ne le fait jamais. Leur étape de mise à jour affiche un problème ; mettez-les à jour à la main.
 - Un plan ne ramène jamais OpenLDR à une version plus ancienne.
 - Un plan ne peut pas retirer un plugin ou un pack. Le retirer du plan le laisse installé.
 - Un plan ne règle que l'intervalle de synchronisation et la vérification des mises à jour.

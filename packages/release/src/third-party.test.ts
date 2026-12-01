@@ -98,3 +98,17 @@ describe('replaceDigest', () => {
     expect(replaceDigest(text, copy, D1, D2)).toBe(`image: ${copy}@${D2}\nFROM ${copy}@${D2} AS x\n`);
   });
 });
+
+// Central management slice 5: the app images take their registry from OPENLDR_REGISTRY, so a live
+// check can use a local registry. The default is still ours, and only that default counts as ours.
+describe('our images behind OPENLDR_REGISTRY', () => {
+  const list = { images: [], exceptions: [] } as unknown as Parameters<typeof badImageRefs>[1];
+  it('counts the variable as ours only when its default is our registry', () => {
+    expect(badImageRefs(['${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-api:${OPENLDR_VERSION:-latest}'], list)).toEqual([]);
+    expect(badImageRefs(['${OPENLDR_REGISTRY:-docker.io/evil}/openldr-api:1'], list)).toHaveLength(1);
+    expect(badImageRefs(['${OPENLDR_REGISTRY}/openldr-api:1'], list)).toHaveLength(1);
+    expect(badImageRefs(['${OPENLDR_UPDATER_IMAGE:-${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-updater:${OPENLDR_VERSION:-latest}}'], list)).toEqual([]);
+    expect(badImageRefs(['${OPENLDR_UPDATER_IMAGE:-docker.io/evil/x:1}'], list)).toHaveLength(1);
+  });
+});
+

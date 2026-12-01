@@ -6,10 +6,84 @@ Run maintenance on the OpenLDR host, from your installed Compose folder. The exa
 
 ## Updates planned by central
 
-Central can plan a newer OpenLDR for a site. Only the desktop app and its launcher apply it by themselves, once the site's administrator approves it.
+Central can plan a newer OpenLDR for a site. The desktop app, its launcher, and a Docker server with self-update turned on apply it by themselves, once the site's administrator approves it.
 
-- A Docker server does not update itself. Its update step shows `This server runs in Docker. Update it by hand, as the upgrading guide says.` Follow this guide.
+- **Turn self-update on** for a Docker server on Linux by running the installer in the install folder with `--dir <folder> --self-update`. It adds a helper container, `updater`, that has the Docker socket: that is root on this host. Windows and macOS hosts are not supported yet.
+- **What the helper does.** It downloads the release's signed `IMAGES` list and checks it, pulls each image by its digest, stops the app services, dumps the internal and warehouse databases (and Keycloak's when its profile is on), swaps the images and install files, and starts the new version. If the new version does not start within 10 minutes, it puts back the old files, the old images and the databases, and starts the old version. The site sees the reason under Central changes.
+- **Where the backups are.** The helper keeps the last database dumps in its own Docker volume, `updater-state`, under `backup-<attempt>/`. The api cannot read or write that volume.
+- **What it cannot do.** It backs up only databases on the bundled Postgres: a SQL Server, MySQL or other warehouse is refused, and stays a hand update with this guide. It does not back up object storage. A release marked "update by hand" (it needs a new `.env` key or another hand step) is refused, and the reason shows on the site: follow this guide for it.
+- **A new version that started, then failed.** The helper rolls back only when the new version never starts. If it started and then stopped working, nothing is rolled back: follow **Recover from a self-update by hand** below.
+- Without self-update, a Docker server's update step shows `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Follow this guide.
 - A copy run from source code shows `This copy runs from source code. Update it with git.` Check out the new release tag, install, and start it again.
+
+## Recover from a self-update by hand
+
+Use this when an update applied, then the new version stopped working. The backup is the copy taken just before the update, so work saved since then is lost when you restore it. Run every step from the install folder, and stop at the first error: the services stay stopped until the last step.
+
+1. Stop the helper and every app service. Leave out `keycloak` on an install with local sign-in, here and in step 8.
+
+   ```sh
+   docker compose stop updater api studio web gateway keycloak
+   ```
+
+2. Back up what is there now, so nothing is lost if you change your mind. The database names are the last part of `INTERNAL_DATABASE_URL` and `TARGET_DATABASE_URL` in `.env`, and `keycloak` with its profile on; change the list if yours differ. Leave out `keycloak` on local sign-in. Each run gets its own folder, and a failed dump stops it.
+
+   ```sh
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX) && (
+     cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
+     for db in openldr openldr_target keycloak; do
+       docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }
+     done
+     echo "BACKED UP in $R"
+   )
+   ```
+
+3. Copy the pre-update backup out of the helper's volume. Its name is your project name followed by `_updater-state`; `attempt.json` names the attempt.
+
+   ```sh
+   P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
+   docker run --rm -v "${P}_updater-state":/s -v "$PWD/$R":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
+   ```
+
+4. Check that backup is whole before anything is changed. `$R/backup-<attempt>/db/` must hold a `.dump` for every database in step 2, and `old/` must hold `.env` and `images.json`. If any is missing, stop: do not use that backup. Then list each archive; a dump that does not list is empty or cut short. A listing is a basic check, not a full restore test:
+
+   ```sh
+   (
+     for f in "$R"/backup-<attempt>/db/*.dump; do
+       docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || { echo "STOP: $f does not read" >&2; exit 1; }
+     done
+     echo "ALL ARCHIVES READ"
+   )
+   ```
+
+5. Put the old settings back. Copy `old/.env` over `.env`. Copy each other file in `old/` to its place, using the table below, but not `images.json` or `absent.json`. Then delete the installed file of each name `old/absent.json` lists.
+
+   | File in `old/` | Goes to |
+   | --- | --- |
+   | `docker-compose.yml`, `docker-compose.updater.yml`, `renew-cert.sh` | the install folder |
+   | `garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` | `config/` |
+   | `openldr-realm.json` | `config/keycloak/` |
+
+6. Tag the exact old images again. `old/images.json` lists one image id per service. Use the registry in the restored `.env` (`OPENLDR_REGISTRY`), or `ghcr.io/open-laboratory-data-repository` when it has none:
+
+   ```sh
+   docker tag <id> <registry>/openldr-<service>:<old version>
+   ```
+
+7. Restore each database into a clean one, and stop at the first error:
+
+   ```sh
+   docker compose exec -T postgres dropdb -U openldr --if-exists --force <name>
+   docker compose exec -T postgres createdb -U openldr <name>
+   docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <name> < $R/backup-<attempt>/db/<name>.dump
+   ```
+
+8. Start the old version without pulling, then the helper:
+
+   ```sh
+   docker compose up -d --pull never api studio web gateway keycloak
+   docker compose up -d --pull never updater
+   ```
 
 ## Prepare the release
 

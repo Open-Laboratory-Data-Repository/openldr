@@ -6,10 +6,84 @@ Faça a manutenção no anfitrião OpenLDR, na pasta Compose instalada. Os exemp
 
 ## Atualizações planeadas pelo central
 
-O central pode planear uma versão mais recente do OpenLDR para um site. Só a aplicação de ambiente de trabalho e o lançador a aplicam sozinhos, depois de o administrador do site a aprovar.
+O central pode planear uma versão mais recente do OpenLDR para um site. A aplicação de ambiente de trabalho, o lançador e um servidor Docker com a atualização automática ligada aplicam-na sozinhos, depois de o administrador do site a aprovar.
 
-- Um servidor Docker não se atualiza sozinho. O passo de atualização mostra `This server runs in Docker. Update it by hand, as the upgrading guide says.` Siga este guia.
+- **Ligar a atualização automática** num servidor Docker em Linux: execute o instalador na pasta da instalação com `--dir <pasta> --self-update`. Acrescenta um contentor assistente, `updater`, com acesso ao socket do Docker: isso é acesso root neste anfitrião. Anfitriões Windows e macOS ainda não são suportados.
+- **O que o assistente faz.** Descarrega a lista assinada `IMAGES` da versão e verifica-a, descarrega cada imagem pela sua impressão digital, para os serviços da aplicação, copia as bases interna e analítica (e a do Keycloak quando o perfil está ligado), troca as imagens e os ficheiros da instalação, e arranca a nova versão. Se a nova versão não arrancar em 10 minutos, repõe os ficheiros antigos, as imagens antigas e as bases de dados, e arranca a versão antiga. O site vê a razão em Alterações do central.
+- **Onde ficam as cópias.** O assistente guarda as últimas cópias das bases no seu próprio volume Docker, `updater-state`, em `backup-<attempt>/`. A API não pode ler nem escrever nesse volume.
+- **O que não faz.** Só copia bases do Postgres incluído: um armazém SQL Server, MySQL ou outro é recusado e continua a ser atualizado à mão com este guia. Não copia o armazenamento de objetos. Uma versão marcada «atualizar à mão» (precisa de uma nova chave no `.env` ou de outro passo manual) é recusada, e a razão aparece no site: siga este guia para ela.
+- **Uma nova versão que arrancou e depois falhou.** O assistente só volta atrás se a nova versão nunca arrancar. Se arrancou e depois deixou de funcionar, nada é reposto: siga **Voltar atrás à mão depois de uma atualização automática** mais abaixo.
+- Sem atualização automática, o passo de atualização de um servidor Docker mostra `Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.` Siga este guia.
 - Uma cópia a correr a partir do código-fonte mostra `This copy runs from source code. Update it with git.` Mude para a etiqueta da nova versão, instale e arranque de novo.
+
+## Voltar atrás à mão depois de uma atualização automática
+
+Use isto quando uma atualização correu bem e depois a nova versão deixou de funcionar. A cópia é a feita mesmo antes da atualização, por isso o trabalho guardado desde então perde-se ao repô-la. Execute cada passo a partir da pasta da instalação e pare no primeiro erro: os serviços ficam parados até ao último passo.
+
+1. Pare o assistente e todos os serviços da aplicação. Retire `keycloak` numa instalação com início de sessão local, aqui e no passo 8.
+
+   ```sh
+   docker compose stop updater api studio web gateway keycloak
+   ```
+
+2. Faça uma cópia do que existe agora, para nada se perder se mudar de ideias. Os nomes das bases são a última parte de `INTERNAL_DATABASE_URL` e `TARGET_DATABASE_URL` no `.env`, e `keycloak` com o perfil ligado; mude a lista se os seus forem outros. Retire `keycloak` com início de sessão local. Cada passagem tem a sua própria pasta, e uma cópia que falhe para-a.
+
+   ```sh
+   mkdir -p recovery && R=$(mktemp -d recovery/run-XXXXXX) && (
+     cp .env docker-compose*.yml "$R/" || { echo "STOP: the settings were not copied" >&2; exit 1; }
+     for db in openldr openldr_target keycloak; do
+       docker compose exec -T postgres pg_dump -U openldr -Fc "$db" > "$R/$db.dump" || { echo "STOP: the dump of $db failed" >&2; exit 1; }
+     done
+     echo "BACKED UP in $R"
+   )
+   ```
+
+3. Tire a cópia de antes da atualização do volume do assistente. O nome é o nome do projeto seguido de `_updater-state`; `attempt.json` indica a tentativa.
+
+   ```sh
+   P=$(grep '^COMPOSE_PROJECT_NAME=' .env | cut -d= -f2)
+   docker run --rm -v "${P}_updater-state":/s -v "$PWD/$R":/out alpine sh -c 'cat /s/attempt.json; cp -a /s/backup-* /out/'
+   ```
+
+4. Confirme que essa cópia está completa antes de mudar seja o que for. `$R/backup-<attempt>/db/` tem de ter um `.dump` para cada base do passo 2, e `old/` tem de ter `.env` e `images.json`. Se faltar algum, pare: não use essa cópia. Depois liste cada arquivo; uma cópia que não se lista está vazia ou cortada. Uma lista é uma verificação básica, não um teste de reposição completo:
+
+   ```sh
+   (
+     for f in "$R"/backup-<attempt>/db/*.dump; do
+       docker compose exec -T postgres pg_restore --list < "$f" > /dev/null || { echo "STOP: $f does not read" >&2; exit 1; }
+     done
+     echo "ALL ARCHIVES READ"
+   )
+   ```
+
+5. Reponha as definições antigas. Copie `old/.env` por cima de `.env`. Copie cada outro ficheiro de `old/` para o seu lugar segundo a tabela abaixo, exceto `images.json` e `absent.json`. Depois apague o ficheiro instalado de cada nome listado em `old/absent.json`.
+
+   | Ficheiro em `old/` | Vai para |
+   | --- | --- |
+   | `docker-compose.yml`, `docker-compose.updater.yml`, `renew-cert.sh` | a pasta da instalação |
+   | `garage.toml`, `init-target-db.sql`, `init-keycloak-db.sql` | `config/` |
+   | `openldr-realm.json` | `config/keycloak/` |
+
+6. Volte a etiquetar as imagens exatas de antes. `old/images.json` dá um identificador de imagem por serviço. Use o registo do `.env` reposto (`OPENLDR_REGISTRY`), ou `ghcr.io/open-laboratory-data-repository` se não tiver nenhum:
+
+   ```sh
+   docker tag <id> <registo>/openldr-<serviço>:<versão antiga>
+   ```
+
+7. Reponha cada base numa base vazia, e pare no primeiro erro:
+
+   ```sh
+   docker compose exec -T postgres dropdb -U openldr --if-exists --force <nome>
+   docker compose exec -T postgres createdb -U openldr <nome>
+   docker compose exec -T postgres pg_restore -U openldr --exit-on-error -d <nome> < $R/backup-<attempt>/db/<nome>.dump
+   ```
+
+8. Arranque a versão antiga sem descarregar, e depois o assistente:
+
+   ```sh
+   docker compose up -d --pull never api studio web gateway keycloak
+   docker compose up -d --pull never updater
+   ```
 
 ## Preparar a versão
 

@@ -1,3 +1,4 @@
+import { readUpdaterHeartbeat } from './update-files';
 import type { SitePlan } from '@openldr/sync';
 import { capabilityLabel } from '@openldr/marketplace';
 import { createMarketplaceRegistries } from './marketplace-registries';
@@ -154,10 +155,20 @@ export function planDifferenceDeps(ctx: AppContext): PlanDifferenceDeps {
   };
 }
 
-/** Why this install cannot update OpenLDR itself, or null. Only the desktop app and the launcher,
- *  running from a release, can: they outlive the server and swap the release folder (slice 4). */
-export function updateSupport(cfg: Pick<AppContext['cfg'], 'OPENLDR_INSTALL_KIND' | 'OPENLDR_DATA_DIR' | 'OPENLDR_RELEASE_DIR'>): string | null {
-  if (cfg.OPENLDR_INSTALL_KIND === 'server') return 'This server runs in Docker. Update it by hand, as the upgrading guide says.';
+/** A Docker server's helper counts as running while its heartbeat is this fresh (slice 5). */
+const HEARTBEAT_FRESH_MS = 3 * 60_000;
+
+/** Why this install cannot update OpenLDR itself, or null. The desktop app and the launcher,
+ *  running from a release, can: they outlive the server and swap the release folder (slice 4). A
+ *  Docker server can while its self-update helper beats (slice 5). */
+export function updateSupport(cfg: Pick<AppContext['cfg'], 'OPENLDR_INSTALL_KIND' | 'OPENLDR_DATA_DIR' | 'OPENLDR_RELEASE_DIR'>, now: Date = new Date()): string | null {
+  if (cfg.OPENLDR_INSTALL_KIND === 'server') {
+    const beat = cfg.OPENLDR_DATA_DIR ? readUpdaterHeartbeat(cfg.OPENLDR_DATA_DIR) : null;
+    if (!beat) return 'Self-update is off on this server. Turn it on with install.sh --self-update, or update by hand as the upgrading guide says.';
+    const age = now.getTime() - Date.parse(beat.at);
+    // A clock a little ahead (age just below 0) still counts: the helper and the api share a host.
+    return age < HEARTBEAT_FRESH_MS && age >= -60_000 ? null : 'The self-update helper on this server is not running.';
+  }
   if (!cfg.OPENLDR_RELEASE_DIR) return 'This copy runs from source code. Update it with git.';
   if (!cfg.OPENLDR_DATA_DIR) return 'This server cannot restart itself.';
   return null;

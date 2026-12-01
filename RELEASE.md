@@ -222,6 +222,23 @@ A lost key cannot sign for installs that trust only it. To change keys:
 3. Sign later releases with the new key. Remove the old public key only once installs run a
    release that trusts the new one.
 
+### Docker installs: IMAGES
+
+A Docker install with self-update turned on (central management slice 5) updates from the
+release's `IMAGES` file, never from tags. After step 7 pushes the six images (the sixth is
+`openldr-updater`), the release reads each image's digest, copies the install files to
+`dist/docker/v<version>/`, writes `IMAGES` and signs it as `IMAGES.sig` with the same release key
+as `SHA256SUMS`. It does this before step 10, so a failure leaves no tag. Step 11 uploads the
+install files first, then `IMAGES` and `IMAGES.sig`.
+
+`IMAGES` names every image by digest and every install file by its asset name and SHA-256. The
+install knows where each file goes; the list never names a path.
+
+A release that needs a hand step on Docker installs, such as a new `.env` key, carries a
+`release-manual.txt` at the repo root. Its text becomes the `manual` reason in `IMAGES`, and a
+Docker install refuses to update itself to that release and shows the reason. Remove the file in
+the next release.
+
 ### First release
 
 `package.json` is currently at `0.1.0`, and `0.1.0` is already published: all five images

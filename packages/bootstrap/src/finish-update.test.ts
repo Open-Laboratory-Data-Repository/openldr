@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ReceivedPlanRow, ReceivedPlanStore } from '@openldr/db';
 import type { PlanResult } from '@openldr/sync';
-import { finishUpdate, pendingUpdateVersion, type FinishUpdateDeps } from './finish-update';
+import { checkUpdateWhileRunning, finishUpdate, pendingUpdateVersion, watchUpdates, type FinishUpdateDeps } from './finish-update';
 import { hasStarted, readUpdateRequest, writeStarted, writeUpdateRequest, writeUpdateResult, type UpdateRequest } from './update-files';
 
 const NOW = new Date('2026-11-30T13:00:00.000Z');
@@ -180,6 +180,124 @@ describe('pendingUpdateVersion', () => {
     expect(pendingUpdateVersion(dataDir, '0.1.15')).toBe('0.1.16');
     writeUpdateResult(dataDir, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'failed', error: 'no download', at: NOW.toISOString() });
     expect(pendingUpdateVersion(dataDir, '0.1.15')).toBeNull();
+  });
+});
+
+// Central management slice 5: on a Docker server the api keeps running while the helper prepares, so
+// it settles a helper's result, a missing request and a quiet helper while it runs (Codex #755 A, B).
+describe('checkUpdateWhileRunning', () => {
+  const QUIET = 'The self-update helper stopped during the update. OpenLDR still runs the version it had.';
+  const beat = (dataDir: string, minutesAgo: number) => {
+    mkdirSync(join(dataDir, 'update'), { recursive: true });
+    writeFileSync(join(dataDir, 'update', 'updater.json'), JSON.stringify({ version: '0.1.15', at: new Date(NOW.getTime() - minutesAgo * 60_000).toISOString() }));
+  };
+  const running = { running: '0.1.15' };
+
+  it('a refusal the helper wrote before anything stopped ends the revision as failed, once', async () => {
+    const { deps, dataDir, row } = setup('updating', running);
+    writeUpdateRequest(dataDir, request());
+    beat(dataDir, 0);
+    writeUpdateResult(dataDir, { attempt: ATTEMPT, version: '0.1.16', from: '0.1.15', outcome: 'failed', error: 'IMAGES is not signed by a key this install trusts.', at: NOW.toISOString() });
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
+    expect(row()).toMatchObject({ state: 'failed', result: { outcome: 'failed', steps: [...done, { kind: 'openldr', ok: false, error: 'IMAGES is not signed by a key this install trusts.' }] } });
+    expect(readUpdateRequest(dataDir)).toBeNull();
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('none');
+    expect(deps.store.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('a helper quiet for more than 10 minutes ends the revision with that reason', async () => {
+    const { deps, dataDir, row } = setup('updating', running);
+    writeUpdateRequest(dataDir, request());
+    beat(dataDir, 11);
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
+    expect(row()).toMatchObject({ state: 'failed', result: { steps: [...done, { kind: 'openldr', ok: false, error: QUIET }] } });
+  });
+
+  it('a helper with no heartbeat at all counts as quiet', async () => {
+    const { deps, dataDir } = setup('updating', running);
+    writeUpdateRequest(dataDir, request());
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
+  });
+
+  it('a heartbeat more than 60 s in the future does not count, so it cannot hold the update forever (Codex #769)', async () => {
+    const { deps, dataDir, row } = setup('updating', running);
+    writeUpdateRequest(dataDir, request());
+    beat(dataDir, -2);
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
+    expect(row()!.state).toBe('failed');
+  });
+
+  it('a helper that beat 9 minutes ago is left to work', async () => {
+    const { deps, dataDir, row } = setup('updating', running);
+    writeUpdateRequest(dataDir, request());
+    beat(dataDir, 9);
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('none');
+    expect(row()!.state).toBe('updating');
+  });
+
+  it('updating with a request file that does not read ends as "The update did not start." (Codex #755 B)', async () => {
+    const { deps, dataDir, row } = setup('updating', running);
+    mkdirSync(join(dataDir, 'update'), { recursive: true });
+    writeFileSync(join(dataDir, 'update', 'request.json'), JSON.stringify({ ...request(), version: '1234567890.0.0' }));
+    beat(dataDir, 0);
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('failed');
+    expect(row()).toMatchObject({ state: 'failed', result: { steps: [{ kind: 'openldr', ok: false, error: 'The update did not start.' }] } });
+  });
+
+  it('a revision that is not updating is left alone, and the check runs under the apply lock', async () => {
+    const exclusive = vi.fn((work: () => Promise<unknown>) => work());
+    const { deps } = setup('applied', { ...running, exclusive: exclusive as unknown as FinishUpdateDeps['exclusive'] });
+    expect(await checkUpdateWhileRunning(deps, NOW)).toBe('none');
+    expect(exclusive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('watchUpdates (slice 5)', () => {
+  const logger = { info: vi.fn(), warn: vi.fn() };
+
+  it('on a server install, checks at once and every minute, one at a time, until stopped', async () => {
+    vi.useFakeTimers();
+    try {
+      const { deps } = setup('updating');
+      let release: () => void = () => {};
+      const check = vi.fn(() => new Promise<'none'>((done) => { release = () => done('none'); }));
+      const stop = watchUpdates({ installKind: 'server', deps, logger, check });
+      expect(check).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(check).toHaveBeenCalledTimes(1);
+      release();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(check).toHaveBeenCalledTimes(2);
+      const stopped = stop();
+      release();
+      await stopped;
+      await vi.advanceTimersByTimeAsync(180_000);
+      expect(check).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stop waits for a check already running before it resolves (Codex #769)', async () => {
+    const { deps } = setup('updating');
+    let release: () => void = () => {};
+    const order: string[] = [];
+    const check = vi.fn(() => new Promise<'none'>((done) => { release = () => { order.push('check done'); done('none'); }; }));
+    const stop = watchUpdates({ installKind: 'server', deps, logger, check });
+    const stopped = stop().then(() => order.push('stopped'));
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    release();
+    await stopped;
+    expect(order).toEqual(['check done', 'stopped']);
+  });
+
+  it('does nothing on a desktop or launcher install, or without a data folder', () => {
+    const { deps } = setup('updating');
+    const check = vi.fn(async () => 'none' as const);
+    void watchUpdates({ installKind: 'desktop', deps, logger, check })();
+    void watchUpdates({ installKind: 'server', deps: null, logger, check })();
+    expect(check).not.toHaveBeenCalled();
   });
 });
 

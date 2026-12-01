@@ -329,7 +329,9 @@ function installSh(
   );
   // Cert generation is best-effort in install.sh (`|| true`); a failing openssl just warns.
   writeFileSync(join(bin, 'openssl'), '#!/usr/bin/env bash\nexit 1\n');
-  for (const f of ['docker', 'curl', 'openssl']) chmodSync(join(bin, f), 0o755);
+  // FAKE_UNAME answers `uname -s` (slice 5: self-update is for Linux hosts only).
+  writeFileSync(join(bin, 'uname'), '#!/usr/bin/env bash\nif [ -n "${FAKE_UNAME:-}" ] && [ "${1:-}" = "-s" ]; then echo "$FAKE_UNAME"; exit 0; fi\nexec /usr/bin/uname "$@"\n');
+  for (const f of ['docker', 'curl', 'openssl', 'uname']) chmodSync(join(bin, f), 0o755);
 
   try {
     const out = execFileSync(
@@ -2079,6 +2081,75 @@ describe.skipIf(platform() === 'win32')('install.sh --wrapper-only', () => {
     expect(readFileSync(target, 'utf8')).toBe('marker\n');
     expect(statSync(target).mode & 0o777).toBe(0o640);
     expect(filesUnder(r.dir)).toEqual(['.env', 'config/', 'config/garage.toml', 'docker-compose.yml', 'openldr', 'openldr.ps1']);
+  });
+});
+
+// Central management slice 5: `--self-update` adds the Docker update helper's overlay.
+describe('install.sh --self-update', () => {
+  const envOf = (dir: string) => readFileSync(join(dir, '.env'), 'utf8');
+
+  it('a new install gets the overlay, the install folder and COMPOSE_FILE in .env', () => {
+    const r = installSh(['--no-start', '--auth', 'local', '--self-update']);
+    expect(r.code, r.out).toBe(0);
+    expect(existsSync(join(r.dir, 'docker-compose.updater.yml'))).toBe(true);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.updater\.yml$/m);
+    expect(envOf(r.dir)).toContain(`OPENLDR_INSTALL_DIR=${realpathSync(r.dir)}`);
+  });
+
+  it('an existing install keeps its other .env lines and its other overlays', () => {
+    const existing = 'AUTH_ADAPTER=local\nKEEP_ME=yes\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\nINTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr\nTARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target\n';
+    const r = installSh(['--no-start', '--auth', 'local', '--self-update'], existing);
+    expect(r.code, r.out).toBe(0);
+    expect(envOf(r.dir)).toContain('KEEP_ME=yes');
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
+    const again = installSh(['--no-start', '--auth', 'local', '--self-update'], undefined, {}, r.dir);
+    expect(again.code, again.out).toBe(0);
+    expect(envOf(r.dir).match(/^COMPOSE_FILE=/gm)).toHaveLength(1);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
+  });
+
+  it('starts the stack from the COMPOSE_FILE list in .env, which names the overlay', () => {
+    const r = installSh(['--auth', 'local', '--self-update', '--ready-timeout', '0']);
+    const up = r.out.split('\n').find((l) => /FAKE-DOCKER: compose .*up -d/.test(l)) ?? '';
+    expect(up, r.out).toMatch(/FAKE-DOCKER: compose +up -d/);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.updater\.yml$/m);
+  });
+
+  it('an existing install starts with the overlays its .env lists, not explicit -f flags that would drop them (Codex #792)', () => {
+    const existing = 'AUTH_ADAPTER=local\nCOMPOSE_FILE=docker-compose.yml:docker-compose.local.yml\nINTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr\nTARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target\n';
+    const r = installSh(['--auth', 'local', '--self-update', '--ready-timeout', '0'], existing);
+    const up = r.out.split('\n').find((l) => /FAKE-DOCKER: compose .*up -d/.test(l)) ?? '';
+    expect(up, r.out).not.toMatch(/ -f /);
+    expect(envOf(r.dir)).toMatch(/^COMPOSE_FILE=docker-compose\.yml:docker-compose\.local\.yml:docker-compose\.updater\.yml$/m);
+  });
+
+  it('an existing install whose saved warehouse is not the bundled Postgres is refused, with its .env untouched (Codex #792)', () => {
+    const internal = 'INTERNAL_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr\n';
+    const target = 'TARGET_DATABASE_URL=postgres://openldr:pw@postgres:5432/openldr_target\n';
+    for (const existing of [
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=mysql\n${internal}`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}TARGET_DATABASE_URL=postgres://u:p@warehouse.lab:5432/openldr_target\n`,
+      // Codex #794: a missing target, an internal database elsewhere, a host hidden after an @.
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\nINTERNAL_DATABASE_URL=postgres://openldr:pw@db.lab:5432/openldr\n${target}`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}TARGET_DATABASE_URL=postgres://u:p@postgres@warehouse.lab:5432/t\n`,
+      `AUTH_ADAPTER=local\nTARGET_STORE_ADAPTER=pg\n${internal}TARGET_DATABASE_URL=mysql://u:p@postgres:3306/t\n`,
+    ]) {
+      const r = installSh(['--no-start', '--auth', 'local', '--self-update'], existing);
+      expect(r.code).not.toBe(0);
+      expect(r.out).toContain('Self-update needs the warehouse on the bundled Postgres');
+      expect(envOf(r.dir)).toBe(existing);
+    }
+  });
+
+  it('is refused on a host that is not Linux, and with a SQL Server or MySQL warehouse, before anything is written', () => {
+    const mac = installSh(['--no-start', '--auth', 'local', '--self-update'], undefined, { FAKE_UNAME: 'Darwin' });
+    expect(mac.code).not.toBe(0);
+    expect(mac.out).toContain('Self-update for Docker runs on Linux hosts only in this release.');
+    expect(existsSync(join(mac.dir, '.env'))).toBe(false);
+    const mssql = installSh(['--no-start', '--auth', 'local', '--self-update', '--mssql-demo']);
+    expect(mssql.code).not.toBe(0);
+    expect(mssql.out).toContain('Self-update needs the warehouse on the bundled Postgres');
   });
 });
 

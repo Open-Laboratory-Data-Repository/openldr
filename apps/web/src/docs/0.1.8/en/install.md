@@ -498,6 +498,7 @@ Expect adapter value `mysql`, including for MariaDB. Check actual service status
 | `--staging` | Not available | off | Use the Let's Encrypt staging CA (testing; avoids rate limits). |
 | `--no-start` | `-NoStart` | off | Scaffold and configure only; don't start the stack. |
 | `--no-pull` | `-NoPull` | off | Skip pulling images (use what's already local). |
+| `--self-update` | Not available | off | Linux only. Add the `updater` helper, which applies OpenLDR updates a site admin approves from central. It gets the Docker socket, which is root on this host. Not with an SQL Server or MySQL warehouse. Works on an existing install folder with `--dir`. |
 | `--seedless` | `-Seedless` | off (seeded) | Empty first run. Skip the seeded sample dashboard + demo data (the default seeds them). Windows: `-Seedless`. Fresh install only. |
 | `--auth <mode>` | `-Auth` | asks, else `local` | Sign-in for a new install: `local` or `keycloak`. `local` keeps OpenLDR's own accounts and runs no Keycloak. Without the flag the installer asks when it has a terminal, and otherwise uses `local`. A re-run keeps the mode the install was made with. Windows: `-Auth`. |
 | `--target-db <db>` | `-TargetDb` | `postgres` | External analytics database: `postgres`, `mssql`, or `mysql`. |
