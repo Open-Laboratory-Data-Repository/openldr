@@ -1,10 +1,142 @@
 {
-  "generatedAt": "2026-11-30",
+  "generatedAt": "2026-12-01",
   "days": [
     {
       "date": "2026-11-30",
       "version": null,
       "entries": [
+        {
+          "hash": "db79e5727",
+          "type": "fix",
+          "scope": "updater",
+          "title": "Wait for the hand-off one-off, so the old helper starts only one"
+        },
+        {
+          "hash": "486472787",
+          "type": "fix",
+          "scope": "updater",
+          "title": "Run docker compose from the install folder, so the COMPOSE_FILE list in .env resolves"
+        },
+        {
+          "hash": "046944412",
+          "type": "fix",
+          "scope": "install",
+          "title": "Check both saved database URLs the way the helper does before turning self-update on"
+        },
+        {
+          "hash": "eb728dbd8",
+          "type": "fix",
+          "scope": "install",
+          "title": "Self-update checks the saved warehouse, starts from the overlays .env lists, and the hand-off carries the verified pin"
+        },
+        {
+          "hash": "31d4542b0",
+          "type": "feat",
+          "scope": "install",
+          "title": "Turn on Docker self-update with --self-update"
+        },
+        {
+          "hash": "9ba0ac5ec",
+          "type": "fix",
+          "scope": "updater",
+          "title": "Pin the running helper to the digest of the update that applied"
+        },
+        {
+          "hash": "3735f7921",
+          "type": "fix",
+          "scope": "updater",
+          "title": "An empty update address means the default, and the helper hands over only to the verified image of an update that applied"
+        },
+        {
+          "hash": "33bb623ea",
+          "type": "feat",
+          "scope": "updater",
+          "title": "The self-update helper container and its Compose overlay"
+        },
+        {
+          "hash": "97cf84a5b",
+          "type": "fix",
+          "scope": "updater",
+          "title": "A request whose starting version .env no longer names is refused, even when .env names the target"
+        },
+        {
+          "hash": "3ce0a3d4b",
+          "type": "fix",
+          "scope": "updater",
+          "title": "Refuse an unreadable env or a wrong starting version, need every service's image id, and fail closed without it"
+        },
+        {
+          "hash": "511267298",
+          "type": "fix",
+          "scope": "updater",
+          "title": "Refuse a non-Postgres warehouse, roll back a start that fails at once, report any preflight error, and restore the exact old images"
+        },
+        {
+          "hash": "33040e672",
+          "type": "feat",
+          "scope": "updater",
+          "title": "Run a Docker update and roll back when it does not start"
+        },
+        {
+          "hash": "44bcec87c",
+          "type": "fix",
+          "scope": "self-update",
+          "title": "Write the helper's file whole, and leave no temporary file when it fails"
+        },
+        {
+          "hash": "94a40de46",
+          "type": "fix",
+          "scope": "self-update",
+          "title": "One request validator for api and helper, no staging folder left on a refusal, and helper writes by descriptor"
+        },
+        {
+          "hash": "6613be428",
+          "type": "feat",
+          "scope": "self-update",
+          "title": "Fetch and check a Docker release before anything stops"
+        },
+        {
+          "hash": "efb0364a8",
+          "type": "fix",
+          "scope": "bootstrap",
+          "title": "Drain a running update check before shutdown, and ignore a helper heartbeat far in the future"
+        },
+        {
+          "hash": "27db2f110",
+          "type": "feat",
+          "scope": "bootstrap",
+          "title": "Settle a Docker update while the api runs, and fail one whose helper stopped"
+        },
+        {
+          "hash": "a7e344b7c",
+          "type": "fix",
+          "scope": "bootstrap",
+          "title": "A helper heartbeat is fresh only under 3 minutes, not at 3"
+        },
+        {
+          "hash": "b359208cd",
+          "type": "fix",
+          "scope": "release",
+          "title": "Stage each Docker install file from the bytes it hashes, and give Docker upload failures their own commands"
+        },
+        {
+          "hash": "308070123",
+          "type": "feat",
+          "scope": "bootstrap",
+          "title": "A Docker install can update itself while its helper beats"
+        },
+        {
+          "hash": "0ad4943e8",
+          "type": "feat",
+          "scope": "release",
+          "title": "Publish and sign IMAGES after the images are pushed"
+        },
+        {
+          "hash": "3bf199bbc",
+          "type": "feat",
+          "scope": "release",
+          "title": "A signed IMAGES list of image digests and install files"
+        },
         {
           "hash": "ea043bdf0",
           "type": "fix",
