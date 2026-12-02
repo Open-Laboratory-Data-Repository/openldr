@@ -2805,6 +2805,8 @@ export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, Inv
 export type { SitePlanView } from './site-plans';
 export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
 export { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
+export { createLiveLink, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
+export type { LiveLinkDeps } from './live-link';
 export type { SiteSignal } from './site-signal';
 export {
   addSiteJob, listSiteJobs, serveJobs, takeJobResult, revealJobPassword, sweepJobSecrets, JOB_PASSWORD_DAYS,
