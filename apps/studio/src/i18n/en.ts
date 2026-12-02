@@ -1176,6 +1176,10 @@ export const en = {
         clientSecret: { label: 'Client secret' },
         clientSecretSet: 'A secret is set — leave blank to keep it',
         intervalMinutes: { label: 'Sync interval (minutes)' },
+        liveLink: {
+          label: 'Keep a live link to central',
+          description: 'Changes from central arrive within seconds. Uses one open connection to central. Off: changes arrive at the next sync.',
+        },
         status: 'Status',
         on: 'On',
         off: 'Off',

@@ -1172,6 +1172,10 @@ export const pt: EnShape = {
         clientSecret: { label: 'Segredo do cliente' },
         clientSecretSet: 'Um segredo está definido — deixe em branco para o manter',
         intervalMinutes: { label: 'Intervalo de sincronização (minutos)' },
+        liveLink: {
+          label: 'Manter uma ligação direta ao central',
+          description: 'As alterações do central chegam em segundos. Usa uma ligação aberta ao central. Desativado: chegam na sincronização seguinte.',
+        },
         status: 'Estado',
         on: 'Ligado',
         off: 'Desligado',
