@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 import { SiteNotFoundError } from './enrollment';
+import { createSiteSignal } from './site-signal';
 
 const plan = (v: string) => ({ plugins: [{ id: 'lab-bench', version: v }], packs: [], settings: {} });
 const actor = { actorType: 'user' as const, actorId: 'u1', actorName: 'it-user' };
@@ -9,8 +10,12 @@ function fakeCtx(sites: Record<string, 'active' | 'revoked'> = { 'lab-a': 'activ
   const plans = new Map<string, { revision: number; plan: unknown; savedAt: Date; savedBy: string | null }>();
   const results = new Map<string, { revision: number; result: unknown; receivedAt: Date }>();
   const audit = vi.fn(async () => undefined);
+  const siteSignal = createSiteSignal();
   const ctx = {
     logger: { warn() {}, error() {}, info() {}, debug() {} },
+    siteSignal,
+    // No database here: announceSiteChange's pg_notify fails and is swallowed, as on pg-mem.
+    internalDb: {},
     audit: { record: audit },
     syncSites: { get: async (id: string) => (sites[id] ? { siteId: id, status: sites[id] } : undefined) },
     sitePlans: {
@@ -29,12 +34,29 @@ function fakeCtx(sites: Record<string, 'active' | 'revoked'> = { 'lab-a': 'activ
       },
     },
   };
-  return { ctx: ctx as never, audit, plans, results };
+  return { ctx: ctx as never, audit, plans, results, siteSignal };
 }
 
 const result = (revision: number, outcome = 'applied') => ({ revision, outcome, by: 'site-admin', at: '2026-11-30T12:05:00.000Z', steps: [] });
 
 describe('saveSitePlan', () => {
+  it("wakes the site's waiting call", async () => {
+    const { ctx, siteSignal } = fakeCtx();
+    const woke = siteSignal.wait('lab-a', 50_000);
+    await saveSitePlan(ctx, 'lab-a', plan('0.6.7'), actor);
+    await expect(woke).resolves.toBe(true);
+  });
+
+  it('a refused plan wakes nothing', async () => {
+    const { ctx, siteSignal } = fakeCtx();
+    let woke: boolean | undefined;
+    void siteSignal.wait('lab-a', 50_000).then((v) => { woke = v; });
+    await expect(saveSitePlan(ctx, 'lab-a', { plugins: 'x' }, actor)).rejects.toBeInstanceOf(InvalidPlanError);
+    await Promise.resolve();
+    expect(woke).toBeUndefined();
+    siteSignal.closeAll();
+  });
+
   it('saves a valid plan, audits it with the plan, and returns the view', async () => {
     const { ctx, audit } = fakeCtx();
     const v = await saveSitePlan(ctx, 'lab-a', plan('0.6.7'), actor);

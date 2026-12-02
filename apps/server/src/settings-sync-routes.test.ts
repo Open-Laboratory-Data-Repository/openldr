@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import type { AppContext } from '@openldr/bootstrap';
-import { mergePatients } from '@openldr/bootstrap';
+import { createSiteSignal, mergePatients } from '@openldr/bootstrap';
 import { registerSettingsRoutes } from './settings-routes';
 import { createSiteJobStore } from '@openldr/db';
 import { makeMigratedDb } from '@openldr/db/testing';
@@ -113,7 +113,8 @@ function fakeCtx() {
     },
 
     audit: { record: async (e: unknown) => { auditEvents.push(e); return e; } },
-    logger: { error() {}, warn() {}, info() {} },
+    logger: { error() {}, warn() {}, info() {}, debug() {} },
+    siteSignal: createSiteSignal(),
 
     __auditEvents: auditEvents,
     __sites: sites,

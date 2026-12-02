@@ -71,6 +71,7 @@ import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { createSiteSignal, type SiteSignal } from './site-signal';
+import { listenForSiteChanges } from './site-change';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
@@ -1783,6 +1784,23 @@ const reporting: ReportingApi = {
   const receivedPlan = createReceivedPlanStore(internal.db);
   const siteJobs = createSiteJobStore(internal.db);
   const siteSignal = createSiteSignal();
+  // Central management slice 6: a plan or job saved in another process (the CLI) wakes a site's call
+  // held here through Postgres. Only the long-running server holds calls, so only it listens. Its own
+  // client: the projection worker reacts to every notification on its client.
+  let siteChangeListenClient: pg.Client | undefined;
+  if (opts.startSyncWorkers) {
+    const client = new pg.Client({ connectionString: cfg.INTERNAL_DATABASE_URL });
+    client.on('error', (err: Error) => {
+      logger.warn({ err }, 'site change: LISTEN connection lost; sites get changes at their next cycle');
+    });
+    try {
+      await client.connect();
+      listenForSiteChanges(client, siteSignal, logger);
+      siteChangeListenClient = client;
+    } catch (e) {
+      logger.warn({ err: e }, 'site change: LISTEN client failed to connect; sites get changes at their next cycle');
+    }
+  }
   const receivedJobs = createReceivedJobStore(internal.db);
   const QUARANTINE_THRESHOLD = 3; // Sync S7-A: consecutive bulk-apply failures before quarantine
   const syncDecrypt = (blob: string): string => open(blob, parseSecretKey(cfg.SECRETS_ENCRYPTION_KEY ?? ''));
@@ -2621,6 +2639,7 @@ const reporting: ReportingApi = {
         // Before the databases close, so each copy drive here saves its position first.
         await importDriver?.stop();
         if (projectionListenConnected) await projectionListenClient.end().catch(() => undefined);
+        await siteChangeListenClient?.end().catch(() => undefined);
         await eventing.close();
         // Last step before the databases close. The sync runtime and the workers are stopped by now, so
         // no pull can start a rebuild that the closing databases would cut off. settled() never rejects,
@@ -2785,6 +2804,7 @@ export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
 export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
+export { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
 export type { SiteSignal } from './site-signal';
 export {
   addSiteJob, listSiteJobs, serveJobs, takeJobResult, revealJobPassword, sweepJobSecrets, JOB_PASSWORD_DAYS,

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { parseJobResult, parseSiteJob, SITE_JOBS_MAX_OPEN, type JobResult, type SiteJob } from '@openldr/sync';
 import { SiteNotFoundError } from './enrollment';
 import { recordAuditEvent, type AuditActor } from './record-audit';
+import { announceSiteChange } from './site-change';
 // Type-only: index.ts re-exports this module, so a value import of AppContext would make a cycle.
 import type { AppContext } from './index';
 
@@ -48,7 +49,7 @@ export class PasswordGoneError extends Error {
   constructor() { super('this password was already shown, or more than 7 days have passed'); this.name = 'PasswordGoneError'; }
 }
 
-type Ctx = Pick<AppContext, 'syncSites' | 'siteJobs' | 'audit' | 'logger' | 'encryptSecret' | 'decryptSecret'>;
+type Ctx = Pick<AppContext, 'syncSites' | 'siteJobs' | 'audit' | 'logger' | 'encryptSecret' | 'decryptSecret' | 'siteSignal' | 'internalDb'>;
 
 async function requireSite(ctx: Ctx, siteId: string, active: boolean): Promise<void> {
   const site = await ctx.syncSites.get(siteId);
@@ -79,6 +80,8 @@ export async function addSiteJob(ctx: Ctx, siteId: string, input: unknown, by: J
     action: 'central.job.add', entityType: 'sync_site', entityId: siteId,
     metadata: { jobId: job.id, kind: job.kind, username: job.username, role: job.role },
   });
+  // A site holding a live link gets the job now, not at its next cycle.
+  await announceSiteChange(ctx, siteId);
   return job;
 }
 
