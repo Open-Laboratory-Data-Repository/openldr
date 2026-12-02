@@ -70,6 +70,7 @@ import { createSitePlanRunner } from './site-plan-runner';
 import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
+import { createSiteSignal, type SiteSignal } from './site-signal';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
@@ -594,6 +595,8 @@ export interface AppContext {
   receivedPlan: ReceivedPlanStore;
   /** Central management slice 3, central side: user jobs for each site. */
   siteJobs: SiteJobStore;
+  /** Central management slice 6, central side: sites holding a live plan call open. In memory only. */
+  siteSignal: SiteSignal;
   /** Central management slice 3, site side: the jobs this site received. */
   receivedJobs: ReceivedJobStore;
   workflows: {
@@ -1779,6 +1782,7 @@ const reporting: ReportingApi = {
   const sitePlans = createSitePlanStore(internal.db);
   const receivedPlan = createReceivedPlanStore(internal.db);
   const siteJobs = createSiteJobStore(internal.db);
+  const siteSignal = createSiteSignal();
   const receivedJobs = createReceivedJobStore(internal.db);
   const QUARANTINE_THRESHOLD = 3; // Sync S7-A: consecutive bulk-apply failures before quarantine
   const syncDecrypt = (blob: string): string => open(blob, parseSecretKey(cfg.SECRETS_ENCRYPTION_KEY ?? ''));
@@ -2557,6 +2561,7 @@ const reporting: ReportingApi = {
     sitePlans,
     receivedPlan,
     siteJobs,
+    siteSignal,
     receivedJobs,
     workflows,
     plugins,
@@ -2600,6 +2605,8 @@ const reporting: ReportingApi = {
     cfg,
     close() {
       closePromise ??= (async () => {
+        // First, so no held live-link call keeps a site waiting on a closing central.
+        siteSignal.closeAll();
         if (jobSecretSweep) clearInterval(jobSecretSweep);
         await workflowListeners.stopAll();
         // The runtime stops both workers and ends the push LISTEN client it owns.
@@ -2777,6 +2784,8 @@ export type { EnrollResult } from './enrollment';
 export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
+export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
+export type { SiteSignal } from './site-signal';
 export {
   addSiteJob, listSiteJobs, serveJobs, takeJobResult, revealJobPassword, sweepJobSecrets, JOB_PASSWORD_DAYS,
   InvalidJobError, TooManyJobsError, JobNotFoundError, NotYourPasswordError, PasswordGoneError,
