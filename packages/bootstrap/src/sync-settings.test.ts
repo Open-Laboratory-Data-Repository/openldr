@@ -43,9 +43,21 @@ describe('sync settings (discrete keys)', () => {
       clientId: '',
       clientSecretSet: false,
       intervalMinutes: 15,
+      liveLink: false,
       signingKeySet: false,
       centralPublicKey: '',
     });
+  });
+
+  it('round-trips liveLink, and a save without it keeps the stored value', async () => {
+    const store = fakeStore();
+    await setSyncConfig(store, { ...fullInput, liveLink: true }, 'tester', encrypt);
+    expect(store.data.get('sync.live_link')).toBe('true');
+    expect((await getSyncConfig(store)).liveLink).toBe(true);
+    await setSyncConfig(store, fullInput, 'tester', encrypt);
+    expect((await getSyncConfig(store)).liveLink).toBe(true);
+    await setSyncConfig(store, { ...fullInput, liveLink: false }, 'tester', encrypt);
+    expect((await getSyncConfig(store)).liveLink).toBe(false);
   });
 
   it('writes all seven non-secret discrete keys + the encrypted secret, never the plaintext', async () => {
@@ -105,6 +117,7 @@ describe('sync settings (discrete keys)', () => {
       clientId: 'lab-client',
       clientSecretSet: true,
       intervalMinutes: 30,
+      liveLink: false,
       signingKeySet: false,
       centralPublicKey: '',
     });

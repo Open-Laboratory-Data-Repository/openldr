@@ -41,6 +41,9 @@ export const SyncConfigInputSchema = z
     clientId: z.string().default(''),
     clientSecret: z.string().optional(),
     intervalMinutes: z.number().int().positive().max(1440).default(15),
+    // Central management slice 6. OPTIONAL with no default, like centralPublicKey: an absent field
+    // keeps the stored value, so a client that does not know the field never turns the link off.
+    liveLink: z.boolean().optional(),
     // Lab-side enrollment keys (S5). `signingPrivateKey` is the lab's OWN signing key (DER hex),
     // handled like clientSecret: optional & WRITE-ONLY — a blank/absent value leaves the stored
     // (encrypted) key unchanged. `centralPublicKey` is central's public key (DER hex): plaintext and
@@ -87,6 +90,8 @@ export interface SyncConfigView {
   clientId: string;
   clientSecretSet: boolean;
   intervalMinutes: number;
+  /** Keep a live link to central (central management slice 6). Off unless turned on. */
+  liveLink: boolean;
   /** Whether a lab signing private key is stored (S5). Write-only: the value is never returned. */
   signingKeySet: boolean;
   /** Central's public key (DER hex), readable — a public key is not a secret (S5). */

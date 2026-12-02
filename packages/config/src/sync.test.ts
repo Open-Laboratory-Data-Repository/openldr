@@ -75,3 +75,21 @@ describe('SyncConfigInputSchema transport security', () => {
     if (r.success) expect(r.data.centralPublicKey).toBeUndefined();
   });
 });
+
+describe('SyncConfigInputSchema liveLink (central management slice 6)', () => {
+  it('leaves liveLink absent when it is not sent, so a save keeps the stored value', () => {
+    const r = SyncConfigInputSchema.safeParse({ enabled: false });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.liveLink).toBeUndefined();
+  });
+
+  it('parses liveLink true', () => {
+    const r = SyncConfigInputSchema.safeParse({ enabled: false, liveLink: true });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.liveLink).toBe(true);
+  });
+
+  it('refuses a liveLink that is not a boolean', () => {
+    expect(SyncConfigInputSchema.safeParse({ enabled: false, liveLink: 'yes' }).success).toBe(false);
+  });
+});

@@ -22,6 +22,8 @@ export interface SyncConfig {
   siteId: string;
   mode: SyncMode;
   intervalMinutes: number;
+  /** Central management slice 6: hold the plan call open so changes arrive in seconds. */
+  liveLink: boolean;
 }
 
 /** Minimal logger surface so an enabled-but-incomplete config can be surfaced clearly at boot. */
@@ -39,6 +41,7 @@ const KEY_CLIENT_SECRET = 'sync.client_secret'; // stored encrypted
 const KEY_SITE_ID = 'sync.site_id';
 const KEY_MODE = 'sync.mode';
 const KEY_INTERVAL = 'sync.interval_minutes';
+const KEY_LIVE_LINK = 'sync.live_link';
 
 /** Boolean-flag parse convention (mirrors @openldr/config's parseFlagValue), extended to be
  *  case-insensitive so 'TRUE'/'True' also enable. Absent/anything-else = disabled. */
@@ -110,5 +113,7 @@ export async function readSyncConfig(
   const intervalMinutes =
     Number.isFinite(intervalRaw) && intervalRaw >= 1 && intervalRaw <= 1440 ? Math.floor(intervalRaw) : 15;
 
-  return { enabled: true, centralUrl, oidcIssuer, clientId, clientSecret, siteId, mode, intervalMinutes };
+  const liveLink = isTruthy(await readValue(appSettings, KEY_LIVE_LINK));
+
+  return { enabled: true, centralUrl, oidcIssuer, clientId, clientSecret, siteId, mode, intervalMinutes, liveLink };
 }

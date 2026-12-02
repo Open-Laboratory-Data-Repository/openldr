@@ -72,6 +72,7 @@ import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { createSiteSignal, type SiteSignal } from './site-signal';
 import { listenForSiteChanges } from './site-change';
+import { createLiveLink } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
@@ -2124,7 +2125,38 @@ const reporting: ReportingApi = {
       },
     };
     const worker = createDrainWorker({ runner: both, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
-    return { worker };
+    if (!syncCfg.liveLink) return { worker };
+    // Central management slice 6: with the live link on, the site holds the plan call open at central
+    // and runs the cycle above as soon as central says something changed. The timer keeps running.
+    const live = createLiveLink({
+      getToken: () => tokenProvider.getToken(),
+      haveRevision: async () => (await receivedPlan.get())?.revision ?? 0,
+      call: async (haveRevision, token, signal) => {
+        const res = await fetch(`${syncCfg.centralUrl}/api/sync/plan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ haveRevision, wait: true }),
+          signal,
+        });
+        if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
+        return res.json();
+      },
+      onWake: () => worker.trigger(),
+      sleep: (ms, signal) => new Promise<void>((resolve) => {
+        const t = setTimeout(done, ms);
+        function done(): void { clearTimeout(t); signal.removeEventListener('abort', done); resolve(); }
+        signal.addEventListener('abort', done, { once: true });
+      }),
+      logger,
+    });
+    return {
+      worker: {
+        start() { worker.start(); live.start(); },
+        stop() { live.stop(); worker.stop(); },
+        trigger() { worker.trigger(); },
+        isRunning() { return worker.isRunning(); },
+      },
+    };
   };
 
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every

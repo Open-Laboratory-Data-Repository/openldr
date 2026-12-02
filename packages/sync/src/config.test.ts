@@ -48,6 +48,7 @@ describe('readSyncConfig', () => {
       siteId: 'site-nairobi-01',
       mode: 'bidirectional', // default when sync.mode absent
       intervalMinutes: 15, // default when sync.interval_minutes absent
+      liveLink: false, // default when sync.live_link absent
     });
   });
 
@@ -144,6 +145,18 @@ describe('readSyncConfig', () => {
     it("falls back to 'bidirectional' on a garbage value", async () => {
       const cfg = await readSyncConfig(fakeStore({ ...FULL, 'sync.mode': 'sideways' }), fakeDecrypt);
       expect(cfg?.mode).toBe('bidirectional');
+    });
+  });
+
+  describe('sync.live_link', () => {
+    it("reads liveLink true from sync.live_link='true'", async () => {
+      const cfg = await readSyncConfig(fakeStore({ ...FULL, 'sync.live_link': 'true' }), fakeDecrypt);
+      expect(cfg?.liveLink).toBe(true);
+    });
+
+    it('is false when absent or not true', async () => {
+      expect((await readSyncConfig(fakeStore(FULL), fakeDecrypt))?.liveLink).toBe(false);
+      expect((await readSyncConfig(fakeStore({ ...FULL, 'sync.live_link': 'maybe' }), fakeDecrypt))?.liveLink).toBe(false);
     });
   });
 
