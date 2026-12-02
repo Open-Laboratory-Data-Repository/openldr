@@ -4,7 +4,7 @@ Le central peut prévoir les plugins, les packs de contenu et les paramètres de
 
 ## Voir ce que le central prévoit
 
-Quand le central envoie un nouveau plan, vous recevez une notification : des changements attendent votre approbation.
+Quand le central envoie un nouveau plan, vous recevez une notification : des changements attendent votre approbation. Avec **Garder un lien direct avec le central** activé dans la synchronisation distribuée, elle apparaît quelques secondes après l'enregistrement au central. Sinon, elle apparaît à la synchronisation suivante.
 
 1. Ouvrez **Paramètres**, puis **Changements du central**.
 2. Lisez la ligne : **Demande** (par exemple Plan, révision 3), **Reçue**, **État** et **Changements**.

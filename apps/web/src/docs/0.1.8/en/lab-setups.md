@@ -33,6 +33,7 @@ A lab with a reception and several benches. Other sites may send it samples.
 - **What to install on every other PC.** The desktop app, set to **Connect to the lab's server**, or a browser.
 - **Where the users are made.** On the server. It is one site with one set of users.
 - **When the network is down.** An app that is starting shows **Cannot reach the server** and comes back by itself. A Studio page that is already open stays on screen, and what it sends fails until the server answers. The server keeps its data. Keep the server on a power supply that rides out short cuts.
+- **Changes from central.** Turn on **Keep a live link to central** in Distributed sync. Plans and user jobs from central then arrive within seconds, and a site administrator still approves each one. It holds one call open to central, so leave it off on a weak link.
 
 ## PC beside an analyser
 

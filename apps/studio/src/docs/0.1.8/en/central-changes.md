@@ -4,7 +4,7 @@ Central can plan which plugins, content packs and sync settings your site should
 
 ## See what central plans
 
-When central sends a new plan, you get a notification that changes wait for approval.
+When central sends a new plan, you get a notification that changes wait for approval. With **Keep a live link to central** on in Distributed sync, it shows within seconds of central saving it. Otherwise it shows at the next sync.
 
 1. Open **Settings**, then **Central changes**.
 2. Read the row: **Request** (such as Plan revision 3), **Received**, **State** and **Changes**.
