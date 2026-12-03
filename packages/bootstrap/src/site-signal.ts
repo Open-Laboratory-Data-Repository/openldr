@@ -19,11 +19,16 @@ export interface SiteSignal {
 export function createSiteSignal(): SiteSignal {
   // One waiter per site: a site that restarts while its old call is held replaces it.
   const waiters = new Map<string, (woke: boolean) => void>();
+  // A change for a site with no call waiting (it sleeps between two calls) is remembered, so its next
+  // call answers at once. A job alone does not change the plan revision the call checks first.
+  // At most one entry per enrolled site, and it is used up by the next wait.
+  const pending = new Set<string>();
   let closed = false;
 
   return {
     wait(siteId, ms, abort) {
       if (closed || abort?.aborted) return Promise.resolve(false);
+      if (pending.delete(siteId)) return Promise.resolve(true);
       waiters.get(siteId)?.(false);
       return new Promise<boolean>((resolve) => {
         const end = (woke: boolean): void => {
@@ -39,10 +44,13 @@ export function createSiteSignal(): SiteSignal {
       });
     },
     notify(siteId) {
-      waiters.get(siteId)?.(true);
+      const waiter = waiters.get(siteId);
+      if (waiter) waiter(true);
+      else pending.add(siteId);
     },
     closeAll() {
       closed = true;
+      pending.clear();
       for (const end of [...waiters.values()]) end(false);
     },
     waiting() {

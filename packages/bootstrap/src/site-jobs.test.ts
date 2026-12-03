@@ -51,6 +51,8 @@ describe('addSiteJob', () => {
   it('a refused job wakes nothing', async () => {
     const { ctx, siteSignal } = await setup();
     for (let i = 0; i < 50; i++) await addSiteJob(ctx, 'lab-a', { kind: 'disable_user', username: `u${i}` }, IT, T0);
+    // The 50 accepted jobs leave one remembered wake; use it up so only the refused job is tested.
+    await expect(siteSignal.wait('lab-a', 50_000)).resolves.toBe(true);
     let woke: boolean | undefined;
     void siteSignal.wait('lab-a', 50_000).then((v) => { woke = v; });
     await expect(addSiteJob(ctx, 'lab-a', { kind: 'disable_user', username: 'u50' }, IT, T0)).rejects.toBeInstanceOf(TooManyJobsError);

@@ -36,10 +36,29 @@ describe('site signal', () => {
     expect(s.waiting()).toBe(1);
   });
 
-  it('notify with no waiter does nothing', () => {
+  it('a notify with no waiter wakes the next wait at once (Codex #821 finding 1)', async () => {
+    // A job added while the site sleeps between two held calls must not wait for the normal sync.
     const s = createSiteSignal();
-    expect(() => s.notify('a')).not.toThrow();
+    s.notify('a');
     expect(s.waiting()).toBe(0);
+    await expect(s.wait('a', LIVE_LINK_HOLD_MS)).resolves.toBe(true);
+  });
+
+  it('the remembered wake is used once', async () => {
+    const s = createSiteSignal();
+    s.notify('a');
+    await expect(s.wait('a', LIVE_LINK_HOLD_MS)).resolves.toBe(true);
+    const second = s.wait('a', LIVE_LINK_HOLD_MS);
+    await vi.advanceTimersByTimeAsync(LIVE_LINK_HOLD_MS);
+    await expect(second).resolves.toBe(false);
+  });
+
+  it('a remembered wake for one site does not wake another', async () => {
+    const s = createSiteSignal();
+    s.notify('b');
+    const a = s.wait('a', LIVE_LINK_HOLD_MS);
+    await vi.advanceTimersByTimeAsync(LIVE_LINK_HOLD_MS);
+    await expect(a).resolves.toBe(false);
   });
 
   it('a second wait for the same site ends the first', async () => {

@@ -1173,6 +1173,15 @@ describe('sync routes — POST /api/sync/plan with wait (live link)', () => {
     expect((await pending).json()).toEqual({ revision: null, unchanged: true, live: true, woke: true });
   });
 
+  it('a job added between two held calls makes the next call answer at once (Codex #821 finding 1)', async () => {
+    const { ctx } = liveCtx();
+    ctx.siteSignal.notify(SITE); // the site is between calls: nothing is waiting
+    const started = Date.now();
+    const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    expect(res.json()).toEqual({ revision: null, unchanged: true, live: true, woke: true });
+    expect(Date.now() - started).toBeLessThan(HOLD);
+  });
+
   it('wait ends with no change after the hold', async () => {
     const { ctx } = liveCtx();
     const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
