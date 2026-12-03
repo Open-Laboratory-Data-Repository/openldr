@@ -167,6 +167,30 @@ describe('createWakeableRunner (Codex #821 finding 2)', () => {
     w.stop();
   });
 
+  it('runs the extra cycle even when the drain budget is used up (Codex #825)', async () => {
+    let n = 0;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const wr = createWakeableRunner({
+      runCycle: async (): Promise<CycleResult> => { n++; if (n === 1) await gate; return { outcome: 'drained', applied: 0 }; },
+    });
+    // Budget 0: the drain loop stops after the first cycle whatever it reports.
+    const w = createDrainWorker({ runner: wr.runner, intervalMs: 60_000, drainBudgetMs: 0, label: 'test', logger: quietLog });
+    const first = w.tickOnce();
+    wr.wake();
+    release();
+    await first;
+    expect(n).toBe(2);
+    w.stop();
+  });
+
+  it('stops after 10 extra cycles if central keeps waking it', async () => {
+    let n = 0;
+    const wr = createWakeableRunner({ runCycle: async (): Promise<CycleResult> => { n++; wr.wake(); return { outcome: 'drained', applied: 0 }; } });
+    await wr.runner.runCycle();
+    expect(n).toBe(11);
+  });
+
   it('with no wake it passes the cycle result through', async () => {
     const wr = createWakeableRunner({ runCycle: async (): Promise<CycleResult> => ({ outcome: 'failed', applied: 0 }) });
     await expect(wr.runner.runCycle()).resolves.toEqual({ outcome: 'failed', applied: 0 });

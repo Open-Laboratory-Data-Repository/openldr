@@ -89,10 +89,15 @@ export function createLiveLink(deps: LiveLinkDeps): RuntimeWorker {
 /**
  * Wraps the plan worker's cycle so a live-link wake is never lost. The drain worker skips a trigger
  * while a cycle runs (drain-worker.ts), and that cycle may have fetched jobs before the new one
- * arrived. A wake during a cycle makes it report 'progressed', which the drain loop already runs
- * again. A wake before a cycle starts is covered by that cycle. Local to the plan worker: push and
- * pull keep the shared worker's skip.
+ * arrived. A wake during a cycle runs the cycle again inside the same call, so the drain loop's
+ * time limit cannot cut it off (Codex #825). At most WAKE_RERUN_MAX extra runs per call: each needs
+ * a real change at central, and the cap stops a stream of them holding the worker. A wake before a
+ * cycle starts is covered by that cycle. Local to the plan worker: push and pull keep the shared
+ * worker's skip.
  */
+/** Extra plan cycles one call may run for wakes that arrive during it. */
+export const WAKE_RERUN_MAX = 10;
+
 export function createWakeableRunner(inner: { runCycle(): Promise<CycleResult> }): {
   runner: { runCycle(): Promise<CycleResult> };
   wake(): void;
@@ -102,9 +107,13 @@ export function createWakeableRunner(inner: { runCycle(): Promise<CycleResult> }
     wake() { woken = true; },
     runner: {
       async runCycle() {
-        woken = false;
-        const result = await inner.runCycle();
-        return woken ? { ...result, outcome: 'progressed' } : result;
+        let result: CycleResult;
+        let extra = 0;
+        do {
+          woken = false;
+          result = await inner.runCycle();
+        } while (woken && extra++ < WAKE_RERUN_MAX);
+        return result;
       },
     },
   };
