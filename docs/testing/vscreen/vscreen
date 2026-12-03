@@ -40,7 +40,24 @@ fi
 
 die() { echo "vscreen: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed (host preparation: sudo apt install xvfb fluxbox stalonetray imagemagick xdotool)"; }
-running() { [ -f "$DIR/xvfb.pid" ] && kill -0 "$(cat "$DIR/xvfb.pid")" 2>/dev/null; }
+# A pid file can outlive its process (a power cut), and Linux reuses pids. So each pid file is kept
+# with an identity: the boot it ran in and the process's start time. A pid whose identity no longer
+# matches belongs to some other program and is never signalled.
+ident() {
+  local st; st=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+  st=${st##*) }   # drop "pid (name) ", since a name can hold spaces
+  echo "$(cat /proc/sys/kernel/random/boot_id) $(echo "$st" | awk '{print $20}')"
+}
+remember() { ident "$(cat "$1")" >"$1.id"; }
+# Prints the pid in a pid file only when it is still the same process.
+ours() {
+  local pf=$1 pid now
+  [ -f "$pf" ] && [ -f "$pf.id" ] || return 1
+  pid=$(cat "$pf"); now=$(ident "$pid") || return 1
+  [ "$now" = "$(cat "$pf.id")" ] && echo "$pid"
+}
+forget() { rm -f "$1" "$1.id"; }
+running() { ours "$DIR/xvfb.pid" >/dev/null; }
 num() { [[ "$1" =~ ^[0-9]+$ ]] || die "'$1' is not a pixel number"; }
 # Start a program in its own session, cut off from the calling shell, so the screen keeps running when
 # the tester's short shell command that started it exits (Codex found the X processes dying with it).
@@ -49,7 +66,7 @@ spawn() {
   local pidfile=$1 log=$2; shift 2
   rm -f "$pidfile"
   setsid sh -c 'echo $$ >"$0"; exec "$@"' "$pidfile" "$@" >"$log" 2>&1 </dev/null &
-  for _ in $(seq 1 50); do [ -s "$pidfile" ] && return 0; sleep 0.1; done
+  for _ in $(seq 1 50); do [ -s "$pidfile" ] && { remember "$pidfile"; return 0; }; sleep 0.1; done
   die "could not start $1"
 }
 
@@ -61,7 +78,7 @@ case "$cmd" in
     mkdir -p "$SHOTS"
     out=$(dbus-daemon --session --fork --print-address=1 --print-pid=1) || die "could not start a private session bus"
     printf "DBUS_SESSION_BUS_ADDRESS='%s'\n" "$(echo "$out" | sed -n 1p)" >"$DIR/dbus.env"
-    echo "$out" | sed -n 2p >"$DIR/dbus.pid"
+    echo "$out" | sed -n 2p >"$DIR/dbus.pid"; remember "$DIR/dbus.pid"
     . "$DIR/dbus.env"; export DBUS_SESSION_BUS_ADDRESS
     spawn "$DIR/xvfb.pid" "$DIR/xvfb.log" Xvfb "$DISPLAY_NUM" -screen 0 "${SIZE}x24" -nolisten tcp
     for _ in $(seq 1 50); do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.1; done
@@ -75,17 +92,19 @@ case "$cmd" in
     # Programs started with `run` first, then the screen itself.
     for pf in "$DIR"/run-*.pid; do
       [ -f "$pf" ] || continue
-      kill "$(cat "$pf")" 2>/dev/null || true
-      rm -f "$pf"
+      if pid=$(ours "$pf"); then kill "$pid" 2>/dev/null || true
+      else echo "vscreen: skipped $(basename "$pf"): not the process the kit started"; fi
+      forget "$pf"
     done
     for p in tray fluxbox xvfb dbus; do
-      if [ -f "$DIR/$p.pid" ]; then
-        pid=$(cat "$DIR/$p.pid")
+      if pid=$(ours "$DIR/$p.pid"); then
         kill "$pid" 2>/dev/null || true
         # Wait until it has gone, so an immediate start does not find the display still taken.
         for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+      elif [ -f "$DIR/$p.pid" ]; then
+        echo "vscreen: skipped $p.pid: not the process the kit started"
       fi
-      rm -f "$DIR/$p.pid"
+      forget "$DIR/$p.pid"
     done
     rm -f "$DIR/dbus.env"
     echo "vscreen: stopped"
