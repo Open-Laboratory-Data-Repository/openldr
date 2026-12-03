@@ -24,6 +24,19 @@ SIZE="${VSCREEN_SIZE:-1600x1000}"
 DIR="${VSCREEN_DIR:-$HOME/cu-test/vscreen}"
 SHOTS="$DIR/shots"
 export DISPLAY="$DISPLAY_NUM"
+# The operator's own session is Wayland. A program that sees WAYLAND_DISPLAY draws on the real
+# desktop instead of this screen (GTK did, in the kit's first test). So every program started here
+# is pointed at X11 only: GTK, Qt and Electron each have their own switch.
+unset WAYLAND_DISPLAY
+export XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb ELECTRON_OZONE_PLATFORM_HINT=x11
+# The same goes for the session message bus (D-Bus): on the real bus, notifications and Electron's
+# tray icon (StatusNotifierItem) go to the operator's own top bar. The screen gets a private bus, so
+# a tray icon falls back to the old XEmbed tray that stalonetray shows here.
+if [ -f "$DIR/dbus.env" ]; then
+  # shellcheck disable=SC1091
+  . "$DIR/dbus.env"
+  export DBUS_SESSION_BUS_ADDRESS
+fi
 
 die() { echo "vscreen: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed (host preparation: sudo apt install xvfb fluxbox stalonetray imagemagick xdotool)"; }
@@ -36,6 +49,10 @@ case "$cmd" in
     need Xvfb; need fluxbox; need stalonetray; need xdotool; need import
     running && { echo "vscreen: already running on $DISPLAY_NUM"; exit 0; }
     mkdir -p "$SHOTS"
+    out=$(dbus-daemon --session --fork --print-address=1 --print-pid=1) || die "could not start a private session bus"
+    printf "DBUS_SESSION_BUS_ADDRESS='%s'\n" "$(echo "$out" | sed -n 1p)" >"$DIR/dbus.env"
+    echo "$out" | sed -n 2p >"$DIR/dbus.pid"
+    . "$DIR/dbus.env"; export DBUS_SESSION_BUS_ADDRESS
     Xvfb "$DISPLAY_NUM" -screen 0 "${SIZE}x24" -nolisten tcp >"$DIR/xvfb.log" 2>&1 & echo $! >"$DIR/xvfb.pid"
     for _ in $(seq 1 50); do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.1; done
     xdotool getdisplaygeometry >/dev/null 2>&1 || die "the screen did not start; see $DIR/xvfb.log"
@@ -45,10 +62,16 @@ case "$cmd" in
     echo "vscreen: running on $DISPLAY_NUM ($SIZE); tray at the top right"
     ;;
   stop)
-    for p in tray fluxbox xvfb; do
-      [ -f "$DIR/$p.pid" ] && kill "$(cat "$DIR/$p.pid")" 2>/dev/null || true
+    for p in tray fluxbox xvfb dbus; do
+      if [ -f "$DIR/$p.pid" ]; then
+        pid=$(cat "$DIR/$p.pid")
+        kill "$pid" 2>/dev/null || true
+        # Wait until it has gone, so an immediate start does not find the display still taken.
+        for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+      fi
       rm -f "$DIR/$p.pid"
     done
+    rm -f "$DIR/dbus.env"
     echo "vscreen: stopped"
     ;;
   status)
