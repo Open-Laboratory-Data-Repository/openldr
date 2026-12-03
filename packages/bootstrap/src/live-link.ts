@@ -122,3 +122,21 @@ export function createWakeableRunner(inner: { runCycle(): Promise<CycleResult> }
     },
   };
 }
+
+/**
+ * The site plan worker as the runtime sees it. trigger() always reaches the cycle: a trigger during a
+ * running cycle runs one more after it (createWakeableRunner), so a site admin's decision made while a
+ * cycle runs is still sent at once. With the live link, it starts and stops with the worker.
+ */
+export function createPlanWorker(
+  worker: RuntimeWorker,
+  wakeable: { wake(): void; stop(): void },
+  live?: RuntimeWorker,
+): RuntimeWorker {
+  return {
+    start() { worker.start(); live?.start(); },
+    stop() { live?.stop(); wakeable.stop(); worker.stop(); },
+    trigger() { wakeable.wake(); worker.trigger(); },
+    isRunning() { return worker.isRunning(); },
+  };
+}

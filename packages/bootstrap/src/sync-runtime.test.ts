@@ -193,3 +193,27 @@ describe('SyncRuntime plan worker', () => {
     expect(failing.push.started).toBe(1);
   });
 });
+
+// Approval at the site sends the result to central at once: the route wakes this worker.
+describe('SyncRuntime planWorker()', () => {
+  it('returns the running plan worker, and nothing once sync is off', async () => {
+    const planWorker = fakeWorker();
+    let cfg: any = { mode: 'bidirectional', intervalMinutes: 1, centralUrl: 'u', siteId: 's' };
+    const { rt } = makeRuntime({ readConfig: vi.fn(async () => cfg), buildPlan: vi.fn(async () => ({ worker: planWorker })) } as any);
+    expect(rt.planWorker()).toBeUndefined();
+    await rt.reconcile();
+    expect(rt.planWorker()).toBe(planWorker);
+    cfg = null;
+    await rt.reconcile();
+    expect(rt.planWorker()).toBeUndefined();
+  });
+
+  it('returns nothing when the plan worker could not be built', async () => {
+    const { rt } = makeRuntime({
+      readConfig: vi.fn(async () => ({ mode: 'bidirectional', intervalMinutes: 1, centralUrl: 'u', siteId: 's' } as any)),
+      buildPlan: vi.fn(async () => { throw new Error('boom'); }),
+    } as any);
+    await rt.reconcile();
+    expect(rt.planWorker()).toBeUndefined();
+  });
+});
