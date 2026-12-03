@@ -17,7 +17,10 @@ export function registerTerminologyRoutes(app: FastifyInstance<any, any, any, an
     const { url, system, code } = req.query as { url?: string; system?: string; code?: string };
     if (!code || (!url && !system)) { reply.code(400); return { error: 'code and (url or system) required' }; }
     try {
-      const r = url ? await ops.validateCode({ valueSetUrl: url, code }) : await ops.validateCode({ system: system!, code });
+      // With url, a given system is checked too, so a code from another system is refused.
+      const r = url
+        ? await ops.validateCode({ valueSetUrl: url, code, ...(system ? { system } : {}) })
+        : await ops.validateCode({ system: system!, code });
       return { resourceType: 'Parameters', parameter: [{ name: 'result', valueBoolean: r.result }, { name: 'message', valueString: r.message }] };
     } catch (err) { return mapErr(err, reply); }
   });

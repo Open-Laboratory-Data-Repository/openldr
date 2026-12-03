@@ -41,3 +41,28 @@ describe('GET /api/terminology/CodeSystem/$lookup', () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+// Codex #826: with url, a given system must reach the validator, or a code from the wrong system passes.
+describe('GET /api/terminology/ValueSet/$validate-code', () => {
+  function validateApp() {
+    const calls: unknown[] = [];
+    const validateCode = async (input: unknown) => { calls.push(input); return { result: false, message: 'not in' }; };
+    const app = Fastify();
+    registerTerminologyRoutes(app, { terminology: { ops: { validateCode } } } as unknown as AppContext);
+    return { app, calls };
+  }
+
+  it('passes system to the validator along with url', async () => {
+    const { app, calls } = validateApp();
+    const res = await app.inject({ method: 'GET', url: `/api/terminology/ValueSet/$validate-code?url=${encodeURIComponent('http://x/vs')}&system=urn%3Aother&code=m` });
+    expect(res.statusCode).toBe(200);
+    expect(calls).toEqual([{ valueSetUrl: 'http://x/vs', code: 'm', system: 'urn:other' }]);
+  });
+
+  it('leaves system out when only url is given', async () => {
+    const { app, calls } = validateApp();
+    await app.inject({ method: 'GET', url: `/api/terminology/ValueSet/$validate-code?url=${encodeURIComponent('http://x/vs')}&code=m` });
+    expect(calls).toEqual([{ valueSetUrl: 'http://x/vs', code: 'm' }]);
+  });
+});
+

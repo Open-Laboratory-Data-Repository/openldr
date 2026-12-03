@@ -53,6 +53,7 @@ import {
   runSystemList,
   runOntologyUnlink,
   runOntologyBuild,
+  runTerminologyValidate,
 } from './terminology';
 
 describe('terminology CLI audit', () => {
@@ -301,3 +302,30 @@ describe('terminology system list', () => {
     log.mockRestore();
   });
 });
+
+// Codex #826: with --valueset, a given --system must reach the validator, or a code from the
+// wrong system passes.
+describe('terminology validate-code with a value set', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    mocks.createTerminologyContext.mockResolvedValue(mocks.termCtx);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('passes --system to the validator along with --valueset', async () => {
+    const validateCode = vi.fn(async () => ({ result: false, message: 'm not in vs' }));
+    (mocks.termCtx.ops as Record<string, unknown>).validateCode = validateCode;
+    const code = await runTerminologyValidate({ valueset: 'http://x/vs', system: 'urn:other', code: 'm', json: false });
+    expect(validateCode).toHaveBeenCalledWith({ valueSetUrl: 'http://x/vs', code: 'm', system: 'urn:other' });
+    expect(code).toBe(1);
+  });
+
+  it('leaves system out when only --valueset is given', async () => {
+    const validateCode = vi.fn(async () => ({ result: true, message: 'm is in vs' }));
+    (mocks.termCtx.ops as Record<string, unknown>).validateCode = validateCode;
+    await runTerminologyValidate({ valueset: 'http://x/vs', code: 'm', json: false });
+    expect(validateCode).toHaveBeenCalledWith({ valueSetUrl: 'http://x/vs', code: 'm' });
+  });
+});
+
