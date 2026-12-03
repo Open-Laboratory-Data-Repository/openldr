@@ -44,8 +44,8 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
   --http-port 8081 --https-port 8444`, so A7 tests loading sample data. Section R adds central:
   `install.sh --auth keycloak --dir ~/cu-test/central --http-port 8082 --https-port 8445`, because
   enrolling a site needs Keycloak. Change a port only if it is taken, and record the change.
-- Each row gets at most 15 minutes, except the LOINC import (E9), which gets
-  90 minutes. Past that, score it FAIL ("ran out of time") unless OpenLDR is at fault.
+- Each row gets at most 15 minutes, except the LOINC and SNOMED CT imports (E9, E10), which get
+  90 minutes each. Past that, score it FAIL ("ran out of time") unless OpenLDR is at fault.
 
 ## Scores
 
@@ -176,6 +176,7 @@ everything.
 | E7 | See which codes a value set allows. | The codes show. | A7 | | |
 | E8 | Create an allowed-code list (value set). | It is listed with the chosen codes. | E5 | | |
 | E9 | Import LOINC 2.82 with Studio's "Import distribution" (in-app guide "Terminology"), from the LOINC zip in the fixtures; accept the licence as the importer asks. | The import finishes; a LOINC code (for example 718-7) can be found with its name. | A5 | | |
+| E10 | Import SNOMED CT (international, June 2026) the same way, from its zip in the fixtures. | The import finishes; the ontology browser finds a SNOMED concept (for example 119297000, Blood specimen) and shows its hierarchy. | A5 | | |
 
 ## F. Test catalog
 
@@ -190,10 +191,11 @@ everything.
 | F7 | Set a reference band; limit a range by country, dates or pregnancy. | The ranges save and show. | F6 | | |
 | F8 | Add critical limits to a reference band. | They save and show. | F7 | | |
 | F9 | Set the turnaround time; review. | It saves. | F1 | | |
-| F10 | Fill a test from LOINC; add a result field from the test; link a result field to LOINC. | The LOINC values fill and save. | F1, E9 | | |
+| F10 | Add a new test and fill it from LOINC 2093-3 (Cholesterol), as "Fill a test from LOINC" says; then add a result field from the test and link a result field to LOINC. | Name and short name fill from LOINC; a category is chosen or shown as suggested; the matching specimen types (Serum, Plasma) are ticked or shown as suggested; the Cholesterol result field is added with LOINC's unit; all of it saves. | F1, E9 | | |
 | F11 | Add another code for the test. | The code shows on the test. | F1 | | |
 | F12 | Link a received test code to the catalog; match received result codes to the dictionary. | The links save. | A7, F1 | | |
 | F13 | Rebuild the requisition index. | It finishes as the guide says. | A5 | | |
+| F14 | Specimen suggestions through SNOMED: add a specimen type the 15 built-in ones do not include (Vaginal swab), and map it to its SNOMED code, found with the SNOMED CT browser, as "Specimen types and SNOMED" in the in-app guide "Test catalog" says. Then add a new test and pick a LOINC code for a vaginal specimen. | The SNOMED code is found in the browser and the link saves; the LOINC pick ticks Vaginal swab or shows it as suggested. | E9, E10, F10 | | |
 
 ## G. Facilities
 

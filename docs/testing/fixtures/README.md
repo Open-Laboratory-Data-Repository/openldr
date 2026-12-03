@@ -27,12 +27,12 @@ the checkout of the release under test (0.1.17), not a newer one.
 Rows that import a file the run exported earlier (I7, K4, L4, J7, F4 and others) use that export
 first; the files above are a second check.
 
-## LOINC (read only, not copied)
+## LOINC and SNOMED CT (read only, not copied)
 
-The official LOINC distribution (licensed). It stays where it is; testers read it and never change,
-move or copy it into the repo.
+The official distributions (licensed). They stay where they are; testers read them and never change,
+move or copy them into the repo.
 
 | Row | File | What it is |
 |-----|------|------------|
 | E9 | `/home/fredrick/Projects/Repositories/corlix/fixtures/Loinc/Loinc_2.82.zip` | LOINC 2.82, official zip. |
-
+| E10 | `/home/fredrick/Projects/Repositories/corlix/fixtures/SnomedCT/SnomedCT_InternationalRF2_PRODUCTION_20260601T120000Z.zip` | SNOMED CT international release, June 2026, RF2. |
