@@ -1,0 +1,27 @@
+# Fixtures for the computer-use checklist
+
+Every input file a checklist row needs, so both testers use the same ones. All values are made up:
+no real patients, places or country codes.
+
+Most files are the repo's own examples. A repo test runs each file in `examples/` through the same
+checks as its import, so they import without change on the release they ship with. Use the copy in
+the checkout of the release under test (0.1.15), not a newer one.
+
+| Row | File | What it is |
+|-----|------|------------|
+| D2 | `docs/testing/fixtures/lab-logo.png` | A 128 x 128 PNG logo (blue square, white cross). |
+| E6 | `examples/terminology/terms.csv` | Three terms (`code`, `display`). Import into the code system made in E4. |
+| E8 | `examples/terminology/value-set.json` | A value set with the same three codes, for reference. |
+| F5 | `examples/test-catalog/test-catalog.csv` | Three tests (`code`, `name`, `short_name`). |
+| G4 | `examples/facilities/facilities.csv` | Three facilities (`national_code`, `name`). Use the source registered in G1. |
+| G5 | `apps/web/public/docs-samples/example-facilities.csv` | A second register file, for the refresh. |
+| H1 to H5 | `apps/web/public/docs-samples/user-guide/patients/example-patients.json` | Fictional patients, if the sample data has too few for the duplicate rows. |
+| I7 | `examples/forms/lab-order.form.json` | A lab order form, as a second import besides the run's own export. |
+| J2 | `examples/workflows/payload.json` | One practice row for the Ingest webhook. The in-app guide "Workflows" has the same row and the `curl` command. |
+| J7 | `examples/workflows/ingest-lab-rows.workflow.json` | A workflow with a saved mapping, to import. |
+| J8 | `apps/web/public/docs-samples/user-guide/workflows/example-patient.json` | A FHIR transaction bundle with one patient, for the CLI load. Copy it into the install's shared `data` folder first, as the web guide "Load data" says. |
+| K4 | `examples/queries/queries.json` | Saved queries, as a second import besides the run's own export. |
+| L4 | `examples/dashboards/one-widget.dashboard.json` | A one-widget dashboard, as a second import besides the run's own export. |
+
+Rows that import a file the run exported earlier (I7, K4, L4, J7, F4 and others) use that export
+first; the files above are a second check.
