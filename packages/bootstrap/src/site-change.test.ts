@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeMigratedDb } from '@openldr/db/testing';
-import { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
+import { announceSiteChange, listenForSiteChanges, readSiteChangePayload, siteChangePayload, SITE_CHANGE_CHANNEL } from './site-change';
 import { createSiteSignal } from './site-signal';
 
 const quiet = { warn() {}, error() {}, info() {}, debug() {} } as never;
@@ -44,10 +44,30 @@ describe('listenForSiteChanges', () => {
     let b: boolean | undefined;
     void siteSignal.wait('lab-a', 50_000).then((v) => { a = v; });
     void siteSignal.wait('lab-b', 50_000).then((v) => { b = v; });
-    f.send({ channel: SITE_CHANGE_CHANNEL, payload: 'lab-a' });
+    f.send({ channel: SITE_CHANGE_CHANNEL, payload: siteChangePayload('another-process', 'lab-a') });
     await Promise.resolve();
     expect(a).toBe(true);
     expect(b).toBeUndefined();
+    siteSignal.closeAll();
+  });
+
+  it("ignores its own process's notification, so a change wakes the site once (Codex #834)", async () => {
+    const f = fakeClient();
+    const siteSignal = createSiteSignal();
+    listenForSiteChanges(f.client, siteSignal, quiet);
+    // The direct wake already ended the held call; the echo arrives with no call waiting.
+    f.send({ channel: SITE_CHANGE_CHANNEL, payload: siteChangePayload(siteSignal.origin, 'lab-a') });
+    await expect(siteSignal.wait('lab-a', 20)).resolves.toBe(false);
+    siteSignal.closeAll();
+  });
+
+  it('ignores a payload it cannot read', async () => {
+    const f = fakeClient();
+    const siteSignal = createSiteSignal();
+    listenForSiteChanges(f.client, siteSignal, quiet);
+    f.send({ channel: SITE_CHANGE_CHANNEL, payload: 'lab-a' });
+    f.send({ channel: SITE_CHANGE_CHANNEL, payload: '{"origin":"x"}' });
+    await expect(siteSignal.wait('lab-a', 20)).resolves.toBe(false);
     siteSignal.closeAll();
   });
 
@@ -66,3 +86,20 @@ describe('listenForSiteChanges', () => {
     siteSignal.closeAll();
   });
 });
+
+describe('site change payload', () => {
+  it('round-trips the sending process and the site', () => {
+    expect(readSiteChangePayload(siteChangePayload('p1', 'lab-a'))).toEqual({ origin: 'p1', siteId: 'lab-a' });
+  });
+
+  it('reads nothing from a bad payload', () => {
+    for (const p of ['lab-a', '{', '{"origin":"p1"}', '{"siteId":"lab-a"}', '{"origin":1,"siteId":"lab-a"}', '{"origin":"p1","siteId":""}']) {
+      expect(readSiteChangePayload(p)).toBeNull();
+    }
+  });
+
+  it('gives each process its own origin', () => {
+    expect(createSiteSignal().origin).not.toBe(createSiteSignal().origin);
+  });
+});
+

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 // Central management slice 6, central side: the sites holding a live plan call open, waiting for a
 // change. A plan save or a new job for a site wakes its call (site-change.ts). Nothing is stored:
 // a central restart ends every wait, and each site simply calls again.
@@ -7,6 +9,8 @@
 export const LIVE_LINK_HOLD_MS = 50_000;
 
 export interface SiteSignal {
+  /** This process's id on the Postgres wake, so it can skip its own echo (site-change.ts). */
+  readonly origin: string;
   /** True when a change for this site ended the wait. False on timeout, abort, closeAll(), or a
    *  newer wait for the same site. */
   wait(siteId: string, ms: number, abort?: AbortSignal): Promise<boolean>;
@@ -26,6 +30,7 @@ export function createSiteSignal(): SiteSignal {
   let closed = false;
 
   return {
+    origin: randomUUID(),
     wait(siteId, ms, abort) {
       if (closed || abort?.aborted) return Promise.resolve(false);
       if (pending.delete(siteId)) return Promise.resolve(true);

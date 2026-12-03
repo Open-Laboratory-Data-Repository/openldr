@@ -10,6 +10,23 @@ import type { AppContext } from './index';
 
 export const SITE_CHANGE_CHANNEL = 'central_site_changes';
 
+/** The NOTIFY payload: which process sent it, and for which site. The sending server already woke
+ *  its own held call, so it skips its own echo; without that the echo was remembered and gave the
+ *  site an extra, empty cycle per change (Codex #834). */
+export function siteChangePayload(origin: string, siteId: string): string {
+  return JSON.stringify({ origin, siteId });
+}
+
+export function readSiteChangePayload(payload: string): { origin: string; siteId: string } | null {
+  try {
+    const p = JSON.parse(payload) as { origin?: unknown; siteId?: unknown };
+    if (typeof p.origin !== 'string' || !p.origin || typeof p.siteId !== 'string' || !p.siteId) return null;
+    return { origin: p.origin, siteId: p.siteId };
+  } catch {
+    return null;
+  }
+}
+
 /** Wakes a held call in this process, then tells other processes through Postgres. Never throws:
  *  a site that misses the wake still gets the change at its next sync cycle. */
 export async function announceSiteChange(
@@ -18,7 +35,8 @@ export async function announceSiteChange(
 ): Promise<void> {
   ctx.siteSignal.notify(siteId);
   try {
-    await sql`select pg_notify(${SITE_CHANGE_CHANNEL}, ${siteId})`.execute(ctx.internalDb);
+    const payload = siteChangePayload(ctx.siteSignal.origin, siteId);
+    await sql`select pg_notify(${SITE_CHANGE_CHANNEL}, ${payload})`.execute(ctx.internalDb);
   } catch (err) {
     ctx.logger.debug({ err: (err as Error).message, siteId }, 'site change: pg_notify failed; the site gets it at its next cycle');
   }
@@ -35,6 +53,9 @@ export function listenForSiteChanges(client: SiteChangeListenClient, signal: Sit
     logger.warn({ err: (err as Error).message }, 'site change: LISTEN failed; sites get changes at their next cycle');
   });
   client.on('notification', (m) => {
-    if (m.channel === SITE_CHANGE_CHANNEL && m.payload) signal.notify(m.payload);
+    if (m.channel !== SITE_CHANGE_CHANNEL || !m.payload) return;
+    const change = readSiteChangePayload(m.payload);
+    // Our own announcement already woke the call it was for.
+    if (change && change.origin !== signal.origin) signal.notify(change.siteId);
   });
 }
