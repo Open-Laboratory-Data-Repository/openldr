@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "9c4efb67d",
+          "type": "fix",
+          "scope": "site",
+          "title": "CLI decisions also reach central at once"
+        },
+        {
+          "hash": "f2fa2e523",
+          "type": "fix",
+          "scope": "site",
+          "title": "Send a site admin's decision to central at once"
+        },
+        {
           "hash": "1dd5f2272",
           "type": "fix",
           "scope": "central",
