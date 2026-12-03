@@ -53,6 +53,16 @@ export function dockerAssetNames(): string[] {
   return [...INSTALL_FILES.map((f) => f.asset), IMAGES_NAME, IMAGES_SIG_NAME];
 }
 
+/** Docker assets `gh release create` attaches when it makes the release, so an install that reads
+ *  the newest release finds them at once. The Docker upload after it must skip them: gh refuses a
+ *  name already on the release, and that stopped the 0.1.17 upload. */
+export const ATTACHED_AT_CREATE: readonly string[] = ['docker-compose.yml'];
+
+/** The Docker assets to upload after `gh release create`, in upload order. */
+export function dockerUploadsAfterCreate(): string[] {
+  return dockerAssetNames().filter((n) => !ATTACHED_AT_CREATE.includes(n));
+}
+
 /** The Docker assets a published release lacks, from the names `gh release view` reports. */
 export function missingDockerAssets(publishedNames: readonly string[]): string[] {
   const published = new Set(publishedNames);

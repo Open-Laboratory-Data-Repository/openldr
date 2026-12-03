@@ -50,7 +50,7 @@ import {
   uploadUnconfirmedMessage,
 } from '../packages/release/src/desktop-release';
 import { INSTALL_FILES } from '../packages/release/src/images-list';
-import { digestFromInspect, dockerAssetNames, dockerUploadFailureMessage, dockerUploadUnconfirmedMessage, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText, stageInstallFile } from '../packages/release/src/release-images';
+import { ATTACHED_AT_CREATE, digestFromInspect, dockerUploadsAfterCreate, dockerUploadFailureMessage, dockerUploadUnconfirmedMessage, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText, stageInstallFile } from '../packages/release/src/release-images';
 import { IMAGES_NAME, IMAGES_SIG_NAME } from '../packages/core/src/release-signature';
 
 const OWNER = 'Open-Laboratory-Data-Repository';
@@ -541,7 +541,8 @@ async function main(): Promise<void> {
       `v${version}`,
       '--generate-notes',
       manifestPath,
-      'deploy/install/docker-compose.yml',
+      // The staged copies IMAGES hashes, not the repo files. A dry run staged nothing.
+      ...ATTACHED_AT_CREATE.map((name) => (DRY_RUN ? `deploy/install/${name}` : join(dockerDir, name))),
     ]);
   } catch (err) {
     console.error(`\nrelease of v${version} failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -621,7 +622,7 @@ async function main(): Promise<void> {
     // Docker install never finds IMAGES before the files it lists.
     try {
       const dockerPath = (name: string): string => `${DOCKER_OUT}/${tag}/${name}`;
-      const names = dockerAssetNames();
+      const names = dockerUploadsAfterCreate();
       run('gh', ['release', 'upload', tag, ...names.slice(0, -2).map(dockerPath)]);
       run('gh', ['release', 'upload', tag, ...names.slice(-2).map(dockerPath)]);
     } catch (err) {

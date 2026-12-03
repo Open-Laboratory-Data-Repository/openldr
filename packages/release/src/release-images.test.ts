@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { IMAGES_NAME, IMAGES_SIG_NAME } from '@openldr/core/release-signature';
 import { IMAGE_NAMES } from './registry';
 import { INSTALL_FILES, parseImagesList, imagesListText } from './images-list';
-import { digestFromInspect, dockerAssetNames, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText, dockerUploadFailureMessage, dockerUploadUnconfirmedMessage, stageInstallFile } from './release-images';
+import { ATTACHED_AT_CREATE, digestFromInspect, dockerAssetNames, dockerUploadsAfterCreate, MANUAL_FILE, missingDockerAssets, releaseImagesList, releaseImagesText, dockerUploadFailureMessage, dockerUploadUnconfirmedMessage, stageInstallFile } from './release-images';
 
 // Central management slice 5: what the release adds for Docker installs after the images are pushed.
 
@@ -15,6 +15,15 @@ const digests = Object.fromEntries(IMAGE_NAMES.map((n) => [n, `sha256:${hex('1')
 const hashes = Object.fromEntries(INSTALL_FILES.map((f) => [f.asset, hex('a')]));
 
 describe('release images for Docker installs', () => {
+  it('does not upload again a file gh release create already attached (0.1.17 stopped on it)', () => {
+    expect(ATTACHED_AT_CREATE).toEqual(['docker-compose.yml']);
+    const after = dockerUploadsAfterCreate();
+    expect(after).not.toContain('docker-compose.yml');
+    // Everything else still goes up, IMAGES and its signature last.
+    expect([...ATTACHED_AT_CREATE, ...after].sort()).toEqual([...dockerAssetNames()].sort());
+    expect(after.slice(-2)).toEqual([IMAGES_NAME, IMAGES_SIG_NAME]);
+  });
+
   it('reads the digest out of `docker buildx imagetools inspect --format {{json .Manifest}}`', () => {
     const inspect = JSON.stringify({
       schemaVersion: 2,
