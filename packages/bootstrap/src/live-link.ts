@@ -1,4 +1,5 @@
 import type { Logger } from '@openldr/core';
+import type { CycleResult } from '@openldr/sync';
 import type { RuntimeWorker } from './sync-runtime';
 
 // Central management slice 6, site side: the live link. The site holds its plan call open at
@@ -81,6 +82,30 @@ export function createLiveLink(deps: LiveLinkDeps): RuntimeWorker {
     trigger() {},
     isRunning() {
       return running;
+    },
+  };
+}
+
+/**
+ * Wraps the plan worker's cycle so a live-link wake is never lost. The drain worker skips a trigger
+ * while a cycle runs (drain-worker.ts), and that cycle may have fetched jobs before the new one
+ * arrived. A wake during a cycle makes it report 'progressed', which the drain loop already runs
+ * again. A wake before a cycle starts is covered by that cycle. Local to the plan worker: push and
+ * pull keep the shared worker's skip.
+ */
+export function createWakeableRunner(inner: { runCycle(): Promise<CycleResult> }): {
+  runner: { runCycle(): Promise<CycleResult> };
+  wake(): void;
+} {
+  let woken = false;
+  return {
+    wake() { woken = true; },
+    runner: {
+      async runCycle() {
+        woken = false;
+        const result = await inner.runCycle();
+        return woken ? { ...result, outcome: 'progressed' } : result;
+      },
     },
   };
 }

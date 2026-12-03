@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createLiveLink, LIVE_LINK_BACKOFF_MAX_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_MIN_GAP_MS, type LiveLinkDeps,
+  createLiveLink, createWakeableRunner, LIVE_LINK_BACKOFF_MAX_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_MIN_GAP_MS, type LiveLinkDeps,
 } from './live-link';
+import { createDrainWorker } from './drain-worker';
+import type { CycleResult } from '@openldr/sync';
 
 // A scripted central: each call takes the next answer (or throws it when it is an Error). When the
 // script runs out, the next call stops the loop, so every test ends on its own.
@@ -125,5 +127,58 @@ describe('createLiveLink', () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
     expect(calls).toBe(1);
     link.stop();
+  });
+});
+
+describe('createWakeableRunner (Codex #821 finding 2)', () => {
+  const quietLog = { info() {}, warn() {}, error() {}, debug() {} } as never;
+
+  it('a wake during a running cycle runs one more cycle after it', async () => {
+    let n = 0;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const wr = createWakeableRunner({
+      runCycle: async (): Promise<CycleResult> => { n++; if (n === 1) await gate; return { outcome: 'drained', applied: 0 }; },
+    });
+    const w = createDrainWorker({ runner: wr.runner, intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: quietLog });
+    const first = w.tickOnce();
+    // The jobs fetch of cycle 1 is done; central now says a new job is there.
+    wr.wake();
+    w.trigger(); // skipped by the drain worker: a cycle is running
+    release();
+    await first;
+    expect(n).toBe(2);
+    w.stop();
+  });
+
+  it('many wakes during one cycle run only one more', async () => {
+    let n = 0;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const wr = createWakeableRunner({
+      runCycle: async (): Promise<CycleResult> => { n++; if (n === 1) await gate; return { outcome: 'drained', applied: 0 }; },
+    });
+    const w = createDrainWorker({ runner: wr.runner, intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: quietLog });
+    const first = w.tickOnce();
+    wr.wake(); wr.wake(); wr.wake();
+    release();
+    await first;
+    expect(n).toBe(2);
+    w.stop();
+  });
+
+  it('with no wake it passes the cycle result through', async () => {
+    const wr = createWakeableRunner({ runCycle: async (): Promise<CycleResult> => ({ outcome: 'failed', applied: 0 }) });
+    await expect(wr.runner.runCycle()).resolves.toEqual({ outcome: 'failed', applied: 0 });
+  });
+
+  it('a wake before a cycle starts is covered by that cycle, not one more', async () => {
+    let n = 0;
+    const wr = createWakeableRunner({ runCycle: async (): Promise<CycleResult> => { n++; return { outcome: 'drained', applied: 0 }; } });
+    const w = createDrainWorker({ runner: wr.runner, intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: quietLog });
+    wr.wake();
+    await w.tickOnce();
+    expect(n).toBe(1);
+    w.stop();
   });
 });

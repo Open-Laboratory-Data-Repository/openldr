@@ -72,7 +72,7 @@ import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { createSiteSignal, type SiteSignal } from './site-signal';
 import { listenForSiteChanges } from './site-change';
-import { createLiveLink } from './live-link';
+import { createLiveLink, createWakeableRunner } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
@@ -2124,7 +2124,9 @@ const reporting: ReportingApi = {
         return jobRunner.runCycle();
       },
     };
-    const worker = createDrainWorker({ runner: both, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
+    // Slice 6: a live-link wake during a running cycle runs one more (createWakeableRunner).
+    const wakeable = createWakeableRunner(both);
+    const worker = createDrainWorker({ runner: wakeable.runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
     if (!syncCfg.liveLink) return { worker };
     // Central management slice 6: with the live link on, the site holds the plan call open at central
     // and runs the cycle above as soon as central says something changed. The timer keeps running.
@@ -2141,7 +2143,7 @@ const reporting: ReportingApi = {
         if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
         return res.json();
       },
-      onWake: () => worker.trigger(),
+      onWake: () => { wakeable.wake(); worker.trigger(); },
       sleep: (ms, signal) => new Promise<void>((resolve) => {
         const t = setTimeout(done, ms);
         function done(): void { clearTimeout(t); signal.removeEventListener('abort', done); resolve(); }
@@ -2837,7 +2839,7 @@ export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, Inv
 export type { SitePlanView } from './site-plans';
 export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
 export { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
-export { createLiveLink, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
+export { createLiveLink, createWakeableRunner, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
 export type { LiveLinkDeps } from './live-link';
 export type { SiteSignal } from './site-signal';
 export {
