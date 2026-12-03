@@ -101,10 +101,14 @@ export const WAKE_RERUN_MAX = 10;
 export function createWakeableRunner(inner: { runCycle(): Promise<CycleResult> }): {
   runner: { runCycle(): Promise<CycleResult> };
   wake(): void;
+  /** No more reruns, even for a wake already queued (Codex #829). Call it with the worker's stop. */
+  stop(): void;
 } {
   let woken = false;
+  let stopped = false;
   return {
     wake() { woken = true; },
+    stop() { stopped = true; woken = false; },
     runner: {
       async runCycle() {
         let result: CycleResult;
@@ -112,7 +116,7 @@ export function createWakeableRunner(inner: { runCycle(): Promise<CycleResult> }
         do {
           woken = false;
           result = await inner.runCycle();
-        } while (woken && extra++ < WAKE_RERUN_MAX);
+        } while (woken && !stopped && extra++ < WAKE_RERUN_MAX);
         return result;
       },
     },

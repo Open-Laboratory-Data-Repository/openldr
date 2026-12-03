@@ -191,6 +191,32 @@ describe('createWakeableRunner (Codex #821 finding 2)', () => {
     expect(n).toBe(11);
   });
 
+  it('a wake queued before stop does not run another cycle after it (Codex #829)', async () => {
+    let n = 0;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const wr = createWakeableRunner({
+      runCycle: async (): Promise<CycleResult> => { n++; if (n === 1) await gate; return { outcome: 'drained', applied: 0 }; },
+    });
+    const w = createDrainWorker({ runner: wr.runner, intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: quietLog });
+    const first = w.tickOnce();
+    wr.wake();
+    w.trigger();
+    wr.stop();
+    w.stop();
+    release();
+    await first;
+    expect(n).toBe(1);
+  });
+
+  it('a wake after stop runs nothing more', async () => {
+    let n = 0;
+    const wr = createWakeableRunner({ runCycle: async (): Promise<CycleResult> => { n++; wr.wake(); return { outcome: 'drained', applied: 0 }; } });
+    wr.stop();
+    await wr.runner.runCycle();
+    expect(n).toBe(1);
+  });
+
   it('with no wake it passes the cycle result through', async () => {
     const wr = createWakeableRunner({ runCycle: async (): Promise<CycleResult> => ({ outcome: 'failed', applied: 0 }) });
     await expect(wr.runner.runCycle()).resolves.toEqual({ outcome: 'failed', applied: 0 });

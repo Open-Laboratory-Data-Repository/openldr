@@ -2154,7 +2154,7 @@ const reporting: ReportingApi = {
     return {
       worker: {
         start() { worker.start(); live.start(); },
-        stop() { live.stop(); worker.stop(); },
+        stop() { live.stop(); wakeable.stop(); worker.stop(); },
         trigger() { worker.trigger(); },
         isRunning() { return worker.isRunning(); },
       },
