@@ -65,4 +65,3 @@ describe('GET /api/terminology/ValueSet/$validate-code', () => {
     expect(calls).toEqual([{ valueSetUrl: 'http://x/vs', code: 'm' }]);
   });
 });
-

@@ -328,4 +328,3 @@ describe('terminology validate-code with a value set', () => {
     expect(validateCode).toHaveBeenCalledWith({ valueSetUrl: 'http://x/vs', code: 'm' });
   });
 });
-
