@@ -27,10 +27,17 @@ You are testing OpenLDR CE by using it, the way a person would, and scoring ever
 
 | To do this | Use this | Never |
 |------------|----------|-------|
-| Anything in Studio or another web page | A browser: click, type, read the page | Call the API yourself |
+| Anything in Studio or another web page | The browser tool `cu-browser`: click, type, read the page. For a second browser or a second PC (C8, P1, W5), `cu-browser-2` | Call the API yourself, or use any other browser |
 | A command a guide gives (install, `openldr ...`, the webhook `curl`, backup) | Your own shell, with exactly the guide's command, changing only the values the guide says to fill in | Write your own scripts or code |
 | The desktop app's window and tray (section V) | The virtual screen kit below, and nothing else | Start the desktop app any other way |
 | Loading data | Only the files in `docs/testing/fixtures/README.md` | Make up your own data files |
+
+About the two browsers. Both testers get the same ones. They reach only this computer on the test
+ports, and every other address is blocked. They go past the certificate warning of a self-signed
+install by themselves: the install guide says to check you opened your own install and then go past
+it, and the address you opened is that check. They have no window, so you read and act on the page
+through the tool. Not one of these is a reason to score a row FAIL. If a tool is missing from your
+session, stop and say so: the run does not count.
 
 The one file writing you may do: your own column, "Where a run is", in the checklist, your progress
 log and your evidence folder (section 5). Editing those is not "your own code".

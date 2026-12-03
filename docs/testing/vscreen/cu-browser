@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# cu-browser: the one web browser both computer-use testers use, as a browser tool (MCP server).
+#
+# Why it exists: a fresh install has a self-signed certificate, and the install guide says to
+# check it is your own install and then continue past the browser's warning. The built-in browser
+# of the Claude app lets no tool continue past it, so A3 could never pass (first Claude run,
+# 2026-12-03). This browser continues past certificate errors itself.
+#
+# Limits that keep that safe:
+#   - It can reach only this computer, and only on the test ports: the ports in the checklist's
+#     "Before each run", plus 3443, where the desktop app and the standalone share on the network.
+#     This computer counts by every name a tester may be shown: localhost, 127.0.0.1, its host
+#     name and its network addresses (P1, V4, W5 open it by those). Every other address is
+#     blocked, so the certificate rule never applies to a real site, nor to the operator's dev
+#     stack on port 3000.
+#   - It runs headless (no window on the operator's screen) with a profile kept in memory only.
+#   - Its version is pinned, so Claude and Codex drive the same browser.
+#
+# Two are registered: cu-browser and cu-browser-2. Each keeps its own sign-in, so the second
+# stands in for a second browser or a second PC (C8, P1, W5).
+#
+# Registered once on the host (operator preparation, see HOST-SETUP.md):
+#   Claude: claude mcp add --scope local cu-browser   -- <checkout>/docs/testing/vscreen/cu-browser
+#           claude mcp add --scope local cu-browser-2 -- <checkout>/docs/testing/vscreen/cu-browser 2
+#   Codex:  [mcp_servers.cu_browser]   command = "<checkout>/docs/testing/vscreen/cu-browser"
+#           [mcp_servers.cu_browser_2] command = "<checkout>/docs/testing/vscreen/cu-browser", args = ["2"]
+set -euo pipefail
+
+name="browser${1:+-$1}"
+hosts="localhost 127.0.0.1 $(hostname) $(hostname | tr '[:upper:]' '[:lower:]') $(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9.]+$' | tr '\n' ' ')"
+origins=""
+for host in $(echo "$hosts" | tr ' ' '\n' | sort -u); do
+  for port in 8081 8444 8082 8445 8083 8446 3100 3443; do
+    for scheme in http https; do origins="$origins;$scheme://$host:$port"; done
+  done
+done
+
+exec npx -y @playwright/mcp@0.0.80 \
+  --headless --isolated --ignore-https-errors \
+  --allowed-origins "${origins#;}" \
+  --output-dir "${CU_BROWSER_OUT:-$HOME/cu-runs/$name}"

@@ -41,6 +41,39 @@ This is the same profile the installer would add on its first run. A sudo rule d
 this computer's `sudo` refuses wildcards in command arguments, and the installer's temporary file
 has a random name.
 
+## 3. The testers' browser
+
+A new install has a self-signed certificate. The app's built-in browser lets no tool go past its
+warning, so the first Claude run stopped at A3 (2026-12-03). The testers use `cu-browser`
+instead. It is a headless browser that goes past certificate errors itself and reaches only this
+computer on the test ports. The comments at the top of `cu-browser` explain why that is safe.
+
+Register it once, for both testers (no password needed):
+
+```sh
+claude mcp add --scope local cu-browser -- "$PWD/docs/testing/vscreen/cu-browser"
+```
+
+```sh
+claude mcp add --scope local cu-browser-2 -- "$PWD/docs/testing/vscreen/cu-browser" 2
+```
+
+For Codex, add this to `~/.codex/config.toml`, with the checkout's full path:
+
+```toml
+[mcp_servers.cu_browser]
+command = "<checkout>/docs/testing/vscreen/cu-browser"
+startup_timeout_sec = 120
+
+[mcp_servers.cu_browser_2]
+command = "<checkout>/docs/testing/vscreen/cu-browser"
+args = ["2"]
+startup_timeout_sec = 120
+```
+
+Check it: `claude mcp list` and `codex mcp list` both list the two browsers. This computer had
+both registered on 2026-12-03.
+
 ## Not covered
 
 - Serial ports: no published plugin asks for a serial port, so nothing can open the port chooser.
