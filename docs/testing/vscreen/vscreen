@@ -42,6 +42,16 @@ die() { echo "vscreen: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed (host preparation: sudo apt install xvfb fluxbox stalonetray imagemagick xdotool)"; }
 running() { [ -f "$DIR/xvfb.pid" ] && kill -0 "$(cat "$DIR/xvfb.pid")" 2>/dev/null; }
 num() { [[ "$1" =~ ^[0-9]+$ ]] || die "'$1' is not a pixel number"; }
+# Start a program in its own session, cut off from the calling shell, so the screen keeps running when
+# the tester's short shell command that started it exits (Codex found the X processes dying with it).
+# The program writes its own pid, then becomes the program (exec), so the pid file names it.
+spawn() {
+  local pidfile=$1 log=$2; shift 2
+  rm -f "$pidfile"
+  setsid sh -c 'echo $$ >"$0"; exec "$@"' "$pidfile" "$@" >"$log" 2>&1 </dev/null &
+  for _ in $(seq 1 50); do [ -s "$pidfile" ] && return 0; sleep 0.1; done
+  die "could not start $1"
+}
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -53,12 +63,12 @@ case "$cmd" in
     printf "DBUS_SESSION_BUS_ADDRESS='%s'\n" "$(echo "$out" | sed -n 1p)" >"$DIR/dbus.env"
     echo "$out" | sed -n 2p >"$DIR/dbus.pid"
     . "$DIR/dbus.env"; export DBUS_SESSION_BUS_ADDRESS
-    Xvfb "$DISPLAY_NUM" -screen 0 "${SIZE}x24" -nolisten tcp >"$DIR/xvfb.log" 2>&1 & echo $! >"$DIR/xvfb.pid"
+    spawn "$DIR/xvfb.pid" "$DIR/xvfb.log" Xvfb "$DISPLAY_NUM" -screen 0 "${SIZE}x24" -nolisten tcp
     for _ in $(seq 1 50); do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.1; done
     xdotool getdisplaygeometry >/dev/null 2>&1 || die "the screen did not start; see $DIR/xvfb.log"
-    fluxbox >"$DIR/fluxbox.log" 2>&1 & echo $! >"$DIR/fluxbox.pid"
+    spawn "$DIR/fluxbox.pid" "$DIR/fluxbox.log" fluxbox
     sleep 1
-    stalonetray --geometry 8x1-0+0 --icon-size 24 >"$DIR/tray.log" 2>&1 & echo $! >"$DIR/tray.pid"
+    spawn "$DIR/tray.pid" "$DIR/tray.log" stalonetray --geometry 8x1-0+0 --icon-size 24
     echo "vscreen: running on $DISPLAY_NUM ($SIZE); tray at the top right"
     ;;
   stop)
@@ -80,8 +90,9 @@ case "$cmd" in
   run)
     running || die "not running; use: vscreen start"
     [ $# -gt 0 ] || die "usage: vscreen run <command...>"
-    nohup "$@" >"$DIR/run-$(date +%H%M%S).log" 2>&1 &
-    echo "vscreen: started $1 (pid $!)"
+    pf="$DIR/run-$(date +%H%M%S).pid"
+    spawn "$pf" "${pf%.pid}.log" "$@"
+    echo "vscreen: started $1 (pid $(cat "$pf"))"
     ;;
   shot)
     running || die "not running; use: vscreen start"
