@@ -1,6 +1,78 @@
 {
-  "generatedAt": "2026-12-01",
+  "generatedAt": "2026-12-03",
   "days": [
+    {
+      "date": "2026-12-03",
+      "version": null,
+      "entries": [
+        {
+          "hash": "4a4fc0b8c",
+          "type": "fix",
+          "scope": "site",
+          "title": "A stopped plan worker runs no queued live-link wake"
+        },
+        {
+          "hash": "c230db12b",
+          "type": "fix",
+          "scope": "site",
+          "title": "Run the woken plan cycle inside the same call"
+        },
+        {
+          "hash": "b5e2bdf05",
+          "type": "fix",
+          "scope": "site",
+          "title": "A live-link wake during a running plan cycle runs one more"
+        },
+        {
+          "hash": "32800f9ff",
+          "type": "fix",
+          "scope": "central",
+          "title": "Remember a change for a site between two live calls"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "version": null,
+      "entries": [
+        {
+          "hash": "70d1ec971",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Keep a live link to central"
+        },
+        {
+          "hash": "46d1c198c",
+          "type": "feat",
+          "scope": "site",
+          "title": "A setting to keep a live link to central"
+        },
+        {
+          "hash": "975a35e84",
+          "type": "feat",
+          "scope": "site",
+          "title": "A live loop that wakes the plan cycle when central has a change"
+        },
+        {
+          "hash": "37bd70c74",
+          "type": "feat",
+          "scope": "central",
+          "title": "Hold a site's plan call until something changes"
+        },
+        {
+          "hash": "0bd69ba84",
+          "type": "feat",
+          "scope": "central",
+          "title": "A plan save or new job wakes the site's waiting call"
+        },
+        {
+          "hash": "ff288808e",
+          "type": "feat",
+          "scope": "central",
+          "title": "A list of sites waiting for a change"
+        }
+      ]
+    },
     {
       "date": "2026-11-30",
       "version": null,
