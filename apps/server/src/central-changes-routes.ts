@@ -11,10 +11,6 @@ import { requireCapability } from './rbac';
 const APPROVE = { preHandler: requireCapability('central.approve') };
 
 export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any, any>, ctx: AppContext): void {
-  // A decision's result goes to central at once, not at the next sync: the plan worker sends results
-  // before it asks for anything. Without sync on, there is no worker and nothing to send.
-  const sendResultsNow = (): void => { ctx.syncRuntime.planWorker()?.trigger(); };
-
   // Slice 3: the user jobs this site received, newest state first as stored. Never a password.
   const jobsView = async () => (await ctx.receivedJobs.list()).map((r) => ({
     id: r.id, job: parseSiteJob(r.job), receivedAt: r.receivedAt.toISOString(), state: r.state, result: r.result,
@@ -64,9 +60,7 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
     if (!reviewed) return reply.code(400).send({ error: 'reviewed must map each plugin id to the permissions shown' });
     const u = req.user!;
     try {
-      const out = await applySitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username, capabilities: u.capabilities }, reviewed);
-      sendResultsNow();
-      return out;
+      return await applySitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username, capabilities: u.capabilities }, reviewed);
     } catch (e) {
       return conflict(e, reply);
     }
@@ -77,9 +71,7 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
     if (revision === null) return reply.code(400).send({ error: 'invalid revision' });
     const u = req.user!;
     try {
-      const out = await declineSitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username });
-      sendResultsNow();
-      return out;
+      return await declineSitePlan(applyDeps(ctx), revision, { id: u.id, name: u.username });
     } catch (e) {
       return conflict(e, reply);
     }
@@ -103,9 +95,7 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
     if (!JOB_ID.test(jobId)) return reply.code(400).send({ error: 'invalid job id' });
     const u = req.user!;
     try {
-      const out = await approveSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: u.id, name: u.username, capabilities: u.capabilities });
-      sendResultsNow();
-      return out;
+      return await approveSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: u.id, name: u.username, capabilities: u.capabilities });
     } catch (e) {
       return jobConflict(e, reply);
     }
@@ -116,9 +106,7 @@ export function registerCentralChangesRoutes(app: FastifyInstance<any, any, any,
     if (!JOB_ID.test(jobId)) return reply.code(400).send({ error: 'invalid job id' });
     const u = req.user!;
     try {
-      const out = await declineSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: u.id, name: u.username });
-      sendResultsNow();
-      return out;
+      return await declineSiteJob(jobDeps(ctx), jobId.toLowerCase(), { id: u.id, name: u.username });
     } catch (e) {
       return jobConflict(e, reply);
     }

@@ -200,3 +200,32 @@ describe('declineSiteJob and recovery', () => {
     expect(row!.result).toMatchObject({ jobId: DIS, outcome: 'failed' });
   });
 });
+
+// A decision's result goes to central at once, from Studio or the CLI (Codex #840): the shared
+// functions announce it, and the site server's plan worker sends results first.
+describe('a job decision announces itself', () => {
+  it('approve and decline call decided once each, a refused decision does not', async () => {
+    const decided = vi.fn(async () => undefined);
+    const { deps } = await setup({ decided });
+    await approveSiteJob(deps, ADD, ADMIN);
+    expect(decided).toHaveBeenCalledTimes(1);
+    await declineSiteJob(deps, DIS, { id: 'u-admin', name: 'site-admin' });
+    expect(decided).toHaveBeenCalledTimes(2);
+    await expect(declineSiteJob(deps, DIS, { id: 'u-admin', name: 'site-admin' })).rejects.toBeInstanceOf(StaleJobError);
+    await expect(approveSiteJob(deps, ADD, ADMIN)).rejects.toBeInstanceOf(StaleJobError);
+    expect(decided).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failed job still announces its result', async () => {
+    const decided = vi.fn(async () => undefined);
+    const { deps } = await setup({ decided, roleExists: vi.fn(async () => false) });
+    expect((await approveSiteJob(deps, ADD, ADMIN)).result.outcome).toBe('failed');
+    expect(decided).toHaveBeenCalledTimes(1);
+  });
+
+  it('an announcement that fails does not fail the decision', async () => {
+    const { deps } = await setup({ decided: vi.fn(async () => { throw new Error('no database'); }) });
+    expect((await approveSiteJob(deps, ADD, ADMIN)).result.outcome).toBe('done');
+    expect((await declineSiteJob(deps, DIS, { id: 'u-admin', name: 'site-admin' })).outcome).toBe('declined');
+  });
+});

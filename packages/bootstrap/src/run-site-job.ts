@@ -5,6 +5,7 @@ import type { Logger } from '@openldr/core';
 import { parseSiteJob, type JobResult, type SiteJob } from '@openldr/sync';
 import type { Kysely } from 'kysely';
 import { setAccountStatus } from './account-status';
+import { announceSiteDecision } from './site-change';
 import { generateTemporaryPassword } from './local-accounts';
 import { recordAuditEvent, type AuditActor } from './record-audit';
 // Type-only: index.ts re-exports this module, so a value import of AppContext would make a cycle.
@@ -46,6 +47,14 @@ export interface JobDeps {
   exclusive<T>(work: () => Promise<T>): Promise<T>;
   logger: Logger;
   now(): Date;
+  /** A decision was stored: send its result to central now (Codex #840). Must not throw. */
+  decided?(): Promise<void>;
+}
+
+/** Tells the site's plan worker a result waits. A failure here never fails the decision: the result
+ *  still goes at the next sync cycle. */
+async function announce(deps: { decided?(): Promise<void> }): Promise<void> {
+  try { await deps.decided?.(); } catch { /* sent at the next cycle instead */ }
 }
 
 const actorOf = (a: JobDecliner): AuditActor => a.auditActor ?? { actorType: 'user', actorId: a.id, actorName: a.name };
@@ -136,6 +145,7 @@ export async function approveSiteJob(deps: JobDeps, jobId: string, approver: Job
     const stored = await deps.store.finish(jobId, result.outcome, result, at, password === null ? null : sealed);
     await deps.audit('central.job.approve', { jobId, kind: job.kind, username: job.username, outcome: result.outcome, requestedBy: job.requestedBy }, actor);
     if (!stored) throw new StaleJobError(jobId);
+    await announce(deps);
     return { result, temporaryPassword: password };
   });
 }
@@ -149,6 +159,7 @@ export async function declineSiteJob(deps: JobDeps, jobId: string, decliner: Job
   const result: JobResult = { jobId, outcome: 'declined', by: field(decliner.name, 200, 'unknown'), at, error: null, temporaryPassword: null, note: null };
   if (!(await deps.store.finish(jobId, 'declined', result, at, null))) throw new StaleJobError(jobId);
   await deps.audit('central.job.decline', { jobId, kind: job.kind, username: job.username, requestedBy: job.requestedBy }, actorOf(decliner));
+  await announce(deps);
   return result;
 }
 
@@ -204,6 +215,7 @@ export function jobDeps(ctx: AppContext): JobDeps {
   const record = (action: string, metadata: Record<string, unknown>, actor: AuditActor, entityId: string | null = null) =>
     recordAuditEvent(ctx, actor, { action, entityType: entityId ? 'user' : 'central_job', entityId: entityId ?? String(metadata.jobId ?? ''), metadata });
   return {
+    decided: () => announceSiteDecision(ctx),
     store: ctx.receivedJobs,
     roleExists: async (slug) => Boolean(await ctx.roles.getBySlug(slug)),
     async findAccount(username) {

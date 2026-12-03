@@ -1,4 +1,5 @@
 import { ExclusiveBusy, runExclusive, type ReceivedPlanStore } from '@openldr/db';
+import { announceSiteDecision } from './site-change';
 import type { Kysely } from 'kysely';
 import { capabilityLabel, type Bundle } from '@openldr/marketplace';
 import { parseSitePlan, type PlanResult, type PlanStepResult, type SitePlan } from '@openldr/sync';
@@ -68,6 +69,8 @@ export interface ApplyDeps {
   /** The apply lock. Recovery at server start takes the same one. */
   exclusive: ApplyLock;
   now(): Date;
+  /** A decision was stored: send its result to central now (Codex #840). Must not throw. */
+  decided?(): Promise<void>;
 }
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -179,6 +182,7 @@ async function applyLocked(deps: ApplyDeps, revision: number, approver: Approver
   const stored = await deps.store.finish(revision, outcome, result, result.at);
   await deps.audit('central.plan.apply', stored ? { revision, outcome, steps } : { revision, outcome, steps, stored: false }, approver);
   if (!stored) throw new StalePlanError(revision);
+  await announce(deps);
   return result;
 }
 
@@ -234,7 +238,14 @@ export async function continueAfterUpdate(
   const result: PlanResult = { revision, outcome, by: clip(approver.name, 200, 'unknown'), at: deps.now().toISOString(), steps };
   const stored = await deps.store.finish(revision, outcome, result, result.at);
   await deps.audit('central.plan.apply', stored ? { revision, outcome, steps } : { revision, outcome, steps, stored: false }, approver);
+  if (stored) await announce(deps);
   return result;
+}
+
+/** Tells the site's plan worker a result waits. A failure here never fails the decision: the result
+ *  still goes at the next sync cycle. */
+async function announce(deps: { decided?(): Promise<void> }): Promise<void> {
+  try { await deps.decided?.(); } catch { /* sent at the next cycle instead */ }
 }
 
 /** Decline the current waiting or failed revision. Nothing changes on the site. */
@@ -242,6 +253,7 @@ export async function declineSitePlan(deps: ApplyDeps, revision: number, approve
   const result: PlanResult = { revision, outcome: 'declined', by: clip(approver.name, 200, 'unknown'), at: deps.now().toISOString(), steps: [] };
   if (!(await deps.store.finish(revision, 'declined', result, result.at))) throw new StalePlanError(revision);
   await deps.audit('central.plan.decline', { revision }, approver);
+  await announce(deps);
   return result;
 }
 
@@ -273,6 +285,7 @@ export function applyDeps(ctx: AppContext): ApplyDeps {
     newAttempt: () => randomUUID(),
     exclusive: planApplyLock(ctx.internalDb),
     now: () => new Date(),
+    decided: () => announceSiteDecision(ctx),
   };
 }
 

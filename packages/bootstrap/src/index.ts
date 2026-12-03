@@ -71,7 +71,7 @@ import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { createSiteSignal, type SiteSignal } from './site-signal';
-import { listenForSiteChanges } from './site-change';
+import { listenForSiteChanges, listenForSiteDecisions } from './site-change';
 import { createLiveLink, createPlanWorker, createWakeableRunner } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
@@ -1797,6 +1797,9 @@ const reporting: ReportingApi = {
     try {
       await client.connect();
       listenForSiteChanges(client, siteSignal, logger);
+      // Codex #840: a site admin's decision made by the CLI (its own process) wakes this server's plan
+      // worker, so the result goes to central at once. Read at call time: syncRuntime is made below.
+      listenForSiteDecisions(client, siteSignal.origin, () => syncRuntime.planWorker()?.trigger(), logger);
       siteChangeListenClient = client;
     } catch (e) {
       logger.warn({ err: e }, 'site change: LISTEN client failed to connect; sites get changes at their next cycle');
@@ -2831,7 +2834,7 @@ export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
 export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
-export { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
+export { announceSiteChange, announceSiteDecision, listenForSiteChanges, listenForSiteDecisions, SITE_DECISION_CHANNEL, SITE_CHANGE_CHANNEL } from './site-change';
 export { createLiveLink, createPlanWorker, createWakeableRunner, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
 export type { LiveLinkDeps } from './live-link';
 export type { SiteSignal } from './site-signal';

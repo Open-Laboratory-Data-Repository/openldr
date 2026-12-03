@@ -401,3 +401,22 @@ describe('continueAfterUpdate', () => {
   });
 });
 
+// Codex #840: a plan decision from Studio or the CLI announces itself, so its result goes at once.
+describe('a plan decision announces itself', () => {
+  it('apply and decline call decided once each, a refused decline does not', async () => {
+    const decided = vi.fn(async () => undefined);
+    const applied = deps({ decided });
+    expect(finished(await applySitePlan(applied.d, 3, approver, reviewed)).outcome).toBe('applied');
+    expect(decided).toHaveBeenCalledTimes(1);
+    const declined = deps({ decided });
+    await declineSitePlan(declined.d, 3, { id: 'u1', name: 'site-admin' });
+    expect(decided).toHaveBeenCalledTimes(2);
+    await expect(declineSitePlan(declined.d, 3, { id: 'u1', name: 'site-admin' })).rejects.toBeInstanceOf(StalePlanError);
+    expect(decided).toHaveBeenCalledTimes(2);
+  });
+
+  it('an announcement that fails does not fail the decision', async () => {
+    const d = deps({ decided: vi.fn(async () => { throw new Error('no database'); }) });
+    expect((await declineSitePlan(d.d, 3, { id: 'u1', name: 'site-admin' })).outcome).toBe('declined');
+  });
+});

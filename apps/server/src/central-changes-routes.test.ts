@@ -33,11 +33,7 @@ const result = { revision: 3, outcome: 'applied', by: 'site-admin', at: '2026-11
 
 let row: Record<string, unknown> | undefined;
 let jobRows: Record<string, unknown>[] = [];
-const planTrigger = vi.fn();
-const ctx = {
-  receivedPlan: { get: async () => row }, receivedJobs: { list: async () => jobRows }, logger: { warn() {}, error() {}, info() {}, debug() {} },
-  syncRuntime: { planWorker: () => ({ trigger: planTrigger }) },
-} as never;
+const ctx = { receivedPlan: { get: async () => row }, receivedJobs: { list: async () => jobRows }, logger: { warn() {}, error() {}, info() {}, debug() {} } } as never;
 
 function app(capabilities: string[]) {
   const a = Fastify();
@@ -173,38 +169,5 @@ describe('central changes routes', () => {
       expect((await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/jobs/not-a-uuid/approve' })).statusCode).toBe(400);
       expect((await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/jobs/not-a-uuid/decline' })).statusCode).toBe(400);
     });
-  });
-});
-
-// After a site admin decides, the result goes to central at once, not at the next sync: the route
-// wakes the site's plan worker, which sends results first.
-describe('a decision sends its result to central at once', () => {
-  const JOB = '7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e';
-  const done = { jobId: JOB, outcome: 'done', by: 'site-admin', at: '2026-11-30T12:05:00.000Z', error: null, temporaryPassword: null, note: null };
-
-  it('approving or declining a job wakes the plan worker', async () => {
-    mocks.approveSiteJob.mockResolvedValue({ result: done, temporaryPassword: null });
-    await app(['central.approve']).inject({ method: 'POST', url: `/api/central-changes/jobs/${JOB}/approve` });
-    expect(planTrigger).toHaveBeenCalledTimes(1);
-    mocks.declineSiteJob.mockResolvedValue({ ...done, outcome: 'declined' });
-    await app(['central.approve']).inject({ method: 'POST', url: `/api/central-changes/jobs/${JOB}/decline` });
-    expect(planTrigger).toHaveBeenCalledTimes(2);
-  });
-
-  it('approving or declining a plan wakes the plan worker', async () => {
-    mocks.applySitePlan.mockResolvedValue(result);
-    await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/3/approve', payload: {} });
-    expect(planTrigger).toHaveBeenCalledTimes(1);
-    mocks.declineSitePlan.mockResolvedValue({ ...result, outcome: 'declined' });
-    await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/3/decline' });
-    expect(planTrigger).toHaveBeenCalledTimes(2);
-  });
-
-  it('a refused decision wakes nothing', async () => {
-    mocks.approveSiteJob.mockRejectedValueOnce(new StaleJobError(JOB));
-    await app(['central.approve']).inject({ method: 'POST', url: `/api/central-changes/jobs/${JOB}/approve` });
-    mocks.applySitePlan.mockRejectedValueOnce(new StalePlanError(2));
-    await app(['central.approve']).inject({ method: 'POST', url: '/api/central-changes/2/approve', payload: {} });
-    expect(planTrigger).not.toHaveBeenCalled();
   });
 });
