@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-12-03",
+  "generatedAt": "2026-12-04",
   "days": [
+    {
+      "date": "2026-12-04",
+      "version": null,
+      "entries": [
+        {
+          "hash": "2024d29a9",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "Give the main-process bundle a real require so the app starts"
+        }
+      ]
+    },
     {
       "date": "2026-12-03",
       "version": "v0.1.17",
