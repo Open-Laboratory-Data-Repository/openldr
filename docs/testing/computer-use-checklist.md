@@ -7,11 +7,16 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
 
 - One tester runs the whole list from the top: first Claude (Sonnet), then Codex (its equivalent).
   The operator then compares the two columns.
-- Computer use only. The tester works the screen with mouse and keyboard, like a person. That
-  includes a terminal window: any command a guide tells you to type is allowed (the installer, the
-  `openldr` CLI, the webhook call in "Load data", the backup commands in "Upgrading"). Not allowed:
-  writing your own scripts or code, reading OpenLDR's source to find an answer, or using the
-  database in a way no guide describes. (Claude's call, Codex #843 item 4.)
+- How a tester acts (operator's decision 2026-12-03):
+  - Studio and every web page: through a browser, by clicking and typing, like a person.
+  - Terminal steps: through the tester's own shell, running only the exact commands a guide gives
+    (the installer, the `openldr` CLI, the webhook call in "Load data", the backup commands in
+    "Upgrading"), with only the values the guide says to fill in changed.
+  - Not allowed: writing your own scripts or code, reading OpenLDR's source to find an answer, or
+    using the database in a way no guide describes.
+  - The desktop app's own window and tray need real screen control. Codex has none on Linux, so
+    V2 to V6 are Claude-only: Codex writes `N/A: no screen control on Linux` there, which scores
+    nothing and is left out of the comparison.
 - Scratch environment on this computer (the operator's Linux box). Everything runs here: both
   OpenLDR server installs (site and central), the desktop app, the standalone launcher, SQL Server.
   It can be wiped and reinstalled between runs. Make whatever users, data and settings a step needs.
@@ -43,15 +48,30 @@ Write one of these in your column for every row:
 | `PASS` | +1 | The step worked and the result matches "Pass when". |
 | `FAIL: <what went wrong>` | -1 | The tester could not do the step, but OpenLDR was not at fault: a wrong click, misread screen, gave up, ran out of time. |
 | `BUG: <what OpenLDR did wrong>` | 0 | A real OpenLDR error or blocker. Say what you saw, the page, and the exact message. |
-| `BLOCKED by <id> (<cause>)` | none | A row this one needs scored FAIL or BUG, or was itself BLOCKED or SKIP, so it was not tried. Name the first row that broke the chain. |
-| `SKIP: <reason>` | none | Not used: the operator asked for every row to run on this computer. Write FAIL or BUG instead. |
+| `BLOCKED by <id> (<cause>)` | none | A row this one needs scored FAIL or BUG, or was itself BLOCKED, so it was not tried. Name the first row that broke the chain. |
+| `N/A: <reason>` | none | Only for V2 to V6 in Codex's column (see above). |
 
-Stop rule: rows marked **root** are needed by everything after them (A1 to A5). If a root row scores
+Stop rule: rows marked **root** are needed by everything after them (A1 to A5 are the common roots).
+A failure in any other row, A7 included, blocks only the rows whose Needs list it. If a root row scores
 FAIL or BUG, stop the run there, write the reason, and mark nothing else. Otherwise mark every row
 that needs it, directly or through another row, BLOCKED and carry on.
 
 A step is PASS only when every part of "Pass when" holds. Partly working is BUG (or FAIL), with the
 reason.
+
+## Before each run (preflight, not scored)
+
+Check these and write the result in "Where a run is". If one is missing, do not start: it is a
+setup gap, not a score.
+
+- OpenLDR 0.1.15 is published (GitHub release `v0.1.15`, images `:0.1.15`) and signed with the
+  release key trusted in `packages/core/src/release-keys.ts`.
+- OpenLDR 0.1.16 is published and signed with the same key: the update rows (V6, X2) update 0.1.15
+  to it. The refusal row (X3) needs no newer release.
+- Ports free on this computer: 8081, 8444 (site), 8082, 8445 (central), 8083, 8446 (SQL Server
+  evaluation install), 3100 (standalone launcher). The operator's dev API already uses 3000.
+- `~/cu-test/` does not exist yet (a fresh start), and no desktop app or launcher data folder from
+  an earlier run is left (see V7 and U6).
 
 ## Where a run is
 
@@ -68,8 +88,7 @@ Each run keeps this block up to date, so a power cut or a new session can pick i
 | Plugin, pack and fixture versions | | |
 | Rows attempted | | |
 | Total score | | |
-| PASS / FAIL / BUG / BLOCKED / SKIP counts | | |
-| Optional rows skipped, and why | | |
+| PASS / FAIL / BUG / BLOCKED / N/A counts | | |
 
 Run order is the order of this file. "Needs" lists the rows a row depends on; A rows are needed by
 everything.
@@ -263,9 +282,9 @@ everything.
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| N1 | Add a connection (type, details, save); test it. | The test result shows. | A5 | | |
+| N1 | Add a PostgreSQL connection to the site install's own analytics database (details as the in-app guide "Connectors" says where to find them); test it. | The test passes. | A5 | | |
 | N2 | Change its settings; disable it; enable it again. | Each works. The connection stays for O8. | N1 | | |
-| N3 | Start the evaluation SQL Server from the web guide "Install" (Try SQL Server for evaluation), add a SQL Server connection to it, and diagnose it. | The diagnosis shows each check passing. | N1 | | |
+| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | | |
 | N4 | Add a second, throwaway connection and remove it. | It is gone; the first one is untouched. | N1 | | |
 
 ## O. Marketplace, plugins and profile packs
@@ -274,7 +293,7 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | O1 | Find a package; read it before installing. | Its details and permissions show. | A5 | | |
 | O2 | Add a registry; change it. | It is listed and changes save. | A5 | | |
-| O3 | Approve and install a plugin. | It is installed and its pages show. | O1 | | |
+| O3 | Approve and install a plugin from the default registry that has at least two versions listed; install the older one. Record the plugin and versions. | It is installed and its pages show. | O1 | | |
 | O4 | Disable and enable the plugin. | Its pages go and come back. | O3 | | |
 | O5 | Update the plugin; roll back to the older version. | The version changes each time. | O3 | | |
 | O6 | Plugin cards and panels: read a card, open a panel, switch them off and on. | Each works. | O3 | | |
@@ -315,10 +334,9 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 | R6 | At central, ask the site to add a user; approve at the site. | The user signs in with the temporary password and must change it; central sees "done". | R2 | | |
 | R7 | Ask the site to reset and to disable that user; approve each. | The reset works; after disable, sign-in is refused. | R6 | | |
 | R8 | Turn on "Keep a live link to central"; save a plan at central. | The site shows it within seconds. | R2 | | |
-| R9 | Set the site's sync interval to 60 minutes. Approve one user job in Studio and decline another with the CLI (`openldr central approve-job`, `decline-job`) at the site. | Central shows each result within 10 seconds of the decision. | R6, A9 | | |
-| R10 | At the site, approve or decline a plan with the CLI (`openldr central approve`, `decline`). | Central shows the result. | R4, A9 | | |
+| R9 | Set the site's sync interval to 60 minutes and turn the live link off. At central, add two user jobs; wait until both show at the site (Sync now if needed). Then approve one in Studio and decline the other with the CLI (`openldr central approve-job`, `decline-job`). Time from each decision to central showing its result. | Each result shows at central within 10 seconds of its decision. | R6, A9 | | |
+| R10 | At central, save a new plan revision; at the site, decline it with the CLI (`openldr central decline`); save another; approve it with the CLI (`openldr central approve`). | Central shows each result. | R5, A9 | | |
 | R11 | At central, rotate the site's secret; put the new secret in the site's sync settings. | Sync works again with the new secret; the old one is refused. | R2 | | |
-| R12 | At central, revoke the site. | The site's next sync is refused. | R2 | | |
 
 ## S. Command line
 
@@ -336,15 +354,6 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 | T1 | Open the in-app docs; search; open a guide. | The guide shows, no broken images or raw keys. | A5 | | |
 | T2 | Phone width: open Users, Dashboards, a report and Central changes at phone size. | Nothing is cut off; menus open on screen. | A5 | | |
 
-## U. Danger zone and upgrade (last)
-
-| ID | Step | Pass when | Needs | Claude | Codex |
-|----|------|-----------|-------|--------|-------|
-| U1 | Back up and prove the backup restores (web guide "Upgrading"). | The restore check passes. | A5 | | |
-| U2 | Reset all dashboards to the sample. | Dashboards return to the sample. | L1 | | |
-| U3 | Clear audit events and workflow run history. | Both lists empty, as the guide says. | Q1 | | |
-| U4 | Restore internal factory defaults. | The install returns to its first state. | A5 | | |
-
 ## V. Desktop app (Linux)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
@@ -354,15 +363,15 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 | V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | | |
 | V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | | |
 | V5 | Connect mode: change the app to connect to the site server from section A; check its certificate. | The app shows the site's Studio. | V2, A5 | | |
-| V6 | Update the app (web guide "Update"). | The app updates and starts on the new version. Until a release key is set (see below), the update is refused: write BUG, known: no release key. | V2 | | |
-| V7 | Remove the app as the guide says. | The app is gone; its data stays or goes as the guide says. | V2 | | |
+| V6 | Update the app from 0.1.15 to 0.1.16 (web guide "Update"). | The app updates and starts on 0.1.16. | V2 | | |
+| V7 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. | The app is gone and its data folder too. | V1 | | |
 
 ## W. Standalone launcher (Linux)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, install, build). | The build finishes. | A1 | | |
-| W2 | Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens. | W1 | | |
+| W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V7 | | |
 | W3 | Check, stop and restart it. | Each command does what the guide says. | W2 | | |
 | W4 | Run a CLI command against it; change a setting. | Both work. | W2 | | |
 | W5 | Share it on the lab network; open it in a second browser profile. | Studio opens there. | W2 | | |
@@ -370,11 +379,25 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 ## X. Self-update
 
+The site install from section A is the update target: it is enrolled at central (R2) and still
+active, because the revoke and the danger-zone rows come after this section.
+
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| X1 | Add the Docker self-update helper to the central install: `install.sh --self-update --dir ~/cu-test/central`. | The helper runs beside the services. | R0 | | |
-| X2 | At central's own site view, or through a plan to the site, approve an OpenLDR update to a newer version (web guide "Upgrading", in-app "Central changes"). | The install updates and comes back on the new version. Until a release key is set, it is refused: write BUG, known: no release key. | X1, R4 | | |
-| X3 | Launcher update through a central plan to the standalone install (if enrolled) or as the guide says. | It updates and comes back, or is refused for the known reason above. | W2 | | |
+| X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | | |
+| X2 | At central, put OpenLDR 0.1.16 in the site's plan; approve it at the site. | The site updates to 0.1.16 and comes back; central shows 0.1.16 for the site. | X1, R4 | | |
+| X3 | At central, put OpenLDR 0.1.16 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | | |
+
+## U. Danger zone and upgrade (last)
+
+| ID | Step | Pass when | Needs | Claude | Codex |
+|----|------|-----------|-------|--------|-------|
+| U1 | Back up and prove the backup restores (web guide "Upgrading"). | The restore check passes. | A5 | | |
+| U2 | Reset all dashboards to the sample. | Dashboards return to the sample. | L1 | | |
+| U3 | Clear audit events and workflow run history. | Both lists empty, as the guide says. | Q1 | | |
+| U4 | Restore internal factory defaults. | The install returns to its first state. | A5 | | |
+| U5 | At central, revoke the site. | The site's next sync is refused. | R2 | | |
+| U6 | Stop it and delete `~/cu-test/standalone` and its data folder. | Nothing of it is left running. | W2 | | |
 
 ## Host preparation (before both runs, the same for both)
 
@@ -382,9 +405,8 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 - Desktop app on this computer: the installer needs the administrator password once for an AppArmor
   profile. Operator decides: install that profile once before the runs (host preparation), or leave
   it, in which case V1 is FAIL for both testers under the no-help rule.
-- Self-update: no release signing key is set yet (`packages/core/src/release-keys.ts` is empty), so
-  every self-update is refused until the operator runs `pnpm release:keygen` and a release is signed
-  with it. V6, X2 and X3 are expected to score BUG with that reason.
+- Releases: 0.1.15 and 0.1.16 must both be published and signed before the runs (see "Before each
+  run").
 
 ## Not in this list
 
