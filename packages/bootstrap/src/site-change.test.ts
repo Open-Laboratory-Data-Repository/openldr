@@ -102,4 +102,3 @@ describe('site change payload', () => {
     expect(createSiteSignal().origin).not.toBe(createSiteSignal().origin);
   });
 });
-
