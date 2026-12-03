@@ -7,4 +7,8 @@
 // scripts/release.ts refuses to publish. A test or development key never goes in this list: the
 // tests make their own pairs, and the slice 4 live check adds its throwaway key in a scratch commit
 // that is never merged.
-export const RELEASE_PUBLIC_KEYS: readonly string[] = [];
+export const RELEASE_PUBLIC_KEYS: readonly string[] = [
+  // Made 2026-12-03 on the operator's Windows laptop; SHA-256 of the SPKI DER
+  // 34792bc26f333431dc1d86adf42063369ffb0be5505a0491786e34aea5f860e6.
+  'MCowBQYDK2VwAyEAha04smRxxvh72qBLNxvO8l1b5an5md/bJu8myajvx5Q=',
+];
