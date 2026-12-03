@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "818b2446d",
+          "type": "fix",
+          "scope": "terminology",
+          "title": "Validate-code with a value set checks the given system"
+        },
+        {
           "hash": "4a4fc0b8c",
           "type": "fix",
           "scope": "site",
