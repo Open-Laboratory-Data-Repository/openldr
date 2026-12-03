@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "a3c787f5e",
+          "type": "feat",
+          "scope": "release",
+          "title": "Trust the first release signing key"
+        },
+        {
           "hash": "9c4efb67d",
           "type": "fix",
           "scope": "site",
