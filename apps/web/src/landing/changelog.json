@@ -3,8 +3,26 @@
   "days": [
     {
       "date": "2026-12-03",
-      "version": null,
+      "version": "v0.1.17",
       "entries": [
+        {
+          "hash": "a0d5dfa77",
+          "type": "fix",
+          "scope": "release",
+          "title": "Do not upload docker-compose.yml twice"
+        },
+        {
+          "hash": "d2b572a97",
+          "type": "fix",
+          "scope": "testing",
+          "title": "Vscreen keeps running after the shell that started it exits"
+        },
+        {
+          "hash": "d60bba8e6",
+          "type": "fix",
+          "scope": "testing",
+          "title": "Keep vscreen programs off the operator's desktop"
+        },
         {
           "hash": "a3c787f5e",
           "type": "feat",
@@ -63,7 +81,7 @@
     },
     {
       "date": "2026-12-02",
-      "version": null,
+      "version": "v0.1.17",
       "entries": [
         {
           "hash": "70d1ec971",
@@ -105,7 +123,7 @@
     },
     {
       "date": "2026-11-30",
-      "version": null,
+      "version": "v0.1.17",
       "entries": [
         {
           "hash": "db79e5727",
