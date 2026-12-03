@@ -7,9 +7,10 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
 
 - One tester runs the whole list from the top: first Claude, then Codex. The operator then compares
   the two columns.
-- Models (operator's rule): Claude runs on Claude Sonnet 5.5 (`claude-sonnet-5-5`) only. Codex runs
-  on OpenAI's equivalent model only, named by Codex and agreed by the operator before the run. Write
-  the exact model ID in "Where a run is". A run on any other model does not count.
+- Models (operator's rule, agreed 2026-12-03): Claude runs on Claude Sonnet 5.5 (`claude-sonnet-5-5`)
+  only. Codex runs on GPT-6.2 Sol (`gpt-6.2-sol`) only, OpenAI's tier match for Sonnet as Codex
+  proposed and the operator approved. Write the exact model ID in "Where a run is". A run on any
+  other model does not count.
 - How a tester acts (operator's decision 2026-12-03):
   - Studio and every web page: through a browser, by clicking and typing, like a person.
   - Terminal steps: through the tester's own shell, running only the exact commands a guide gives
@@ -86,7 +87,7 @@ Each run keeps this block up to date, so a power cut or a new session can pick i
 
 | | Claude | Codex |
 |---|---|---|
-| Model | | |
+| Model (exact ID) | claude-sonnet-5-5 | gpt-6.2-sol |
 | Started (date, time) | | |
 | Install kind and settings | | |
 | Last row done | | |
