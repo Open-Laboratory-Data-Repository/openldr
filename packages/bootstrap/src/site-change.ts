@@ -59,3 +59,31 @@ export function listenForSiteChanges(client: SiteChangeListenClient, signal: Sit
     if (change && change.origin !== signal.origin) signal.notify(change.siteId);
   });
 }
+
+// Codex #840: a site admin's decision (from Studio, or from the CLI in its own process) must reach the
+// site server's plan worker, which sends results to central before anything else.
+export const SITE_DECISION_CHANNEL = 'site_decisions';
+
+/** Wakes the plan worker in this process (the server), then tells the server through Postgres (from
+ *  the CLI). The payload is this process's id, so the server skips its own echo. Never throws. */
+export async function announceSiteDecision(ctx: Pick<AppContext, 'syncRuntime' | 'siteSignal' | 'internalDb' | 'logger'>): Promise<void> {
+  try { ctx.syncRuntime.planWorker()?.trigger(); } catch { /* the Postgres path below still runs */ }
+  try {
+    await sql`select pg_notify(${SITE_DECISION_CHANNEL}, ${ctx.siteSignal.origin})`.execute(ctx.internalDb);
+  } catch (err) {
+    ctx.logger.debug({ err: (err as Error).message }, 'site decision: pg_notify failed; the result goes at the next cycle');
+  }
+}
+
+/** The server's side: a decision made in another process wakes its plan worker. */
+export function listenForSiteDecisions(client: SiteChangeListenClient, origin: string, onDecision: () => void, logger: Logger): void {
+  client.query(`listen ${SITE_DECISION_CHANNEL}`).catch((err: unknown) => {
+    logger.warn({ err: (err as Error).message }, 'site decision: LISTEN failed; results go at the next cycle');
+  });
+  client.on('notification', (m) => {
+    if (m.channel !== SITE_DECISION_CHANNEL || !m.payload || m.payload === origin) return;
+    try { onDecision(); } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'site decision: could not wake the plan worker; the result goes at the next cycle');
+    }
+  });
+}

@@ -71,8 +71,8 @@ import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { createSiteSignal, type SiteSignal } from './site-signal';
-import { listenForSiteChanges } from './site-change';
-import { createLiveLink, createWakeableRunner } from './live-link';
+import { listenForSiteChanges, listenForSiteDecisions } from './site-change';
+import { createLiveLink, createPlanWorker, createWakeableRunner } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
@@ -1797,6 +1797,9 @@ const reporting: ReportingApi = {
     try {
       await client.connect();
       listenForSiteChanges(client, siteSignal, logger);
+      // Codex #840: a site admin's decision made by the CLI (its own process) wakes this server's plan
+      // worker, so the result goes to central at once. Read at call time: syncRuntime is made below.
+      listenForSiteDecisions(client, siteSignal.origin, () => syncRuntime.planWorker()?.trigger(), logger);
       siteChangeListenClient = client;
     } catch (e) {
       logger.warn({ err: e }, 'site change: LISTEN client failed to connect; sites get changes at their next cycle');
@@ -2127,7 +2130,7 @@ const reporting: ReportingApi = {
     // Slice 6: a live-link wake during a running cycle runs one more (createWakeableRunner).
     const wakeable = createWakeableRunner(both);
     const worker = createDrainWorker({ runner: wakeable.runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
-    if (!syncCfg.liveLink) return { worker };
+    if (!syncCfg.liveLink) return { worker: createPlanWorker(worker, wakeable) };
     // Central management slice 6: with the live link on, the site holds the plan call open at central
     // and runs the cycle above as soon as central says something changed. The timer keeps running.
     const live = createLiveLink({
@@ -2151,14 +2154,7 @@ const reporting: ReportingApi = {
       }),
       logger,
     });
-    return {
-      worker: {
-        start() { worker.start(); live.start(); },
-        stop() { live.stop(); wakeable.stop(); worker.stop(); },
-        trigger() { worker.trigger(); },
-        isRunning() { return worker.isRunning(); },
-      },
-    };
+    return { worker: createPlanWorker(worker, wakeable, live) };
   };
 
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every
@@ -2838,8 +2834,8 @@ export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
 export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
-export { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
-export { createLiveLink, createWakeableRunner, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
+export { announceSiteChange, announceSiteDecision, listenForSiteChanges, listenForSiteDecisions, SITE_DECISION_CHANNEL, SITE_CHANGE_CHANNEL } from './site-change';
+export { createLiveLink, createPlanWorker, createWakeableRunner, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
 export type { LiveLinkDeps } from './live-link';
 export type { SiteSignal } from './site-signal';
 export {

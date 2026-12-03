@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createLiveLink, createWakeableRunner, LIVE_LINK_BACKOFF_MAX_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_MIN_GAP_MS, type LiveLinkDeps,
+  createLiveLink, createPlanWorker, createWakeableRunner, LIVE_LINK_BACKOFF_MAX_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_MIN_GAP_MS, type LiveLinkDeps,
 } from './live-link';
 import { createDrainWorker } from './drain-worker';
 import type { CycleResult } from '@openldr/sync';
@@ -230,5 +230,37 @@ describe('createWakeableRunner (Codex #821 finding 2)', () => {
     await w.tickOnce();
     expect(n).toBe(1);
     w.stop();
+  });
+});
+
+describe('createPlanWorker', () => {
+  const quietLog = { info() {}, warn() {}, error() {}, debug() {} } as never;
+
+  it('a trigger during a running cycle runs one more after it (a decision during a cycle is sent)', async () => {
+    let n = 0;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const wakeable = createWakeableRunner({
+      runCycle: async (): Promise<CycleResult> => { n++; if (n === 1) await gate; return { outcome: 'drained', applied: 0 }; },
+    });
+    const drain = createDrainWorker({ runner: wakeable.runner, intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: quietLog });
+    const plan = createPlanWorker(drain, wakeable);
+    const first = drain.tickOnce();
+    plan.trigger();
+    release();
+    await first;
+    expect(n).toBe(2);
+    plan.stop();
+  });
+
+  it('starts and stops the live link with it, and stops the wrapper', () => {
+    const calls: string[] = [];
+    const worker = { start: () => calls.push('w.start'), stop: () => calls.push('w.stop'), trigger: () => calls.push('w.trigger'), isRunning: () => true };
+    const live = { start: () => calls.push('l.start'), stop: () => calls.push('l.stop'), trigger() {}, isRunning: () => true };
+    const wakeable = { runner: { runCycle: async () => ({ outcome: 'drained' as const, applied: 0 }) }, wake: () => calls.push('wake'), stop: () => calls.push('wr.stop') };
+    const plan = createPlanWorker(worker, wakeable, live);
+    plan.start(); plan.trigger(); plan.stop();
+    expect(calls).toEqual(['w.start', 'l.start', 'wake', 'w.trigger', 'l.stop', 'wr.stop', 'w.stop']);
+    expect(plan.isRunning()).toBe(true);
   });
 });

@@ -48,6 +48,8 @@ export interface SyncRuntime {
   siteId(): string;
   pushWorker(): RuntimeWorker | undefined;
   pullWorker(): RuntimeWorker | undefined;
+  /** The site plan worker, when it runs. A site admin's decision wakes it so the result goes at once. */
+  planWorker(): RuntimeWorker | undefined;
   retryQuarantine(): ((t: string, id: string) => Promise<{ ok: boolean; error?: string }>) | undefined;
 }
 
@@ -128,6 +130,7 @@ export function createSyncRuntime(deps: SyncRuntimeDeps): SyncRuntime {
     siteId: () => siteId,
     pushWorker: () => push?.worker,
     pullWorker: () => pull?.worker,
+    planWorker: () => plan?.worker,
     retryQuarantine: () => pull?.retryQuarantine,
   };
 }

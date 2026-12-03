@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeMigratedDb } from '@openldr/db/testing';
-import { announceSiteChange, listenForSiteChanges, readSiteChangePayload, siteChangePayload, SITE_CHANGE_CHANNEL } from './site-change';
+import { announceSiteChange, announceSiteDecision, listenForSiteChanges, listenForSiteDecisions, readSiteChangePayload, siteChangePayload, SITE_CHANGE_CHANNEL, SITE_DECISION_CHANNEL } from './site-change';
 import { createSiteSignal } from './site-signal';
 
 const quiet = { warn() {}, error() {}, info() {}, debug() {} } as never;
@@ -100,5 +100,58 @@ describe('site change payload', () => {
 
   it('gives each process its own origin', () => {
     expect(createSiteSignal().origin).not.toBe(createSiteSignal().origin);
+  });
+});
+
+// Codex #840: a site admin's decision, from Studio or the CLI, reaches the site server's plan worker.
+describe('site decisions', () => {
+  function fakeClient() {
+    const queries: string[] = [];
+    let cb: ((m: { channel: string; payload?: string }) => void) | undefined;
+    return {
+      queries,
+      send: (m: { channel: string; payload?: string }) => cb?.(m),
+      client: {
+        query: async (sql: string) => { queries.push(sql); return undefined; },
+        on: (_e: 'notification', f: (m: { channel: string; payload?: string }) => void) => { cb = f; },
+      },
+    };
+  }
+
+  it('uses the site_decisions channel', () => {
+    expect(SITE_DECISION_CHANNEL).toBe('site_decisions');
+  });
+
+  it('announcing wakes the plan worker in this process, even when pg_notify fails', async () => {
+    const db = await makeMigratedDb();
+    const trigger = { n: 0 };
+    const ctx = { syncRuntime: { planWorker: () => ({ trigger: () => { trigger.n++; } }) }, siteSignal: createSiteSignal(), internalDb: db, logger: quiet } as never;
+    await expect(announceSiteDecision(ctx)).resolves.toBeUndefined();
+    expect(trigger.n).toBe(1);
+  });
+
+  it('announcing in a process with no plan worker (the CLI) does not throw', async () => {
+    const db = await makeMigratedDb();
+    const ctx = { syncRuntime: { planWorker: () => undefined }, siteSignal: createSiteSignal(), internalDb: db, logger: quiet } as never;
+    await expect(announceSiteDecision(ctx)).resolves.toBeUndefined();
+  });
+
+  it("the server wakes its plan worker for another process's decision, not its own", () => {
+    const f = fakeClient();
+    let n = 0;
+    listenForSiteDecisions(f.client, 'me', () => { n++; }, quiet);
+    expect(f.queries).toEqual(['listen site_decisions']);
+    f.send({ channel: SITE_DECISION_CHANNEL, payload: 'cli-process' });
+    expect(n).toBe(1);
+    f.send({ channel: SITE_DECISION_CHANNEL, payload: 'me' });
+    f.send({ channel: SITE_CHANGE_CHANNEL, payload: 'cli-process' });
+    f.send({ channel: SITE_DECISION_CHANNEL, payload: '' });
+    expect(n).toBe(1);
+  });
+
+  it('a wake that throws stays inside the listener', () => {
+    const f = fakeClient();
+    listenForSiteDecisions(f.client, 'me', () => { throw new Error('not ready'); }, quiet);
+    expect(() => f.send({ channel: SITE_DECISION_CHANNEL, payload: 'cli-process' })).not.toThrow();
   });
 });
