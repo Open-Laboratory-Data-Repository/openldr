@@ -72,6 +72,12 @@ case "$cmd" in
     echo "vscreen: running on $DISPLAY_NUM ($SIZE); tray at the top right"
     ;;
   stop)
+    # Programs started with `run` first, then the screen itself.
+    for pf in "$DIR"/run-*.pid; do
+      [ -f "$pf" ] || continue
+      kill "$(cat "$pf")" 2>/dev/null || true
+      rm -f "$pf"
+    done
     for p in tray fluxbox xvfb dbus; do
       if [ -f "$DIR/$p.pid" ]; then
         pid=$(cat "$DIR/$p.pid")

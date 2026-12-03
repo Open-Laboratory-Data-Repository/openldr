@@ -4,10 +4,22 @@ You are testing OpenLDR CE by using it, the way a person would, and scoring ever
 `docs/testing/computer-use-checklist.md`. Read this page, then the checklist's opening sections
 ("How a run works", "Scores", "Before each run", "Where a run is"), then start at row A1.
 
+## 0. Where you work
+
+- Your checkout is `/home/fredrick/Projects/Repositories/openldr_ce` at the commit the first message
+  names. It holds this brief, the checklist, the kit and the fixtures. Do not switch branches or
+  pull.
+- OpenLDR itself is installed from the signed 0.1.17 release, with the installer as the checklist
+  says, never built from this checkout. The fixture files in `examples/` and
+  `apps/web/public/docs-samples/` in this checkout are identical to release 0.1.17 (checked
+  2026-12-03).
+
 ## 1. Check who you are
 
 - Claude testers run on Claude Sonnet 5.5 (`claude-sonnet-5-5`). Codex testers run on GPT-6.2 Sol
-  (`gpt-6.2-sol`). If you are any other model, stop and say so: the run does not count.
+  (`gpt-6.2-sol`). The operator chooses the model when starting your session (section 6) and names
+  it in the first message. If the first message names another model, or none, stop and say so: the
+  run does not count.
 - Write your model ID, the start time and the OpenLDR version in "Where a run is", in your own
   column. Claude writes only in the Claude column, Codex only in the Codex column.
 
@@ -19,6 +31,9 @@ You are testing OpenLDR CE by using it, the way a person would, and scoring ever
 | A command a guide gives (install, `openldr ...`, the webhook `curl`, backup) | Your own shell, with exactly the guide's command, changing only the values the guide says to fill in | Write your own scripts or code |
 | The desktop app's window and tray (section V) | The virtual screen kit below, and nothing else | Start the desktop app any other way |
 | Loading data | Only the files in `docs/testing/fixtures/README.md` | Make up your own data files |
+
+The one file writing you may do: your own column, "Where a run is", in the checklist, your progress
+log and your evidence folder (section 5). Editing those is not "your own code".
 
 Do not read OpenLDR's source code to find an answer, and do not use its databases in a way no guide
 describes. The guides are what a real person has: Studio's in-app guides (the book icon) and the
@@ -63,7 +78,12 @@ Rules for the screen:
 - Take a screenshot before every click and after every action, and look at it. Never click from
   memory: windows move.
 - Each `vscreen` call can be a separate short shell command; the screen keeps running between them.
-- Start the screen at V2 and stop it at V8. Leave nothing running after section V.
+- Start the screen at V2 and stop it at V8. Before V8 removes the app, quit it from its tray and
+  check its own OpenLDR has stopped (its process is gone and its port no longer answers).
+  `vscreen stop` then stops the screen and anything you started with `vscreen run`.
+- V7 makes the app start at sign-in by writing `~/.config/autostart/openldr-desktop.desktop` in the
+  operator's real home folder. The operator has no such file before the run. After V7 it must be
+  gone again; if it is not, remove it and score BUG.
 - If a window from the kit ever appears on the operator's real screen, stop, close it, and write it
   in your notes: the kit is meant to prevent that.
 
@@ -92,7 +112,12 @@ when a row runs past its limit.
 
 - Score every row in your column as the checklist's "Scores" table says: `PASS`, `FAIL: ...`,
   `BUG: ...`, `BLOCKED by <id> (<cause>)`.
-- A BUG note says what you did, where, and the exact message you saw. Take a screenshot of it.
+- A BUG note says what you did, where, and the exact message you saw. Take a screenshot of it and
+  keep it in your evidence folder, `~/cu-runs/<claude|codex>-evidence/`, named after the row (for
+  example `F14-specimen.png`). Name the file in your note.
+- Keep secrets out of everything you write or keep: passwords (C1, C7, R6), client secrets and keys
+  (R1, R11, C9). Never put them in a score cell, the progress log, a relay message or a kept
+  screenshot. Describe them ("the temporary password was shown once") instead.
 - After each row, update "Last row done" in "Where a run is". If your session stops (a power cut, a
   crash), the next session reads that line and carries on from the next row.
 - Do not change the checklist's rows, the fixtures or the kit. If something in them is wrong, write
@@ -100,10 +125,24 @@ when a row runs past its limit.
 
 ## 6. First message for each tester
 
-The operator starts each run with this message, word for word, in a fresh session on the right
-model, with the checkout of the release under test open:
+The operator starts each session in `/home/fredrick/Projects/Repositories/openldr_ce`, choosing the
+model at launch: Claude with `claude --model claude-sonnet-5-5`, Codex with `codex -m gpt-6.2-sol`.
+Then one of these messages, word for word, with the commit and the model filled in.
 
-> You are the tester for an OpenLDR CE computer-use run. Read docs/testing/TESTER-BRIEF.md and do
-> exactly what it says. Your column in docs/testing/computer-use-checklist.md is the <Claude|Codex>
-> column. Start with section 1 of the brief, then run the checklist from row A1 to the end, scoring
-> every row. Do not ask me for help: anything that needs me scores FAIL.
+A new run:
+
+> You are the tester for an OpenLDR CE computer-use run, on model <model ID>. The operator approves
+> this new run. Read docs/testing/TESTER-BRIEF.md at commit <commit> and do exactly what it says.
+> Your column in docs/testing/computer-use-checklist.md is the <Claude|Codex> column. Do the
+> preflight in "Before each run", then run the checklist from row A1 to the end, scoring every row.
+> Do not ask me for help: anything that needs me scores FAIL.
+
+A resumed run, after a crash or a power cut:
+
+> You are resuming an OpenLDR CE computer-use run, on model <model ID>. Read
+> docs/testing/TESTER-BRIEF.md at commit <commit> and do exactly what it says. Your column in
+> docs/testing/computer-use-checklist.md is the <Claude|Codex> column. Do not do the preflight
+> again and do not start at A1. Read "Where a run is" and your progress log, find the first row
+> with no score, check what that row may have changed before it stopped (and that the run's folders
+> under ~/cu-test still match what is recorded), then carry on from it to the end. Do not ask me for
+> help: anything that needs me scores FAIL.
