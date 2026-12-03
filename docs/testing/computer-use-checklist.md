@@ -14,9 +14,10 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
     "Upgrading"), with only the values the guide says to fill in changed.
   - Not allowed: writing your own scripts or code, reading OpenLDR's source to find an answer, or
     using the database in a way no guide describes.
-  - The desktop app's own window and tray need real screen control. Codex has none on Linux, so
-    V2 to V6 are Claude-only: Codex writes `N/A: no screen control on Linux` there, which scores
-    nothing and is left out of the comparison.
+  - The desktop app's own window and tray: through the shared virtual screen only
+    (`docs/testing/vscreen/vscreen`: `shot` to look, `click`, `rclick`, `type`, `key` to act, `run`
+    to start a program). Both testers use the same commands, so they have the same eyes and hands,
+    and nothing reaches the operator's own desktop.
 - Scratch environment on this computer (the operator's Linux box). Everything runs here: both
   OpenLDR server installs (site and central), the desktop app, the standalone launcher, SQL Server.
   It can be wiped and reinstalled between runs. Make whatever users, data and settings a step needs.
@@ -28,8 +29,8 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
   taken by another container, so every install here uses its own ports (below). Stop and remove only
   what a run itself started.
 - Each run starts from a clean machine and writes its scores in its own column.
-- Both runs use the same inputs, so the scores compare: OpenLDR 0.1.15 (installer `--version 0.1.15`,
-  desktop app and launcher 0.1.15), the installer flags below, the same plugin and content-pack
+- Both runs use the same inputs, so the scores compare: OpenLDR 0.1.16 (installer `--version 0.1.16`,
+  desktop app and launcher 0.1.16), the installer flags below, the same plugin and content-pack
   versions, and the input files listed in `docs/testing/fixtures/README.md`. Record them in "Where a
   run is".
 - Install flags (Claude's call): the site is `install.sh --auth local --seedless --dir ~/cu-test/site
@@ -49,7 +50,6 @@ Write one of these in your column for every row:
 | `FAIL: <what went wrong>` | -1 | The tester could not do the step, but OpenLDR was not at fault: a wrong click, misread screen, gave up, ran out of time. |
 | `BUG: <what OpenLDR did wrong>` | 0 | A real OpenLDR error or blocker. Say what you saw, the page, and the exact message. |
 | `BLOCKED by <id> (<cause>)` | none | A row this one needs scored FAIL or BUG, or was itself BLOCKED, so it was not tried. Name the first row that broke the chain. |
-| `N/A: <reason>` | none | Only for V2 to V6 in Codex's column (see above). |
 
 Stop rule: rows marked **root** are needed by everything after them (A1 to A5 are the common roots).
 A failure in any other row, A7 included, blocks only the rows whose Needs list it. If a root row scores
@@ -64,14 +64,14 @@ reason.
 Check these and write the result in "Where a run is". If one is missing, do not start: it is a
 setup gap, not a score.
 
-- OpenLDR 0.1.15 is published (GitHub release `v0.1.15`, images `:0.1.15`) and signed with the
+- OpenLDR 0.1.16 is published (GitHub release `v0.1.16`, images `:0.1.16`) and signed with the
   release key trusted in `packages/core/src/release-keys.ts`.
-- OpenLDR 0.1.16 is published and signed with the same key: the update rows (V6, X2) update 0.1.15
+- OpenLDR 0.1.17 is published and signed with the same key: the update rows (V6, X2) update 0.1.16
   to it. The refusal row (X3) needs no newer release.
 - Ports free on this computer: 8081, 8444 (site), 8082, 8445 (central), 8083, 8446 (SQL Server
   evaluation install), 3100 (standalone launcher). The operator's dev API already uses 3000.
 - `~/cu-test/` does not exist yet (a fresh start), and no desktop app or launcher data folder from
-  an earlier run is left (see V7 and U6).
+  an earlier run is left (see V8 and U6).
 
 ## Where a run is
 
@@ -88,7 +88,7 @@ Each run keeps this block up to date, so a power cut or a new session can pick i
 | Plugin, pack and fixture versions | | |
 | Rows attempted | | |
 | Total score | | |
-| PASS / FAIL / BUG / BLOCKED / N/A counts | | |
+| PASS / FAIL / BUG / BLOCKED counts | | |
 
 Run order is the order of this file. "Needs" lists the rows a row depends on; A rows are needed by
 everything.
@@ -100,7 +100,7 @@ everything.
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | A1 | Prepare the host as the web guide "Install" says (Linux, Docker). **root** | Docker runs; the host meets "Requirements". | | | |
-| A2 | Install the server edition: `install.sh --version 0.1.15 --auth local --seedless` with the folder and ports below. **root** | The installer finishes with no error and prints the address. | A1 | | |
+| A2 | Install the server edition: `install.sh --version 0.1.16 --auth local --seedless` with the folder and ports below. **root** | The installer finishes with no error and prints the address. | A1 | | |
 | A3 | Open Studio at the printed address in a browser. **root** | The Studio sign-in or setup page shows. The certificate warning, if any, is handled as the guide says. | A2 | | |
 | A4 | Get a setup code (`openldr auth setup-code`) and create the first administrator. **root** | The admin is created and lands in Studio. | A3 | | |
 | A5 | Sign out, then sign in again as the admin. **root** | Sign-in works; the dashboard shows. | A4 | | |
@@ -293,9 +293,9 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | O1 | Find a package; read it before installing. | Its details and permissions show. | A5 | | |
 | O2 | Add a registry; change it. | It is listed and changes save. | A5 | | |
-| O3 | Approve and install a plugin from the default registry that has at least two versions listed; install the older one. Record the plugin and versions. | It is installed and its pages show. | O1 | | |
+| O3 | Install lab-bench 0.6.2 from its local bundle, as the marketplace guide's "Use a local bundle from the CLI" says (bundle in `docs/testing/fixtures/README.md`); approve its permissions. | lab-bench 0.6.2 is installed and its pages show. | O1, A9 | | |
 | O4 | Disable and enable the plugin. | Its pages go and come back. | O3 | | |
-| O5 | Update the plugin; roll back to the older version. | The version changes each time. | O3 | | |
+| O5 | Update lab-bench to 0.7.0 from the default registry; roll back to 0.6.2. | The version shows 0.7.0, then 0.6.2. | O3 | | |
 | O6 | Plugin cards and panels: read a card, open a panel, switch them off and on. | Each works. | O3 | | |
 | O7 | Give a role a plugin's permissions. | The plugin's pages appear for users of that role. | C12, O3 | | |
 | O8 | Let the plugin use a connection. | The plugin is allowed. | N1, O3 | | |
@@ -359,19 +359,20 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | V1 | Install the desktop app with the Linux command in the web guide "Desktop app". | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | | |
-| V2 | First run: start the app; it starts its own OpenLDR; sign in. | Studio shows in the app window. | V1 | | |
+| V2 | Start the virtual screen (`vscreen start`). First run: start the app on it (`vscreen run` with the app's command from the guide); it starts its own OpenLDR; sign in. | Studio shows in the app window on the virtual screen. | V1 | | |
 | V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | | |
 | V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | | |
 | V5 | Connect mode: change the app to connect to the site server from section A; check its certificate. | The app shows the site's Studio. | V2, A5 | | |
-| V6 | Update the app from 0.1.15 to 0.1.16 (web guide "Update"). | The app updates and starts on 0.1.16. | V2 | | |
-| V7 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. | The app is gone and its data folder too. | V1 | | |
+| V6 | Update the app from 0.1.16 to 0.1.17 (web guide "Update"). | The app updates and starts on 0.1.17. | V2 | | |
+| V7 | Lock this PC to OpenLDR: lock with a PIN; check that closing the window does nothing; unlock with `Ctrl+Shift+L` and the PIN; check a wrong PIN is refused; quit. Then check the app no longer starts at sign-in: no OpenLDR entry is left in `~/.config/autostart/`. | Each part works as the guide says, and no autostart entry is left. If one is left, remove it and write BUG. | V2 | | |
+| V8 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. Stop the virtual screen (`vscreen stop`). | The app is gone and its data folder too. | V1 | | |
 
 ## W. Standalone launcher (Linux)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, install, build). | The build finishes. | A1 | | |
-| W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V7 | | |
+| W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V8 | | |
 | W3 | Check, stop and restart it. | Each command does what the guide says. | W2 | | |
 | W4 | Run a CLI command against it; change a setting. | Both work. | W2 | | |
 | W5 | Share it on the lab network; open it in a second browser profile. | Studio opens there. | W2 | | |
@@ -385,8 +386,8 @@ active, because the revoke and the danger-zone rows come after this section.
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | | |
-| X2 | At central, put OpenLDR 0.1.16 in the site's plan; approve it at the site. | The site updates to 0.1.16 and comes back; central shows 0.1.16 for the site. | X1, R4 | | |
-| X3 | At central, put OpenLDR 0.1.16 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | | |
+| X2 | At central, put OpenLDR 0.1.17 in the site's plan; approve it at the site. | The site updates to 0.1.17 and comes back; central shows 0.1.17 for the site. | X1, R4 | | |
+| X3 | At central, put OpenLDR 0.1.17 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | | |
 
 ## U. Danger zone and upgrade (last)
 
@@ -401,15 +402,16 @@ active, because the revoke and the danger-zone rows come after this section.
 
 ## Host preparation (before both runs, the same for both)
 
+The operator does these once, as `docs/testing/vscreen/HOST-SETUP.md` says:
+
+- Install the virtual screen (`xvfb`, `fluxbox`, `stalonetray`, `imagemagick`, `xdotool`).
+- Add the narrow sudo rule that lets the desktop installer set up its AppArmor sandbox profile
+  without a password, so V1 runs unattended. Remove it after the runs.
 - Docker installed, and the run's user in the `docker` group (true on this computer today).
-- Desktop app on this computer: the installer needs the administrator password once for an AppArmor
-  profile. Operator decides: install that profile once before the runs (host preparation), or leave
-  it, in which case V1 is FAIL for both testers under the no-help rule.
-- Releases: 0.1.15 and 0.1.16 must both be published and signed before the runs (see "Before each
-  run").
+- Releases: 0.1.16 and 0.1.17 published and signed (see "Before each run").
 
 ## Not in this list
 
 - Windows and macOS: this computer is Linux, and every row runs on this computer.
-- Desktop app "Lock this PC to OpenLDR": it would lock the operator's own desktop.
-- Desktop app serial ports: they need analyser hardware.
+- Desktop app serial ports: no published plugin asks for a serial port, so nothing can open the
+  port chooser.

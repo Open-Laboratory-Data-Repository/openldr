@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# vscreen: one shared virtual screen for the computer-use test runs.
+#
+# Both testers (Claude and Codex) drive the OpenLDR desktop app's window and tray only through
+# these commands, so they have the same eyes and hands. The screen is a separate, invisible X
+# display (:99), so nothing a test does reaches the operator's own desktop.
+#
+#   vscreen start              start the screen, a window manager and a tray
+#   vscreen stop               stop them
+#   vscreen run <command...>   start a program on the screen (for example the desktop app)
+#   vscreen shot               save a screenshot; prints its path (look at that image)
+#   vscreen click X Y          left click at X,Y (pixels from the top left of the last shot)
+#   vscreen dclick X Y         double click
+#   vscreen rclick X Y         right click (opens a tray icon's menu)
+#   vscreen type 'text'        type text where the cursor is
+#   vscreen key NAME           press a key or combo: Return, Escape, Tab, ctrl+shift+l, alt+F4
+#   vscreen status             say whether the screen is running
+#
+# Needs (host preparation, once): xvfb, fluxbox, stalonetray, imagemagick, xdotool.
+set -euo pipefail
+
+DISPLAY_NUM="${VSCREEN_DISPLAY:-:99}"
+SIZE="${VSCREEN_SIZE:-1600x1000}"
+DIR="${VSCREEN_DIR:-$HOME/cu-test/vscreen}"
+SHOTS="$DIR/shots"
+export DISPLAY="$DISPLAY_NUM"
+
+die() { echo "vscreen: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed (host preparation: sudo apt install xvfb fluxbox stalonetray imagemagick xdotool)"; }
+running() { [ -f "$DIR/xvfb.pid" ] && kill -0 "$(cat "$DIR/xvfb.pid")" 2>/dev/null; }
+num() { [[ "$1" =~ ^[0-9]+$ ]] || die "'$1' is not a pixel number"; }
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  start)
+    need Xvfb; need fluxbox; need stalonetray; need xdotool; need import
+    running && { echo "vscreen: already running on $DISPLAY_NUM"; exit 0; }
+    mkdir -p "$SHOTS"
+    Xvfb "$DISPLAY_NUM" -screen 0 "${SIZE}x24" -nolisten tcp >"$DIR/xvfb.log" 2>&1 & echo $! >"$DIR/xvfb.pid"
+    for _ in $(seq 1 50); do xdotool getdisplaygeometry >/dev/null 2>&1 && break; sleep 0.1; done
+    xdotool getdisplaygeometry >/dev/null 2>&1 || die "the screen did not start; see $DIR/xvfb.log"
+    fluxbox >"$DIR/fluxbox.log" 2>&1 & echo $! >"$DIR/fluxbox.pid"
+    sleep 1
+    stalonetray --geometry 8x1-0+0 --icon-size 24 >"$DIR/tray.log" 2>&1 & echo $! >"$DIR/tray.pid"
+    echo "vscreen: running on $DISPLAY_NUM ($SIZE); tray at the top right"
+    ;;
+  stop)
+    for p in tray fluxbox xvfb; do
+      [ -f "$DIR/$p.pid" ] && kill "$(cat "$DIR/$p.pid")" 2>/dev/null || true
+      rm -f "$DIR/$p.pid"
+    done
+    echo "vscreen: stopped"
+    ;;
+  status)
+    running && echo "vscreen: running on $DISPLAY_NUM" || echo "vscreen: not running"
+    ;;
+  run)
+    running || die "not running; use: vscreen start"
+    [ $# -gt 0 ] || die "usage: vscreen run <command...>"
+    nohup "$@" >"$DIR/run-$(date +%H%M%S).log" 2>&1 &
+    echo "vscreen: started $1 (pid $!)"
+    ;;
+  shot)
+    running || die "not running; use: vscreen start"
+    f="$SHOTS/shot-$(date +%H%M%S).png"
+    import -window root "$f"
+    echo "$f"
+    ;;
+  click|dclick|rclick)
+    running || die "not running; use: vscreen start"
+    [ $# -eq 2 ] || die "usage: vscreen $cmd X Y"
+    num "$1"; num "$2"
+    xdotool mousemove "$1" "$2"
+    case "$cmd" in click) xdotool click 1 ;; dclick) xdotool click --repeat 2 1 ;; rclick) xdotool click 3 ;; esac
+    ;;
+  type)
+    running || die "not running; use: vscreen start"
+    [ $# -eq 1 ] || die "usage: vscreen type 'text'"
+    xdotool type --delay 40 -- "$1"
+    ;;
+  key)
+    running || die "not running; use: vscreen start"
+    [ $# -eq 1 ] || die "usage: vscreen key NAME"
+    xdotool key -- "$1"
+    ;;
+  *)
+    sed -n '2,20p' "$0"; exit 1
+    ;;
+esac

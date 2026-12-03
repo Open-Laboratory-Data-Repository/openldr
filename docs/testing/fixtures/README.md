@@ -5,7 +5,7 @@ no real patients, places or country codes.
 
 Most files are the repo's own examples. A repo test runs each file in `examples/` through the same
 checks as its import, so they import without change on the release they ship with. Use the copy in
-the checkout of the release under test (0.1.15), not a newer one.
+the checkout of the release under test (0.1.16), not a newer one.
 
 | Row | File | What it is |
 |-----|------|------------|
@@ -20,6 +20,7 @@ the checkout of the release under test (0.1.15), not a newer one.
 | J2 | `examples/workflows/payload.json` | One practice row for the Ingest webhook. The in-app guide "Workflows" has the same row and the `curl` command. |
 | J7 | `examples/workflows/ingest-lab-rows.workflow.json` | A workflow with a saved mapping, to import. |
 | J8 | `apps/web/public/docs-samples/user-guide/workflows/example-patient.json` | A FHIR transaction bundle with one patient, for the CLI load. Copy it into the install's shared `data` folder first, as the web guide "Load data" says. |
+| O3 | `bundles/lab-bench-0.6.2/` in the marketplace repository (`Open-Laboratory-Data-Repository/openldr_ce-marketplace`; on this computer `~/Projects/Repositories/openldr_ce-marketplace`) | lab-bench 0.6.2, signed by the reference publisher, installed as a local bundle so O5 can update it to 0.7.0 from the registry and roll back. |
 | K4 | `examples/queries/queries.json` | Saved queries, as a second import besides the run's own export. |
 | L4 | `examples/dashboards/one-widget.dashboard.json` | A one-widget dashboard, as a second import besides the run's own export. |
 
