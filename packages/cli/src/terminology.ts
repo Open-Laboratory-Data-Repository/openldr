@@ -60,7 +60,10 @@ export async function runTerminologyLookup(system: string, code: string, opts: {
 export async function runTerminologyValidate(opts: { system?: string; code: string; valueset?: string; json: boolean }): Promise<number> {
   const ctx = await createTerminologyContext(loadConfig());
   try {
-    const r = opts.valueset ? await ctx.ops.validateCode({ valueSetUrl: opts.valueset, code: opts.code }) : await ctx.ops.validateCode({ system: opts.system!, code: opts.code });
+    // With --valueset, a given --system is checked too, so a code from another system is refused.
+    const r = opts.valueset
+      ? await ctx.ops.validateCode({ valueSetUrl: opts.valueset, code: opts.code, ...(opts.system ? { system: opts.system } : {}) })
+      : await ctx.ops.validateCode({ system: opts.system!, code: opts.code });
     out(opts.json, r, `${r.result}: ${r.message}`); return r.result ? 0 : 1;
   } finally { await ctx.close(); }
 }
