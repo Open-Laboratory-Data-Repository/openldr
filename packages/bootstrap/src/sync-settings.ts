@@ -21,6 +21,7 @@ const K = {
   clientId: 'sync.client_id',
   clientSecret: 'sync.client_secret',
   interval: 'sync.interval_minutes',
+  liveLink: 'sync.live_link',
   // Lab-side enrollment keys (S5): own signing private key (encrypted, write-only, like the client
   // secret) + central's public key (plaintext, readable).
   signingPrivateKey: 'sync.signing_private_key',
@@ -42,6 +43,7 @@ export async function getSyncConfig(store: AppSettingStore): Promise<SyncConfigV
     clientId: await g(K.clientId),
     clientSecretSet: secret.length > 0,
     intervalMinutes: Number.isFinite(intervalRaw) && intervalRaw >= 1 && intervalRaw <= 1440 ? Math.floor(intervalRaw) : 15,
+    liveLink: ['true', '1'].includes((await g(K.liveLink)).trim().toLowerCase()),
     signingKeySet: signingKey.length > 0,
     centralPublicKey: await g(K.centralPublicKey),
   };
@@ -69,6 +71,8 @@ export async function setSyncConfig(
   await store.set(K.oidcIssuer, c.oidcIssuer, actor);
   await store.set(K.clientId, c.clientId, actor);
   await store.set(K.interval, String(c.intervalMinutes), actor);
+  // Only when present: an absent field keeps the stored value (see SyncConfigInputSchema).
+  if (typeof c.liveLink === 'boolean') await store.set(K.liveLink, String(c.liveLink), actor);
   // Central's public key is not a secret (plaintext), but it is only written when the field is
   // PRESENT. An absent field (e.g. a Studio settings save whose input contract omits it) preserves
   // the enrollment-pinned key rather than wiping it; an explicit '' still clears it.

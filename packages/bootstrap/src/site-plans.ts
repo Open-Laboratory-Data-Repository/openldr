@@ -1,6 +1,7 @@
 import { parsePlanResult, parseSitePlan, type PlanResult, type SitePlan } from '@openldr/sync';
 import { SiteNotFoundError } from './enrollment';
 import { recordAuditEvent, type AuditActor } from './record-audit';
+import { announceSiteChange } from './site-change';
 // Type-only: index.ts re-exports this module, so a value import of AppContext would make a cycle.
 import type { AppContext } from './index';
 
@@ -24,7 +25,7 @@ export class NoPlanError extends Error {
   constructor(public siteId: string) { super(`site has no plan: ${siteId}`); this.name = 'NoPlanError'; }
 }
 
-type Ctx = Pick<AppContext, 'syncSites' | 'sitePlans' | 'audit' | 'logger'>;
+type Ctx = Pick<AppContext, 'syncSites' | 'sitePlans' | 'audit' | 'logger' | 'siteSignal' | 'internalDb'>;
 
 /** A plan may be read for any enrolled site; saved only for an active one. */
 async function requireSite(ctx: Ctx, siteId: string, active: boolean): Promise<void> {
@@ -57,6 +58,8 @@ export async function saveSitePlan(ctx: Ctx, siteId: string, raw: unknown, actor
   await recordAuditEvent(ctx, actor, {
     action: 'central.plan.save', entityType: 'sync_site', entityId: siteId, metadata: { revision, plan },
   });
+  // A site holding a live link gets the new plan now, not at its next cycle.
+  await announceSiteChange(ctx, siteId);
   return view(ctx, siteId);
 }
 

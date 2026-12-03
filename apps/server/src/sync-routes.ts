@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, servePlan, takePlanResult, serveJobs, takeJobResult, type AppContext } from '@openldr/bootstrap';
+import { servePull, serveAmendments, serveConceptsPage, serveMapElementsPage, looksLikeAccessKey, servePlan, takePlanResult, serveJobs, takeJobResult, LIVE_LINK_HOLD_MS, type AppContext } from '@openldr/bootstrap';
 import { parseSiteReport, SITE_REPORT_MAX_BYTES, type PushBatch, type PushResponse, type SyncRecord } from '@openldr/sync';
 
 // Site principal derived from a machine client's bearer token. The user-auth onRequest hook
@@ -93,7 +93,15 @@ async function sitePrincipal(
 // exists to compress — which is why every sub-threshold unit test stayed green while /api/sync/pull
 // returned empty bodies on the wire. Regression-covered by `pnpm sync:gzip:accept`, and enforced
 // repo-wide by the `openldr/require-return-reply-send` lint rule (apps/server/eslint-rules/).
-export function registerSyncRoutes(app: FastifyInstance<any, any, any, any>, ctx: AppContext): void {
+export function registerSyncRoutes(
+  app: FastifyInstance<any, any, any, any>,
+  ctx: AppContext,
+  opts: { liveHoldMs?: number } = {},
+): void {
+  const liveHoldMs = opts.liveHoldMs ?? LIVE_LINK_HOLD_MS;
+  // Slice 6: a held live-link call must not delay shutdown. start.ts closes the app before the
+  // context, and Fastify waits for calls in flight, so end them here first. Each site calls again.
+  app.addHook('preClose', async () => { ctx.siteSignal.closeAll(); });
   // POST /api/sync/push — a lab pushes an ordered window of change_log records. Each record is
   // mirror-applied at its origin version/site via fhirStore.applyRemote (idempotent).
   // S1 accepts plain JSON only; gzip transport is deferred to S7.
@@ -235,12 +243,31 @@ export function registerSyncRoutes(app: FastifyInstance<any, any, any, any>, ctx
 
   // POST /api/sync/plan — central management slice 2. The site sends the plan revision it last saw;
   // central answers with its plan when it has a newer one, else unchanged. Site-scoped by the token.
+  // Slice 6: with `wait: true` (the live link) central holds the call until a plan save or a new job
+  // for this site, or the hold ends, then answers the same way plus `live: true`, and `woke: true`
+  // when a change ended it. The site then runs its usual plan and jobs cycle. No database
+  // connection is held while waiting.
   app.post('/api/sync/plan', async (req, reply) => {
     const principal = await sitePrincipal(req, reply, ctx);
     if (!principal) return; // reply already sent (401/403)
-    const raw = (req.body as { haveRevision?: unknown } | undefined)?.haveRevision;
+    const body = req.body as { haveRevision?: unknown; wait?: unknown } | undefined;
+    const raw = body?.haveRevision;
     const haveRevision = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
-    return reply.code(200).send(await servePlan(ctx, principal.siteId, haveRevision));
+    const first = await servePlan(ctx, principal.siteId, haveRevision);
+    if (body?.wait !== true) return reply.code(200).send(first);
+    if (!('unchanged' in first)) return reply.code(200).send({ ...first, live: true });
+    // A site that hangs up frees its place at once.
+    const hangUp = new AbortController();
+    const onClose = (): void => hangUp.abort();
+    req.raw.once('close', onClose);
+    let woke: boolean;
+    try {
+      woke = await ctx.siteSignal.wait(principal.siteId, liveHoldMs, hangUp.signal);
+    } finally {
+      req.raw.off('close', onClose);
+    }
+    const answer = woke ? await servePlan(ctx, principal.siteId, haveRevision) : first;
+    return reply.code(200).send(woke ? { ...answer, live: true, woke: true } : { ...answer, live: true });
   });
 
   // POST /api/sync/plan-result — what the site did with one revision. The site id comes from the

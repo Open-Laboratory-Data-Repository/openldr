@@ -88,6 +88,8 @@ Choose **Sync interval (minutes)** between 1 and 1440. The default is 15.
 
 ![Choose a sync interval between 1 and 1440 minutes.](sync-guide-interval.png)
 
+Below it, turn on **Keep a live link to central** if this site has a steady connection. Plans and user jobs from central then arrive within seconds, not at the next sync. The site keeps one call open to central for this. Each change still waits for a site administrator to approve it. With it off, changes arrive at the next sync. Set from the command line with `openldr settings sync set liveLink true`, it takes effect when the server next starts.
+
 ### 4. Open the tab actions
 
 Turn Enable sync on when ready, then open the tab-strip dots.

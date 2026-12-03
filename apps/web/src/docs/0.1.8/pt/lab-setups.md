@@ -33,6 +33,7 @@ Um laboratório com receção e várias bancadas. Outros locais podem enviar-lhe
 - **O que instalar em cada outro PC.** A aplicação de computador, definida para **Ligar ao servidor do laboratório**, ou um navegador.
 - **Onde criar os utilizadores.** No servidor. É um único local com um único conjunto de utilizadores.
 - **Quando a rede falha.** Uma aplicação que está a arrancar mostra **Não é possível alcançar o servidor** e volta sozinha. Uma página do Studio já aberta fica no ecrã, e o que ela envia falha até o servidor responder. O servidor mantém os seus dados. Ligue o servidor a uma alimentação que aguente cortes curtos.
+- **Alterações do central.** Ative **Manter uma ligação direta ao central** na sincronização distribuída. Os planos e as tarefas de utilizador do central chegam então em segundos, e um administrador do site continua a aprovar cada um. Mantém uma chamada aberta ao central, por isso deixe-o desativado numa ligação fraca.
 
 ## PC ao lado de um analisador
 

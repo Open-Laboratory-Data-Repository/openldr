@@ -548,6 +548,8 @@ export interface SyncConfigView {
   clientId: string;
   clientSecretSet: boolean;
   intervalMinutes: number;
+  /** Keep a live link to central (central management slice 6). */
+  liveLink: boolean;
   /** Whether a lab signing private key is stored (S5). Write-only: the value is never returned. */
   signingKeySet: boolean;
   /** Central's public key (DER hex), readable — a public key is not a secret (S5). */
@@ -564,6 +566,8 @@ export interface SyncConfigInput {
   clientId: string;
   clientSecret?: string;
   intervalMinutes: number;
+  /** Optional: omit it to keep the stored value. */
+  liveLink?: boolean;
   centralPublicKey?: string;
 }
 export interface SyncDirectionStatus {

@@ -88,6 +88,8 @@ Escolha **Sync interval (minutes)** entre 1 e 1440. A predefinição é 15.
 
 ![Escolha um intervalo de sincronização entre 1 e 1440 minutos.](sync-guide-interval.png)
 
+Por baixo, ative **Keep a live link to central** se este site tiver uma ligação estável. Os planos e as tarefas de utilizador do central chegam então em segundos, e não na sincronização seguinte. Para isso, o site mantém uma chamada aberta ao central. Cada alteração continua à espera da aprovação de um administrador do site. Desativado, as alterações chegam na sincronização seguinte. Definido pela linha de comandos com `openldr settings sync set liveLink true`, entra em vigor no próximo arranque do servidor.
+
 ### 4. Abrir as ações do separador
 
 Ative Enable sync quando estiver pronto e abra os pontos da barra de separadores.

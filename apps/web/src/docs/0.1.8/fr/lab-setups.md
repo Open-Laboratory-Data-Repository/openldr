@@ -33,6 +33,7 @@ Un laboratoire avec une réception et plusieurs paillasses. D'autres sites peuve
 - **Quoi installer sur chaque autre PC.** L'application de bureau, réglée sur **Se connecter au serveur du laboratoire**, ou un navigateur.
 - **Où créer les utilisateurs.** Sur le serveur. C'est un seul site avec un seul ensemble d'utilisateurs.
 - **Quand le réseau est coupé.** Une application qui démarre affiche **Impossible de joindre le serveur** et revient d'elle-même. Une page de Studio déjà ouverte reste à l'écran, et ce qu'elle envoie échoue jusqu'à ce que le serveur réponde. Le serveur garde ses données. Branchez le serveur sur une alimentation qui tient pendant les courtes coupures.
+- **Changements du central.** Activez **Garder un lien direct avec le central** dans la synchronisation distribuée. Les plans et les tâches utilisateur du central arrivent alors en quelques secondes, et un administrateur du site approuve toujours chacun. Il garde un appel ouvert vers le central : laissez-le désactivé sur une liaison faible.
 
 ## PC à côté d'un automate
 

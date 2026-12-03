@@ -160,6 +160,7 @@ export function DistributedSync() {
         oidcIssuer: sync.oidcIssuer,
         clientId: sync.clientId,
         intervalMinutes: sync.intervalMinutes,
+        liveLink: sync.liveLink,
         // Only send the secret when the operator typed a new one; blank ⇒ preserve the stored value.
         ...(secretInput ? { clientSecret: secretInput } : {}),
         // Round-trip the enrollment-pinned central public key so an unrelated settings save never
@@ -400,6 +401,17 @@ export function DistributedSync() {
                   value={sync.intervalMinutes}
                   onChange={(e) => setSync({ ...sync, intervalMinutes: Number(e.target.value) })}
                   aria-label={t('settings.general.sync.intervalMinutes.label')}
+                />
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <div className="text-sm font-medium">{t('settings.general.sync.liveLink.label')}</div>
+                  <div className="text-xs text-muted-foreground">{t('settings.general.sync.liveLink.description')}</div>
+                </div>
+                <Switch
+                  checked={sync.liveLink ?? false}
+                  onCheckedChange={(v) => setSync({ ...sync, liveLink: v })}
+                  aria-label={t('settings.general.sync.liveLink.label')}
                 />
               </div>
             </div>

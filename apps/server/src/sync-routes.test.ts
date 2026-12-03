@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import { createFhirStore, createSiteJobStore } from '@openldr/db';
 import { makeMigratedDb } from '@openldr/db/testing';
 import { registerSyncRoutes } from './sync-routes';
+import { createSiteSignal, saveSitePlan } from '@openldr/bootstrap';
 
 const SITE = 'lab-A';
 
@@ -34,6 +35,7 @@ function fakeCtx(opts: {
         opts.verify ?? (async () => ({ sub: 'client-1', site_id: SITE })),
     },
     syncSites: fakeSyncSites(opts.site),
+    siteSignal: createSiteSignal(),
     fhirStore: {
       applyRemote: async (record: any) => {
         calls.apply.push(record);
@@ -1108,6 +1110,111 @@ describe('sync routes — POST /api/sync/plan and /api/sync/plan-result', () => 
     expect(results).toEqual([{ siteId: SITE, revision: 2 }]);
     const bad = await app.inject({ method: 'POST', url: '/api/sync/plan-result', headers: AUTH, payload: { revision: 'x' } });
     expect(bad.statusCode).toBe(400);
+  });
+});
+
+// Central management slice 6: a site with the live link holds the plan call open.
+describe('sync routes — POST /api/sync/plan with wait (live link)', () => {
+  const HOLD = 200;
+  function liveCtx(opts: { site?: any } = {}) {
+    const base = fakePlanCtx(opts);
+    const ctx = base.ctx;
+    ctx.logger = { warn: () => {}, error: () => {}, info: () => {}, debug: () => {} };
+    ctx.siteSignal = createSiteSignal();
+    ctx.syncSites.get = async (id: string) => ({ siteId: id, status: 'active' });
+    ctx.sitePlans.save = async (id: string, plan: unknown) => {
+      const revision = (base.plans[id]?.revision ?? 0) + 1;
+      base.plans[id] = { revision, plan };
+      return revision;
+    };
+    ctx.sitePlans.getResult = async () => undefined;
+    return { ...base, ctx };
+  }
+  function liveApp(ctx: any) {
+    const app = Fastify();
+    registerSyncRoutes(app, ctx, { liveHoldMs: HOLD });
+    return app;
+  }
+  const until = async (cond: () => boolean) => {
+    for (let i = 0; i < 100 && !cond(); i++) await new Promise((r) => setTimeout(r, 5));
+  };
+
+  it('plan without wait answers as before', async () => {
+    const { ctx, plans } = liveCtx();
+    plans[SITE] = { revision: 2, plan: planBody };
+    const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 2 } });
+    expect(res.json()).toEqual({ revision: 2, unchanged: true });
+  });
+
+  it('wait answers at once when central has a newer plan', async () => {
+    const { ctx, plans } = liveCtx();
+    plans[SITE] = { revision: 2, plan: planBody };
+    const started = Date.now();
+    const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 1, wait: true } });
+    expect(res.json()).toEqual({ revision: 2, plan: planBody, live: true });
+    expect(Date.now() - started).toBeLessThan(HOLD);
+    expect(ctx.siteSignal.waiting()).toBe(0);
+  });
+
+  it('wait is held and woken by a plan save', async () => {
+    const { ctx } = liveCtx();
+    const pending = liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    await until(() => ctx.siteSignal.waiting() === 1);
+    expect(ctx.siteSignal.waiting()).toBe(1);
+    await saveSitePlan(ctx, SITE, planBody, { actorType: 'user', actorId: 'u', actorName: 'it' });
+    expect((await pending).json()).toEqual({ revision: 1, plan: planBody, live: true, woke: true });
+  });
+
+  it('wait woken with no newer plan (a new job) answers unchanged and woke', async () => {
+    const { ctx } = liveCtx();
+    const pending = liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    await until(() => ctx.siteSignal.waiting() === 1);
+    ctx.siteSignal.notify(SITE);
+    expect((await pending).json()).toEqual({ revision: null, unchanged: true, live: true, woke: true });
+  });
+
+  it('a job added between two held calls makes the next call answer at once (Codex #821 finding 1)', async () => {
+    const { ctx } = liveCtx();
+    ctx.siteSignal.notify(SITE); // the site is between calls: nothing is waiting
+    const started = Date.now();
+    const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    expect(res.json()).toEqual({ revision: null, unchanged: true, live: true, woke: true });
+    expect(Date.now() - started).toBeLessThan(HOLD);
+  });
+
+  it('wait ends with no change after the hold', async () => {
+    const { ctx } = liveCtx();
+    const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    expect(res.json()).toEqual({ revision: null, unchanged: true, live: true });
+    expect(ctx.siteSignal.waiting()).toBe(0);
+  });
+
+  it("wait for one site is not woken by another site's plan", async () => {
+    const { ctx } = liveCtx();
+    const pending = liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    await until(() => ctx.siteSignal.waiting() === 1);
+    await saveSitePlan(ctx, 'lab-B', planBody, { actorType: 'user', actorId: 'u', actorName: 'it' });
+    expect((await pending).json()).toEqual({ revision: null, unchanged: true, live: true });
+  });
+
+  it("a revoked site's token is refused before any wait", async () => {
+    const { ctx } = liveCtx({ site: { siteId: SITE, clientId: `sync-${SITE}`, status: 'revoked' } });
+    ctx.syncSites = fakeSyncSites({ siteId: SITE, clientId: `sync-${SITE}`, status: 'revoked' });
+    const res = await liveApp(ctx).inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    expect(res.statusCode).toBe(403);
+    expect(ctx.siteSignal.waiting()).toBe(0);
+  });
+
+  it('closing the app ends a held call at once', async () => {
+    const { ctx } = liveCtx();
+    const app = Fastify();
+    registerSyncRoutes(app, ctx, { liveHoldMs: 60_000 });
+    const pending = app.inject({ method: 'POST', url: '/api/sync/plan', headers: AUTH, payload: { haveRevision: 0, wait: true } });
+    await until(() => ctx.siteSignal.waiting() === 1);
+    const started = Date.now();
+    await app.close();
+    expect((await pending).json()).toEqual({ revision: null, unchanged: true, live: true });
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 });
 

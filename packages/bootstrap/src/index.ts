@@ -70,6 +70,9 @@ import { createSitePlanRunner } from './site-plan-runner';
 import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
+import { createSiteSignal, type SiteSignal } from './site-signal';
+import { listenForSiteChanges } from './site-change';
+import { createLiveLink, createWakeableRunner } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
 import { createRetryQuarantine } from './sync-retry-quarantine';
@@ -594,6 +597,8 @@ export interface AppContext {
   receivedPlan: ReceivedPlanStore;
   /** Central management slice 3, central side: user jobs for each site. */
   siteJobs: SiteJobStore;
+  /** Central management slice 6, central side: sites holding a live plan call open. In memory only. */
+  siteSignal: SiteSignal;
   /** Central management slice 3, site side: the jobs this site received. */
   receivedJobs: ReceivedJobStore;
   workflows: {
@@ -1779,6 +1784,24 @@ const reporting: ReportingApi = {
   const sitePlans = createSitePlanStore(internal.db);
   const receivedPlan = createReceivedPlanStore(internal.db);
   const siteJobs = createSiteJobStore(internal.db);
+  const siteSignal = createSiteSignal();
+  // Central management slice 6: a plan or job saved in another process (the CLI) wakes a site's call
+  // held here through Postgres. Only the long-running server holds calls, so only it listens. Its own
+  // client: the projection worker reacts to every notification on its client.
+  let siteChangeListenClient: pg.Client | undefined;
+  if (opts.startSyncWorkers) {
+    const client = new pg.Client({ connectionString: cfg.INTERNAL_DATABASE_URL });
+    client.on('error', (err: Error) => {
+      logger.warn({ err }, 'site change: LISTEN connection lost; sites get changes at their next cycle');
+    });
+    try {
+      await client.connect();
+      listenForSiteChanges(client, siteSignal, logger);
+      siteChangeListenClient = client;
+    } catch (e) {
+      logger.warn({ err: e }, 'site change: LISTEN client failed to connect; sites get changes at their next cycle');
+    }
+  }
   const receivedJobs = createReceivedJobStore(internal.db);
   const QUARANTINE_THRESHOLD = 3; // Sync S7-A: consecutive bulk-apply failures before quarantine
   const syncDecrypt = (blob: string): string => open(blob, parseSecretKey(cfg.SECRETS_ENCRYPTION_KEY ?? ''));
@@ -2101,8 +2124,41 @@ const reporting: ReportingApi = {
         return jobRunner.runCycle();
       },
     };
-    const worker = createDrainWorker({ runner: both, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
-    return { worker };
+    // Slice 6: a live-link wake during a running cycle runs one more (createWakeableRunner).
+    const wakeable = createWakeableRunner(both);
+    const worker = createDrainWorker({ runner: wakeable.runner, intervalMs: syncCfg.intervalMinutes * 60_000, label: 'site plan', logger });
+    if (!syncCfg.liveLink) return { worker };
+    // Central management slice 6: with the live link on, the site holds the plan call open at central
+    // and runs the cycle above as soon as central says something changed. The timer keeps running.
+    const live = createLiveLink({
+      getToken: () => tokenProvider.getToken(),
+      haveRevision: async () => (await receivedPlan.get())?.revision ?? 0,
+      call: async (haveRevision, token, signal) => {
+        const res = await fetch(`${syncCfg.centralUrl}/api/sync/plan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ haveRevision, wait: true }),
+          signal,
+        });
+        if (!res.ok) throw Object.assign(new Error(`central responded ${res.status}`), { status: res.status });
+        return res.json();
+      },
+      onWake: () => { wakeable.wake(); worker.trigger(); },
+      sleep: (ms, signal) => new Promise<void>((resolve) => {
+        const t = setTimeout(done, ms);
+        function done(): void { clearTimeout(t); signal.removeEventListener('abort', done); resolve(); }
+        signal.addEventListener('abort', done, { once: true });
+      }),
+      logger,
+    });
+    return {
+      worker: {
+        start() { worker.start(); live.start(); },
+        stop() { live.stop(); wakeable.stop(); worker.stop(); },
+        trigger() { worker.trigger(); },
+        isRunning() { return worker.isRunning(); },
+      },
+    };
   };
 
   // Sync (Task 3): the runtime drives worker construction from a freshly-read config on every
@@ -2557,6 +2613,7 @@ const reporting: ReportingApi = {
     sitePlans,
     receivedPlan,
     siteJobs,
+    siteSignal,
     receivedJobs,
     workflows,
     plugins,
@@ -2600,6 +2657,8 @@ const reporting: ReportingApi = {
     cfg,
     close() {
       closePromise ??= (async () => {
+        // First, so no held live-link call keeps a site waiting on a closing central.
+        siteSignal.closeAll();
         if (jobSecretSweep) clearInterval(jobSecretSweep);
         await workflowListeners.stopAll();
         // The runtime stops both workers and ends the push LISTEN client it owns.
@@ -2614,6 +2673,7 @@ const reporting: ReportingApi = {
         // Before the databases close, so each copy drive here saves its position first.
         await importDriver?.stop();
         if (projectionListenConnected) await projectionListenClient.end().catch(() => undefined);
+        await siteChangeListenClient?.end().catch(() => undefined);
         await eventing.close();
         // Last step before the databases close. The sync runtime and the workers are stopped by now, so
         // no pull can start a rebuild that the closing databases would cut off. settled() never rejects,
@@ -2777,6 +2837,11 @@ export type { EnrollResult } from './enrollment';
 export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
+export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
+export { announceSiteChange, listenForSiteChanges, SITE_CHANGE_CHANNEL } from './site-change';
+export { createLiveLink, createWakeableRunner, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
+export type { LiveLinkDeps } from './live-link';
+export type { SiteSignal } from './site-signal';
 export {
   addSiteJob, listSiteJobs, serveJobs, takeJobResult, revealJobPassword, sweepJobSecrets, JOB_PASSWORD_DAYS,
   InvalidJobError, TooManyJobsError, JobNotFoundError, NotYourPasswordError, PasswordGoneError,

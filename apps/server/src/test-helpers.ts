@@ -1,4 +1,4 @@
-import type { AppContext } from '@openldr/bootstrap';
+import { createSiteSignal, type AppContext } from '@openldr/bootstrap';
 import { HealthRegistry, createLogger } from '@openldr/core';
 import { CAPABILITY_GROUPS, CAPABILITY_KEYS } from '@openldr/rbac';
 
@@ -506,6 +506,7 @@ export function ctxWith(status: 'up' | 'down'): AppContext {
     sitePlans: {} as never,
     receivedPlan: {} as never,
     siteJobs: {} as never,
+    siteSignal: createSiteSignal(),
     receivedJobs: {} as never,
     accessKeys: {} as never,
     blob: {} as never,

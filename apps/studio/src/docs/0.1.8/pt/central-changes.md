@@ -4,7 +4,7 @@ O central pode planear os plugins, os pacotes de conteúdo e as definições de 
 
 ## Ver o que o central planeia
 
-Quando o central envia um novo plano, recebe uma notificação de que há alterações à espera de aprovação.
+Quando o central envia um novo plano, recebe uma notificação de que há alterações à espera de aprovação. Com **Manter uma ligação direta ao central** ativado na sincronização distribuída, aparece segundos depois de o central o guardar. Caso contrário, aparece na sincronização seguinte.
 
 1. Abra **Definições** e depois **Alterações do central**.
 2. Leia a linha: **Pedido** (por exemplo Plano, revisão 3), **Recebida**, **Estado** e **Alterações**.

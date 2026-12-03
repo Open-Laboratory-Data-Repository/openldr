@@ -40,6 +40,7 @@ import {
   runSettingsFlagsSet,
   runSettingsNumbersSet,
   runSettingsSyncSet,
+  runSettingsSyncShow,
   runSettingsDanger,
   runSettingsLabSet,
 } from './settings';
@@ -234,6 +235,26 @@ describe('settings sync — set audit parity', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('set liveLink true passes liveLink: true to the save', async () => {
+    const code = await runSettingsSyncSet('liveLink', 'true', { json: false });
+    expect(code).toBe(0);
+    expect(mocks.setSyncConfig.mock.calls[0][1]).toMatchObject({ liveLink: true });
+  });
+
+  it('set intervalMinutes keeps the stored liveLink', async () => {
+    mocks.getSyncConfig.mockResolvedValue({ ...current, intervalMinutes: 15, liveLink: true });
+    await runSettingsSyncSet('intervalMinutes', '30', { json: false });
+    expect(mocks.setSyncConfig.mock.calls[0][1]).toMatchObject({ intervalMinutes: 30, liveLink: true });
+  });
+
+  it('show prints liveLink', async () => {
+    mocks.getSyncConfig.mockResolvedValue({ ...current, intervalMinutes: 15, liveLink: true, clientId: 'c', oidcIssuer: 'i', centralPublicKey: '' });
+    const out: string[] = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation((c: any) => { out.push(String(c)); return true; });
+    expect(await runSettingsSyncShow({ json: false })).toBe(0);
+    expect(out.join('')).toContain('liveLink = true');
   });
 
   it('records settings.sync.update with {before, after} only — no extra "field" key, matching the HTTP route', async () => {

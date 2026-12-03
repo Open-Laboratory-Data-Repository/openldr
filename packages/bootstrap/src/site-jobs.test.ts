@@ -6,6 +6,7 @@ import {
   InvalidJobError, TooManyJobsError, PasswordGoneError, NotYourPasswordError, JobNotFoundError,
 } from './site-jobs';
 import { SiteNotFoundError } from './enrollment';
+import { createSiteSignal } from './site-signal';
 
 const IT = { key: 'user:u-it', id: 'u-it', name: 'it-user', audit: { actorType: 'user' as const, actorId: 'u-it', actorName: 'it-user' } };
 const OTHER = { key: 'user:u-other', id: 'u-other', name: 'it-user', audit: { actorType: 'user' as const, actorId: 'u-other', actorName: 'it-user' } };
@@ -22,21 +23,44 @@ async function setup(sites: Record<string, 'active' | 'revoked'> = { 'lab-a': 'a
   const audit = vi.fn(async () => undefined);
   const logged: unknown[] = [];
   const log = (...a: unknown[]) => { logged.push(a); };
+  const siteSignal = createSiteSignal();
   const ctx = {
     logger: { warn: log, error: log, info: log, debug: log },
+    siteSignal,
+    internalDb: db,
     audit: { record: audit },
     syncSites: { get: async (id: string) => (sites[id] ? { siteId: id, status: sites[id] } : undefined) },
     siteJobs: createSiteJobStore(db as never),
     encryptSecret: (p: string) => `sealed(${p})`,
     decryptSecret: (b: string) => b.replace(/^sealed\(/, '').replace(/\)$/, ''),
   };
-  return { ctx: ctx as never, audit, logged, db };
+  return { ctx: ctx as never, audit, logged, db, siteSignal };
 }
 const everything = (audit: ReturnType<typeof vi.fn>, logged: unknown[]) => JSON.stringify([audit.mock.calls, logged]);
 const done = (jobId: string, temporaryPassword: string | null, at = '2026-11-30T12:05:00.000Z') =>
   ({ jobId, outcome: 'done', by: 'site-admin', at, error: null, temporaryPassword });
 
 describe('addSiteJob', () => {
+  it("wakes the site's waiting call", async () => {
+    const { ctx, siteSignal } = await setup();
+    const woke = siteSignal.wait('lab-a', 50_000);
+    await addSiteJob(ctx, 'lab-a', { kind: 'disable_user', username: 'ana' }, IT, T0);
+    await expect(woke).resolves.toBe(true);
+  });
+
+  it('a refused job wakes nothing', async () => {
+    const { ctx, siteSignal } = await setup();
+    for (let i = 0; i < 50; i++) await addSiteJob(ctx, 'lab-a', { kind: 'disable_user', username: `u${i}` }, IT, T0);
+    // The 50 accepted jobs leave one remembered wake; use it up so only the refused job is tested.
+    await expect(siteSignal.wait('lab-a', 50_000)).resolves.toBe(true);
+    let woke: boolean | undefined;
+    void siteSignal.wait('lab-a', 50_000).then((v) => { woke = v; });
+    await expect(addSiteJob(ctx, 'lab-a', { kind: 'disable_user', username: 'u50' }, IT, T0)).rejects.toBeInstanceOf(TooManyJobsError);
+    await Promise.resolve();
+    expect(woke).toBeUndefined();
+    siteSignal.closeAll();
+  });
+
   it('adds a job for an active site, audits it, and serves it to that site only', async () => {
     const { ctx, audit } = await setup();
     const job = await addSiteJob(ctx, 'lab-a', { kind: 'add_user', username: 'ana', role: 'lab-technician', name: 'Ana' }, IT, T0);

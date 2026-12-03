@@ -74,12 +74,12 @@ export async function runSettingsNumbersSet(key: string, value: string, opts: Js
 
 // `clientSecret` + `signingPrivateKey` are WRITE-ONLY: the view exposes only a *Set boolean, so
 // `set` masks them and `viewToInput` drops them (preserving the stored encrypted value on patch).
-const SYNC_FIELDS = ['enabled', 'mode', 'centralUrl', 'siteId', 'oidcIssuer', 'clientId', 'clientSecret', 'intervalMinutes', 'signingPrivateKey', 'centralPublicKey'] as const;
+const SYNC_FIELDS = ['enabled', 'mode', 'centralUrl', 'siteId', 'oidcIssuer', 'clientId', 'clientSecret', 'intervalMinutes', 'liveLink', 'signingPrivateKey', 'centralPublicKey'] as const;
 type SyncField = (typeof SYNC_FIELDS)[number];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function coerceSyncField(field: SyncField, value: string): any {
-  if (field === 'enabled') return value === 'true' || value === '1';
+  if (field === 'enabled' || field === 'liveLink') return value === 'true' || value === '1';
   if (field === 'intervalMinutes') return Number(value);
   return value; // string passthrough, incl. clientSecret
 }
@@ -96,6 +96,7 @@ function viewToInput(v: SyncConfigView): SyncConfigInput {
     oidcIssuer: v.oidcIssuer,
     clientId: v.clientId,
     intervalMinutes: v.intervalMinutes,
+    liveLink: v.liveLink,
     centralPublicKey: v.centralPublicKey,
   };
 }
@@ -113,6 +114,7 @@ export async function runSettingsSyncShow(opts: JsonOpt): Promise<number> {
       `clientId = ${cfg.clientId}`,
       `clientSecret = ${cfg.clientSecretSet ? '<set>' : '<unset>'}`,
       `intervalMinutes = ${cfg.intervalMinutes}`,
+      `liveLink = ${cfg.liveLink}`,
       `signingPrivateKey = ${cfg.signingKeySet ? '<set>' : '<unset>'}`,
       `centralPublicKey = ${cfg.centralPublicKey}`,
     ];

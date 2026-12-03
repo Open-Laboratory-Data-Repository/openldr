@@ -78,3 +78,30 @@ describe('DistributedSync activity table', () => {
     expect(screen.queryByText('upstream refused the batch')).toBeNull();
   });
 });
+
+describe('DistributedSync live link (central management slice 6)', () => {
+  async function save() {
+    const trigger = await screen.findByRole('button', { name: /actions/i });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    if (!document.querySelector('[role="menu"]')) fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^save$/i }));
+  }
+
+  it('the live link switch is saved', async () => {
+    (api.fetchSyncConfig as any).mockResolvedValue({ ...config, liveLink: false });
+    (api.saveSyncConfig as any).mockResolvedValue({ ...config, liveLink: true });
+    render(<MemoryRouter><DistributedSync /></MemoryRouter>);
+    const toggle = await screen.findByRole('switch', { name: /keep a live link to central/i });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    await save();
+    await vi.waitFor(() => expect(api.saveSyncConfig).toHaveBeenCalled());
+    expect((api.saveSyncConfig as any).mock.calls[0][0]).toMatchObject({ liveLink: true });
+  });
+
+  it('shows the stored live link as on', async () => {
+    (api.fetchSyncConfig as any).mockResolvedValue({ ...config, liveLink: true });
+    render(<MemoryRouter><DistributedSync /></MemoryRouter>);
+    expect(await screen.findByRole('switch', { name: /keep a live link to central/i })).toHaveAttribute('aria-checked', 'true');
+  });
+});
