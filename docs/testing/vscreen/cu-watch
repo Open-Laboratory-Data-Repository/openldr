@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# cu-watch: is a computer-use tester still working, or stuck?
+#
+# Each tester appends to its progress log (~/cu-runs/claude.log, ~/cu-runs/codex.log), one line per
+# event, as TESTER-BRIEF.md says:
+#   2026-12-03T13:40:05 START E9
+#   2026-12-03T13:52:11 WAIT E9 LOINC import 40% (process 12345 alive)
+#   2026-12-03T14:20:30 END E9 PASS
+#
+#   cu-watch            one status line per tester
+#   cu-watch --alert    print only testers that look stuck; exit 1 if any (for a background watch)
+#
+# STALLED: no log line for more than QUIET minutes (default 10), or a row open longer than its time
+# limit (15 minutes, 90 for E9 and E10) plus 5.
+set -uo pipefail
+
+LOGS="${CU_RUNS_DIR:-$HOME/cu-runs}"
+QUIET="${CU_QUIET_MIN:-10}"
+ALERT=0; [ "${1:-}" = "--alert" ] && ALERT=1
+now=$(date +%s)
+stuck=0
+shopt -s nullglob
+logs=("$LOGS"/*.log)
+if [ ${#logs[@]} -eq 0 ]; then
+  [ $ALERT = 1 ] || echo "cu-watch: no progress logs in $LOGS yet"
+  exit 0
+fi
+
+limit_for() { case "$1" in E9|E10) echo 90 ;; *) echo 15 ;; esac; }
+
+for f in "${logs[@]}"; do
+  who=$(basename "$f" .log)
+  last=$(grep -v '^\s*$' "$f" | tail -1)
+  [ -n "$last" ] || { [ $ALERT = 1 ] || echo "$who: log is empty"; continue; }
+  last_t=$(date -d "${last%% *}" +%s 2>/dev/null || echo 0)
+  quiet_min=$(( (now - last_t) / 60 ))
+  # The row open now: the last START with no END after it.
+  open=$(awk '$2=="START"{row=$3; t=$1} $2=="END" && $3==row {row=""} END{if(row!="") print row, t}' "$f")
+  done_rows=$(grep -c ' END ' "$f")
+  state="working"
+  if [ -n "$open" ]; then
+    row=${open%% *}; started=$(date -d "${open#* }" +%s 2>/dev/null || echo "$now")
+    on_min=$(( (now - started) / 60 ))
+    lim=$(limit_for "$row")
+    detail="on $row for ${on_min} min (limit $lim)"
+    if [ "$on_min" -gt $(( lim + 5 )) ]; then state="STALLED: $row is past its time limit"; fi
+  else
+    detail="between rows"
+  fi
+  if [ "$quiet_min" -gt "$QUIET" ]; then state="STALLED: no log line for ${quiet_min} min"; fi
+  case "$last" in *" RUN-END"*) state="finished" ;; esac
+  line="$who: $state; $detail; $done_rows rows done; last: ${last#* }"
+  if [ $ALERT = 1 ]; then
+    case "$state" in STALLED*) echo "$line"; stuck=1 ;; esac
+  else
+    echo "$line"
+  fi
+done
+exit $stuck

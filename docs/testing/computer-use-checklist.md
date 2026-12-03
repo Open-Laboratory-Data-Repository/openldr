@@ -81,6 +81,7 @@ setup gap, not a score.
   to it. The refusal row (X3) needs no newer release.
 - Ports free on this computer: 8081, 8444 (site), 8082, 8445 (central), 8083, 8446 (SQL Server
   evaluation install), 3100 (standalone launcher). The operator's dev API already uses 3000.
+- `~/cu-runs/<tester>.log` is empty or moved aside, so `cu-watch` reads only this run.
 - `~/cu-test/` does not exist yet (a fresh start), and no desktop app or launcher data folder from
   an earlier run is left (see V8 and U6).
 

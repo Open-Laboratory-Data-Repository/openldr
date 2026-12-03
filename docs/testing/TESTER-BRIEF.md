@@ -67,7 +67,28 @@ Rules for the screen:
 - If a window from the kit ever appears on the operator's real screen, stop, close it, and write it
   in your notes: the kit is meant to prevent that.
 
-## 4. Scoring and keeping your place
+## 4. Show you are alive, and never wait blindly
+
+The operator watches your progress log to see whether you are working or stuck. Keep it current.
+
+- Your log is `~/cu-runs/claude.log` or `~/cu-runs/codex.log` (make `~/cu-runs` if it is missing).
+  Add one line per event, oldest first, each starting with the time from `date +%Y-%m-%dT%H:%M:%S`:
+  - `<time> START <row>` when you begin a row;
+  - `<time> WAIT <row> <what you wait for> (<how you checked it is alive>)` at least every
+    5 minutes while you wait for anything (an install, an import, a page, a sync);
+  - `<time> END <row> <PASS|FAIL|BUG|BLOCKED>` when you score it;
+  - `<time> RUN-END <total score>` when the whole run is done.
+- Never wait without a limit. Before waiting again, check that the thing you wait for is still
+  alive: the process is running (`ps -p <pid>`), the container is up (`docker ps`), the page still
+  answers, the log still grows. A dead or silent process is not waited on: stop it if it is yours,
+  write what you saw, and score the row (FAIL, or BUG when OpenLDR is at fault).
+- A row's time limit is in the checklist (15 minutes; 90 for E9 and E10). Past it, stop and score.
+
+The operator, or a watching session, runs `docs/testing/vscreen/cu-watch`. It shows each tester's
+row, minutes on it and minutes since the last log line, and marks STALLED after 10 quiet minutes or
+when a row runs past its limit.
+
+## 5. Scoring and keeping your place
 
 - Score every row in your column as the checklist's "Scores" table says: `PASS`, `FAIL: ...`,
   `BUG: ...`, `BLOCKED by <id> (<cause>)`.
@@ -77,7 +98,7 @@ Rules for the screen:
 - Do not change the checklist's rows, the fixtures or the kit. If something in them is wrong, write
   it in your notes and carry on.
 
-## 5. First message for each tester
+## 6. First message for each tester
 
 The operator starts each run with this message, word for word, in a fresh session on the right
 model, with the checkout of the release under test open:
