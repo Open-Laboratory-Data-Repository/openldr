@@ -26,3 +26,13 @@ the checkout of the release under test (0.1.17), not a newer one.
 
 Rows that import a file the run exported earlier (I7, K4, L4, J7, F4 and others) use that export
 first; the files above are a second check.
+
+## LOINC (read only, not copied)
+
+The official LOINC distribution (licensed). It stays where it is; testers read it and never change,
+move or copy it into the repo.
+
+| Row | File | What it is |
+|-----|------|------------|
+| E9 | `/home/fredrick/Projects/Repositories/corlix/fixtures/Loinc/Loinc_2.82.zip` | LOINC 2.82, official zip. |
+

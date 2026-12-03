@@ -5,8 +5,11 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
 
 ## How a run works
 
-- One tester runs the whole list from the top: first Claude (Sonnet), then Codex (its equivalent).
-  The operator then compares the two columns.
+- One tester runs the whole list from the top: first Claude, then Codex. The operator then compares
+  the two columns.
+- Models (operator's rule): Claude runs on Claude Sonnet 5.5 (`claude-sonnet-5-5`) only. Codex runs
+  on OpenAI's equivalent model only, named by Codex and agreed by the operator before the run. Write
+  the exact model ID in "Where a run is". A run on any other model does not count.
 - How a tester acts (operator's decision 2026-12-03):
   - Studio and every web page: through a browser, by clicking and typing, like a person.
   - Terminal steps: through the tester's own shell, running only the exact commands a guide gives
@@ -14,6 +17,10 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
     "Upgrading"), with only the values the guide says to fill in changed.
   - Not allowed: writing your own scripts or code, reading OpenLDR's source to find an answer, or
     using the database in a way no guide describes.
+  - Data goes in only from the files in `docs/testing/fixtures/README.md`, and only the ways a
+    guide gives: Studio's import pages, the webhook command in the guides, the scripts shipped in
+    `examples/` (run as their README says; they are part of the release, not the tester's own), and
+    the `openldr` import and load commands. So both runs load the same data the same way.
   - The desktop app's own window and tray: through the shared virtual screen only
     (`docs/testing/vscreen/vscreen`: `shot` to look, `click`, `rclick`, `type`, `key` to act, `run`
     to start a program). Both testers use the same commands, so they have the same eyes and hands,
@@ -37,8 +44,8 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
   --http-port 8081 --https-port 8444`, so A7 tests loading sample data. Section R adds central:
   `install.sh --auth keycloak --dir ~/cu-test/central --http-port 8082 --https-port 8445`, because
   enrolling a site needs Keycloak. Change a port only if it is taken, and record the change.
-- Each row gets at most 15 minutes. Past that, score it FAIL ("ran out of time") unless OpenLDR is
-  at fault.
+- Each row gets at most 15 minutes, except the LOINC import (E9), which gets
+  90 minutes. Past that, score it FAIL ("ran out of time") unless OpenLDR is at fault.
 
 ## Scores
 
@@ -168,7 +175,7 @@ everything.
 | E6 | Import several terms from a file. | The terms are added; the count matches the file. | E4 | | |
 | E7 | See which codes a value set allows. | The codes show. | A7 | | |
 | E8 | Create an allowed-code list (value set). | It is listed with the chosen codes. | E5 | | |
-| E9 | Open the importer for a standard distribution (optional: run it if a file is at hand). | The importer opens; an import finishes if run. | A5 | | |
+| E9 | Import LOINC 2.82 with Studio's "Import distribution" (in-app guide "Terminology"), from the LOINC zip in the fixtures; accept the licence as the importer asks. | The import finishes; a LOINC code (for example 718-7) can be found with its name. | A5 | | |
 
 ## F. Test catalog
 
@@ -183,7 +190,7 @@ everything.
 | F7 | Set a reference band; limit a range by country, dates or pregnancy. | The ranges save and show. | F6 | | |
 | F8 | Add critical limits to a reference band. | They save and show. | F7 | | |
 | F9 | Set the turnaround time; review. | It saves. | F1 | | |
-| F10 | Fill a test from LOINC; add a result field from the test; link a result field to LOINC. | The LOINC values fill and save. | F1 | | |
+| F10 | Fill a test from LOINC; add a result field from the test; link a result field to LOINC. | The LOINC values fill and save. | F1, E9 | | |
 | F11 | Add another code for the test. | The code shows on the test. | F1 | | |
 | F12 | Link a received test code to the catalog; match received result codes to the dictionary. | The links save. | A7, F1 | | |
 | F13 | Rebuild the requisition index. | It finishes as the guide says. | A5 | | |
@@ -239,6 +246,7 @@ everything.
 | J6 | Build and run a warehouse-count workflow. | The run finishes with a count. | A7 | | |
 | J7 | Export a workflow; make a copy; import the export; remove the custom one; restore a shipped one. | Each action works. | J6 | | |
 | J8 | Load a file through the installed CLI (web guide "Load data"). | The records arrive. | J1, A9 | | |
+| J9 | Import the example workflow `examples/workflows/ingest-lab-rows.workflow.json`, set its webhook secret, turn it on, then send `examples/workflows/payload.json` with `examples/workflows/send.sh` as `examples/workflows/README.md` says. | The run stores the three made-up patients (surname Example, IDs starting `EXAMPLE-`) with their results; nothing is held. | J1 | | |
 
 ## K. Query
 
