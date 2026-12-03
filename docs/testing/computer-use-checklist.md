@@ -3,6 +3,9 @@
 Draft for agreement, 2026-12-03. Revised after Codex review #843 (8 findings, all taken). Nothing is
 run until the operator approves it. Calls marked "Claude's call" are open to the operator.
 
+Testers: read `docs/testing/TESTER-BRIEF.md` first. It says how to act, how to use the virtual
+screen, and how to keep your place.
+
 ## How a run works
 
 - One tester runs the whole list from the top: first Claude, then Codex. The operator then compares
