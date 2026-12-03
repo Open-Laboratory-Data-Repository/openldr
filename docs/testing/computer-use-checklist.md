@@ -29,8 +29,8 @@ run until the operator approves it. Calls marked "Claude's call" are open to the
   taken by another container, so every install here uses its own ports (below). Stop and remove only
   what a run itself started.
 - Each run starts from a clean machine and writes its scores in its own column.
-- Both runs use the same inputs, so the scores compare: OpenLDR 0.1.16 (installer `--version 0.1.16`,
-  desktop app and launcher 0.1.16), the installer flags below, the same plugin and content-pack
+- Both runs use the same inputs, so the scores compare: OpenLDR 0.1.17 (installer `--version 0.1.17`,
+  desktop app and launcher 0.1.17), the installer flags below, the same plugin and content-pack
   versions, and the input files listed in `docs/testing/fixtures/README.md`. Record them in "Where a
   run is".
 - Install flags (Claude's call): the site is `install.sh --auth local --seedless --dir ~/cu-test/site
@@ -64,9 +64,9 @@ reason.
 Check these and write the result in "Where a run is". If one is missing, do not start: it is a
 setup gap, not a score.
 
-- OpenLDR 0.1.16 is published (GitHub release `v0.1.16`, images `:0.1.16`) and signed with the
+- OpenLDR 0.1.17 is published (GitHub release `v0.1.17`, images `:0.1.17`) and signed with the
   release key trusted in `packages/core/src/release-keys.ts`.
-- OpenLDR 0.1.17 is published and signed with the same key: the update rows (V6, X2) update 0.1.16
+- OpenLDR 0.1.18 is published and signed with the same key: the update rows (V6, X2) update 0.1.17
   to it. The refusal row (X3) needs no newer release.
 - Ports free on this computer: 8081, 8444 (site), 8082, 8445 (central), 8083, 8446 (SQL Server
   evaluation install), 3100 (standalone launcher). The operator's dev API already uses 3000.
@@ -100,7 +100,7 @@ everything.
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | A1 | Prepare the host as the web guide "Install" says (Linux, Docker). **root** | Docker runs; the host meets "Requirements". | | | |
-| A2 | Install the server edition: `install.sh --version 0.1.16 --auth local --seedless` with the folder and ports below. **root** | The installer finishes with no error and prints the address. | A1 | | |
+| A2 | Install the server edition: `install.sh --version 0.1.17 --auth local --seedless` with the folder and ports below. **root** | The installer finishes with no error and prints the address. | A1 | | |
 | A3 | Open Studio at the printed address in a browser. **root** | The Studio sign-in or setup page shows. The certificate warning, if any, is handled as the guide says. | A2 | | |
 | A4 | Get a setup code (`openldr auth setup-code`) and create the first administrator. **root** | The admin is created and lands in Studio. | A3 | | |
 | A5 | Sign out, then sign in again as the admin. **root** | Sign-in works; the dashboard shows. | A4 | | |
@@ -363,9 +363,9 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 | V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | | |
 | V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | | |
 | V5 | Connect mode: change the app to connect to the site server from section A; check its certificate. | The app shows the site's Studio. | V2, A5 | | |
-| V6 | Update the app from 0.1.16 to 0.1.17 (web guide "Update"). | The app updates and starts on 0.1.17. | V2 | | |
+| V6 | Update the app from 0.1.17 to 0.1.18 (web guide "Update"). | The app updates and starts on 0.1.18. | V2 | | |
 | V7 | Lock this PC to OpenLDR: lock with a PIN; check that closing the window does nothing; unlock with `Ctrl+Shift+L` and the PIN; check a wrong PIN is refused; quit. Then check the app no longer starts at sign-in: no OpenLDR entry is left in `~/.config/autostart/`. | Each part works as the guide says, and no autostart entry is left. If one is left, remove it and write BUG. | V2 | | |
-| V8 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. Stop the virtual screen (`vscreen stop`). | The app is gone and its data folder too. | V1 | | |
+| V8 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. Stop the virtual screen (`vscreen stop`). | The app is gone and its data folder too. Removing the app also tries to remove the AppArmor profile with `sudo`; without a password that part ends with a warning and the profile stays. That warning is expected: score on the app and its data folder. | V1 | | |
 
 ## W. Standalone launcher (Linux)
 
@@ -386,8 +386,8 @@ active, because the revoke and the danger-zone rows come after this section.
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | | |
-| X2 | At central, put OpenLDR 0.1.17 in the site's plan; approve it at the site. | The site updates to 0.1.17 and comes back; central shows 0.1.17 for the site. | X1, R4 | | |
-| X3 | At central, put OpenLDR 0.1.17 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | | |
+| X2 | At central, put OpenLDR 0.1.18 in the site's plan; approve it at the site. | The site updates to 0.1.18 and comes back; central shows 0.1.18 for the site. | X1, R4 | | |
+| X3 | At central, put OpenLDR 0.1.18 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | | |
 
 ## U. Danger zone and upgrade (last)
 
@@ -405,10 +405,10 @@ active, because the revoke and the danger-zone rows come after this section.
 The operator does these once, as `docs/testing/vscreen/HOST-SETUP.md` says:
 
 - Install the virtual screen (`xvfb`, `fluxbox`, `stalonetray`, `imagemagick`, `xdotool`).
-- Add the narrow sudo rule that lets the desktop installer set up its AppArmor sandbox profile
-  without a password, so V1 runs unattended. Remove it after the runs.
+- Check the desktop app's AppArmor profile is already in place and matches what the installer
+  writes (the check is in `HOST-SETUP.md`). Then V1 needs no password and runs unattended.
 - Docker installed, and the run's user in the `docker` group (true on this computer today).
-- Releases: 0.1.16 and 0.1.17 published and signed (see "Before each run").
+- Releases: 0.1.17 and 0.1.18 published and signed (see "Before each run").
 
 ## Not in this list
 

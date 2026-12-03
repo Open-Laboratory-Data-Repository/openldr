@@ -1,8 +1,8 @@
 # Host setup for the computer-use runs (operator, once)
 
-Two steps, done by the operator before the runs. They are the same for both testers, so they are
-host preparation, not help during a run. Both need the administrator password, which only the
-operator types.
+Two checks, done by the operator before the runs. They are the same for both testers, so they are
+host preparation, not help during a run. Anything that needs the administrator password is typed by
+the operator.
 
 ## 1. The virtual screen
 
@@ -20,34 +20,26 @@ docs/testing/vscreen/vscreen start && docs/testing/vscreen/vscreen shot && docs/
 
 It prints the path of a screenshot of an empty screen.
 
-## 2. Let the desktop installer set up its sandbox without a password
+## 2. The desktop app's sandbox profile
 
-On this Ubuntu, the desktop installer uses `sudo` for exactly four commands, to install and remove
-a small AppArmor profile (`install/desktop.sh` lines 159, 162, 423 and 424). This rule allows those
-four for your user and nothing else:
-
-```sh
-sudo visudo -f /etc/sudoers.d/openldr-cu-test
-```
-
-Put these lines in the file, save and close:
-
-```
-fredrick ALL=(root) NOPASSWD: /usr/sbin/apparmor_parser -r /tmp/openldr-desktop-profile.*
-fredrick ALL=(root) NOPASSWD: /usr/bin/install -m 0644 /tmp/openldr-desktop-profile.* /etc/apparmor.d/openldr-desktop-1000
-fredrick ALL=(root) NOPASSWD: /usr/sbin/apparmor_parser -R /etc/apparmor.d/openldr-desktop-1000
-fredrick ALL=(root) NOPASSWD: /usr/bin/rm -f /etc/apparmor.d/openldr-desktop-1000
-```
-
-`visudo` checks the file before saving, so a typo cannot lock you out of `sudo`.
-
-What this loosens: without your password, your user can load an AppArmor profile from a file named
-`/tmp/openldr-desktop-profile.*`. A program running as you could use that to give itself more room
-than the system's sandbox rule allows. Nothing else changes. Remove the rule after the runs:
+On this Ubuntu, the desktop app needs a small AppArmor profile, and the installer uses `sudo` only to
+add it. When the profile is already there with the same content, the installer skips that step and
+asks for no password (`install/desktop.sh`, the `cmp -s` check before the `sudo` lines). This
+computer already has it, from an earlier desktop install. Check it (no password needed):
 
 ```sh
-sudo rm /etc/sudoers.d/openldr-cu-test
+printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' '' 'profile openldr-desktop-1000 "/home/fredrick/.local/share/openldr-desktop/openldr-desktop" flags=(unconfined) {' '  userns,' '' '  include if exists <local/openldr-desktop-1000>' '}' | cmp - /etc/apparmor.d/openldr-desktop-1000 && echo "profile in place"
 ```
+
+If it says anything other than `profile in place`, install it once (asks for your password):
+
+```sh
+printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' '' 'profile openldr-desktop-1000 "/home/fredrick/.local/share/openldr-desktop/openldr-desktop" flags=(unconfined) {' '  userns,' '' '  include if exists <local/openldr-desktop-1000>' '}' > /tmp/openldr-desktop-1000 && sudo apparmor_parser -r /tmp/openldr-desktop-1000 && sudo install -m 0644 /tmp/openldr-desktop-1000 /etc/apparmor.d/openldr-desktop-1000 && rm /tmp/openldr-desktop-1000
+```
+
+This is the same profile the installer would add on its first run. A sudo rule does not work here:
+this computer's `sudo` refuses wildcards in command arguments, and the installer's temporary file
+has a random name.
 
 ## Not covered
 

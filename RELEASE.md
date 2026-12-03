@@ -163,7 +163,11 @@ image's settings-page URL, and stops:
 https://github.com/orgs/Open-Laboratory-Data-Repository/packages/container/<image>/settings
 ```
 
-Flip each one to public there by hand, then re-run `pnpm release`.
+Flip each one to public there by hand. A plain re-run of the same version does not work: the
+images are already pushed by then, so precondition 4 refuses the version. Bump the version and
+release again (0.1.16, 2026-12-03, stopped here on the new `openldr-updater` package). To avoid it,
+make a new image's package public before its first release: push one throwaway tag of it, flip it,
+then release.
 
 ### Prerequisites
 

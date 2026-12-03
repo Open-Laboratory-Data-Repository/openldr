@@ -5,7 +5,7 @@ no real patients, places or country codes.
 
 Most files are the repo's own examples. A repo test runs each file in `examples/` through the same
 checks as its import, so they import without change on the release they ship with. Use the copy in
-the checkout of the release under test (0.1.16), not a newer one.
+the checkout of the release under test (0.1.17), not a newer one.
 
 | Row | File | What it is |
 |-----|------|------------|
