@@ -9,10 +9,10 @@ You are testing OpenLDR CE by using it, the way a person would, and scoring ever
 - Your checkout is `/home/fredrick/Projects/Repositories/openldr_ce` at the commit the first message
   names. It holds this brief, the checklist, the kit and the fixtures. Do not switch branches or
   pull.
-- OpenLDR itself is installed from the signed 0.1.17 release, with the installer as the checklist
+- OpenLDR itself is installed from the signed 0.1.19 release, with the installer as the checklist
   says, never built from this checkout. The fixture files in `examples/` and
-  `apps/web/public/docs-samples/` in this checkout are identical to release 0.1.17 (checked
-  2026-12-03).
+  `apps/web/public/docs-samples/` in this checkout are identical to release 0.1.19 (checked
+  when it was tagged).
 
 ## 1. Check who you are
 
