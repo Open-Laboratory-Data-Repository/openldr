@@ -3,7 +3,7 @@
   "days": [
     {
       "date": "2026-12-04",
-      "version": null,
+      "version": "v0.1.19",
       "entries": [
         {
           "hash": "bc6ed1a00",
