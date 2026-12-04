@@ -5,6 +5,7 @@ import { ReportNotFoundError, type AppContext } from '@openldr/bootstrap';
 import { toCsv, nextRunAt, GLASS_SUBMISSION_COLUMNS, type ScheduleFrequency } from '@openldr/reporting';
 import { appError, type AppError } from '@openldr/core';
 import { requireCapability } from './rbac';
+import { actorFromRequest } from './audit-helper';
 
 const runBeaconBody = z.object({
   format: z.enum(['preview', 'csv', 'pdf', 'xlsx']),
@@ -171,7 +172,7 @@ export function registerReportRoutes(app: FastifyInstance<any, any, any, any>, c
   app.post('/api/reports/schedules/:sid/run', EDIT_TEMPLATES, async (req, reply) => {
     const { sid } = req.params as { sid: string };
     if (!(await ctx.reportSchedules.get(sid))) { reply.code(404); return { error: `schedule not found: ${sid}` }; }
-    ctx.reportScheduler.runNow(sid);
+    await ctx.reportScheduleService.runNow(sid, actorFromRequest(req));
     reply.code(202);
     return { ok: true };
   });

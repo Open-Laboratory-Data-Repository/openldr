@@ -181,7 +181,29 @@ function runningRow(run: NewRunningRun, lease: RunLease, dueAt: Date | null) {
   };
 }
 
+function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; message?: string };
+  return e?.code === '23505' || /duplicate key value violates unique constraint/i.test(e?.message ?? '');
+}
+
 export function createReportScheduleStore(db: Kysely<InternalSchema>): ReportScheduleStore {
+  const claimInTransaction: ReportScheduleStore['claimOccurrence'] = (id, dueAt, plan, lease) =>
+    db.transaction().execute(async (trx) => {
+        const row = await trx.selectFrom('report_schedules').select(SCHEDULE_COLS).where('id', '=', id).forUpdate().executeTakeFirst();
+        if (!row || !row.enabled || !row.next_due_at || row.next_due_at.getTime() !== dueAt.getTime()) return null;
+        const schedule = toSchedule(row);
+        const { next, run } = plan(schedule);
+        // One run per (schedule, due time). Checked under the row lock; the unique index on those two
+        // columns is the backstop on PostgreSQL.
+        const taken = await trx.selectFrom('report_schedule_runs').select('id')
+          .where('schedule_id', '=', id).where('due_at', '=', dueAt).executeTakeFirst();
+        if (taken) return null;
+        await trx.insertInto('report_schedule_runs').values(runningRow(run, lease, dueAt)).execute();
+        await trx.updateTable('report_schedules').set({ next_due_at: next, updated_at: sql`now()` })
+          .where('id', '=', id).where('next_due_at', '=', dueAt).execute();
+        return { schedule, run, next };
+      });
+
   return {
     async create(s) {
       await db.insertInto('report_schedules').values({
@@ -253,21 +275,18 @@ export function createReportScheduleStore(db: Kysely<InternalSchema>): ReportSch
       return r ? toRun(r) : null;
     },
     async claimOccurrence(id, dueAt, plan, lease) {
-      return db.transaction().execute(async (trx) => {
-        const row = await trx.selectFrom('report_schedules').select(SCHEDULE_COLS).where('id', '=', id).forUpdate().executeTakeFirst();
-        if (!row || !row.enabled || !row.next_due_at || row.next_due_at.getTime() !== dueAt.getTime()) return null;
-        const schedule = toSchedule(row);
-        const { next, run } = plan(schedule);
-        // One run per (schedule, due time). Checked under the row lock; the unique index on those two
-        // columns is the backstop on PostgreSQL.
-        const taken = await trx.selectFrom('report_schedule_runs').select('id')
-          .where('schedule_id', '=', id).where('due_at', '=', dueAt).executeTakeFirst();
-        if (taken) return null;
-        await trx.insertInto('report_schedule_runs').values(runningRow(run, lease, dueAt)).execute();
-        await trx.updateTable('report_schedules').set({ next_due_at: next, updated_at: sql`now()` })
-          .where('id', '=', id).where('next_due_at', '=', dueAt).execute();
-        return { schedule, run, next };
-      });
+      try {
+        return await claimInTransaction(id, dueAt, plan, lease);
+      } catch (err) {
+        // Another claim of the same (schedule, due time) got there first: the unique index refused the
+        // second row. That is the same outcome as finding the row, not a failure. Any other clash is.
+        if (isUniqueViolation(err)) {
+          const other = await db.selectFrom('report_schedule_runs').select('id')
+            .where('schedule_id', '=', id).where('due_at', '=', dueAt).executeTakeFirst();
+          if (other) return null;
+        }
+        throw err;
+      }
     },
     async startManualRun(run, lease) {
       await db.insertInto('report_schedule_runs').values(runningRow(run, lease, null)).execute();

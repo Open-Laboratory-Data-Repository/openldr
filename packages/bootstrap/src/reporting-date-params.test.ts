@@ -144,18 +144,19 @@ describe('report dates at the stored query boundary', () => {
   it.each(['csv', 'xlsx', 'pdf'])('runs scheduled %s exports through the same date binding', async (outputFormat) => {
     const f = fixture();
     const put = vi.fn();
-    const recordRun = vi.fn();
+    const finishRun = vi.fn(async (_id: string, _token: string, r: any) => r);
     const scheduler = createReportScheduler({
       reporting: f.reporting,
       blob: { put },
       schedules: {
-        get: async () => ({ id: 's', reportId: 'r', params: {}, frequency: 'daily', outputFormat, enabled: true }),
-        recordRun, markRun: vi.fn(),
+        get: async () => ({ id: 's', reportId: 'r', params: {}, frequency: 'daily', outputFormat, enabled: true, runHour: 6, timeZone: 'UTC' }),
+        startManualRun: vi.fn(), finishRun, markRun: vi.fn(),
       } as any,
       logger: { error: vi.fn() },
+      renewEveryMs: 0,
     });
-    await scheduler.runDue('s');
-    expect(recordRun).toHaveBeenCalledWith(expect.objectContaining({ status: 'success', outputFormat, rowCount: 1 }));
+    await (await scheduler.runManual('s'))!.done;
+    expect(finishRun).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.objectContaining({ status: 'success', rowCount: 1 }));
     expect(put).toHaveBeenCalledOnce();
     expect(f.runConnectorSql).toHaveBeenCalledTimes(outputFormat === 'pdf' ? 4 : 1);
   });

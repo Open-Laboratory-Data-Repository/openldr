@@ -43,6 +43,7 @@ import { seedDatabase } from './seed';
 import { wipeInternalDatabase, clearAuditAndRunHistory } from './danger';
 import type { SampleDataDeps } from './sample-data';
 import { createReportScheduler, type ReportScheduler } from './report-scheduler';
+import { createReportScheduleService, type ReportScheduleService } from './report-schedules';
 import { createPluginScheduleApi, createPluginScheduleRunner, type PluginScheduleRunner } from './plugin-schedule';
 import { createFormArtifactInstaller, type FormArtifactInstaller } from './form-artifact-install';
 import { createTrustStore } from '@openldr/marketplace';
@@ -534,6 +535,8 @@ export interface AppContext {
   reportRuns: ReportRunStore;
   reportSchedules: ReportScheduleStore;
   reportScheduler: ReportScheduler;
+  /** Create, change, remove and run report schedules: one code path for the routes and the CLI. */
+  reportScheduleService: ReportScheduleService;
   pluginScheduleRunner: PluginScheduleRunner;
   users: UserStore;
   /** Capability-based roles (RBAC Task 4): system + custom roles, capability grants, and
@@ -1087,6 +1090,10 @@ const reporting: ReportingApi = {
     blob,
     schedules: reportSchedules,
     logger,
+  });
+  const reportScheduleService = createReportScheduleService({
+    schedules: reportSchedules, reporting, eventing, scheduler: reportScheduler,
+    audit: (actor, details) => recordAuditEvent({ audit, logger }, actor, details),
   });
 
   const dashboardStore = createDashboardStore(internal.db, referenceCapture);
@@ -2567,6 +2574,7 @@ const reporting: ReportingApi = {
     reportRuns,
     reportSchedules,
     reportScheduler,
+    reportScheduleService,
     pluginScheduleRunner,
     users,
     roles,
@@ -2658,6 +2666,7 @@ const reporting: ReportingApi = {
         await importDriver?.stop();
         if (projectionListenConnected) await projectionListenClient.end().catch(() => undefined);
         await siteChangeListenClient?.end().catch(() => undefined);
+        reportScheduler.stop();
         await eventing.close();
         // Last step before the databases close. The sync runtime and the workers are stopped by now, so
         // no pull can start a rebuild that the closing databases would cut off. settled() never rejects,
@@ -2905,6 +2914,11 @@ export * from './crash-loop';
 export * from './policy';
 export { wipeInternalDatabase, clearAuditAndRunHistory, listInternalDataTables, buildTruncateSql } from './danger';
 export { recordAuditEvent } from './record-audit';
+export {
+  createReportScheduleService, ScheduleRuleError, ScheduleNotFoundError,
+  type ReportScheduleService, type ScheduleInput, type SchedulePatchInput,
+} from './report-schedules';
+export { REPORT_SCHEDULE_DUE, type ReportScheduler, type ManualRun } from './report-scheduler';
 export { checkReadOp, recordCheckRead } from './check-read-audit';
 export type { CheckReadKind } from './check-read-audit';
 export type { AuditActor, AuditDetails } from './record-audit';

@@ -342,6 +342,7 @@ describe('report schedule routes', () => {
         update: async () => {}, remove: async () => {},
       },
       reportScheduler: { runNow: () => {} },
+      reportScheduleService: { runNow: async () => ({ runId: 'run1' }) },
     } as unknown as Parameters<typeof registerReportRoutes>[1];
     const app = Fastify();
     registerErrorHandler(app);
