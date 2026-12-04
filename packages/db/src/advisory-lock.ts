@@ -7,6 +7,9 @@ import pg from 'pg';
  * (Codex review of Task 4). Every process (the server, a CLI command) that uses the same key on the
  * same database waits for the others. Ending the connection frees the lock even if the unlock fails.
  */
+/** The lock a saved query's dataset save, edit, import replace and delete share, in every process. */
+export const queryLockKey = (queryId: string): string => `openldr.query.${queryId}`;
+
 export async function withAdvisoryLock<T>(connectionString: string, key: string, fn: () => Promise<T>): Promise<T> {
   const client = new pg.Client({ connectionString });
   // An idle connection the server drops would otherwise throw out of the process.

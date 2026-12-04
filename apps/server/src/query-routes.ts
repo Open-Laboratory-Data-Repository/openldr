@@ -275,13 +275,17 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
     const beforeByName = new Map((await deps.customQueries.list()).map((q) => [q.name, q]));
     try {
       const result = await importCustomQueries(
-        { customQueries: deps.customQueries, customQueryGroups: deps.customQueryGroups, connectors: deps.connectors },
+        {
+          customQueries: deps.customQueries, customQueryGroups: deps.customQueryGroups, connectors: deps.connectors,
+          // A replace keeps the query's dataset in step, under the same lock as an edit.
+          datasets: deps.queryDatasets ? { guard: deps.queryDatasets.guard, follow: deps.queryDatasets.follow } : undefined,
+        },
         parsed.data.file,
         // Groups are arranged only by a caller with query.manage (Codex review C13-R1).
         { connectorName: parsed.data.connectorName, replace: parsed.data.replace ?? false, arrange: holdsCapability(req.user!, 'query.manage') },
       );
       for (const r of result.results) {
-        if (r.outcome === 'skipped') continue;
+        if (r.outcome !== 'created' && r.outcome !== 'replaced') continue;
         const after = await deps.customQueries.get(r.id);
         await recordAudit(ctx, req, {
           action: r.outcome === 'created' ? 'customQuery.create' : 'customQuery.update',

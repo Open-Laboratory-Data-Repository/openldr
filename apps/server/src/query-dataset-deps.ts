@@ -1,4 +1,4 @@
-import { withAdvisoryLock } from '@openldr/db';
+import { queryLockKey, withAdvisoryLock } from '@openldr/db';
 import { loadQueryDatasetContext, queryDatasetEligibility, type AppContext } from '@openldr/bootstrap';
 import type { QueryRouteDeps } from './query-routes';
 
@@ -13,7 +13,7 @@ export function queryDatasetDeps(
   return {
     // A session lock on the internal database, taken on a connection of its own so a guard never waits
     // on the pool its own work needs. Every process takes the same lock for the same query.
-    guard: (queryId, fn) => withAdvisoryLock(ctx.cfg.INTERNAL_DATABASE_URL, `openldr.query.${queryId}`, fn),
+    guard: (queryId, fn) => withAdvisoryLock(ctx.cfg.INTERNAL_DATABASE_URL, queryLockKey(queryId), fn),
     states: async (queries) => {
       const [qctx, all] = await Promise.all([context(), ctx.warehouseDatasets.list()]);
       // A dataset being deleted is not shown as the query's.

@@ -990,6 +990,21 @@ describe('save a custom query as a dataset (Task 4)', () => {
     expect(row.dataset === null || row.connectorId === 'c1').toBe(true);
   });
 
+  it('an_import_replace_that_breaks_the_dataset_is_refused_keeps_the_sql_and_is_not_audited', async () => {
+    const { deps, calls } = withQueryDatasets({ followError: new QueryDatasetRuleError('dataset q_orders: a query with parameters cannot be a dataset') });
+    deps.connectors.list = async () => [{ id: 'c1', name: 'Target Warehouse (Postgres)', type: 'postgres', enabled: true } as any];
+    const app = await build(deps);
+    const id = await made(app);
+    auditRecord.mockClear();
+    const file = { format: 'openldr.custom-queries', version: 1, exportedAt: '2026-01-01T00:00:00Z', queries: [{ name: 'Orders', sql: 'select 2', params: [] }] };
+    const res = await app.inject({ method: 'POST', url: '/api/custom-queries/import', payload: { file, replace: true } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().results).toEqual([{ name: 'Orders', outcome: 'refused', id, reason: 'dataset q_orders: a query with parameters cannot be a dataset' }]);
+    expect((await deps.customQueries.get(id))?.sql).toBe('select 1');
+    expect(calls).toEqual([`follow ${id} select 2 0`]);
+    expect(auditRecord).not.toHaveBeenCalled();
+  });
+
   it('a_name_only_edit_follows_with_the_existing_sql_and_saves', async () => {
     const { deps, calls } = withQueryDatasets();
     const app = await build(deps);
