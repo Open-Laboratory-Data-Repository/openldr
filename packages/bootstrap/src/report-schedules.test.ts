@@ -58,13 +58,27 @@ async function world(start = '2026-06-01T10:00:00Z', opts: { renewEveryMs?: numb
   let tokens = 0;
   const scheduler = createReportScheduler({
     reporting, blob, schedules: store, logger, now: clock.now, newToken: () => `tok${++tokens}`,
-    leaseMs: 5 * 60_000, renewEveryMs: opts.renewEveryMs ?? 0,
+    leaseMs: 5 * 60_000, renewEveryMs: opts.renewEveryMs ?? 0, waitPollMs: 5,
   });
+  // Lets a test pause a change after it has read the schedule and worked out its patch.
+  let pauseMutate: Promise<void> | null = null;
+  const takePause = async () => { if (pauseMutate) { const p = pauseMutate; pauseMutate = null; await p; } };
+  const serviceStore = {
+    ...store,
+    // Before the fix a change read the schedule and then wrote it with update(); pausing there shows
+    // a stale write. After it, the read and the write happen inside changeLocked.
+    update: async (id: string, patch: any) => { await takePause(); return store.update(id, patch); },
+    changeLocked: (id: string, mutate: (locked: any) => any) => store.changeLocked(id, async (locked) => {
+      const patch = await mutate(locked);
+      await takePause();
+      return patch;
+    }),
+  };
   await scheduler.registerRunner(eventing as any);
   const audits: Record<string, unknown>[] = [];
   const service = createReportScheduleService({
-    schedules: store, reporting, eventing: eventing as any, scheduler,
-    audit: async (actor, d) => { audits.push({ ...actor, ...d }); }, now: clock.now,
+    schedules: serviceStore as typeof store, reporting, eventing: eventing as any, scheduler,
+    audit: async (actor, d) => { audits.push({ ...actor, ...d }); }, now: clock.now, logger,
   });
 
   const fire = (p: Payload) => handlers.get(DUE)!({ type: DUE, payload: p });
@@ -77,6 +91,8 @@ async function world(start = '2026-06-01T10:00:00Z', opts: { renewEveryMs?: numb
     failNextPublish: () => { failPublishes += 1; },
     failNextRender: () => { failRenders += 1; },
     beforeNextPublish: (f: () => Promise<void>) => { beforePublish = f; },
+    /** Pauses the next service change after its patch is worked out, until the returned function runs. */
+    pauseNextChange: () => { let release!: () => void; pauseMutate = new Promise<void>((r) => { release = r; }); return () => release(); },
   };
 }
 
@@ -196,6 +212,44 @@ describe('report schedule service (schedule hour plan, Task 3)', () => {
     await w.settle();
     expect((await w.store.getRun(runId))?.status).toBe('success');
     await expect(w.service.runNow('nope', ACTOR)).rejects.toBeInstanceOf(ScheduleNotFoundError);
+    await w.db.destroy();
+  });
+
+  it('add_with_a_failed_publish_still_saves_audits_and_returns_and_the_sweep_republishes', async () => {
+    const w = await world();
+    w.failNextPublish();
+    const s = await w.service.add('r1', daily, ACTOR);
+    expect((await w.service.list({ limit: 10, offset: 0 })).total).toBe(1);
+    expect(w.audits.map((a) => a.action)).toEqual(['report.schedule.create']);
+    expect(w.published).toEqual([]);
+    w.clock.set('2026-06-02T06:03:00Z');
+    await w.scheduler.sweep(w.eventing as any);
+    expect(w.published).toEqual([{ scheduleId: s.id, dueAt: '2026-06-02T06:00:00.000Z', availableAt: new Date('2026-06-02T06:00:00Z') }]);
+    await w.db.destroy();
+  });
+
+  it('change_with_a_failed_publish_still_saves_and_audits', async () => {
+    const w = await world();
+    const s = await w.service.add('r1', daily, ACTOR);
+    w.failNextPublish();
+    const changed = await w.service.change(s.id, { runHour: 8 }, ACTOR);
+    expect(changed.runHour).toBe(8);
+    expect(w.audits.map((a) => a.action)).toEqual(['report.schedule.create', 'report.schedule.update']);
+    await w.db.destroy();
+  });
+
+  it('a_format_edit_does_not_undo_a_concurrent_hour_change', async () => {
+    const w = await world();
+    const s = await w.service.add('r1', daily, ACTOR);
+    const release = w.pauseNextChange();
+    const formatEdit = w.service.change(s.id, { outputFormat: 'xlsx' }, ACTOR); // reads hour 6, then waits
+    await w.settle();
+    await w.service.change(s.id, { runHour: 8 }, ACTOR);
+    release();
+    await formatEdit;
+    const after = await w.store.get(s.id);
+    expect(after).toMatchObject({ runHour: 8, outputFormat: 'xlsx' });
+    expect(after?.nextDueAt?.toISOString()).toBe('2026-06-02T08:00:00.000Z');
     await w.db.destroy();
   });
 
@@ -456,6 +510,55 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     w.clock.set('2026-06-03T06:03:00Z');
     await w.scheduler.sweep(w.eventing as any);
     expect(w.published.at(-1)).toMatchObject({ scheduleId: s.id, dueAt: '2026-06-03T06:00:00.000Z' });
+    await w.db.destroy();
+  });
+
+  it('recovery_renders_with_the_params_the_run_was_claimed_with', async () => {
+    const w = await world();
+    const s = await w.service.add('r1', { ...daily, params: { facility: 'A' } }, ACTOR);
+    w.clock.set('2026-06-02T06:00:00Z');
+    w.holdNextRender();
+    void w.fire(w.published[0]!);
+    await w.settle();
+    await w.service.change(s.id, { params: { facility: 'B' } }, ACTOR);
+    w.clock.add(6 * 60_000);
+    await w.scheduler.sweep(w.eventing as any);
+    expect(w.renders.map((r) => r.facility)).toEqual(['A', 'A']);
+    await w.db.destroy();
+  });
+
+  it('recovery_of_a_manual_run_keeps_its_params', async () => {
+    const w = await world();
+    const s = await w.service.add('r1', { ...daily, params: { facility: 'A' } }, ACTOR);
+    w.holdNextRender();
+    await w.service.runNow(s.id, ACTOR);
+    await w.settle();
+    await w.service.change(s.id, { params: { facility: 'B' } }, ACTOR);
+    w.clock.add(6 * 60_000);
+    await w.scheduler.sweep(w.eventing as any);
+    expect(w.renders.map((r) => r.facility)).toEqual(['A', 'A']);
+    await w.db.destroy();
+  });
+
+  it('runNow_wait_after_a_takeover_returns_the_finished_record_not_running', async () => {
+    const w = await world();
+    const s = await w.service.add('r1', daily, ACTOR);
+    const releaseFirst = w.holdNextRender();
+    const waiting = w.service.runNow(s.id, ACTOR, { wait: true });
+    await w.settle();
+    w.clock.add(6 * 60_000);
+    const releaseSecond = w.holdNextRender();
+    const sweeping = w.scheduler.sweep(w.eventing as any);
+    await w.settle();
+    releaseFirst(); // the first attempt loses: its finish is refused
+    await w.settle();
+    let settled = false;
+    void waiting.then(() => { settled = true; });
+    await w.settle();
+    expect(settled).toBe(false);
+    releaseSecond();
+    await sweeping;
+    expect(await waiting).toMatchObject({ status: 'success' });
     await w.db.destroy();
   });
 

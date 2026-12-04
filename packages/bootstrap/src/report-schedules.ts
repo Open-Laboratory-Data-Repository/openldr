@@ -55,6 +55,7 @@ interface ServiceDeps {
   scheduler: Pick<ReportScheduler, 'arm' | 'runManual'>;
   audit(actor: AuditActor, d: AuditDetails): Promise<void>;
   now?: () => Date;
+  logger?: { error(obj: unknown, msg?: string): void };
 }
 
 const FREQUENCIES = new Set(['daily', 'weekly', 'monthly', 'quarterly']);
@@ -72,6 +73,18 @@ function check(t: { frequency: string; dayOfWeek: number | null; dayOfMonth: num
 export function createReportScheduleService(deps: ServiceDeps): ReportScheduleService {
   const now = deps.now ?? (() => new Date());
   const entity = (id: string) => ({ entityType: 'report-schedule', entityId: id });
+
+  /**
+   * Publishes the due event after the change is saved. A failure here does not undo the save or fail
+   * the caller: a retry would make a second schedule. The sweep re-publishes it once it is overdue.
+   */
+  async function armSaved(id: string, dueAt: Date): Promise<void> {
+    try {
+      await deps.scheduler.arm(deps.eventing, id, dueAt);
+    } catch (err) {
+      deps.logger?.error({ err, scheduleId: id }, 'report schedule saved, but publishing its due event failed; the sweep will retry');
+    }
+  }
 
   async function must(id: string): Promise<ReportScheduleRecord> {
     const s = await deps.schedules.get(id);
@@ -105,37 +118,49 @@ export function createReportScheduleService(deps: ServiceDeps): ReportScheduleSe
       await deps.schedules.create({
         id, reportId, params: input.params ?? {}, ...t, createdBy: actor.actorId ?? null, nextDueAt,
       });
-      await deps.scheduler.arm(deps.eventing, id, nextDueAt);
+      await armSaved(id, nextDueAt);
       const created = await must(id);
       await deps.audit(actor, { action: 'report.schedule.create', ...entity(id), after: created });
       return created;
     },
 
     async change(id, patch, actor) {
-      const before = await must(id);
-      const t = {
-        frequency: patch.frequency ?? before.frequency,
-        dayOfWeek: patch.dayOfWeek !== undefined ? patch.dayOfWeek : before.dayOfWeek,
-        dayOfMonth: patch.dayOfMonth !== undefined ? patch.dayOfMonth : before.dayOfMonth,
-        outputFormat: patch.outputFormat ?? before.outputFormat,
-        runHour: patch.runHour ?? before.runHour,
-        timeZone: patch.timeZone ?? before.timeZone,
-      };
-      check(t);
-      const enabled = patch.enabled ?? before.enabled;
-      const timingChanged = t.frequency !== before.frequency || t.dayOfWeek !== before.dayOfWeek
-        || t.dayOfMonth !== before.dayOfMonth || t.runHour !== before.runHour || t.timeZone !== before.timeZone;
-      // A timing change, or turning a schedule back on, arms it afresh from now. The old due event
-      // then no longer matches next_due_at and claims nothing.
-      const rearm = enabled && (timingChanged || !before.enabled);
-      const nextDueAt = rearm ? nextRunAt(timingOf(t), now()) : undefined;
-      await deps.schedules.update(id, {
-        ...t, enabled, ...(patch.params !== undefined ? { params: patch.params } : {}), ...(nextDueAt ? { nextDueAt } : {}),
+      let nextDueAt: Date | undefined;
+      // Merged and written under the row lock, and only the fields this change names are written, so a
+      // concurrent edit of another field is neither undone nor left with a next time worked out from
+      // stale timing.
+      const done = await deps.schedules.changeLocked(id, (before) => {
+        const t = {
+          frequency: patch.frequency ?? before.frequency,
+          dayOfWeek: patch.dayOfWeek !== undefined ? patch.dayOfWeek : before.dayOfWeek,
+          dayOfMonth: patch.dayOfMonth !== undefined ? patch.dayOfMonth : before.dayOfMonth,
+          outputFormat: patch.outputFormat ?? before.outputFormat,
+          runHour: patch.runHour ?? before.runHour,
+          timeZone: patch.timeZone ?? before.timeZone,
+        };
+        check(t);
+        const enabled = patch.enabled ?? before.enabled;
+        const timingChanged = t.frequency !== before.frequency || t.dayOfWeek !== before.dayOfWeek
+          || t.dayOfMonth !== before.dayOfMonth || t.runHour !== before.runHour || t.timeZone !== before.timeZone;
+        // A timing change, or turning a schedule back on, arms it afresh from now. The old due event
+        // then no longer matches next_due_at and claims nothing.
+        nextDueAt = enabled && (timingChanged || !before.enabled) ? nextRunAt(timingOf(t), now()) : undefined;
+        return {
+          ...(patch.frequency !== undefined ? { frequency: patch.frequency } : {}),
+          ...(patch.dayOfWeek !== undefined ? { dayOfWeek: patch.dayOfWeek } : {}),
+          ...(patch.dayOfMonth !== undefined ? { dayOfMonth: patch.dayOfMonth } : {}),
+          ...(patch.outputFormat !== undefined ? { outputFormat: patch.outputFormat } : {}),
+          ...(patch.runHour !== undefined ? { runHour: patch.runHour } : {}),
+          ...(patch.timeZone !== undefined ? { timeZone: patch.timeZone } : {}),
+          ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+          ...(patch.params !== undefined ? { params: patch.params } : {}),
+          ...(nextDueAt ? { nextDueAt } : {}),
+        };
       });
-      if (nextDueAt) await deps.scheduler.arm(deps.eventing, id, nextDueAt);
-      const after = await must(id);
-      await deps.audit(actor, { action: 'report.schedule.update', ...entity(id), before, after });
-      return after;
+      if (!done) throw new ScheduleNotFoundError(`schedule not found: ${id}`);
+      if (nextDueAt) await armSaved(id, nextDueAt);
+      await deps.audit(actor, { action: 'report.schedule.update', ...entity(id), before: done.before, after: done.after });
+      return done.after;
     },
 
     async remove(id, actor) {

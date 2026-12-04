@@ -801,6 +801,8 @@ export interface ReportScheduleRunsTable {
   due_at: Date | null;
   attempt_token: string | null;
   lease_until: Date | null;
+  /** Report parameters the run was claimed with (migration 152). */
+  params: JSONColumnType<Record<string, unknown>> | null;
 }
 
 export interface FormVersionsTable {

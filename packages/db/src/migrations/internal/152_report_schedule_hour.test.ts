@@ -17,8 +17,8 @@ describe('152_report_schedule_hour', () => {
     await up(db);
     const s = await sql<{ run_hour: number; timezone: string }>`select run_hour, timezone from report_schedules where id = 's1'`.execute(db);
     expect(s.rows[0]).toEqual({ run_hour: 6, timezone: 'UTC' });
-    const r = await sql<{ due_at: Date | null; attempt_token: string | null; lease_until: Date | null }>`select due_at, attempt_token, lease_until from report_schedule_runs where id = 'run1'`.execute(db);
-    expect(r.rows[0]).toEqual({ due_at: null, attempt_token: null, lease_until: null });
+    const r = await sql<{ due_at: Date | null; attempt_token: string | null; lease_until: Date | null; params: unknown }>`select due_at, attempt_token, lease_until, params from report_schedule_runs where id = 'run1'`.execute(db);
+    expect(r.rows[0]).toEqual({ due_at: null, attempt_token: null, lease_until: null, params: null });
     await db.destroy();
   });
 });

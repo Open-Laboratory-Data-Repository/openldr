@@ -34,6 +34,8 @@ interface SchedulerDeps {
   renewEveryMs?: number;
   /** How often the sweep runs after reconcile. Default 5 minutes. */
   sweepEveryMs?: number;
+  /** How often a waiting manual run checks a row another attempt took over. Default 1 second. */
+  waitPollMs?: number;
 }
 
 /** A manual run: its id at once, and its own finished record when it ends. */
@@ -76,6 +78,7 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
   const leaseMs = deps.leaseMs ?? 5 * 60_000;
   const renewEveryMs = deps.renewEveryMs ?? 60_000;
   const sweepEveryMs = deps.sweepEveryMs ?? 5 * 60_000;
+  const waitPollMs = deps.waitPollMs ?? 1000;
   let sweepTimer: ReturnType<typeof setInterval> | null = null;
   const lease = (token: string) => ({ token, until: new Date(now().getTime() + leaseMs) });
 
@@ -98,7 +101,9 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
     try {
       const def = await deps.reporting.findSummary(schedule.reportId);
       const hasDateRange = def?.parameters?.some((p) => p.type === 'daterange') ?? false;
-      const params: Record<string, unknown> = { ...schedule.params };
+      // The parameters the run was claimed with, not the schedule's current ones: a takeover after an
+      // edit renders the same report the first attempt started.
+      const params: Record<string, unknown> = { ...run.params };
       if (hasDateRange && run.periodStart && run.periodEnd) { params.from = ymd(run.periodStart); params.to = ymd(run.periodEnd); }
       let bytes: Buffer; let contentType: string; let ext: string; let rowCount: number;
       if (run.outputFormat === 'pdf') {
@@ -137,6 +142,15 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
     return finished;
   }
 
+  async function untilEnded(runId: string): Promise<ScheduleRunRecord> {
+    for (;;) {
+      const row = await deps.schedules.getRun(runId);
+      if (!row) throw new Error(`report run ${runId} is gone`);
+      if (row.status !== 'running') return row;
+      await new Promise((r) => setTimeout(r, waitPollMs));
+    }
+  }
+
   async function handleDue(eventing: EventingPort, scheduleId: string, dueAtIso: string | undefined): Promise<void> {
     const s = await deps.schedules.get(scheduleId);
     if (!s || !s.enabled) return;
@@ -159,6 +173,7 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
         run: {
           id: randomUUID(), scheduleId, reportId: locked.reportId, reportName: def?.name ?? locked.reportId,
           runAt: at, periodStart: period.start, periodEnd: period.end, outputFormat: locked.outputFormat,
+          params: locked.params,
         },
       };
     }, lease(token));
@@ -184,7 +199,7 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
       }
       await execute(s, {
         id: row.id, scheduleId: row.scheduleId, reportId: row.reportId, reportName: row.reportName, runAt: row.runAt,
-        periodStart: row.periodStart, periodEnd: row.periodEnd, outputFormat: row.outputFormat,
+        periodStart: row.periodStart, periodEnd: row.periodEnd, outputFormat: row.outputFormat, params: row.params,
       }, token);
     }
     for (const s of await deps.schedules.listOverdue(new Date(at.getTime() - OVERDUE_MS))) {
@@ -202,11 +217,12 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
       const period = periodFor(s.frequency as ScheduleFrequency, at, s.timeZone);
       const run: NewRunningReportRun = {
         id: randomUUID(), scheduleId: s.id, reportId: s.reportId, reportName: def?.name ?? s.reportId,
-        runAt: at, periodStart: period.start, periodEnd: period.end, outputFormat: s.outputFormat,
+        runAt: at, periodStart: period.start, periodEnd: period.end, outputFormat: s.outputFormat, params: s.params,
       };
       const token = newToken();
       await deps.schedules.startManualRun(run, lease(token));
-      const done = execute(s, run, token).then(async (rec) => rec ?? (await deps.schedules.getRun(run.id))!);
+      // When another attempt took the row over, wait for that attempt to end the row.
+      const done = execute(s, run, token).then(async (rec) => rec ?? untilEnded(run.id));
       return { runId: run.id, done };
     },
     async registerRunner(eventing) {

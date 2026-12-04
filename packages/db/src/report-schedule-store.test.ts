@@ -61,7 +61,7 @@ describe('report schedule store: hour, timezone, occurrences and leases (schedul
     const plan = () => ({
       next: NEXT,
       run: {
-        id: 'run1', scheduleId: 's1', reportId: 'r1', reportName: 'R', runAt: DUE, outputFormat: 'csv',
+        id: 'run1', scheduleId: 's1', reportId: 'r1', reportName: 'R', runAt: DUE, outputFormat: 'csv', params: { facility: 'F1' },
         periodStart: new Date('2026-06-01T00:00:00Z'), periodEnd: new Date('2026-06-01T23:59:59.999Z'),
       },
     });
@@ -180,6 +180,25 @@ describe('report schedule store: hour, timezone, occurrences and leases (schedul
     await store.startManualRun({ ...plan().run, id: 'm2' }, lease('tm2'));
     expect(await store.getRun('m1')).toMatchObject({ status: 'running', dueAt: null });
     expect(await store.getRun('m2')).toMatchObject({ status: 'running', dueAt: null });
+    await db.destroy();
+  });
+
+  it('changeLocked_writes_only_the_named_fields_and_returns_before_and_after', async () => {
+    const { db, store } = await world();
+    const done = await store.changeLocked('s1', (locked) => ({ runHour: locked.runHour + 1 }));
+    expect(done?.before).toMatchObject({ runHour: 7, timeZone: 'Africa/Maputo' });
+    expect(done?.after).toMatchObject({ runHour: 8, timeZone: 'Africa/Maputo', outputFormat: 'csv' });
+    expect(await store.changeLocked('nope', () => ({ runHour: 1 }))).toBeNull();
+    await expect(store.changeLocked('s1', () => { throw new Error('refused'); })).rejects.toThrow('refused');
+    expect((await store.get('s1'))?.runHour).toBe(8);
+    await db.destroy();
+  });
+
+  it('listExpired_returns_the_claimed_params', async () => {
+    const { db, store, plan } = await world();
+    await store.claimOccurrence('s1', DUE, plan, lease('t1', new Date('2026-06-02T05:05:00Z')));
+    const [row] = await store.listExpired(new Date('2026-06-02T05:06:00Z'));
+    expect(row?.params).toEqual({ facility: 'F1' });
     await db.destroy();
   });
 

@@ -33,7 +33,7 @@ describe.skipIf(!url)('report schedule occurrence claim, on real PostgreSQL', ()
       report_name text not null, run_at timestamptz not null default now(), period_start timestamptz, period_end timestamptz,
       output_format text not null, object_key text, byte_size integer, row_count integer, status text not null,
       error_message text, created_at timestamptz not null default now(), due_at timestamptz, attempt_token text,
-      lease_until timestamptz)`.execute(dbs[0]!);
+      lease_until timestamptz, params jsonb)`.execute(dbs[0]!);
     await sql`create unique index report_schedule_runs_occurrence_uq on report_schedule_runs (schedule_id, due_at)`.execute(dbs[0]!);
   });
 
@@ -51,7 +51,7 @@ describe.skipIf(!url)('report schedule occurrence claim, on real PostgreSQL', ()
   }
   const plan = (sid: string, runId: string) => () => ({
     next: NEXT,
-    run: { id: runId, scheduleId: sid, reportId: 'r1', reportName: 'R', runAt: DUE, outputFormat: 'csv',
+    run: { id: runId, scheduleId: sid, reportId: 'r1', reportName: 'R', runAt: DUE, outputFormat: 'csv', params: {},
       periodStart: new Date('2026-06-01T00:00:00Z'), periodEnd: new Date('2026-06-01T23:59:59.999Z') },
   });
   const lease = (token: string) => ({ token, until: new Date(Date.now() + 300_000) });
@@ -68,6 +68,24 @@ describe.skipIf(!url)('report schedule occurrence claim, on real PostgreSQL', ()
     expect(runs.rows).toHaveLength(1);
     const s = await createReportScheduleStore(dbs[0]!).get('s-race');
     expect(s?.nextDueAt?.toISOString()).toBe(NEXT.toISOString());
+  });
+
+  it('a_second_changeLocked_waits_for_the_first_and_reads_its_write', async () => {
+    await schedule('s-edit');
+    const [a, b] = dbs.map((db) => createReportScheduleStore(db));
+    let releaseA!: () => void;
+    const gate = new Promise<void>((r) => { releaseA = r; });
+    let aRead = false;
+    const first = a!.changeLocked('s-edit', async () => { aRead = true; await gate; return { runHour: 8 }; });
+    while (!aRead) await new Promise((r) => setTimeout(r, 5));
+    let seenByB: number | null = null;
+    const second = b!.changeLocked('s-edit', (locked) => { seenByB = locked.runHour; return { outputFormat: 'xlsx' }; });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(seenByB).toBeNull(); // B is blocked on A's row lock
+    releaseA();
+    await Promise.all([first, second]);
+    expect(seenByB).toBe(8);
+    expect(await createReportScheduleStore(dbs[0]!).get('s-edit')).toMatchObject({ runHour: 8, outputFormat: 'xlsx' });
   });
 
   it('a_failure_inside_the_claim_leaves_next_due_and_the_runs_unchanged', async () => {

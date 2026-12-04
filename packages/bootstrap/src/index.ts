@@ -1092,7 +1092,7 @@ const reporting: ReportingApi = {
     logger,
   });
   const reportScheduleService = createReportScheduleService({
-    schedules: reportSchedules, reporting, eventing, scheduler: reportScheduler,
+    schedules: reportSchedules, reporting, eventing, scheduler: reportScheduler, logger,
     audit: (actor, details) => recordAuditEvent({ audit, logger }, actor, details),
   });
 

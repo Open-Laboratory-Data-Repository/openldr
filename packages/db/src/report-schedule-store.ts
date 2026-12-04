@@ -81,6 +81,8 @@ export interface NewRunningRun {
   periodStart: Date | null;
   periodEnd: Date | null;
   outputFormat: string;
+  /** The report parameters for this run, kept so a takeover renders the same report. */
+  params: Record<string, unknown>;
 }
 
 /** How a running row ends. */
@@ -96,7 +98,7 @@ export interface RunResult {
 export interface RunLease { token: string; until: Date }
 
 /** A running row whose lease ran out, with the hold recovery takes over from. Internal to recovery. */
-export interface ExpiredRun extends ScheduleRunRecord { attemptToken: string; leaseUntil: Date }
+export interface ExpiredRun extends ScheduleRunRecord { attemptToken: string; leaseUntil: Date; params: Record<string, unknown> }
 
 export interface ReportScheduleStore {
   create(s: NewSchedule): Promise<void>;
@@ -135,6 +137,13 @@ export interface ReportScheduleStore {
   retakeExpired(runId: string, oldToken: string, now: Date, lease: RunLease): Promise<boolean>;
   /** Enabled schedules whose `next_due_at` is before `before`. */
   listOverdue(before: Date): Promise<ScheduleRecord[]>;
+  /**
+   * Reads the schedule under a row lock, asks `mutate` for a patch of only the fields to change, and
+   * writes it in the same transaction, so two edits never write over each other from a stale read.
+   * Null when there is no such schedule. An error from `mutate` rolls back.
+   */
+  changeLocked(id: string, mutate: (locked: ScheduleRecord) => SchedulePatch | Promise<SchedulePatch>):
+    Promise<{ before: ScheduleRecord; after: ScheduleRecord } | null>;
 }
 
 function toSchedule(r: {
@@ -177,8 +186,23 @@ function runningRow(run: NewRunningRun, lease: RunLease, dueAt: Date | null) {
     id: run.id, schedule_id: run.scheduleId, report_id: run.reportId, report_name: run.reportName,
     run_at: run.runAt, period_start: run.periodStart, period_end: run.periodEnd, output_format: run.outputFormat,
     object_key: null, byte_size: null, row_count: null, status: 'running', error_message: null,
-    due_at: dueAt, attempt_token: lease.token, lease_until: lease.until,
+    due_at: dueAt, attempt_token: lease.token, lease_until: lease.until, params: JSON.stringify(run.params ?? {}) as never,
   };
+}
+
+/** Only the columns a patch names, so an edit never rewrites a field it did not change. */
+function patchColumns(patch: SchedulePatch): Record<string, unknown> {
+  const set: Record<string, unknown> = { updated_at: sql`now()` };
+  if (patch.enabled !== undefined) set.enabled = patch.enabled;
+  if (patch.frequency !== undefined) set.frequency = patch.frequency;
+  if (patch.dayOfWeek !== undefined) set.day_of_week = patch.dayOfWeek;
+  if (patch.dayOfMonth !== undefined) set.day_of_month = patch.dayOfMonth;
+  if (patch.outputFormat !== undefined) set.output_format = patch.outputFormat;
+  if (patch.params !== undefined) set.params = JSON.stringify(patch.params) as never;
+  if (patch.nextDueAt !== undefined) set.next_due_at = patch.nextDueAt;
+  if (patch.runHour !== undefined) set.run_hour = patch.runHour;
+  if (patch.timeZone !== undefined) set.timezone = patch.timeZone;
+  return set;
 }
 
 function isUniqueViolation(err: unknown): boolean {
@@ -232,17 +256,7 @@ export function createReportScheduleStore(db: Kysely<InternalSchema>): ReportSch
       return { schedules: rows.map(toSchedule), total: Number(c?.total ?? 0) };
     },
     async update(id, patch) {
-      const set: Record<string, unknown> = { updated_at: sql`now()` };
-      if (patch.enabled !== undefined) set.enabled = patch.enabled;
-      if (patch.frequency !== undefined) set.frequency = patch.frequency;
-      if (patch.dayOfWeek !== undefined) set.day_of_week = patch.dayOfWeek;
-      if (patch.dayOfMonth !== undefined) set.day_of_month = patch.dayOfMonth;
-      if (patch.outputFormat !== undefined) set.output_format = patch.outputFormat;
-      if (patch.params !== undefined) set.params = JSON.stringify(patch.params) as never;
-      if (patch.nextDueAt !== undefined) set.next_due_at = patch.nextDueAt;
-      if (patch.runHour !== undefined) set.run_hour = patch.runHour;
-      if (patch.timeZone !== undefined) set.timezone = patch.timeZone;
-      await db.updateTable('report_schedules').set(set).where('id', '=', id).execute();
+      await db.updateTable('report_schedules').set(patchColumns(patch)).where('id', '=', id).execute();
     },
     async remove(id) { await db.deleteFrom('report_schedules').where('id', '=', id).execute(); },
     async setNextDue(id, at) {
@@ -306,15 +320,29 @@ export function createReportScheduleStore(db: Kysely<InternalSchema>): ReportSch
       return row ? toRun(row) : null;
     },
     async listExpired(now) {
-      const rows = await db.selectFrom('report_schedule_runs').select([...RUN_COLS, 'attempt_token', 'lease_until'])
+      const rows = await db.selectFrom('report_schedule_runs').select([...RUN_COLS, 'attempt_token', 'lease_until', 'params'])
         .where('status', '=', 'running').where('lease_until', '<', now).orderBy('id').execute();
-      return rows.map((r) => ({ ...toRun(r), attemptToken: r.attempt_token ?? '', leaseUntil: r.lease_until! }));
+      return rows.map((r) => ({
+        ...toRun(r), attemptToken: r.attempt_token ?? '', leaseUntil: r.lease_until!,
+        params: (typeof r.params === 'string' ? JSON.parse(r.params) : r.params) ?? {},
+      }));
     },
     async retakeExpired(runId, oldToken, now, lease) {
       const r = await db.updateTable('report_schedule_runs').set({ attempt_token: lease.token, lease_until: lease.until })
         .where('id', '=', runId).where('status', '=', 'running').where('attempt_token', '=', oldToken)
         .where('lease_until', '<', now).executeTakeFirst();
       return Number(r.numUpdatedRows) > 0;
+    },
+    async changeLocked(id, mutate) {
+      return db.transaction().execute(async (trx) => {
+        const row = await trx.selectFrom('report_schedules').select(SCHEDULE_COLS).where('id', '=', id).forUpdate().executeTakeFirst();
+        if (!row) return null;
+        const before = toSchedule(row);
+        const patch = await mutate(before);
+        await trx.updateTable('report_schedules').set(patchColumns(patch)).where('id', '=', id).execute();
+        const after = await trx.selectFrom('report_schedules').select(SCHEDULE_COLS).where('id', '=', id).executeTakeFirstOrThrow();
+        return { before, after: toSchedule(after) };
+      });
     },
     async listOverdue(before) {
       const rows = await db.selectFrom('report_schedules').select(SCHEDULE_COLS)
