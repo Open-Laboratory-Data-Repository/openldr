@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { createSchedule, updateSchedule, type ReportSchedule, type ReportParamMeta, type ScheduleInput, type ReportParamOption } from '../api';
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
+import { hourLabel, timeZoneOptions, viewerTimeZone } from './schedule-time';
 
 const ALL = '__all__';
 const WEEKDAYS: { value: string; key: string }[] = [
@@ -35,6 +37,10 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
   const [outputFormat, setOutputFormat] = useState<ScheduleInput['outputFormat']>(
     existing?.outputFormat ?? 'xlsx',
   );
+  // A new schedule starts at 06:00 in this browser's zone; an edit keeps what the schedule has.
+  const [runHour, setRunHour] = useState(String(existing?.runHour ?? 6));
+  const [timeZone, setTimeZone] = useState(existing?.timeZone ?? viewerTimeZone());
+  const zoneOptions = useMemo(() => timeZoneOptions().map((z) => ({ value: z, label: z })), []);
   // Seed from the schedule's own params (edit) or the page's current params (new), but
   // drop the daterange-derived `from`/`to` — a schedule's date window is auto-computed
   // per period at run time, so storing a fixed window would be stale/misleading.
@@ -64,6 +70,8 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
       dayOfMonth: frequency === 'monthly' ? Number(dayOfMonth) : null,
       outputFormat,
       params,
+      runHour: Number(runHour),
+      timeZone,
     };
     try {
       if (existing) await updateSchedule(existing.id, body);
@@ -131,6 +139,21 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
               </Select>
             </>
           )}
+
+            <Label htmlFor="schedule-hour">{t('reports.scheduling.hour')}</Label>
+            <Select value={runHour} onValueChange={setRunHour}>
+              <SelectTrigger id="schedule-hour" className="h-9 min-w-0"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: 24 }, (_, h) => <SelectItem key={h} value={String(h)}>{hourLabel(h)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+
+            <Label htmlFor="schedule-timezone">{t('reports.scheduling.timeZone')}</Label>
+            <Combobox
+              id="schedule-timezone" ariaLabel={t('reports.scheduling.timeZone')} options={zoneOptions} value={timeZone}
+              onChange={(v) => { if (v) setTimeZone(v); }} placeholder={t('reports.scheduling.timeZone')}
+              searchPlaceholder={t('reports.scheduling.searchTimeZones')} limit={50} className="h-9 min-w-0"
+            />
 
             <Label htmlFor="schedule-format">{t('reports.scheduling.outputFormat')}</Label>
             <Select value={outputFormat} onValueChange={(v) => setOutputFormat(v as ScheduleInput['outputFormat'])}>

@@ -1,0 +1,40 @@
+/**
+ * Times for report schedules (schedule hour plan, Task 6). A schedule runs at a whole local hour in a
+ * named zone. Next and Last show the instant the server stored, in the schedule's zone, and the
+ * viewer's own time beside it when their zone differs. Never a made-up HH:00: after a summer-time
+ * change the run may be at 02:30, and that is what shows.
+ */
+
+/** The zone this browser is in, such as Africa/Maputo. */
+export function viewerTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+}
+
+/** Every zone name this browser knows, with UTC, sorted. */
+export function timeZoneOptions(): string[] {
+  const supported = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf;
+  const zones = new Set(supported ? supported('timeZone') : []);
+  zones.add('UTC');
+  zones.add(viewerTimeZone());
+  return [...zones].sort();
+}
+
+export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
+
+/** `YYYY-MM-DD HH:mm` of `iso` in `zone`. */
+export function formatInZone(iso: string, zone: string): string {
+  const parts: Record<string, string> = {};
+  const f = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  });
+  for (const p of f.formatToParts(new Date(iso))) parts[p.type] = p.value;
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
+/** The time in the schedule's zone, and the viewer's time when their zone is a different one. */
+export function describeWhen(iso: string, zone: string, viewerZone: string): { inZone: string; viewer: string | null } {
+  return {
+    inZone: `${formatInZone(iso, zone)} ${zone}`,
+    viewer: viewerZone === zone ? null : formatInZone(iso, viewerZone),
+  };
+}

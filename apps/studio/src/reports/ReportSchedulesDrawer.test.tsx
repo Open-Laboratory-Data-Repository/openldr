@@ -8,6 +8,10 @@ const runScheduleNow = vi.hoisted(() => vi.fn(async () => {}));
 const deleteSchedule = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('../api', () => ({ fetchSchedules, updateSchedule, runScheduleNow, deleteSchedule }));
 vi.mock('./ScheduleDialog', () => ({ ScheduleDialog: () => <div>schedule-dialog</div> }));
+vi.mock('./schedule-time', async (importActual) => ({
+  ...(await importActual<typeof import('./schedule-time')>()),
+  viewerTimeZone: () => 'UTC',
+}));
 
 import { ReportSchedulesDrawer } from './ReportSchedulesDrawer';
 
@@ -39,5 +43,18 @@ describe('ReportSchedulesDrawer', () => {
     await screen.findByRole('switch');
     fireEvent.click(screen.getByRole('button', { name: /run now|exécuter|executar/i }));
     await waitFor(() => expect(runScheduleNow).toHaveBeenCalledWith('s1'));
+  });
+});
+
+describe('ReportSchedulesDrawer hour and timezone (schedule hour plan, Task 6)', () => {
+  it('list_shows_the_real_next_time_in_the_schedule_zone_and_the_viewer_time', async () => {
+    fetchSchedules.mockResolvedValue({
+      schedules: [{ id: 's9', reportId: 'amr-resistance', params: {}, frequency: 'daily', dayOfWeek: null, dayOfMonth: null, outputFormat: 'csv',
+        enabled: true, lastRunAt: null, nextDueAt: '2026-10-03T15:30:00Z', createdBy: null, runHour: 2, timeZone: 'Australia/Lord_Howe' }],
+      total: 1,
+    });
+    setup();
+    expect(await screen.findByText(/2026-10-04 02:30 Australia\/Lord_Howe/)).toBeInTheDocument();
+    expect(screen.getByText(/2026-10-03 15:30 your time/)).toBeInTheDocument();
   });
 });
