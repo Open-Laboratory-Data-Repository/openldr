@@ -11,7 +11,7 @@ let caps: string[] | 'all' = 'all';
 vi.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({ hasCapability: (c: string) => caps === 'all' || caps.includes(c) }),
 }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() }, Toaster: () => null }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }, Toaster: () => null }));
 
 import { toast } from 'sonner';
 import { queryApi } from '../api';
@@ -92,6 +92,20 @@ describe('ImportQueriesSheet', () => {
     expect(toast.success).toHaveBeenCalledWith('1 created, 0 replaced, 1 skipped.');
     expect(useQueryStore.getState().savedRevision).toBe(before + 1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('names each query a replace was refused for, with why', async () => {
+    vi.mocked(queryApi.importQueries).mockResolvedValue({ results: [
+      { name: 'Fresh', outcome: 'created', id: 'n1' },
+      { name: 'Alpha', outcome: 'refused', id: 'q1', reason: 'dataset q_alpha: a query with parameters cannot be a dataset' },
+    ] });
+    render(<ImportQueriesSheet open onOpenChange={vi.fn()} />);
+    await chooseFile(FILE);
+    await screen.findByText('Fresh');
+    await waitFor(() => expect(queryApi.connectors).toHaveBeenCalled());
+    const item = await menuItem('import-apply');
+    await act(async () => { fireEvent.click(item); });
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Not replaced, to keep its dataset working: Alpha (dataset q_alpha: a query with parameters cannot be a dataset)'));
   });
 
   it('shows the server error on a 400 as a toast and keeps the sheet open', async () => {

@@ -25,7 +25,14 @@ export interface CustomQuery {
   params: CustomQueryParam[];
   /** The Query page group this query sits in, or null. Local to the install, never synced. */
   groupId?: string | null;
+  /** The dataset this query owns (`q_<name>`), or null. */
+  dataset?: string | null;
+  /** Why this query cannot be saved as a dataset, or null when it can. */
+  datasetRefusal?: QueryDatasetRefusal | null;
 }
+
+/** Mirrors QueryDatasetRefusal in @openldr/bootstrap. */
+export type QueryDatasetRefusal = 'parameters' | 'connector' | 'pack' | 'central' | 'engine';
 
 /** A named group of custom queries on the Query page. */
 export interface CustomQueryGroup {
