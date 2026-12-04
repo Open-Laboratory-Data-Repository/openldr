@@ -32,10 +32,8 @@ first; the files above are a second check.
 The official distributions (licensed). They stay where they are; testers read them and never change,
 move or copy them into the repo.
 
-The browser tool uploads only files inside its own output folder. So `cu-browser` links both zips,
-read-only, into `uploads` there when it starts: `~/cu-runs/browser/uploads/` (and
-`~/cu-runs/browser-2/uploads/`). In E9 and E10, upload the zip from that folder. The link reads the
-original; nothing is copied.
+`cu-browser` may read files anywhere on this computer, so E9 and E10 upload each zip from the path
+below. Nothing is copied.
 
 | Row | File | What it is |
 |-----|------|------------|
