@@ -2677,6 +2677,8 @@ export const fr: EnShape = {
   },
   query: {
     dataset: {
+      confirmDeleteBodyQuery: 'Sa table est retirée de l’entrepôt. Les rapports qui la lisent cessent de fonctionner. Enregistrez à nouveau la requête {{query}} comme jeu de données pour la rétablir.',
+      descriptionQuery: 'Une table gardée à partir d’une requête enregistrée. Les rapports la lisent, et ne refont donc pas la requête à chaque exécution.',
       saveAs: 'Enregistrer comme jeu de données',
       saveAsTitle: 'Enregistrer comme jeu de données',
       saveAsDescription: 'La requête s’exécute une fois et ses lignes sont gardées dans la table d’entrepôt dataset.q_<nom>. Elle est reconstruite quand l’entrepôt ou la requête change.',
@@ -2724,6 +2726,7 @@ export const fr: EnShape = {
     savedToast: 'Requête personnalisée « {{name}} » enregistrée',
     copyName: '{{name}} (copie)',
     deleteQuery: 'Supprimer la requête', confirmDeleteQuery: 'Supprimer cette requête personnalisée ?',
+    deleteQueryFailed: '{{name}} n’a pas été supprimée : {{error}}',
     renameQuery: 'Renommer la requête',
     groups: {
       branchActions: 'Actions des requêtes personnalisées', rowActions: 'Actions pour « {{name}} »', groupActions: 'Actions pour le groupe « {{name}} »',

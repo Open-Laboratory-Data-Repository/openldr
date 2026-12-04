@@ -26,7 +26,7 @@ export function DatasetInfoSheet({ dataset, onClose }: { dataset: PackDatasetRef
       <SheetContent className="flex flex-col gap-4">
         <SheetHeader>
           <SheetTitle className="break-all">{dataset.name}</SheetTitle>
-          <SheetDescription>{t('query.dataset.description')}</SheetDescription>
+          <SheetDescription>{dataset.sourceQueryId ? t('query.dataset.descriptionQuery') : t('query.dataset.description')}</SheetDescription>
         </SheetHeader>
         <dl className="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 text-sm">
           {dataset.sourceQueryId ? (

@@ -294,7 +294,8 @@ export function ExplorerTree(): JSX.Element {
   async function doDeleteDataset(name: string): Promise<void> {
     try { await queryApi.removeDataset(name); }
     catch (e) { toast.error(t('query.dataset.deleteFailed', { name, error: message(e) })); }
-    await loadPackDatasets();
+    // A query's dataset gone frees its Save as dataset entry, so both lists reload.
+    await Promise.all([loadPackDatasets(), reloadQueries()]);
   }
 
   // Deletes are confirmed via the shared shadcn ConfirmDialog rather than window.confirm.
@@ -307,8 +308,13 @@ export function ExplorerTree(): JSX.Element {
       await queryApi.remove(id);
       const open = tabs.find((tb) => tb.kind === 'query' && tb.customQueryId === id);
       if (open) closeTab(open.id);
-      setQueries(await queryApi.list());
-    } catch (e) { onErr('delete query')(e); }
+    } catch (e) {
+      // The server refuses when the query's dataset cannot be dropped (a view depends on it). Both stay.
+      const name = queries.find((x) => x.id === id)?.name ?? id;
+      toast.error(t('query.deleteQueryFailed', { name, error: message(e) }));
+    }
+    // Deleting a query deletes its dataset too, so both lists reload.
+    await Promise.all([reloadQueries(), loadPackDatasets()]);
   };
 
   const doDeleteGroup = async (id: string): Promise<void> => {
@@ -602,7 +608,12 @@ export function ExplorerTree(): JSX.Element {
         open={deleteDataset !== null}
         onOpenChange={(o) => { if (!o) setDeleteDataset(null); }}
         title={t('query.dataset.confirmDelete', { name: deleteDataset ?? '' })}
-        description={t('query.dataset.confirmDeleteBody')}
+        description={(() => {
+          const d = packDatasets.find((x) => x.name === deleteDataset);
+          return d?.sourceQueryId
+            ? t('query.dataset.confirmDeleteBodyQuery', { query: d.sourceQueryName ?? d.sourceQueryId })
+            : t('query.dataset.confirmDeleteBody');
+        })()}
         confirmLabel={t('query.dataset.delete')}
         cancelLabel={t('common.cancel')}
         destructive

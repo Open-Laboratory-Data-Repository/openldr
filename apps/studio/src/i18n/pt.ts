@@ -2677,6 +2677,8 @@ export const pt: EnShape = {
   },
   query: {
     dataset: {
+      confirmDeleteBodyQuery: 'A sua tabela é retirada do armazém. Os relatórios que a leem deixam de funcionar. Guarde de novo a consulta {{query}} como conjunto de dados para a repor.',
+      descriptionQuery: 'Uma tabela guardada a partir de uma consulta. Os relatórios leem-na, por isso não refazem a consulta em cada execução.',
       saveAs: 'Guardar como conjunto de dados',
       saveAsTitle: 'Guardar como conjunto de dados',
       saveAsDescription: 'A consulta corre uma vez e as suas linhas ficam na tabela do armazém dataset.q_<nome>. É reconstruída quando o armazém ou a consulta muda.',
@@ -2724,6 +2726,7 @@ export const pt: EnShape = {
     savedToast: 'Consulta personalizada “{{name}}” guardada',
     copyName: '{{name}} (cópia)',
     deleteQuery: 'Eliminar consulta', confirmDeleteQuery: 'Eliminar esta consulta personalizada?',
+    deleteQueryFailed: '{{name}} não foi apagada: {{error}}',
     renameQuery: 'Renomear consulta',
     groups: {
       branchActions: 'Ações das consultas personalizadas', rowActions: 'Ações para “{{name}}”', groupActions: 'Ações para o grupo “{{name}}”',

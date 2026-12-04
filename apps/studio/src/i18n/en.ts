@@ -2787,6 +2787,8 @@ export const en = {
   },
   query: {
     dataset: {
+      confirmDeleteBodyQuery: 'Its table is removed from the warehouse. Reports that read it stop working. Save the query {{query}} as a dataset again to bring it back.',
+      descriptionQuery: 'A table kept from a saved query. Reports read it, so they do not redo the query on every run.',
       saveAs: 'Save as dataset',
       saveAsTitle: 'Save as dataset',
       saveAsDescription: 'The query runs once and its rows are kept as the warehouse table dataset.q_<name>. It is rebuilt when the warehouse or the query changes.',
@@ -2834,6 +2836,7 @@ export const en = {
     savedToast: 'Saved custom query “{{name}}”',
     copyName: '{{name}} (copy)',
     deleteQuery: 'Delete query', confirmDeleteQuery: 'Delete this custom query?',
+    deleteQueryFailed: '{{name}} was not deleted: {{error}}',
     renameQuery: 'Rename query',
     groups: {
       branchActions: 'Custom query actions', rowActions: 'Actions for “{{name}}”', groupActions: 'Actions for group “{{name}}”',
