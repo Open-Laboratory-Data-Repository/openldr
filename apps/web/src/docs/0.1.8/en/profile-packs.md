@@ -6,7 +6,7 @@ A profile pack is a content pack whose steps include `needs`, `role`, `layout` o
 
 Capabilities stay the only lock. A layout hides pages and grants nothing. A person opens a page only when one of their roles has the capability for it.
 
-The in-app guide **Profile packs** shows an administrator how to install one, read its summary and remove it. This page is for the person who writes the pack.
+The in-app guide **Profile packs** shows an administrator how to install one, read its summary and remove it. This page is for the person who writes the pack. [Write a content pack](/docs/write-a-content-pack) lists every other step kind, and how to build, test and ship a pack.
 
 ## The pack file
 

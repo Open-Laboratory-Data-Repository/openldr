@@ -6,7 +6,7 @@ Un pack de profil est un pack de contenu dont les étapes comprennent `needs`, `
 
 Les capacités restent le seul verrou. Une disposition masque des pages et n'accorde rien. Une personne n'ouvre une page que si l'un de ses rôles a la capacité correspondante.
 
-Le guide intégré **Packs de profil** montre à un administrateur comment installer un pack, lire son résumé et le supprimer. Cette page s'adresse à la personne qui écrit le pack.
+Le guide intégré **Packs de profil** montre à un administrateur comment installer un pack, lire son résumé et le supprimer. Cette page s'adresse à la personne qui écrit le pack. [Écrire un pack de contenu](/docs/write-a-content-pack) liste tous les autres types d'étapes, et montre comment construire, tester et diffuser un pack.
 
 ## Le fichier du pack
 

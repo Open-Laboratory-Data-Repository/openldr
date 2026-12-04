@@ -87,6 +87,7 @@ export const NAV_SECTIONS: Array<{ id: string; label: Record<DocLocale, string>;
       { slug: 'development' },
       { slug: 'profile-packs' },
       { slug: 'write-a-plugin' },
+      { slug: 'write-a-content-pack' },
       { slug: 'plugin-host-functions', children: ['plugin-permissions'] },
     ],
   },
