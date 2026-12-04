@@ -6,6 +6,144 @@
       "version": null,
       "entries": [
         {
+          "hash": "0111107a9",
+          "type": "fix",
+          "scope": "datasets",
+          "title": "Final review, no queue wait without a dataset, refuse built-in queries"
+        },
+        {
+          "hash": "f6f6475d2",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Query dataset prints one JSON object, and a served caller needs both query keys"
+        },
+        {
+          "hash": "7cccb4c25",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Openldr query dataset, and the guides"
+        },
+        {
+          "hash": "9d38af47b",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Both lists reload after a delete, a refused query delete says why, and query datasets are not called pack-built"
+        },
+        {
+          "hash": "893d3cc84",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Save a custom query as a dataset"
+        },
+        {
+          "hash": "d20f6975b",
+          "type": "fix",
+          "scope": "query",
+          "title": "A pack's query import is bound to the query ids it checked"
+        },
+        {
+          "hash": "aa89320db",
+          "type": "fix",
+          "scope": "query",
+          "title": "A pack waits for a dataset save on the queries it replaces"
+        },
+        {
+          "hash": "200d83823",
+          "type": "feat",
+          "scope": "query",
+          "title": "An import that replaces a query keeps its dataset in step"
+        },
+        {
+          "hash": "2baed8fa2",
+          "type": "fix",
+          "scope": "query",
+          "title": "Take the per-query lock on its own connection, outside the pool"
+        },
+        {
+          "hash": "19e95908c",
+          "type": "fix",
+          "scope": "query",
+          "title": "A dataset save, an edit and a delete of one query never overlap"
+        },
+        {
+          "hash": "184713e53",
+          "type": "fix",
+          "scope": "query",
+          "title": "A query with a dataset cannot move to another connector"
+        },
+        {
+          "hash": "14db763c3",
+          "type": "feat",
+          "scope": "query",
+          "title": "Routes to save a query as a dataset"
+        },
+        {
+          "hash": "5f1f0a46e",
+          "type": "fix",
+          "scope": "datasets",
+          "title": "A query edit never recreates a dataset deleted meanwhile"
+        },
+        {
+          "hash": "929f90e6c",
+          "type": "fix",
+          "scope": "datasets",
+          "title": "A drop that fails keeps the dataset listed and retryable"
+        },
+        {
+          "hash": "3a950db6c",
+          "type": "fix",
+          "scope": "datasets",
+          "title": "Delete a dataset's definition before its table, and only the owner's"
+        },
+        {
+          "hash": "44ebc1a31",
+          "type": "fix",
+          "scope": "datasets",
+          "title": "A build never publishes or records a definition deleted or replaced meanwhile"
+        },
+        {
+          "hash": "fa8ef666f",
+          "type": "fix",
+          "scope": "datasets",
+          "title": "Nothing rebuilds a query dataset after its deletion"
+        },
+        {
+          "hash": "df8935f04",
+          "type": "feat",
+          "scope": "datasets",
+          "title": "Save, follow and remove a dataset for a saved query"
+        },
+        {
+          "hash": "133be5c48",
+          "type": "fix",
+          "scope": "query",
+          "title": "Mark packs installed before migration 151, and commit a pack's queries with their marks"
+        },
+        {
+          "hash": "98cd13c3c",
+          "type": "feat",
+          "scope": "query",
+          "title": "Know which saved queries may become a dataset"
+        },
+        {
+          "hash": "2ceaca29b",
+          "type": "fix",
+          "scope": "db",
+          "title": "A query dataset update that writes no row is not reported as saved"
+        },
+        {
+          "hash": "d854cb322",
+          "type": "fix",
+          "scope": "db",
+          "title": "A dataset name claimed by two queries at once gives the owner refusal, not a key error"
+        },
+        {
+          "hash": "0b8800846",
+          "type": "feat",
+          "scope": "db",
+          "title": "Datasets can belong to a saved query (migration 150)"
+        },
+        {
           "hash": "2024d29a9",
           "type": "fix",
           "scope": "desktop",
