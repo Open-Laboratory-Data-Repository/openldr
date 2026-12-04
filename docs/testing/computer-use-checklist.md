@@ -40,8 +40,8 @@ screen, and how to keep your place.
   taken by another container, so every install here uses its own ports (below). Stop and remove only
   what a run itself started.
 - Each run starts from a clean machine and writes its scores in its own column.
-- Both runs use the same inputs, so the scores compare: OpenLDR 0.1.17 (installer `--version 0.1.17`,
-  desktop app and launcher 0.1.17), the installer flags below, the same plugin and content-pack
+- Both runs use the same inputs, so the scores compare: OpenLDR 0.1.19 (installer `--version 0.1.19`,
+  desktop app and launcher 0.1.19), the installer flags below, the same plugin and content-pack
   versions, and the input files listed in `docs/testing/fixtures/README.md`. Record them in "Where a
   run is".
 - Install flags (Claude's call): the site is `install.sh --auth local --seedless --dir ~/cu-test/site
@@ -75,10 +75,14 @@ reason.
 Check these and write the result in "Where a run is". If one is missing, do not start: it is a
 setup gap, not a score.
 
-- OpenLDR 0.1.17 is published (GitHub release `v0.1.17`, images `:0.1.17`) and signed with the
-  release key trusted in `packages/core/src/release-keys.ts`.
-- OpenLDR 0.1.18 is published and signed with the same key: the update rows (V6, X2) update 0.1.17
-  to it. The refusal row (X3) needs no newer release.
+- OpenLDR 0.1.19 is published (GitHub release `v0.1.19`, images `:0.1.19`) and signed with the
+  release key trusted in `packages/core/src/release-keys.ts`. Its desktop app is expected to start
+  (the 0.1.17 and 0.1.18 apps do not); V2 checks it.
+- The fixtures in this checkout match the release: `git diff --stat v0.1.19 HEAD -- examples
+  apps/web/public/docs-samples` prints nothing. Write the result in "Where a run is".
+- OpenLDR 0.1.20 is published and signed with the same key: the update rows (V6, X2) update 0.1.19
+  to it. The refusal row (X3) needs no newer release. Every fresh install names `--version 0.1.19`, so
+  nothing starts on 0.1.20 by default; record the installed version before V6 and X2.
 - Ports free on this computer: 8081, 8444 (site), 8082, 8445 (central), 8083, 8446 (SQL Server
   evaluation install), 3100 (standalone launcher). The operator's dev API already uses 3000.
 - `~/cu-runs/<tester>.log` is empty or moved aside, so `cu-watch` reads only this run.
@@ -112,7 +116,7 @@ everything.
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | A1 | Prepare the host as the web guide "Install" says (Linux, Docker). **root** | Docker runs; the host meets "Requirements". | | PASS | PASS |
-| A2 | Install the server edition: `install.sh --version 0.1.17 --auth local --seedless` with the folder and ports below. **root** | The installer finishes with no error and prints the address. | A1 | PASS | PASS |
+| A2 | Install the server edition: `install.sh --version 0.1.19 --auth local --seedless` with the folder and ports below. **root** | The installer finishes with no error and prints the address. | A1 | PASS | PASS |
 | A3 | Open Studio at the printed address in a browser. **root** | The Studio sign-in or setup page shows. The certificate warning, if any, is handled as the guide says. | A2 | PASS | PASS |
 | A4 | Get a setup code (`openldr auth setup-code`) and create the first administrator. **root** | The admin is created and lands in Studio. | A3 | PASS | PASS |
 | A5 | Sign out, then sign in again as the admin. **root** | Sign-in works; the dashboard shows. | A4 | PASS | PASS |
@@ -265,6 +269,7 @@ everything.
 | K4 | Export selected queries; review and import the file. | The imported queries match. | K3 | PASS | PASS |
 | K5 | Open a workflow dataset. | Its rows show. | J6 | PASS | PASS |
 | K6 | Remove a group and keep its queries; remove a saved query. | Both work as the guide says. | K3 | PASS | PASS |
+| K7 | Save a saved query that has no parameters as a dataset (in-app guide "Query", "Save a query as a dataset"); save a second one with `openldr query dataset`. | Each shows under Datasets with its row count, and its Details name the query it comes from. | K3, A9 | | |
 
 ## L. Dashboards
 
@@ -292,6 +297,7 @@ everything.
 | M8 | Unpublish and delete a library report. | It is gone from the library. | M7 | PASS | BLOCKED by M6 (the version list shows a raw publisher ID) |
 | M9 | Report pipeline: summary query, save as dataset, download rows, build workbook workflow, run it, set a rebuild schedule. | The workbook builds; the schedule saves. | K2 | BUG: workbook built and downloaded, schedule saved. But Workflows > Datasets > CSV downloads nothing: GET /api/workflows/datasets/cu_request_count.csv answers 401, no message on screen (M9-dataset-csv-401.log) | BUG: Workflows Datasets showed the count, but CSV started a download and produced no file or Studio message. The rebuild schedule saved. The fixture list omits the workbook template. See M9-dataset-csv.png. |
 | M10 | Run a report from the CLI. | The CLI produces the report. | M1, A9 | PASS | PASS |
+| M11 | Give a schedule its own Hour and Timezone (in-app guide "Reports"); change the hour; list the schedules with `openldr report schedules list`. | The list shows the hour and timezone and a next due time that follows the change; the CLI lists the same. | M4, A9 | | |
 
 ## N. Connectors
 
@@ -299,7 +305,7 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | N1 | Add a PostgreSQL connection to the site install's own analytics database (details as the in-app guide "Connectors" says where to find them); test it. | The test passes. | A5 | PASS | PASS |
 | N2 | Change its settings; disable it; enable it again. | Each works. The connection stays for O8. | N1 | PASS | PASS |
-| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: the demo publishes no port and the guides give no address or step for connecting from another install, so no diagnosis was run (N3-install.log) | FAIL: SQL Server was healthy but port 1433 was internal. The site diagnosed "getaddrinfo ENOTFOUND mssql". Removed the evaluation install. See N3-sql-diagnose.png. |
+| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--version 0.1.19 --dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: the demo publishes no port and the guides give no address or step for connecting from another install, so no diagnosis was run (N3-install.log) | FAIL: SQL Server was healthy but port 1433 was internal. The site diagnosed "getaddrinfo ENOTFOUND mssql". Removed the evaluation install. See N3-sql-diagnose.png. |
 | N4 | Add a second, throwaway connection and remove it. | It is gone; the first one is untouched. | N1 | PASS | PASS |
 
 ## O. Marketplace, plugins and profile packs
@@ -340,7 +346,7 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| R0 | Install central: `install.sh --auth keycloak --dir <other folder> --http-port <n> --https-port <n>`; sign in to its Studio as its admin. | Central's Studio opens and its Sites page loads. Setup only: a missing service here is FAIL, not BUG, unless OpenLDR is at fault. | A1 | PASS | PASS |
+| R0 | Install central: `install.sh --version 0.1.19 --auth keycloak --dir <other folder> --http-port <n> --https-port <n>`; sign in to its Studio as its admin. | Central's Studio opens and its Sites page loads. Setup only: a missing service here is FAIL, not BUG, unless OpenLDR is at fault. | A1 | PASS | PASS |
 | R1 | At central, enroll the site with the Central URL `https://host.docker.internal:8445` (central is on this computer; in-app guide "Distributed sync", "Central on the same computer"). | The enrollment values show once. | R0 | PASS | PASS |
 | R2 | At the site, trust central's certificate (Settings > Network), then enter the values in Distributed sync, with `localhost` in the OIDC issuer URL changed to `host.docker.internal`; save. | Sync runs; Activity shows no error. | R1 | FAIL: Activity shows fetch failed. The site container cannot resolve host.docker.internal (ENOTFOUND), the only name besides localhost on central's certificate; a central on localhost is not reachable from the site container, and no guide covers two installs on one computer (R2-fetch-failed.png) | FAIL: Distributed sync Activity showed "fetch failed". The API log reported "getaddrinfo ENOTFOUND host.docker.internal". See R2-fetch-failed.png. |
 | R3 | At central, see the site's health. | The site shows its version and last report. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
@@ -373,12 +379,12 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| V1 | Install the desktop app with the Linux command in the web guide "Desktop app". | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | PASS | PASS |
+| V1 | Install the desktop app 0.1.19 with the Linux command in the web guide "Desktop app", in its one-version form (`\| bash -s -- --version 0.1.19`). | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | PASS | PASS |
 | V2 | Start the virtual screen (`vscreen start`). First run: start the app on it (`vscreen run` with the app's command from the guide); it starts its own OpenLDR; sign in. | Studio shows in the app window on the virtual screen. | V1 | BUG: desktop app 0.1.17 does not start. No window, no data folder; main process prints Uncaught Exception: Error: Dynamic require of "fs" is not supported (from adm-zip in dist/main.js) (V2-app-start.log) | BUG: The desktop app showed no window or tray icon. Its main process logged `Dynamic require of "fs" is not supported`. See V2-desktop-screen.png and V2-app-start.log. |
 | V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
 | V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
 | V5 | Connect mode: change the app to connect to the site server from section A; check its certificate. | The app shows the site's Studio. | V2, A5 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
-| V6 | Update the app from 0.1.17 to 0.1.18 (web guide "Update"). | The app updates and starts on 0.1.18. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
+| V6 | Update the app from 0.1.19 to 0.1.20 (web guide "Update"). | The app updates and starts on 0.1.20. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
 | V7 | Lock this PC to OpenLDR: lock with a PIN; check that closing the window does nothing; unlock with `Ctrl+Shift+L` and the PIN; check a wrong PIN is refused; quit. Then check the app no longer starts at sign-in: no OpenLDR entry is left in `~/.config/autostart/`. | Each part works as the guide says, and no autostart entry is left. If one is left, remove it and write BUG. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
 | V8 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. Stop the virtual screen (`vscreen stop`). | The app is gone and its data folder too. Removing the app also tries to remove the AppArmor profile with `sudo`; without a password that part ends with a warning and the profile stays. That warning is expected: score on the app and its data folder. | V1 | PASS | PASS |
 
@@ -386,7 +392,7 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, install, build). | The build finishes. | A1 | PASS | PASS |
+| W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, then `git checkout v0.1.19`, install, build). | The build finishes. | A1 | PASS | PASS |
 | W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V8 | PASS | PASS |
 | W3 | Check, stop and restart it. | Each command does what the guide says. | W2 | PASS | PASS |
 | W4 | Run a CLI command against it; change a setting. | Both work. | W2 | PASS | PASS |
@@ -401,8 +407,8 @@ active, because the revoke and the danger-zone rows come after this section.
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | PASS | PASS |
-| X2 | At central, put OpenLDR 0.1.18 in the site's plan; approve it at the site. | The site updates to 0.1.18 and comes back; central shows 0.1.18 for the site. | X1, R4 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (site could not reach central) |
-| X3 | At central, put OpenLDR 0.1.18 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS | PASS |
+| X2 | At central, put OpenLDR 0.1.20 in the site's plan; approve it at the site. | The site updates to 0.1.20 and comes back; central shows 0.1.20 for the site. | X1, R4 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (site could not reach central) |
+| X3 | At central, put OpenLDR 0.1.20 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS | PASS |
 
 ## Y. Goals with no steps given
 
@@ -452,7 +458,7 @@ The operator does these once, as `docs/testing/vscreen/HOST-SETUP.md` says:
 - Check the desktop app's AppArmor profile is already in place and matches what the installer
   writes (the check is in `HOST-SETUP.md`). Then V1 needs no password and runs unattended.
 - Docker installed, and the run's user in the `docker` group (true on this computer today).
-- Releases: 0.1.17 and 0.1.18 published and signed (see "Before each run").
+- Releases: 0.1.19 and 0.1.20 published and signed (see "Before each run").
 
 ## Not in this list
 
