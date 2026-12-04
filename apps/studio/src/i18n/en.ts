@@ -2802,6 +2802,7 @@ export const en = {
         connector: 'Only queries on the warehouse can be a dataset',
         pack: 'This query came from a content pack',
         central: 'This query came from central',
+        builtin: 'This query is built into OpenLDR',
         engine: 'Datasets need a PostgreSQL warehouse',
       },
       rowActions: 'Actions for {{name}}',

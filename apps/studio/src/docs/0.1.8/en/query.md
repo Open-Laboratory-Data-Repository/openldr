@@ -398,7 +398,7 @@ In **Custom Queries**, select the dots beside the saved query.
 
 ### 2. Choose Save as dataset
 
-Select **Save as dataset**. When the query cannot become a dataset, the entry is greyed out and says why: it has parameters, it does not read the warehouse, or it came from a content pack or from central.
+Select **Save as dataset**. When the query cannot become a dataset, the entry is greyed out and says why: it has parameters, it does not read the warehouse, it is built into OpenLDR, or it came from a content pack or from central.
 
 ### 3. Name the dataset
 

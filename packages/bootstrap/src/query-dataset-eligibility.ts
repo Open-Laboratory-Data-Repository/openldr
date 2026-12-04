@@ -1,9 +1,10 @@
 import type { Kysely } from 'kysely';
 import { createCustomQueryOriginStore, type InternalSchema } from '@openldr/db';
+import { SEED_QUERIES } from '@openldr/reporting';
 import { DEFAULT_CONNECTOR_NAME } from './seed';
 
 /** Why a saved query cannot become a dataset (save a query as a dataset design, decisions 2, 3, 9). */
-export type QueryDatasetRefusal = 'parameters' | 'connector' | 'pack' | 'central' | 'engine';
+export type QueryDatasetRefusal = 'parameters' | 'connector' | 'pack' | 'central' | 'builtin' | 'engine';
 
 export interface QueryDatasetContext {
   /** The enabled connector named DEFAULT_CONNECTOR_NAME, or null when there is none. */
@@ -11,6 +12,8 @@ export interface QueryDatasetContext {
   engine: 'postgres' | 'mssql' | 'mysql';
   packQueryIds: Set<string>;
   centralQueryIds: Set<string>;
+  /** Queries the install ships (SEED_QUERIES). An upgrade rewrites their SQL without a lock or a follow. */
+  builtinQueryIds: Set<string>;
 }
 
 /** Whether `q` may become a dataset. Checked in this order, so the reason given is the one a person can
@@ -23,6 +26,7 @@ export function queryDatasetEligibility(
   if (ctx.engine !== 'postgres') return { ok: false, reason: 'engine' };
   if (ctx.centralQueryIds.has(q.id)) return { ok: false, reason: 'central' };
   if (ctx.packQueryIds.has(q.id)) return { ok: false, reason: 'pack' };
+  if (ctx.builtinQueryIds.has(q.id)) return { ok: false, reason: 'builtin' };
   if (ctx.warehouseConnectorId === null || q.connectorId !== ctx.warehouseConnectorId) return { ok: false, reason: 'connector' };
   if (q.params.length > 0) return { ok: false, reason: 'parameters' };
   return { ok: true };
@@ -39,5 +43,6 @@ export async function loadQueryDatasetContext(deps: {
   return {
     warehouseConnectorId: connectors.find((c) => c.name === DEFAULT_CONNECTOR_NAME && c.enabled)?.id ?? null,
     engine, packQueryIds: origins.packQueryIds, centralQueryIds: origins.centralQueryIds,
+    builtinQueryIds: new Set(SEED_QUERIES.map((s) => s.id)),
   };
 }

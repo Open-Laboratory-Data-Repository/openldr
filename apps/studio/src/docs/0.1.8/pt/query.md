@@ -398,7 +398,7 @@ Em **Custom Queries**, selecione os pontos ao lado da consulta guardada.
 
 ### 2. Escolher Guardar como conjunto de dados
 
-Selecione **Guardar como conjunto de dados**. Quando a consulta não pode ser um conjunto de dados, a entrada fica cinzenta e diz porquê: tem parâmetros, não lê o armazém, ou veio de um pacote de conteúdo ou do central.
+Selecione **Guardar como conjunto de dados**. Quando a consulta não pode ser um conjunto de dados, a entrada fica cinzenta e diz porquê: tem parâmetros, não lê o armazém, vem incluída no OpenLDR, ou veio de um pacote de conteúdo ou do central.
 
 ### 3. Dar nome ao conjunto de dados
 

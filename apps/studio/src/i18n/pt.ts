@@ -2692,6 +2692,7 @@ export const pt: EnShape = {
         connector: 'Só uma consulta no armazém pode ser um conjunto de dados',
         pack: 'Esta consulta veio de um pacote de conteúdo',
         central: 'Esta consulta veio do central',
+        builtin: 'Esta consulta vem incluída no OpenLDR',
         engine: 'Os conjuntos de dados precisam de um armazém PostgreSQL',
       },
       rowActions: 'Ações para {{name}}',

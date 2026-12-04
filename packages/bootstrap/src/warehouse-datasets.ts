@@ -257,20 +257,24 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       });
     },
     async followQuery(queryId, sql, params) {
-      // Read, write and build in one turn, so a deletion queued before it wins and is not undone.
+      // Decided before the build queue: a query with no dataset, an unchanged SQL, or a change that
+      // breaks the rules never waits behind builds (final review). The per-query lock every caller holds
+      // stops a dataset save landing in between.
+      const mine = await deps.store.getByQuery(queryId);
+      if (!mine) return;
+      if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
+      checkQuerySql(mine.name, sql);
+      if (mine.sql === sql) return;
+      // The update and build take their turn. Update only: when the dataset was deleted or is being
+      // deleted since it was read, nothing matches and nothing is recreated or built.
       await inTurn(async () => {
-        const mine = await deps.store.getByQuery(queryId);
-        if (!mine) return;
-        if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
-        checkQuerySql(mine.name, sql);
-        if (mine.sql === sql) return;
-        // Update only: when another process deleted the dataset since it was read, nothing matches and
-        // nothing is recreated or built.
         if (!(await deps.store.updateForQuery(queryId, mine.name, sql))) return;
         await buildOne({ name: mine.name, sql, indexes: mine.indexes });
       });
     },
     async removeForQuery(queryId) {
+      // A query with no dataset never waits behind builds (final review).
+      if (!(await deps.store.getByQuery(queryId))) return;
       await inTurn(async () => {
         const mine = await deps.store.getByQuery(queryId);
         if (mine) await forget(mine);

@@ -423,11 +423,56 @@ describe('query datasets: nothing rebuilds a dataset after its deletion (Codex r
     await w.save('p-1');
     await w.catchUp();
     // After the refresh has listed what is out of date, the dataset is deleted ahead of it.
+    // The deletion first checks for a dataset outside the queue (final review), so the refresh may build
+    // once before it. What must hold: once both finish, the deletion has won and nothing brought it back.
     const list = w.store.list.bind(w.store);
-    (w.store as any).list = async () => { const rows = await list(); void w.service.removeForQuery('cq_1'); return rows; };
-    expect(await w.service.refreshDue()).toEqual([]);
-    expect(w.built).toEqual(['q_refresh']);
+    let removing: Promise<void> = Promise.resolve();
+    (w.store as any).list = async () => { const rows = await list(); removing = w.service.removeForQuery('cq_1'); return rows; };
+    await w.service.refreshDue();
+    await removing;
     expect(await w.store.getByQuery('cq_1')).toBeUndefined();
+    expect(await list()).toEqual([]);
+    expect(w.dropped).toContain('q_refresh');
+    await w.db.destroy();
+  });
+});
+
+describe('query datasets: an edit or delete of a query with no dataset never waits for builds (final review)', () => {
+  it('followQuery_and_removeForQuery_for_a_query_without_a_dataset_finish_while_a_build_is_running', async () => {
+    const w = await world();
+    await w.service.saveForQuery('cq_1', 'select 1', 'slow');
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    w.onBuild(() => gate);
+    const rebuilding = w.service.rebuild('q_slow');
+    await new Promise((r) => setTimeout(r, 10));
+    const quick = await Promise.race([
+      Promise.all([w.service.followQuery('cq_other', 'select 2', []), w.service.removeForQuery('cq_other')]).then(() => 'done'),
+      new Promise((r) => setTimeout(() => r('waited'), 200)),
+    ]);
+    expect(quick).toBe('done');
+    w.onBuild(null);
+    release();
+    await rebuilding;
+    await w.db.destroy();
+  });
+
+  it('a_rule_breaking_edit_of_a_query_with_a_dataset_is_refused_without_waiting_for_builds', async () => {
+    const w = await world();
+    await w.service.saveForQuery('cq_1', 'select 1', 'slow');
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    w.onBuild(() => gate);
+    const rebuilding = w.service.rebuild('q_slow');
+    await new Promise((r) => setTimeout(r, 10));
+    const outcome = await Promise.race([
+      w.service.followQuery('cq_1', 'select 2', [{ id: 'from' }]).then(() => 'saved', (e: Error) => e.constructor.name),
+      new Promise((r) => setTimeout(() => r('waited'), 200)),
+    ]);
+    expect(outcome).toBe('QueryDatasetRuleError');
+    w.onBuild(null);
+    release();
+    await rebuilding;
     await w.db.destroy();
   });
 });

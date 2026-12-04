@@ -47,7 +47,7 @@ beforeEach(() => {
   mocks.createAppContext.mockResolvedValue(mocks.ctx);
   mocks.store.getByName.mockResolvedValue(query);
   mocks.store.get.mockResolvedValue(query);
-  mocks.loadQueryDatasetContext.mockResolvedValue({ warehouseConnectorId: 'wh', engine: 'postgres', packQueryIds: new Set(), centralQueryIds: new Set() });
+  mocks.loadQueryDatasetContext.mockResolvedValue({ warehouseConnectorId: 'wh', engine: 'postgres', packQueryIds: new Set(), centralQueryIds: new Set(), builtinQueryIds: new Set() });
   mocks.ctx.warehouseDatasets.saveForQuery.mockResolvedValue({ name: 'q_orders', ok: true, rows: 12, ms: 40 });
   out = [];
   err = [];

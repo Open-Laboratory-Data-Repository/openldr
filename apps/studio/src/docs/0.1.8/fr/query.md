@@ -398,7 +398,7 @@ Dans **Custom Queries**, sélectionnez les points à côté de la requête enreg
 
 ### 2. Choisir Enregistrer comme jeu de données
 
-Sélectionnez **Enregistrer comme jeu de données**. Quand la requête ne peut pas devenir un jeu de données, l’entrée est grisée et dit pourquoi : elle a des paramètres, elle ne lit pas l’entrepôt, ou elle vient d’un pack de contenu ou du central.
+Sélectionnez **Enregistrer comme jeu de données**. Quand la requête ne peut pas devenir un jeu de données, l’entrée est grisée et dit pourquoi : elle a des paramètres, elle ne lit pas l’entrepôt, elle est intégrée à OpenLDR, ou elle vient d’un pack de contenu ou du central.
 
 ### 3. Nommer le jeu de données
 

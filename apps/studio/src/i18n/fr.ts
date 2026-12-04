@@ -2692,6 +2692,7 @@ export const fr: EnShape = {
         connector: 'Seule une requête sur l’entrepôt peut devenir un jeu de données',
         pack: 'Cette requête vient d’un pack de contenu',
         central: 'Cette requête vient du central',
+        builtin: 'Cette requête est intégrée à OpenLDR',
         engine: 'Les jeux de données demandent un entrepôt PostgreSQL',
       },
       rowActions: 'Actions pour {{name}}',

@@ -32,7 +32,7 @@ export interface CustomQuery {
 }
 
 /** Mirrors QueryDatasetRefusal in @openldr/bootstrap. */
-export type QueryDatasetRefusal = 'parameters' | 'connector' | 'pack' | 'central' | 'engine';
+export type QueryDatasetRefusal = 'parameters' | 'connector' | 'pack' | 'central' | 'builtin' | 'engine';
 
 /** A named group of custom queries on the Query page. */
 export interface CustomQueryGroup {
