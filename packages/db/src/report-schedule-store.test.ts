@@ -202,6 +202,18 @@ describe('report schedule store: hour, timezone, occurrences and leases (schedul
     await db.destroy();
   });
 
+  it('listPaged_orders_ties_by_id_so_pages_never_repeat_or_skip', async () => {
+    const { db, store } = await world();
+    for (const id of ['s4', 's2', 's3']) {
+      await store.create({ id, reportId: 'r1', params: {}, frequency: 'daily', dayOfWeek: null, dayOfMonth: null, outputFormat: 'csv', createdBy: null, nextDueAt: DUE, runHour: 6, timeZone: 'UTC' });
+    }
+    await db.updateTable('report_schedules').set({ created_at: new Date('2026-06-01T00:00:00Z') }).execute();
+    const pages = [];
+    for (let offset = 0; offset < 4; offset += 2) pages.push(...(await store.listPaged({ limit: 2, offset })).schedules.map((s) => s.id));
+    expect(pages).toEqual(['s1', 's2', 's3', 's4']);
+    await db.destroy();
+  });
+
   it('listOverdue_returns_enabled_schedules_due_before', async () => {
     const { db, store } = await world();
     expect((await store.listOverdue(new Date('2026-06-02T06:00:00Z'))).map((s) => s.id)).toEqual(['s1']);

@@ -64,11 +64,40 @@ describe('openldr report schedules (schedule hour plan, Task 5)', () => {
 
   it('add_passes_hour_zone_days_and_params', async () => {
     await runReportSchedulesAdd('r1', {
-      frequency: 'weekly', format: 'pdf', dayOfWeek: '1', hour: '7', timezone: 'Africa/Maputo', param: ['facility=F1', 'bad'], json: false,
+      frequency: 'weekly', format: 'pdf', dayOfWeek: '1', hour: '7', timezone: 'Africa/Maputo', param: ['facility=F1'], json: false,
     });
     expect(mocks.service.add.mock.calls[0]![1]).toEqual({
       frequency: 'weekly', outputFormat: 'pdf', dayOfWeek: 1, runHour: 7, timeZone: 'Africa/Maputo', params: { facility: 'F1' },
     });
+  });
+
+  it('a_param_that_is_not_key_equals_value_exits_1_before_the_service', async () => {
+    expect(await runReportSchedulesChange('s1', { param: ['facility'], json: false })).toBe(1);
+    expect(err.join('')).toContain('parameter must be key=value: facility');
+    expect(await runReportSchedulesAdd('r1', { frequency: 'daily', format: 'csv', param: ['=x'], json: true })).toBe(1);
+    expect(mocks.service.change).not.toHaveBeenCalled();
+    expect(mocks.service.add).not.toHaveBeenCalled();
+  });
+
+  it('a_blank_hour_or_day_exits_1_and_never_becomes_0', async () => {
+    expect(await runReportSchedulesChange('s1', { hour: ' ', json: false })).toBe(1);
+    expect(err.join('')).toContain('--hour is empty');
+    expect(await runReportSchedulesAdd('r1', { frequency: 'weekly', format: 'csv', dayOfWeek: '', json: false })).toBe(1);
+    expect(mocks.service.change).not.toHaveBeenCalled();
+    expect(mocks.service.add).not.toHaveBeenCalled();
+  });
+
+  it('list_reads_every_page', async () => {
+    const many = Array.from({ length: 450 }, (_, i) => ({ ...schedule, id: `s${i}` }));
+    mocks.service.list.mockImplementation(async ({ limit, offset }: { limit: number; offset: number }) => ({ schedules: many.slice(offset, offset + limit), total: many.length }));
+    expect(await runReportSchedulesList({ json: true })).toBe(0);
+    expect(JSON.parse(out.join(''))).toHaveLength(450);
+  });
+
+  it('a_failure_opening_the_app_still_prints_one_json_error', async () => {
+    mocks.createAppContext.mockRejectedValueOnce(new Error('database unreachable'));
+    expect(await runReportSchedulesList({ json: true })).toBe(1);
+    expect(JSON.parse(out.join(''))).toEqual({ error: 'database unreachable' });
   });
 
   it('add_with_hour_25_exits_1_and_writes_nothing', async () => {
