@@ -64,9 +64,13 @@ function hashOf(q: { name: string; sql: string; params: CustomQueryParam[] }): s
  *  one (`reports.primary_query_id`); syncing the definition without the query left labs with report
  *  rows that had no data source. Mirrors createReportStore's capture contract. */
 export function createCustomQueryStore(db: Kysely<InternalSchema>, capture?: ReferenceCapture): CustomQueryStore {
+  // Joins a transaction the caller already opened, so a pack's import and its marks commit together
+  // (Kysely refuses a transaction inside a transaction).
+  const inTx = <T>(work: (trx: Kysely<InternalSchema>) => Promise<T>): Promise<T> =>
+    (db.isTransaction ? work(db) : db.transaction().execute(work));
   return {
     async create(q) {
-      await db.transaction().execute(async (trx) => {
+      await inTx(async (trx) => {
         await trx.insertInto('custom_queries').values({
           id: q.id, name: q.name, connector_id: q.connectorId, sql: q.sql,
           params: JSON.stringify(q.params) as never,
@@ -86,7 +90,7 @@ export function createCustomQueryStore(db: Kysely<InternalSchema>, capture?: Ref
       return (await db.selectFrom('custom_queries').select(COLS).orderBy('name', 'asc').execute()).map(toQuery);
     },
     async update(id, patch) {
-      await db.transaction().execute(async (trx) => {
+      await inTx(async (trx) => {
         const set: Record<string, unknown> = { updated_at: sql`now()` };
         if (patch.name !== undefined) set.name = patch.name;
         if (patch.connectorId !== undefined) set.connector_id = patch.connectorId;
@@ -102,7 +106,7 @@ export function createCustomQueryStore(db: Kysely<InternalSchema>, capture?: Ref
       await db.updateTable('custom_queries').set({ group_id: groupId }).where('id', '=', id).execute();
     },
     async remove(id) {
-      await db.transaction().execute(async (trx) => {
+      await inTx(async (trx) => {
         await trx.deleteFrom('custom_queries').where('id', '=', id).execute();
         if (capture) await capture.record(trx, 'custom_query', id, 'delete', null);
       });

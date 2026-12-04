@@ -297,6 +297,10 @@ You have nothing to do before you start the new compose file. An older `.env` st
 
 To manage them on that page, run the installer again in the install folder. [Environment variables](/docs/environment) says what it moves and what it leaves.
 
+## Saved queries from content packs installed earlier
+
+From this release a saved query can be kept as a dataset, but a query a content pack put there cannot. The upgrade finds each pack query in the audit log, which records every pack install. If the audit log was cleared before the upgrade (Settings, Danger zone), a pack's query cannot be told apart from one a person wrote, and the Query page offers **Save as dataset** for it. Leave such a query as it is, or save a copy under another name and use the copy.
+
 ## Check before resuming traffic
 
 Start the new API only after migration and any storage copy pass. Reconcile deliveries and external effects before restoring an older snapshot if traffic was already reopened.

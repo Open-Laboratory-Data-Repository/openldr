@@ -5,6 +5,7 @@ import {
   type TransferDeps,
 } from './custom-query-transfer';
 import { DEFAULT_CONNECTOR_NAME } from './seed';
+import { QueryDatasetRuleError } from './warehouse-datasets';
 
 function fakeStore(seed: CustomQuery[] = []): CustomQueryStore & { map: Map<string, CustomQuery>; writes: number } {
   const map = new Map(seed.map((s) => [s.id, s]));
@@ -260,5 +261,58 @@ describe('checkCustomQueryFile', () => {
   });
   it('returns for a valid file', () => {
     expect(() => checkCustomQueryFile(file([q('ok'), q('ok2')]))).not.toThrow();
+  });
+});
+
+describe('an import that replaces a query keeps its dataset in step (Task 5)', () => {
+  function datasets(refuse: Set<string> = new Set()) {
+    const calls: string[] = [];
+    return {
+      calls,
+      value: {
+        async guard<T>(queryId: string, fn: () => Promise<T>) { calls.push(`lock ${queryId}`); const out = await fn(); calls.push(`unlock ${queryId}`); return out; },
+        async follow(queryId: string, sql: string, params: unknown[]) {
+          calls.push(`follow ${queryId} ${sql}`);
+          if (refuse.has(queryId)) throw new QueryDatasetRuleError(`dataset q_x: a query with parameters cannot be a dataset (${params.length})`);
+        },
+      },
+    };
+  }
+
+  it('replace_onto_a_linked_query_with_a_parameter_is_refused_and_keeps_its_sql_others_import', async () => {
+    const store = fakeStore([stored('cq_a', 'A'), stored('cq_b', 'B')]);
+    const d = datasets(new Set(['cq_a']));
+    const withParam = { name: 'A', sql: 'select 2', params: [{ id: 'from', label: 'From', type: 'daterange', required: true }] };
+    const out = await importCustomQueries({ ...deps(store), datasets: d.value }, file([withParam, q('B', 'select 3')]), { replace: true });
+    expect(out.results).toEqual([
+      { name: 'A', outcome: 'refused', id: 'cq_a', reason: 'dataset q_x: a query with parameters cannot be a dataset (1)' },
+      { name: 'B', outcome: 'replaced', id: 'cq_b' },
+    ]);
+    expect(store.map.get('cq_a')?.sql).toBe('select 1');
+    expect(store.map.get('cq_b')?.sql).toBe('select 3');
+  });
+
+  it('each_replace_follows_under_the_querys_lock_and_a_new_query_needs_neither', async () => {
+    const store = fakeStore([stored('cq_b', 'B')]);
+    const d = datasets();
+    await importCustomQueries({ ...deps(store), datasets: d.value }, file([q('B', 'select 3'), q('C', 'select 4')]), { replace: true });
+    expect(d.calls).toEqual(['lock cq_b', 'follow cq_b select 3', 'unlock cq_b']);
+  });
+});
+
+describe('an import bound to the query ids its caller checked (Codex review of Task 5)', () => {
+  it('stops_before_any_write_when_a_name_now_belongs_to_another_query_or_to_a_new_one', async () => {
+    const store = fakeStore([stored('cq_a', 'A'), stored('cq_late', 'Late')]);
+    await expect(importCustomQueries(deps(store), file([q('A', 'select 2'), q('Late', 'select 3')]), { replace: true, expect: new Map([['A', 'cq_a'], ['Late', null]]) }))
+      .rejects.toThrow('the saved query Late changed during the import; try again');
+    await expect(importCustomQueries(deps(store), file([q('A', 'select 2')]), { replace: true, expect: new Map([['A', 'cq_other']]) }))
+      .rejects.toThrow('the saved query A changed during the import; try again');
+    expect(store.writes).toBe(0);
+  });
+
+  it('imports_as_usual_when_every_name_still_matches', async () => {
+    const store = fakeStore([stored('cq_a', 'A')]);
+    const out = await importCustomQueries(deps(store), file([q('A', 'select 2'), q('New', 'select 4')]), { replace: true, expect: new Map([['A', 'cq_a'], ['New', null]]) });
+    expect(out.results.map((r) => r.outcome)).toEqual(['replaced', 'created']);
   });
 });

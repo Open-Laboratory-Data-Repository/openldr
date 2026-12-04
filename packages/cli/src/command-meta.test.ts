@@ -155,6 +155,7 @@ describe('COMMAND_META', () => {
       'patients duplicates list: patients.view_identifiers + patients.view',
       'patients list: patients.view_identifiers + patients.view',
       'patients show: patients.view_identifiers + patients.view',
+      'query dataset: query.manage + query.run',
       'report run: reports.export + reports.run',
       'test-catalog map match: terminology.manage + terminology.view',
       'test-catalog params: terminology.manage + terminology.view',
@@ -213,6 +214,8 @@ const SETTING = 'a setting name or value, stored as text';
 const WHEN = 'a date, time, year or sync cursor';
 const PERSON = 'a name written into a record as is; refusing it through the app is a later task';
 const REASON: Record<string, string> = {
+  // Save a query as a dataset.
+  'query-name': 'the name of a saved query, looked up in custom_queries',
   // Central management slice 2.
   '--pack': 'a content pack id with @version, looked up in the enabled registries',
   '--sync-interval': 'a number of minutes', '--update-check': CHOICE, '--openldr': 'an OpenLDR version such as 0.1.16',
@@ -357,6 +360,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'query groups delete': ['name', '--kind'],
   'query groups move': ['item', '--kind', '--group'],
   'query import': ['--connector'],
+  'query dataset': ['query-name', '--name'],
   'sync enroll': ['siteId', '--name', '--central-url'],
   'sync rotate': ['siteId'],
   'sync revoke': ['siteId'],

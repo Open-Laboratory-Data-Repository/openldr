@@ -297,6 +297,10 @@ Vous n'avez rien à faire avant de démarrer le nouveau fichier compose. Un anci
 
 Pour les gérer sur cette page, relancez l'installateur dans le dossier d'installation. [Variables d'environnement](/docs/environment) indique ce qu'il déplace et ce qu'il laisse.
 
+## Requêtes enregistrées issues de packs de contenu installés avant
+
+Depuis cette version, une requête enregistrée peut être gardée comme jeu de données, mais pas une requête qu’un pack de contenu a ajoutée. La mise à niveau retrouve chaque requête de pack dans le journal d’audit, qui enregistre chaque installation de pack. Si le journal d’audit a été vidé avant la mise à niveau (Paramètres, Zone de danger), la requête d’un pack ne se distingue pas d’une requête écrite par une personne, et la page Query propose **Enregistrer comme jeu de données** pour elle. Laissez cette requête telle quelle, ou enregistrez-en une copie sous un autre nom et utilisez la copie.
+
 ## Vérifier avant de reprendre le trafic
 
 Démarrez la nouvelle API seulement après migration et copie réussies. Si le trafic avait repris, réconciliez livraisons et effets externes avant une restauration ancienne.

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerQueryRoutes, type QueryRouteDeps } from './query-routes';
+import { QueryDatasetRuleError } from '@openldr/bootstrap';
 
 // recordAudit reads ctx.audit.record (and ctx.logger.error on failure) — provide a vi.fn() stub.
 const auditRecord = vi.fn(async () => {});
@@ -722,8 +723,8 @@ describe('SQL Server database level', () => {
 
 describe('pack datasets on the Query page', () => {
   const ROWS = [
-    { name: 'zm_request_times', ownerPack: 'reports-zm', group: 'reports-zm', rowCount: 4239703, builtAt: '2026-11-19T11:00:00.000Z', buildMs: 28000, lastError: null, stale: false, connectorId: 'c1' },
-    { name: 'zm_broken', ownerPack: 'reports-zm', group: null, rowCount: null, builtAt: null, buildMs: null, lastError: 'relation "nope" does not exist', stale: true, connectorId: 'c1' },
+    { name: 'zm_request_times', ownerPack: 'reports-zm', sourceQueryId: null, group: 'reports-zm', rowCount: 4239703, builtAt: '2026-11-19T11:00:00.000Z', buildMs: 28000, lastError: null, stale: false, connectorId: 'c1' },
+    { name: 'zm_broken', ownerPack: 'reports-zm', sourceQueryId: null, group: null, rowCount: null, builtAt: null, buildMs: null, lastError: 'relation "nope" does not exist', stale: true, connectorId: 'c1' },
   ];
   function withDatasets() {
     const calls: string[] = [];
@@ -851,5 +852,180 @@ describe('groups for the Connectors and Datasets branches', () => {
     expect((await app.inject({ method: 'POST', url: '/api/query/groups/dataset/rename', payload: { from: 'a', to: 'b' } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'PUT', url: '/api/query/groups/dataset/items', payload: { itemId: 'abc', group: 'x' } })).statusCode).toBe(403);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('save a custom query as a dataset (Task 4)', () => {
+  function withQueryDatasets(opts: { refusal?: string | null; saveError?: Error; followError?: Error; removeError?: Error; afterRefusal?: () => Promise<void> } = {}) {
+    const deps = makeDeps();
+    const calls: string[] = [];
+    const owned = new Map<string, string>();
+    const locks = new Map<string, Promise<unknown>>();
+    deps.queryDatasets = {
+      async guard(queryId, fn) {
+        const before = locks.get(queryId) ?? Promise.resolve();
+        const run = before.then(fn, fn);
+        locks.set(queryId, run.then(() => undefined, () => undefined));
+        return run;
+      },
+      async states(queries) {
+        return new Map(queries.map((q) => [q.id, { dataset: owned.get(q.id) ?? null, refusal: (opts.refusal ?? null) as never }]));
+      },
+      async refusal() { if (opts.afterRefusal) await opts.afterRefusal(); return (opts.refusal ?? null) as never; },
+      async save(queryId, sql, name) {
+        calls.push(`save ${queryId} ${sql} ${name}`);
+        if (opts.saveError) throw opts.saveError;
+        owned.set(queryId, `q_${name}`);
+        return { name: `q_${name}`, ok: true, rows: 3, ms: 9 };
+      },
+      async follow(queryId, sql, params) { calls.push(`follow ${queryId} ${sql} ${params.length}`); if (opts.followError) throw opts.followError; },
+      async remove(queryId) { calls.push(`remove ${queryId}`); if (opts.removeError) throw opts.removeError; owned.delete(queryId); },
+    };
+    return { deps, calls };
+  }
+  async function made(app: FastifyInstance): Promise<string> {
+    return (await app.inject({ method: 'POST', url: '/api/custom-queries', payload: { name: 'Orders', connectorId: 'c1', sql: 'select 1', params: [] } })).json().id as string;
+  }
+
+  it('saves_a_query_as_a_dataset_and_audits_it', async () => {
+    const { deps, calls } = withQueryDatasets();
+    const app = await build(deps);
+    const id = await made(app);
+    auditRecord.mockClear();
+    const res = await app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'orders' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ name: 'q_orders', ok: true, rows: 3, ms: 9 });
+    expect(calls).toEqual([`save ${id} select 1 orders`]);
+    expect(auditRecord).toHaveBeenCalledWith(expect.objectContaining({ action: 'dataset.createFromQuery', entityType: 'dataset', entityId: 'q_orders' }));
+  });
+
+  it('answers_404_for_an_unknown_query_and_403_without_query_manage', async () => {
+    const { deps } = withQueryDatasets();
+    expect((await (await build(deps)).inject({ method: 'POST', url: '/api/custom-queries/nope/dataset', payload: { name: 'x_y' } })).statusCode).toBe(404);
+    const id = await made(await build(deps));
+    expect((await (await build(deps, ['query.run'])).inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'x_y' } })).statusCode).toBe(403);
+  });
+
+  it('refuses_a_query_that_may_not_become_a_dataset_with_its_reason_and_saves_nothing', async () => {
+    const { deps, calls } = withQueryDatasets({ refusal: 'parameters' });
+    const app = await build(deps);
+    const id = await made(app);
+    const res = await app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'orders' } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ reason: 'parameters' });
+    expect(calls).toEqual([]);
+  });
+
+  it('maps_a_taken_name_to_409_a_bad_name_to_400_name_and_bad_sql_to_400_sql', async () => {
+    for (const [err, status, reason] of [
+      [new Error('dataset q_orders belongs to reports-zm'), 409, undefined],
+      [new Error('query cq_1 already has the dataset q_old'), 409, undefined],
+      [new Error('dataset name must be 3 to 48 lower case letters, digits or single underscores, starting with a letter: q_Bad'), 400, 'name'],
+      [new QueryDatasetRuleError('dataset q_orders: only SELECT statements are allowed'), 400, 'sql'],
+    ] as const) {
+      const { deps } = withQueryDatasets({ saveError: err });
+      const app = await build(deps);
+      const id = await made(app);
+      const res = await app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'orders' } });
+      expect(res.statusCode, err.message).toBe(status);
+      expect(res.json().error, err.message).toBe(err.message);
+      if (reason) expect(res.json().reason).toBe(reason);
+    }
+  });
+
+  it('lists_each_querys_dataset_and_refusal', async () => {
+    const { deps } = withQueryDatasets({ refusal: 'connector' });
+    const app = await build(deps);
+    const id = await made(app);
+    const row = (await app.inject({ method: 'GET', url: '/api/custom-queries' })).json().find((q: any) => q.id === id);
+    expect(row).toMatchObject({ dataset: null, datasetRefusal: 'connector' });
+  });
+
+  it('an_edit_that_breaks_the_dataset_rules_is_refused_and_the_query_keeps_its_sql', async () => {
+    const { deps, calls } = withQueryDatasets({ followError: new QueryDatasetRuleError('dataset q_orders: a query with parameters cannot be a dataset') });
+    const app = await build(deps);
+    const id = await made(app);
+    const res = await app.inject({ method: 'PUT', url: `/api/custom-queries/${id}`, payload: { sql: 'select 2', params: [{ id: 'from', type: 'daterange', label: 'From', required: true }] } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ reason: 'dataset' });
+    expect((await deps.customQueries.get(id))?.sql).toBe('select 1');
+    expect(calls).toEqual([`follow ${id} select 2 1`]);
+  });
+
+  it('a_query_with_a_dataset_cannot_move_to_another_connector_and_one_without_can', async () => {
+    const { deps, calls } = withQueryDatasets();
+    deps.connectors.get = async (id: string) => ({ id, name: id, type: 'postgres', enabled: true } as any);
+    const app = await build(deps);
+    const id = await made(app);
+    expect((await app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'orders' } })).statusCode).toBe(200);
+    calls.length = 0;
+    const res = await app.inject({ method: 'PUT', url: `/api/custom-queries/${id}`, payload: { connectorId: 'c2' } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ reason: 'dataset' });
+    expect((await deps.customQueries.get(id))?.connectorId).toBe('c1');
+    expect(calls).toEqual([]);
+    const other = (await app.inject({ method: 'POST', url: '/api/custom-queries', payload: { name: 'Plain', connectorId: 'c1', sql: 'select 1', params: [] } })).json().id as string;
+    expect((await app.inject({ method: 'PUT', url: `/api/custom-queries/${other}`, payload: { connectorId: 'c2' } })).statusCode).toBe(200);
+    expect((await deps.customQueries.get(other))?.connectorId).toBe('c2');
+  });
+
+  it('a_dataset_save_and_a_connector_move_on_one_query_cannot_both_succeed', async () => {
+    let release: () => void = () => {};
+    let paused: () => void = () => {};
+    const atEligibility = new Promise<void>((r) => { paused = r; });
+    let hold = true;
+    const { deps } = withQueryDatasets({ afterRefusal: async () => { if (hold) { hold = false; paused(); await new Promise<void>((go) => { release = go; }); } } });
+    deps.connectors.get = async (id: string) => ({ id, name: id, type: 'postgres', enabled: true } as any);
+    const app = await build(deps);
+    const id = await made(app);
+    // POST is held after its eligibility check; PUT moves the query meanwhile.
+    const posting = app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'review' } });
+    await atEligibility;
+    const putting = app.inject({ method: 'PUT', url: `/api/custom-queries/${id}`, payload: { connectorId: 'c2' } });
+    await new Promise((r) => setTimeout(r, 20));
+    release();
+    const [post, put] = await Promise.all([posting, putting]);
+    expect([post.statusCode, put.statusCode].sort()).toEqual([200, 400]);
+    const row = (await app.inject({ method: 'GET', url: '/api/custom-queries' })).json().find((q: any) => q.id === id);
+    expect(row.dataset === null || row.connectorId === 'c1').toBe(true);
+  });
+
+  it('an_import_replace_that_breaks_the_dataset_is_refused_keeps_the_sql_and_is_not_audited', async () => {
+    const { deps, calls } = withQueryDatasets({ followError: new QueryDatasetRuleError('dataset q_orders: a query with parameters cannot be a dataset') });
+    deps.connectors.list = async () => [{ id: 'c1', name: 'Target Warehouse (Postgres)', type: 'postgres', enabled: true } as any];
+    const app = await build(deps);
+    const id = await made(app);
+    auditRecord.mockClear();
+    const file = { format: 'openldr.custom-queries', version: 1, exportedAt: '2026-01-01T00:00:00Z', queries: [{ name: 'Orders', sql: 'select 2', params: [] }] };
+    const res = await app.inject({ method: 'POST', url: '/api/custom-queries/import', payload: { file, replace: true } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().results).toEqual([{ name: 'Orders', outcome: 'refused', id, reason: 'dataset q_orders: a query with parameters cannot be a dataset' }]);
+    expect((await deps.customQueries.get(id))?.sql).toBe('select 1');
+    expect(calls).toEqual([`follow ${id} select 2 0`]);
+    expect(auditRecord).not.toHaveBeenCalled();
+  });
+
+  it('a_name_only_edit_follows_with_the_existing_sql_and_saves', async () => {
+    const { deps, calls } = withQueryDatasets();
+    const app = await build(deps);
+    const id = await made(app);
+    expect((await app.inject({ method: 'PUT', url: `/api/custom-queries/${id}`, payload: { name: 'Renamed' } })).statusCode).toBe(200);
+    expect(calls).toEqual([`follow ${id} select 1 0`]);
+  });
+
+  it('deleting_a_query_removes_its_dataset_first_and_a_refused_drop_keeps_the_query', async () => {
+    const ok = withQueryDatasets();
+    const app = await build(ok.deps);
+    const id = await made(app);
+    expect((await app.inject({ method: 'DELETE', url: `/api/custom-queries/${id}` })).statusCode).toBe(200);
+    expect(ok.calls).toEqual([`remove ${id}`]);
+    expect(await ok.deps.customQueries.get(id)).toBeNull();
+    const refused = withQueryDatasets({ removeError: new Error('cannot drop table dataset.q_orders because other objects depend on it') });
+    const app2 = await build(refused.deps);
+    const id2 = await made(app2);
+    const res = await app2.inject({ method: 'DELETE', url: `/api/custom-queries/${id2}` });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toContain('depend');
+    expect(await refused.deps.customQueries.get(id2)).not.toBeNull();
   });
 });

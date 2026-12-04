@@ -8,12 +8,12 @@ export interface QueryTransferFile {
   format: 'openldr.custom-queries'; version: number; exportedAt: string;
   queries: { name: string; sql: string; params: CustomQueryParam[]; group?: string }[];
 }
-export interface ImportResult { results: { name: string; outcome: 'created' | 'replaced' | 'skipped'; id: string }[] }
+export interface ImportResult { results: { name: string; outcome: 'created' | 'replaced' | 'skipped' | 'refused'; id: string; reason?: string }[] }
 export interface DatasetRef { id: string; name: string; rowCount: number }
-/** A dataset a content pack defines. It is the warehouse table `dataset.<name>`. `connectorId` is the
- *  warehouse connector to browse it through, or null where there is none. */
+/** A dataset a content pack defines, or one a saved query owns. It is the warehouse table
+ *  `dataset.<name>`. `connectorId` is the warehouse connector to browse it through, or null. */
 export interface PackDatasetRef {
-  name: string; ownerPack: string; group: string | null; rowCount: number | null; builtAt: string | null; buildMs: number | null;
+  name: string; ownerPack: string | null; sourceQueryId?: string | null; sourceQueryName?: string | null; group: string | null; rowCount: number | null; builtAt: string | null; buildMs: number | null;
   lastError: string | null; stale: boolean; connectorId: string | null;
 }
 export type ExplorerGroupKind = 'connector' | 'dataset';
@@ -37,6 +37,9 @@ export const queryApi = {
   datasets: () => authFetch('/api/query/datasets').then(j<DatasetRef[]>),
   warehouseDatasets: () => authFetch('/api/query/warehouse-datasets').then(j<PackDatasetRef[]>),
   rebuildDataset: (name: string) => authFetch(`/api/query/warehouse-datasets/${encodeURIComponent(name)}/rebuild`, { method: 'POST' }).then(j<DatasetBuildResult>),
+  /** Saves a custom query as the dataset `q_<name>` and builds it. A failed first build is in the result. */
+  saveAsDataset: (id: string, name: string) =>
+    authFetch(`/api/custom-queries/${encodeURIComponent(id)}/dataset`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).then(j<DatasetBuildResult>),
   removeDataset: (name: string) => authFetch(`/api/query/warehouse-datasets/${encodeURIComponent(name)}`, { method: 'DELETE' }).then(j<{ ok: true }>),
   // Groups of the Connectors and Datasets branches. Custom Queries has its own, above.
   explorerGroups: (kind: ExplorerGroupKind) => authFetch(`/api/query/groups/${kind}`).then(j<ExplorerGroups>),

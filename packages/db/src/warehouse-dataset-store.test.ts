@@ -70,3 +70,115 @@ describe('warehouse dataset store (pack datasets, migration 131)', () => {
     await db.destroy();
   });
 });
+
+describe('warehouse dataset store: datasets a saved query owns (migration 150)', () => {
+  it('putForQuery_inserts_a_query_dataset_with_ownerPack_null_and_sourceQueryId_set', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    expect(await store.get('q_orders')).toMatchObject({ name: 'q_orders', ownerPack: null, sourceQueryId: 'cq_1', sql: 'select 1', builtAtSeq: null });
+    await db.destroy();
+  });
+
+  it('putForQuery_with_new_sql_clears_the_build_and_with_the_same_sql_keeps_it', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    await store.markBuilt('q_orders', { seq: 5, ms: 10, rows: 2 });
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    expect((await store.get('q_orders'))?.builtAtSeq).toBe(5);
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 2' });
+    expect(await store.get('q_orders')).toMatchObject({ sql: 'select 2', builtAtSeq: null, rowCount: null });
+    await db.destroy();
+  });
+
+  it('putForQuery_refuses_a_name_a_pack_owns_or_another_query_owns', async () => {
+    const { db, store } = await world();
+    await store.replaceForPack('reports-zm', [{ name: 'q_taken', sql: 'select 1' }]);
+    await expect(store.putForQuery('cq_1', { name: 'q_taken', sql: 'select 2' })).rejects.toThrow('dataset q_taken belongs to reports-zm');
+    await store.putForQuery('cq_2', { name: 'q_mine', sql: 'select 3' });
+    await expect(store.putForQuery('cq_1', { name: 'q_mine', sql: 'select 4' })).rejects.toThrow('dataset q_mine belongs to query cq_2');
+    await db.destroy();
+  });
+
+  it('replaceForPack_refuses_a_name_a_query_dataset_owns', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_x', sql: 'select 1' });
+    await expect(store.replaceForPack('p', [{ name: 'q_x', sql: 'select 2' }])).rejects.toThrow('dataset q_x belongs to query cq_1');
+    await db.destroy();
+  });
+
+  it('getByQuery_finds_the_linked_row', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    expect((await store.getByQuery('cq_1'))?.name).toBe('q_orders');
+    expect(await store.getByQuery('cq_9')).toBeUndefined();
+    await db.destroy();
+  });
+
+  it('a_pack_save_leaves_query_datasets_alone', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    await store.replaceForPack('p', [{ name: 'abc', sql: 'select 2' }]);
+    await store.replaceForPack('p', []);
+    expect((await store.list()).map((d) => d.name)).toEqual(['q_orders']);
+    await db.destroy();
+  });
+});
+
+describe('warehouse dataset store: a query dataset changed under a save (Codex review of Task 1)', () => {
+  it('an update that writes no row is not reported as saved: the name taken meanwhile gives the owner refusal', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('first', { name: 'q_trial', sql: 'select 1' });
+    // After the save has read its own row, another request removes it and claims the name.
+    let selects = 0;
+    let done = false;
+    const hooked = (db as any).withPlugin({
+      transformQuery: (args: any) => args.node,
+      transformResult: async (args: any) => {
+        if (!done && args.result.rows && 'source_query_id' in (args.result.rows[0] ?? { source_query_id: null })) {
+          selects += 1;
+          if (selects === 2) {
+            done = true;
+            await store.remove('q_trial');
+            await store.putForQuery('second', { name: 'q_trial', sql: 'select 3' });
+          }
+        }
+        return args.result;
+      },
+    });
+    const racing = createWarehouseDatasetStore(hooked);
+    await expect(racing.putForQuery('first', { name: 'q_trial', sql: 'select 2' })).rejects.toThrow('dataset q_trial belongs to query second');
+    expect(await store.get('q_trial')).toMatchObject({ sourceQueryId: 'second', sql: 'select 3' });
+    expect(done).toBe(true);
+    await db.destroy();
+  });
+});
+
+describe('warehouse dataset store: a build is recorded only against the definition it built', () => {
+  it('markBuilt_and_markFailed_with_only_skip_a_row_whose_owner_or_sql_changed', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('new', { name: 'q_trial', sql: 'select 2' });
+    const old = { ownerPack: null, sourceQueryId: 'old', sql: 'select 1' };
+    await store.markBuilt('q_trial', { seq: 9, ms: 5, rows: 1 }, old);
+    await store.markFailed('q_trial', 'boom', 9, old);
+    expect(await store.get('q_trial')).toMatchObject({ builtAtSeq: null, lastError: null });
+    await store.markBuilt('q_trial', { seq: 9, ms: 5, rows: 1 }, { ownerPack: null, sourceQueryId: 'new', sql: 'select 2' });
+    expect(await store.get('q_trial')).toMatchObject({ builtAtSeq: 9, rowCount: 1 });
+    await db.destroy();
+  });
+});
+
+describe('warehouse dataset store: updateForQuery never inserts', () => {
+  it('updates_only_a_row_with_that_owner_and_name_that_is_not_being_deleted', async () => {
+    const { db, store } = await world();
+    expect(await store.updateForQuery('cq_1', 'q_x', 'select 2')).toBe(false);
+    expect(await store.list()).toEqual([]);
+    await store.putForQuery('cq_1', { name: 'q_x', sql: 'select 1' });
+    expect(await store.updateForQuery('cq_1', 'q_other', 'select 2')).toBe(false);
+    await store.markDeleting('q_x', { ownerPack: null, sourceQueryId: 'cq_1' }, true);
+    expect(await store.updateForQuery('cq_1', 'q_x', 'select 2')).toBe(false);
+    await store.markDeleting('q_x', { ownerPack: null, sourceQueryId: 'cq_1' }, false);
+    expect(await store.updateForQuery('cq_1', 'q_x', 'select 2')).toBe(true);
+    expect((await store.get('q_x'))?.sql).toBe('select 2');
+    await db.destroy();
+  });
+});

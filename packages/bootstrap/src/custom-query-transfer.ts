@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { QueryDatasetRuleError } from './warehouse-datasets';
 import { z } from 'zod';
 import { CustomQueryInputSchema, validateSelectSqlForSave } from '@openldr/dashboards';
 import type { CustomQueryGroupStore, CustomQueryParam, CustomQueryStore } from '@openldr/db';
@@ -14,8 +15,9 @@ export interface CustomQueryFile {
    *  than groups drops it, because the file schema ignores fields it does not know. */
   queries: { name: string; sql: string; params: CustomQueryParam[]; group?: string }[];
 }
-export type ImportOutcome = 'created' | 'replaced' | 'skipped';
-export interface ImportResult { results: { name: string; outcome: ImportOutcome; id: string }[] }
+/** `refused`: a replace that would break the dataset the query owns; the query keeps its SQL. */
+export type ImportOutcome = 'created' | 'replaced' | 'skipped' | 'refused';
+export interface ImportResult { results: { name: string; outcome: ImportOutcome; id: string; reason?: string }[] }
 export interface TransferDeps {
   customQueries: CustomQueryStore;
   customQueryGroups: Pick<CustomQueryGroupStore, 'list' | 'getByName' | 'create'>;
@@ -23,6 +25,12 @@ export interface TransferDeps {
   newId?: () => string;
   newGroupId?: () => string;
   now?: () => Date;
+  /** Saved-query datasets. Given, a replace runs under the query's lock and keeps the query's dataset in
+   *  step; one that breaks the dataset rules is refused for that query alone. */
+  datasets?: {
+    guard<T>(queryId: string, fn: () => Promise<T>): Promise<T>;
+    follow(queryId: string, sql: string, params: unknown[]): Promise<void>;
+  };
 }
 
 export class CustomQueryTransferError extends Error {}
@@ -115,7 +123,9 @@ export async function importCustomQueries(
   // arrange: whether the import may create groups and put queries in them. Arranging the list needs
   // query.manage (demo.4 item 13), so a caller without it imports the queries with no group. A
   // pack install and a caller with query.manage arrange; the default keeps that.
-  opts: { connectorName?: string; replace: boolean; arrange?: boolean },
+  // expect: the query id each name had when the caller checked it (null: none). A name that now maps to
+  // another query stops the import before any write (Codex review of Task 5).
+  opts: { connectorName?: string; replace: boolean; arrange?: boolean; expect?: Map<string, string | null> },
 ): Promise<ImportResult> {
   const arrange = opts.arrange ?? true;
   const { parsed, checked } = validateFile(file);
@@ -124,6 +134,9 @@ export async function importCustomQueries(
   const existing = new Map<string, { id: string; groupId: string | null }>();
   for (const query of parsed.queries) {
     const hit = await deps.customQueries.getByName(query.name);
+    if (opts.expect?.has(query.name) && (hit?.id ?? null) !== opts.expect.get(query.name)) {
+      throw new CustomQueryTransferError(`the saved query ${query.name} changed during the import; try again`);
+    }
     if (hit) existing.set(query.name, { id: hit.id, groupId: hit.groupId ?? null });
   }
 
@@ -156,11 +169,23 @@ export async function importCustomQueries(
       if (arrange && query.group) await deps.customQueries.setGroup(id, await groupFor(query.group));
       results.push({ name: query.name, outcome: 'created', id });
     } else if (opts.replace) {
-      await deps.customQueries.update(hit.id, { sql: query.sql, params: query.params });
-      // Only a query with no group joins the file's group. A query someone has already put in a
-      // group stays there, so reinstalling a pack does not undo that.
-      if (arrange && query.group && hit.groupId === null) await deps.customQueries.setGroup(hit.id, await groupFor(query.group));
-      results.push({ name: query.name, outcome: 'replaced', id: hit.id });
+      const replace = async (): Promise<void> => {
+        if (deps.datasets) {
+          try {
+            await deps.datasets.follow(hit.id, query.sql, query.params);
+          } catch (err) {
+            if (!(err instanceof QueryDatasetRuleError)) throw err;
+            results.push({ name: query.name, outcome: 'refused', id: hit.id, reason: err.message });
+            return;
+          }
+        }
+        await deps.customQueries.update(hit.id, { sql: query.sql, params: query.params });
+        // Only a query with no group joins the file's group. A query someone has already put in a
+        // group stays there, so reinstalling a pack does not undo that.
+        if (arrange && query.group && hit.groupId === null) await deps.customQueries.setGroup(hit.id, await groupFor(query.group));
+        results.push({ name: query.name, outcome: 'replaced', id: hit.id });
+      };
+      await (deps.datasets ? deps.datasets.guard(hit.id, replace) : replace());
     } else {
       results.push({ name: query.name, outcome: 'skipped', id: hit.id });
     }

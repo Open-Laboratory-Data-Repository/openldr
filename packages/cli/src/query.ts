@@ -4,7 +4,7 @@ import {
   createAppContext, createDbContext, explorerGroupName, exportCustomQueries, importCustomQueries, recordAuditEvent,
   type ImportResult,
 } from '@openldr/bootstrap';
-import { createCustomQueryGroupStore, createCustomQueryStore, referenceCapture } from '@openldr/db';
+import { createCustomQueryGroupStore, createCustomQueryStore, queryLockKey, referenceCapture, withAdvisoryLock } from '@openldr/db';
 import { cliActor } from './cli-actor';
 import { redactError } from './redact-error';
 import { servedCaller } from './served-caller';
@@ -31,6 +31,11 @@ function buildDeps(ctx: Awaited<ReturnType<typeof createAppContext>>) {
     customQueries: createCustomQueryStore(ctx.internalDb, referenceCapture),
     customQueryGroups: createCustomQueryGroupStore(ctx.internalDb),
     connectors: { list: () => ctx.connectors.list() },
+    // A replace keeps the query's dataset in step, under the lock the server takes for the same query.
+    datasets: {
+      guard: <T>(queryId: string, fn: () => Promise<T>) => withAdvisoryLock(ctx.cfg.INTERNAL_DATABASE_URL, queryLockKey(queryId), fn),
+      follow: (queryId: string, sql: string, params: unknown[]) => ctx.warehouseDatasets.followQuery(queryId, sql, params),
+    },
   };
 }
 
@@ -71,8 +76,9 @@ function namesIn(file: unknown): string[] {
 
 function formatImportHuman(result: ImportResult): string {
   const count = (o: string) => result.results.filter((r) => r.outcome === o).length;
-  const lines = result.results.map((r) => `${r.outcome.padEnd(8)}  ${r.name}`);
-  lines.push(`${count('created')} created, ${count('replaced')} replaced, ${count('skipped')} skipped.`);
+  // A refused replace says why: the query owns a dataset its new SQL would break, so it keeps its SQL.
+  const lines = result.results.map((r) => `${r.outcome.padEnd(8)}  ${r.name}${r.reason ? `: ${r.reason}` : ''}`);
+  lines.push(`${count('created')} created, ${count('replaced')} replaced, ${count('skipped')} skipped, ${count('refused')} refused.`);
   return lines.join('\n');
 }
 
@@ -120,7 +126,7 @@ export async function runQueryImport(file: string, opts: QueryImportOpts): Promi
     const result = await importCustomQueries(deps, parsed, { connectorName: opts.connector, replace: opts.force, arrange: manages });
 
     for (const r of result.results) {
-      if (r.outcome === 'skipped') continue;
+      if (r.outcome !== 'created' && r.outcome !== 'replaced') continue;
       const after = await deps.customQueries.get(r.id);
       await recordAuditEvent(ctx, cliActor(), {
         action: r.outcome === 'created' ? 'customQuery.create' : 'customQuery.update',

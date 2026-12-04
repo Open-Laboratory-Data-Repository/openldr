@@ -124,6 +124,21 @@ describe('runQueryImport', () => {
     expect(text).toMatch(/1 created, 0 replaced, 1 skipped/);
   });
 
+  it('names a refused replace with its reason, counts it, and does not audit it', async () => {
+    mocks.importCustomQueries.mockResolvedValue({
+      results: [
+        { name: 'A', outcome: 'refused', id: 'cq_1', reason: 'dataset q_a: a query with parameters cannot be a dataset' },
+        { name: 'B', outcome: 'replaced', id: 'cq_2' },
+      ],
+    });
+    const code = await runQueryImport(writeInput(), { force: true, json: false });
+    expect(code).toBe(0);
+    const text = out.join('');
+    expect(text).toMatch(/refused\s+A: dataset q_a: a query with parameters cannot be a dataset/);
+    expect(text).toMatch(/0 created, 1 replaced, 0 skipped, 1 refused/);
+    expect(mocks.recordAuditEvent.mock.calls.map((c: unknown[]) => (c[2] as { entityId: string }).entityId)).toEqual(['cq_2']);
+  });
+
   it('passes replace only when --force is set, and the connector name', async () => {
     mocks.importCustomQueries.mockResolvedValue({ results: [] });
     await runQueryImport(writeInput(), { force: false, json: false });

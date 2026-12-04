@@ -1,6 +1,6 @@
 import type { Kysely } from 'kysely';
 import {
-  buildWarehouseDataset, dropWarehouseDataset,
+  assertDatasetName, buildWarehouseDataset, DatasetSupersededError, dropWarehouseDataset,
   type ExplorerGroupStore, type InternalSchema, type WarehouseDataset, type WarehouseDatasetDef, type WarehouseDatasetStore,
 } from '@openldr/db';
 import { validateSelectSql } from '@openldr/dashboards';
@@ -15,6 +15,13 @@ import { readWarehouseReading } from './warehouse-status';
 export type PackDataset = WarehouseDatasetDef;
 
 export interface DatasetBuildResult { name: string; ok: boolean; rows?: number; ms?: number; error?: string }
+
+/** A saved query's SQL or parameters break the dataset rules: one read-only SELECT, no parameters.
+ *  The caller refuses the change to the query, which keeps its old SQL and its dataset. */
+export class QueryDatasetRuleError extends Error {}
+
+/** A saved query's dataset is `dataset.q_<name>`, so it never takes a pack's name (design decision 11). */
+export const QUERY_DATASET_PREFIX = 'q_';
 
 export interface WarehouseDatasetService {
   list(): Promise<WarehouseDataset[]>;
@@ -32,6 +39,16 @@ export interface WarehouseDatasetService {
   refreshDue(): Promise<string[]>;
   /** Drops the built table and forgets the dataset. */
   remove(name: string): Promise<void>;
+  /** Saves `sql` as the dataset `q_<name>` that query `queryId` owns, and builds it in its turn. Throws,
+   *  writing nothing, for a warehouse that is not PostgreSQL, a bad name, SQL that is not one read-only
+   *  SELECT (QueryDatasetRuleError), or a query that already has a dataset. A failed build is reported. */
+  saveForQuery(queryId: string, sql: string, name: string): Promise<DatasetBuildResult>;
+  /** Keeps the dataset of query `queryId` in step with its new SQL: nothing when it has none. Throws
+   *  QueryDatasetRuleError, writing nothing, when `params` is not empty or the SQL is not one SELECT.
+   *  Rebuilds when the SQL changed. */
+  followQuery(queryId: string, sql: string, params: unknown[]): Promise<void>;
+  /** Drops the table and forgets the dataset of query `queryId`, in its turn. Nothing when it has none. */
+  removeForQuery(queryId: string): Promise<void>;
   /** True while a build runs in this process. */
   building(): boolean;
 }
@@ -46,6 +63,15 @@ export interface WarehouseDatasetDeps {
   logger: { info(o: unknown, m?: string): void; warn(o: unknown, m?: string): void; error(o: unknown, m?: string): void };
   build?: typeof buildWarehouseDataset;
   drop?: typeof dropWarehouseDataset;
+}
+
+/** Throws QueryDatasetRuleError when a saved query's SQL is not one read-only SELECT. */
+function checkQuerySql(name: string, sql: string): void {
+  try {
+    validateSelectSql(sql, 'postgres');
+  } catch (err) {
+    throw new QueryDatasetRuleError(`dataset ${name}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** One sentence for the screen and the stored row: the first line, with secrets masked. The lines
@@ -71,6 +97,22 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
   }
 
   async function buildOne(def: WarehouseDataset | (PackDataset & { name: string })): Promise<DatasetBuildResult> {
+    // Build what is saved now, not what the caller read earlier: a dataset deleted, or a query's SQL
+    // changed, while this build waited its turn must not come back as an old table (Codex review of
+    // Task 3). A dataset that is gone is skipped and nothing is recorded.
+    const current = await deps.store.get(def.name);
+    if (!current || current.deleting) return { name: def.name, ok: false, error: `no dataset named ${def.name}` };
+    def = current;
+    // Another process (a CLI command beside the server) has its own queue, so only the warehouse lock
+    // orders us. The builder asks this under that lock, and the result is recorded only against the
+    // definition built (Codex review of Task 3).
+    const only = { ownerPack: current.ownerPack, sourceQueryId: current.sourceQueryId, sql: current.sql };
+    const indexesNow = JSON.stringify(current.indexes);
+    const stillCurrent = async (): Promise<boolean> => {
+      const now = await deps.store.get(current.name);
+      return !!now && !now.deleting && now.ownerPack === only.ownerPack && now.sourceQueryId === only.sourceQueryId
+        && now.sql === only.sql && JSON.stringify(now.indexes) === indexesNow;
+    };
     // Read BEFORE the build, and it is what the WAREHOUSE has reached (`cursor`), not the newest
     // change saved (`head`). A table built during an import holds only what the warehouse held, so
     // it must read as out of date until the warehouse has caught up and it is built again. A record
@@ -78,16 +120,40 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     const before = await readWarehouseReading(deps.internalDb);
     const started = Date.now();
     try {
-      const { rows } = await build(deps.warehouseDb, { name: def.name, sql: def.sql, indexes: def.indexes });
+      const { rows } = await build(deps.warehouseDb, { name: def.name, sql: def.sql, indexes: def.indexes }, { stillCurrent });
       const ms = Date.now() - started;
-      await deps.store.markBuilt(def.name, { seq: before.cursor, ms, rows });
+      await deps.store.markBuilt(def.name, { seq: before.cursor, ms, rows }, only);
       return { name: def.name, ok: true, rows, ms };
     } catch (err) {
       const error = errorText(err);
-      await deps.store.markFailed(def.name, error, before.head);
+      // Its definition was deleted or replaced: nothing was published, and nothing is recorded.
+      if (err instanceof DatasetSupersededError) return { name: def.name, ok: false, error };
+      await deps.store.markFailed(def.name, error, before.head, only);
       deps.logger.warn({ dataset: def.name, error }, 'a pack dataset failed to build; the last good table stays');
       return { name: def.name, ok: false, error };
     }
+  }
+
+  /** Deletes a dataset: the definition first, so a build from now on finds it gone and publishes
+   *  nothing; then the table, under the name's lock, unless a definition holds the name again by then.
+   *  The definition goes only while `d`'s owner still owns it (Codex review of Task 3). */
+  async function forget(d: WarehouseDataset): Promise<void> {
+    const owner = { ownerPack: d.ownerPack, sourceQueryId: d.sourceQueryId };
+    // Marked first, so a build from now on treats it as gone. The row itself stays until the table is
+    // really dropped: a drop PostgreSQL refuses (a view depends on the table) clears the mark and leaves
+    // the dataset listed, so the delete can be tried again (Codex review of Task 3). Nothing cascades.
+    if (!(await deps.store.markDeleting(d.name, owner, true))) return;
+    try {
+      await drop(deps.warehouseDb, d.name, { stillGone: async () => {
+        const now = await deps.store.get(d.name);
+        return !now || (now.deleting && now.ownerPack === owner.ownerPack && now.sourceQueryId === owner.sourceQueryId);
+      } });
+    } catch (err) {
+      await deps.store.markDeleting(d.name, owner, false);
+      throw err;
+    }
+    await deps.store.remove(d.name, owner);
+    await deps.groups.forgetItem('dataset', d.name);
   }
 
   /** True when the dataset was never built, or the warehouse has changed since its last build. */
@@ -101,6 +167,9 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
 
     async check(ownerPack, defs) {
       if (deps.engine !== 'postgres') throw new Error('datasets need a PostgreSQL warehouse');
+      for (const def of defs) {
+        if (def.name.startsWith(QUERY_DATASET_PREFIX)) throw new Error(`dataset ${def.name}: names starting ${QUERY_DATASET_PREFIX} are kept for saved queries`);
+      }
       for (const def of defs) {
         try {
           validateSelectSql(def.sql, 'postgres');
@@ -120,7 +189,10 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       const removed = await deps.store.replaceForPack(ownerPack, defs);
       // A dataset this version of the pack no longer lists: its table goes too, or it would stay in
       // the warehouse with old rows, in no list, with nothing able to delete it.
-      for (const name of removed) { await inTurn(() => drop(deps.warehouseDb, name)); await deps.groups.forgetItem('dataset', name); }
+      for (const name of removed) {
+        await inTurn(() => drop(deps.warehouseDb, name, { stillGone: async () => !(await deps.store.get(name)) }));
+        await deps.groups.forgetItem('dataset', name);
+      }
       // Where it came from shows in the list: a new dataset starts in a group named for its pack.
       // One a person has since moved, or taken out of every group, stays where they put it.
       for (const def of defs) await deps.groups.placeIfUnplaced('dataset', def.name, ownerPack);
@@ -149,7 +221,7 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       // Out of date: never built, or built before the newest change. One whose build failed is left
       // alone until a newer change exists: without that, a dataset that cannot build was rebuilt
       // every tick, reading whole warehouse tables each time.
-      const stale = (await deps.store.list()).filter((d) => (d.builtAtSeq === null || d.builtAtSeq < reading.head)
+      const stale = (await deps.store.list()).filter((d) => !d.deleting && (d.builtAtSeq === null || d.builtAtSeq < reading.head)
         && !(d.failedAtSeq !== null && d.failedAtSeq >= reading.head));
       if (stale.length === 0) return [];
       return inTurn(async () => {
@@ -166,14 +238,48 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     },
 
     async remove(name) {
-      if (!(await deps.store.get(name))) throw new Error(`no dataset named ${name}`);
-      await inTurn(async () => {
-        await drop(deps.warehouseDb, name);
-        await deps.store.remove(name);
-        await deps.groups.forgetItem('dataset', name);
-      });
+      const d = await deps.store.get(name);
+      if (!d) throw new Error(`no dataset named ${name}`);
+      await inTurn(() => forget(d));
     },
 
+    async saveForQuery(queryId, sql, name) {
+      if (deps.engine !== 'postgres') throw new Error('datasets need a PostgreSQL warehouse');
+      const full = `${QUERY_DATASET_PREFIX}${name}`;
+      assertDatasetName(full);
+      checkQuerySql(full, sql);
+      // In its turn, so a deletion queued before it finishes first. newOnly: two saves of one query at
+      // once cannot both pass a check made first; the store's claim refuses the second, so no first
+      // table is left behind under a renamed row.
+      return inTurn(async () => {
+        await deps.store.putForQuery(queryId, { name: full, sql }, { newOnly: true });
+        return buildOne({ name: full, sql });
+      });
+    },
+    async followQuery(queryId, sql, params) {
+      // Decided before the build queue: a query with no dataset, an unchanged SQL, or a change that
+      // breaks the rules never waits behind builds (final review). The per-query lock every caller holds
+      // stops a dataset save landing in between.
+      const mine = await deps.store.getByQuery(queryId);
+      if (!mine) return;
+      if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
+      checkQuerySql(mine.name, sql);
+      if (mine.sql === sql) return;
+      // The update and build take their turn. Update only: when the dataset was deleted or is being
+      // deleted since it was read, nothing matches and nothing is recreated or built.
+      await inTurn(async () => {
+        if (!(await deps.store.updateForQuery(queryId, mine.name, sql))) return;
+        await buildOne({ name: mine.name, sql, indexes: mine.indexes });
+      });
+    },
+    async removeForQuery(queryId) {
+      // A query with no dataset never waits behind builds (final review).
+      if (!(await deps.store.getByQuery(queryId))) return;
+      await inTurn(async () => {
+        const mine = await deps.store.getByQuery(queryId);
+        if (mine) await forget(mine);
+      });
+    },
     building: () => waiting > 0,
   };
   return service;
@@ -244,7 +350,7 @@ export async function withDatasetMessage<T>(operation: () => Promise<T>): Promis
 /** One dataset as a list shows it. `stale` is true when the warehouse has changed since its last
  *  build, or it was never built. */
 export interface DatasetListItem {
-  name: string; ownerPack: string; group: string | null; rowCount: number | null; builtAt: string | null; buildMs: number | null; lastError: string | null; stale: boolean;
+  name: string; ownerPack: string | null; sourceQueryId: string | null; group: string | null; rowCount: number | null; builtAt: string | null; buildMs: number | null; lastError: string | null; stale: boolean;
 }
 
 /** The list for the Query page and the CLI: one definition of `stale` for both. */
@@ -253,7 +359,7 @@ export async function listDatasetsWithState(
 ): Promise<DatasetListItem[]> {
   const [all, reading, placed] = await Promise.all([service.list(), readWarehouseReading(internalDb), groups.itemGroups('dataset')]);
   return all.map((d) => ({
-    name: d.name, ownerPack: d.ownerPack, group: placed[d.name] ?? null, rowCount: d.rowCount, builtAt: d.builtAt, buildMs: d.buildMs, lastError: d.lastError,
+    name: d.name, ownerPack: d.ownerPack, sourceQueryId: d.sourceQueryId, group: placed[d.name] ?? null, rowCount: d.rowCount, builtAt: d.builtAt, buildMs: d.buildMs, lastError: d.lastError,
     stale: d.builtAtSeq === null || d.builtAtSeq < reading.head,
   }));
 }

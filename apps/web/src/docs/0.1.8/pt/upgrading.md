@@ -297,6 +297,10 @@ Não tem nada a fazer antes de arrancar o novo ficheiro compose. Um `.env` antig
 
 Para os gerir nessa página, execute de novo o instalador na pasta de instalação. [Variáveis de ambiente](/docs/environment) diz o que ele move e o que deixa.
 
+## Consultas guardadas de pacotes de conteúdo instalados antes
+
+A partir desta versão uma consulta guardada pode ser mantida como conjunto de dados, mas não uma consulta que um pacote de conteúdo acrescentou. A atualização encontra cada consulta de pacote no registo de auditoria, que regista cada instalação de pacote. Se o registo de auditoria foi limpo antes da atualização (Definições, Zona de perigo), a consulta de um pacote não se distingue de uma escrita por uma pessoa, e a página Query oferece **Guardar como conjunto de dados** para ela. Deixe essa consulta como está, ou guarde uma cópia com outro nome e use a cópia.
+
 ## Verificar antes de retomar tráfego
 
 Inicie a API nova apenas após migração e cópia concluídas. Se o tráfego já voltou, reconcilie entregas e efeitos externos antes de restaurar um estado antigo.

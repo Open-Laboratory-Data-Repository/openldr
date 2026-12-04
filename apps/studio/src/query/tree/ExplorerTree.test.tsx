@@ -5,6 +5,9 @@ import { ExplorerTree, dropMove, groupDropId, groupQueries, queryDragId } from '
 import { queryApi } from '../api';
 import { useQueryStore } from '../store';
 import type { CustomQuery } from '../custom-query-types';
+import { toast } from 'sonner';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }, Toaster: () => null }));
 
 vi.mock('../api', () => ({ queryApi: {
   connectors: vi.fn(async () => [{ id: 'c1', name: 'PG', type: 'postgres' }]),
@@ -35,6 +38,7 @@ vi.mock('../api', () => ({ queryApi: {
   createGroup: vi.fn(async () => ({ id: 'g3' })),
   renameGroup: vi.fn(async () => ({ ok: true })),
   removeGroup: vi.fn(async () => ({ ok: true })),
+  saveAsDataset: vi.fn(async (_id: string, name: string) => ({ name: `q_${name}`, ok: true, rows: 12, ms: 40 })),
 } }));
 
 let caps: string[] | 'all' = 'all';
@@ -385,3 +389,117 @@ describe('groups for connectors in the explorer', () => {
   });
 });
 
+describe('Save a custom query as a dataset (Task 6)', () => {
+  const rows = [
+    { id: 'cq1', name: 'Monthly Orders', connectorId: 'c1', sql: 'select 1', params: [], groupId: null, dataset: null, datasetRefusal: null },
+    { id: 'cq2', name: 'By date', connectorId: 'c1', sql: 'select 2', params: [], groupId: null, dataset: null, datasetRefusal: 'parameters' },
+    { id: 'cq3', name: 'Owned', connectorId: 'c1', sql: 'select 3', params: [], groupId: null, dataset: 'q_owned', datasetRefusal: null },
+  ];
+  beforeEach(() => { caps = 'all'; vi.mocked(queryApi.list).mockResolvedValue(rows as never); });
+
+  async function openList() {
+    render(<ExplorerTree />);
+    fireEvent.click(await screen.findByText('Custom Queries'));
+    await screen.findByText('Monthly Orders');
+  }
+
+  it('saves a query as a dataset from its menu, offering a name made from the query name', async () => {
+    await openList();
+    openMenu(screen.getByRole('button', { name: 'Actions for “Monthly Orders”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Save as dataset' }));
+    const field = await screen.findByLabelText('Name');
+    expect((field as HTMLInputElement).value).toBe('monthly_orders');
+    fireEvent.change(field, { target: { value: 'orders' } });
+    openMenu(screen.getByRole('button', { name: 'Name actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Save' }));
+    await waitFor(() => expect(queryApi.saveAsDataset).toHaveBeenCalledWith('cq1', 'orders'));
+  });
+
+  it('shows why a query cannot be a dataset, and the dataset a query already has, without offering to save', async () => {
+    await openList();
+    openMenu(screen.getByRole('button', { name: 'Actions for “By date”' }));
+    const refused = await screen.findByRole('menuitem', { name: /Save as dataset/ });
+    expect(refused).toHaveAttribute('aria-disabled', 'true');
+    expect(refused).toHaveTextContent('Queries with parameters cannot be saved as a dataset');
+    fireEvent.keyDown(refused, { key: 'Escape' });
+    openMenu(screen.getByRole('button', { name: 'Actions for “Owned”' }));
+    const owned = await screen.findByRole('menuitem', { name: /Dataset: q_owned/ });
+    expect(owned).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('says that deleting a query deletes its dataset too', async () => {
+    await openList();
+    openMenu(screen.getByRole('button', { name: 'Actions for “Owned”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete query' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('This query has the dataset q_owned. Deleting the query deletes the dataset too.');
+  });
+
+  it('names the owning query in a dataset’s details', async () => {
+    vi.mocked(queryApi.warehouseDatasets).mockResolvedValueOnce([
+      { name: 'q_owned', ownerPack: null, sourceQueryId: 'cq3', sourceQueryName: 'Owned', group: null, rowCount: 3, builtAt: '2026-12-04T00:00:00.000Z', buildMs: 10, lastError: null, stale: false, connectorId: 'c1' },
+    ] as never);
+    render(<ExplorerTree />);
+    fireEvent.click(await screen.findByText('Datasets'));
+    const row = await screen.findByText('q_owned');
+    openMenu(within(row.closest('div')!.parentElement!).getAllByRole('button').at(-1)!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Details' }));
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).toHaveTextContent('From query');
+    expect(sheet).toHaveTextContent('Owned');
+  });
+});
+
+describe('Save as dataset keeps both lists right (Codex review of Task 6)', () => {
+  const owned = [
+    { id: 'cq3', name: 'Owned', connectorId: 'c1', sql: 'select 3', params: [], groupId: null, dataset: 'q_owned', datasetRefusal: null },
+  ];
+  const ownedDataset = { name: 'q_owned', ownerPack: null, sourceQueryId: 'cq3', sourceQueryName: 'Owned', group: null, rowCount: 3, builtAt: '2026-12-04T00:00:00.000Z', buildMs: 10, lastError: null, stale: false, connectorId: 'c1' };
+  beforeEach(() => { caps = 'all'; vi.mocked(queryApi.list).mockResolvedValue(owned as never); vi.mocked(queryApi.warehouseDatasets).mockResolvedValue([ownedDataset] as never); });
+
+  async function datasetMenu() {
+    const row = await screen.findByText('q_owned');
+    openMenu(within(row.closest('div')!.parentElement!).getAllByRole('button').at(-1)!);
+  }
+
+  it('deleting a query dataset says how to bring it back and reloads the queries', async () => {
+    render(<ExplorerTree />);
+    fireEvent.click(await screen.findByText('Datasets'));
+    await datasetMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete dataset' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).not.toHaveTextContent('pack');
+    expect(dialog).toHaveTextContent('Save the query Owned as a dataset again to bring it back.');
+    const listCalls = vi.mocked(queryApi.list).mock.calls.length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete dataset' }));
+    await waitFor(() => expect(queryApi.removeDataset).toHaveBeenCalledWith('q_owned'));
+    await waitFor(() => expect(vi.mocked(queryApi.list).mock.calls.length).toBeGreaterThan(listCalls));
+  });
+
+  it('the details of a query dataset do not say a pack built it', async () => {
+    render(<ExplorerTree />);
+    fireEvent.click(await screen.findByText('Datasets'));
+    await datasetMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Details' }));
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).not.toHaveTextContent('content pack');
+  });
+
+  it('deleting a query reloads the datasets, and a refused delete says why and keeps both', async () => {
+    render(<ExplorerTree />);
+    fireEvent.click(await screen.findByText('Custom Queries'));
+    await screen.findByText('Owned');
+    const before = vi.mocked(queryApi.warehouseDatasets).mock.calls.length;
+    openMenu(screen.getByRole('button', { name: 'Actions for “Owned”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete query' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete query' }));
+    await waitFor(() => expect(vi.mocked(queryApi.warehouseDatasets).mock.calls.length).toBeGreaterThan(before));
+
+    vi.mocked(queryApi.remove).mockRejectedValueOnce(new Error('cannot drop table dataset.q_owned because other objects depend on it'));
+    openMenu(screen.getByRole('button', { name: 'Actions for “Owned”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete query' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete query' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Owned was not deleted: cannot drop table dataset.q_owned because other objects depend on it'));
+    expect(screen.getByText('Owned')).toBeInTheDocument();
+  });
+});

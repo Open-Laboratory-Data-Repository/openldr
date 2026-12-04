@@ -11,6 +11,7 @@ import compress from '@fastify/compress';
 import { requireOidcIssuer, resolveAuthCapabilities, type AuthSelectionConfig } from '@openldr/config';
 import { appError } from '@openldr/core';
 import { createConnectorDialectLookup, listDatasetsWithState, DEFAULT_CONNECTOR_NAME, type AppContext } from '@openldr/bootstrap';
+import { queryDatasetDeps } from './query-dataset-deps';
 import { registerReportRoutes } from './reports-routes';
 import { registerTerminologyRoutes } from './terminology-routes';
 import { gateTerminologyReads } from './terminology-read-gate';
@@ -233,13 +234,16 @@ export async function buildApp(ctx: AppContext) {
       // getByName returns WorkflowDataset | undefined; map absent → null for the route contract.
       getByName: async (name) => (await ctx.workflows.datasets.getByName(name)) ?? null,
     },
+    queryDatasets: queryDatasetDeps(ctx),
     warehouseDatasets: {
       list: async () => {
         const rows = await listDatasetsWithState(ctx.warehouseDatasets, ctx.internalDb, ctx.explorerGroups);
         if (rows.length === 0) return [];
         // Datasets are PostgreSQL warehouse tables, browsed through the seeded warehouse connector.
         const connectorId = (await ctx.connectors.list()).find((c) => c.name === DEFAULT_CONNECTOR_NAME && c.enabled)?.id ?? null;
-        return rows.map((r) => ({ ...r, connectorId }));
+        // A saved query's dataset names the query, where a pack dataset names its pack.
+        const queryNames = new Map((await createCustomQueryStore(ctx.internalDb).list()).map((q) => [q.id, q.name]));
+        return rows.map((r) => ({ ...r, connectorId, sourceQueryName: r.sourceQueryId ? queryNames.get(r.sourceQueryId) ?? null : null }));
       },
       rebuild: async (name) => (await ctx.warehouseDatasets.rebuild(name))[0]!,
       remove: (name) => ctx.warehouseDatasets.remove(name),

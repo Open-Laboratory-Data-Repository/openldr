@@ -342,7 +342,7 @@ Abra os pontos do painel e selecione Import. Uma definição inválida impede a 
 
 Use esta tarefa quando um workflow já preparou as linhas necessárias. As outras tarefas deste guia não exigem conjuntos de dados de workflow.
 
-A página Query não cria conjuntos de dados. Para criar um, adicione **Materialize Dataset** depois de um passo **SQL Query** num workflow, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
+Para criar um conjunto de dados a partir de uma consulta guardada, veja **Guardar uma consulta como conjunto de dados** abaixo. Um workflow também pode guardar o seu resultado como conjunto de dados: adicione **Materialize Dataset** depois de um passo **SQL Query**, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
 
 ### 1. Expandir Datasets
 
@@ -387,6 +387,30 @@ Um conjunto de dados começa num grupo com o nome do pacote que o instalou. A se
 O OpenLDR também reconstrói os conjuntos de dados sozinho, quando o armazém fica atualizado. Durante uma importação grande, nada é reconstruído até a importação terminar. Por isso, um relatório que lê um conjunto de dados pode estar uma reconstrução atrás do armazém. A linha **Armazém** em [Activity](/docs/activity) mostra «a reconstruir conjuntos de dados» enquanto isso decorre.
 
 Num terminal, `openldr db datasets list` mostra a mesma lista e `openldr db datasets rebuild` reconstrói-os.
+
+## Guardar uma consulta como conjunto de dados
+
+Use esta tarefa quando uma consulta guardada é lenta e relatórios ou outras consultas a leem muitas vezes. Guardá-la como conjunto de dados corre-a uma vez e mantém as suas linhas na tabela do armazém `dataset.q_` seguida do nome que escolher. O OpenLDR reconstrói-a quando o armazém ou a consulta muda. Precisa de **Gerir consultas guardadas**.
+
+### 1. Abrir o menu da consulta
+
+Em **Custom Queries**, selecione os pontos ao lado da consulta guardada.
+
+### 2. Escolher Guardar como conjunto de dados
+
+Selecione **Guardar como conjunto de dados**. Quando a consulta não pode ser um conjunto de dados, a entrada fica cinzenta e diz porquê: tem parâmetros, não lê o armazém, vem incluída no OpenLDR, ou veio de um pacote de conteúdo ou do central.
+
+### 3. Dar nome ao conjunto de dados
+
+O **Nome** proposto vem do nome da consulta. Mude-o se quiser: letras minúsculas, algarismos e sublinhados simples, a começar por uma letra. Abra os pontos e selecione **Guardar**.
+
+**Resultado esperado:** Uma mensagem dá o nome do conjunto de dados e o número de linhas. Aparece em **Datasets**, e os seus **Details** indicam a consulta de origem.
+
+Uma consulta com parâmetros não pode ser um conjunto de dados. Retire o filtro de datas da consulta, guarde todo o resultado como conjunto de dados, e filtre o conjunto de dados nas consultas e relatórios que o leem.
+
+Editar a consulta reconstrói o seu conjunto de dados. Uma edição que acrescenta um parâmetro, ou que muda a consulta para outro conector, é recusada enquanto a consulta tiver um conjunto de dados. Apagar a consulta apaga também o seu conjunto de dados. Se uma vista da base de dados ainda lê a tabela do conjunto de dados, a eliminação é recusada e ambos ficam até a vista desaparecer.
+
+Num terminal, `openldr query dataset "<nome da consulta>" --name <nome>` faz o mesmo.
 
 ## Organizar conectores e conjuntos de dados em grupos
 

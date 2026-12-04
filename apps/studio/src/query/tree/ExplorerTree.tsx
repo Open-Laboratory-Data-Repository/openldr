@@ -109,7 +109,16 @@ function DraggableQuery({ id, disabled, children }: { id: string; disabled?: boo
 type NameSheet =
   | { kind: 'newGroup' }
   | { kind: 'renameGroup'; group: CustomQueryGroup }
-  | { kind: 'renameQuery'; query: CustomQuery };
+  | { kind: 'renameQuery'; query: CustomQuery }
+  | { kind: 'saveDataset'; query: CustomQuery };
+
+/** A dataset name to offer for a query: lower case letters, digits and single underscores, starting
+ *  with a letter, short enough that `q_<name>` fits the 48-character rule. */
+export function datasetNameFor(queryName: string): string {
+  let n = queryName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!/^[a-z]/.test(n)) n = `d_${n}`.replace(/_+$/, '');
+  return n.slice(0, 46).replace(/_+$/, '') || 'dataset';
+}
 
 // ---- Where schemas come from ----
 
@@ -285,7 +294,8 @@ export function ExplorerTree(): JSX.Element {
   async function doDeleteDataset(name: string): Promise<void> {
     try { await queryApi.removeDataset(name); }
     catch (e) { toast.error(t('query.dataset.deleteFailed', { name, error: message(e) })); }
-    await loadPackDatasets();
+    // A query's dataset gone frees its Save as dataset entry, so both lists reload.
+    await Promise.all([loadPackDatasets(), reloadQueries()]);
   }
 
   // Deletes are confirmed via the shared shadcn ConfirmDialog rather than window.confirm.
@@ -298,8 +308,13 @@ export function ExplorerTree(): JSX.Element {
       await queryApi.remove(id);
       const open = tabs.find((tb) => tb.kind === 'query' && tb.customQueryId === id);
       if (open) closeTab(open.id);
-      setQueries(await queryApi.list());
-    } catch (e) { onErr('delete query')(e); }
+    } catch (e) {
+      // The server refuses when the query's dataset cannot be dropped (a view depends on it). Both stay.
+      const name = queries.find((x) => x.id === id)?.name ?? id;
+      toast.error(t('query.deleteQueryFailed', { name, error: message(e) }));
+    }
+    // Deleting a query deletes its dataset too, so both lists reload.
+    await Promise.all([reloadQueries(), loadPackDatasets()]);
   };
 
   const doDeleteGroup = async (id: string): Promise<void> => {
@@ -323,6 +338,12 @@ export function ExplorerTree(): JSX.Element {
       setOpenBranch((o) => ({ ...o, [`g:${id}`]: true }));
     } else if (nameSheet.kind === 'renameGroup') {
       await queryApi.renameGroup(nameSheet.group.id, name);
+    } else if (nameSheet.kind === 'saveDataset') {
+      // The first build can take a while; the sheet stays busy, and a toast says how it ended.
+      const out = await queryApi.saveAsDataset(nameSheet.query.id, name);
+      if (out.ok) toast.success(t('query.dataset.saved', { name: out.name, rows: (out.rows ?? 0).toLocaleString() }));
+      else toast.error(t('query.dataset.savedNotBuilt', { name: out.name, error: out.error ?? '' }));
+      await loadPackDatasets();
     } else {
       await queryApi.update(nameSheet.query.id, { name });
       const open = tabs.find((tb) => tb.kind === 'query' && tb.customQueryId === nameSheet.query.id);
@@ -357,6 +378,18 @@ export function ExplorerTree(): JSX.Element {
       </div>
       {canManage && <RowMenu label={t('query.groups.rowActions', { name: q.name })}>
         <DropdownMenuItem onSelect={() => setNameSheet({ kind: 'renameQuery', query: q })}>{t('query.rename')}</DropdownMenuItem>
+        {q.dataset ? (
+          <DropdownMenuItem disabled>{t('query.dataset.savedAs', { name: q.dataset })}</DropdownMenuItem>
+        ) : q.datasetRefusal ? (
+          <DropdownMenuItem disabled>
+            <span className="flex flex-col">
+              <span>{t('query.dataset.saveAs')}</span>
+              <span className="text-xs text-muted-foreground">{t(`query.dataset.refusal.${q.datasetRefusal}`)}</span>
+            </span>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelect={() => setNameSheet({ kind: 'saveDataset', query: q })}>{t('query.dataset.saveAs')}</DropdownMenuItem>
+        )}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>{t('query.groups.moveTo')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
@@ -541,10 +574,10 @@ export function ExplorerTree(): JSX.Element {
 
       {nameSheet && (
         <QueryNameSheet
-          initialName={nameSheet.kind === 'renameGroup' ? nameSheet.group.name : nameSheet.kind === 'renameQuery' ? nameSheet.query.name : ''}
-          title={nameSheet.kind === 'newGroup' ? t('query.groups.newGroup') : nameSheet.kind === 'renameGroup' ? t('query.groups.rename') : t('query.renameQuery')}
-          description={nameSheet.kind === 'renameQuery' ? undefined : t('query.groups.description')}
-          existsMessage={nameSheet.kind === 'renameQuery' ? undefined : t('query.groups.nameExists')}
+          initialName={nameSheet.kind === 'renameGroup' ? nameSheet.group.name : nameSheet.kind === 'renameQuery' ? nameSheet.query.name : nameSheet.kind === 'saveDataset' ? datasetNameFor(nameSheet.query.name) : ''}
+          title={nameSheet.kind === 'newGroup' ? t('query.groups.newGroup') : nameSheet.kind === 'renameGroup' ? t('query.groups.rename') : nameSheet.kind === 'saveDataset' ? t('query.dataset.saveAsTitle') : t('query.renameQuery')}
+          description={nameSheet.kind === 'renameQuery' ? undefined : nameSheet.kind === 'saveDataset' ? t('query.dataset.saveAsDescription') : t('query.groups.description')}
+          existsMessage={nameSheet.kind === 'renameQuery' || nameSheet.kind === 'saveDataset' ? undefined : t('query.groups.nameExists')}
           onClose={() => setNameSheet(null)}
           onSave={saveName}
         />
@@ -554,6 +587,7 @@ export function ExplorerTree(): JSX.Element {
         open={deleteId !== null}
         onOpenChange={(o) => { if (!o) setDeleteId(null); }}
         title={t('query.confirmDeleteQuery')}
+        description={(() => { const owned = queries.find((x) => x.id === deleteId)?.dataset; return owned ? t('query.dataset.deleteWithQuery', { name: owned }) : undefined; })()}
         confirmLabel={t('query.deleteQuery')}
         cancelLabel={t('common.cancel')}
         destructive
@@ -574,7 +608,12 @@ export function ExplorerTree(): JSX.Element {
         open={deleteDataset !== null}
         onOpenChange={(o) => { if (!o) setDeleteDataset(null); }}
         title={t('query.dataset.confirmDelete', { name: deleteDataset ?? '' })}
-        description={t('query.dataset.confirmDeleteBody')}
+        description={(() => {
+          const d = packDatasets.find((x) => x.name === deleteDataset);
+          return d?.sourceQueryId
+            ? t('query.dataset.confirmDeleteBodyQuery', { query: d.sourceQueryName ?? d.sourceQueryId })
+            : t('query.dataset.confirmDeleteBody');
+        })()}
         confirmLabel={t('query.dataset.delete')}
         cancelLabel={t('common.cancel')}
         destructive

@@ -342,7 +342,7 @@ Open the sheet dots and select Import. One invalid definition prevents the file 
 
 Use this when a workflow has already prepared the rows you need. No workflow dataset is required for the other tasks in this guide.
 
-The Query page does not make datasets. To make one, add **Materialize Dataset** after a **SQL Query** step in a workflow, as "Save the result as a dataset" in [Scheduled reports with workflows](/docs/report-pipeline) shows.
+To make a dataset from a saved query, see **Save a query as a dataset** below. A workflow can also keep its result as a dataset: add **Materialize Dataset** after a **SQL Query** step, as "Save the result as a dataset" in [Scheduled reports with workflows](/docs/report-pipeline) shows.
 
 ### 1. Expand Datasets
 
@@ -387,6 +387,30 @@ A dataset starts in a group named for the pack that installed it. The section **
 OpenLDR also rebuilds datasets by itself, once the warehouse has caught up with what was saved. During a large import nothing rebuilds until the import ends. So a report that reads a dataset can be one rebuild behind the warehouse. The **Warehouse** line on [Activity](/docs/activity) says "rebuilding datasets" while that runs.
 
 From a terminal, `openldr db datasets list` shows the same list, and `openldr db datasets rebuild` rebuilds them.
+
+## Save a query as a dataset
+
+Use this when a saved query is slow and reports or other queries read it often. Saving it as a dataset runs it once and keeps its rows as the warehouse table `dataset.q_` followed by the name you choose. OpenLDR rebuilds it when the warehouse or the query changes. You need **Manage saved queries**.
+
+### 1. Open the query's menu
+
+In **Custom Queries**, select the dots beside the saved query.
+
+### 2. Choose Save as dataset
+
+Select **Save as dataset**. When the query cannot become a dataset, the entry is greyed out and says why: it has parameters, it does not read the warehouse, it is built into OpenLDR, or it came from a content pack or from central.
+
+### 3. Name the dataset
+
+The **Name** offered is made from the query name. Change it if you like: lower case letters, digits and single underscores, starting with a letter. Open the dots and select **Save**.
+
+**Expected result:** A message gives the dataset's name and row count. It shows under **Datasets**, and its **Details** name the query it comes from.
+
+A query with parameters cannot be saved as a dataset. Take the date filter out of the query, save the whole result as a dataset, and filter the dataset in the queries and reports that read it.
+
+Editing the query rebuilds its dataset. An edit that adds a parameter, or moves the query to another connector, is refused while the query has a dataset. Deleting the query deletes its dataset too. If a database view still reads the dataset's table, the delete is refused and both stay until the view is gone.
+
+From a terminal, `openldr query dataset "<query name>" --name <name>` does the same.
 
 ## Arrange connectors and datasets in groups
 

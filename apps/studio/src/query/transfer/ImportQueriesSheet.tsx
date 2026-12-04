@@ -100,6 +100,11 @@ export function ImportQueriesSheet({ open, onOpenChange }: { open: boolean; onOp
       toast.success(t('query.transfer.importDone', {
         created: count('created'), replaced: count('replaced'), skipped: count('skipped'),
       }));
+      // A replace that would break a query's dataset is refused for that query alone: say which and why.
+      const refused = results.filter((r) => r.outcome === 'refused');
+      if (refused.length > 0) {
+        toast.warning(t('query.transfer.importRefused', { list: refused.map((r) => `${r.name} (${r.reason ?? ''})`).join('; ') }));
+      }
       refreshSavedQueries();
       onOpenChange(false);
     } catch (e) {

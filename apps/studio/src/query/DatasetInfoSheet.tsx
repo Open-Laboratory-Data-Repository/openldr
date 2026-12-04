@@ -26,11 +26,20 @@ export function DatasetInfoSheet({ dataset, onClose }: { dataset: PackDatasetRef
       <SheetContent className="flex flex-col gap-4">
         <SheetHeader>
           <SheetTitle className="break-all">{dataset.name}</SheetTitle>
-          <SheetDescription>{t('query.dataset.description')}</SheetDescription>
+          <SheetDescription>{dataset.sourceQueryId ? t('query.dataset.descriptionQuery') : t('query.dataset.description')}</SheetDescription>
         </SheetHeader>
         <dl className="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-3 text-sm">
-          <dt className="text-muted-foreground">{t('query.dataset.owner')}</dt>
-          <dd className="break-all">{dataset.ownerPack}</dd>
+          {dataset.sourceQueryId ? (
+            <>
+              <dt className="text-muted-foreground">{t('query.dataset.fromQuery')}</dt>
+              <dd className="break-all">{dataset.sourceQueryName ?? dataset.sourceQueryId}</dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-muted-foreground">{t('query.dataset.owner')}</dt>
+              <dd className="break-all">{dataset.ownerPack}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{t('query.dataset.state')}</dt>
           <dd>{state}</dd>
           <dt className="text-muted-foreground">{t('query.dataset.rows')}</dt>
