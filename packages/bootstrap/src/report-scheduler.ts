@@ -47,7 +47,7 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
     if (!s || !s.enabled) return;
     const runId = randomUUID();
     const now = new Date();
-    const period = periodFor(s.frequency as ScheduleFrequency, now);
+    const period = periodFor(s.frequency as ScheduleFrequency, now, 'UTC');
     const def = await deps.reporting.findSummary(s.reportId);
     const reportName = def?.name ?? s.reportId;
     try {
@@ -105,7 +105,7 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
         // when re-arming, rather than re-arming from a stale pre-run snapshot.
         const after = await deps.schedules.get(scheduleId);
         if (!after || !after.enabled) return;
-        const due = nextRunAt(after.frequency as ScheduleFrequency, after.dayOfWeek, after.dayOfMonth, new Date());
+        const due = nextRunAt({ frequency: after.frequency as ScheduleFrequency, dayOfWeek: after.dayOfWeek, dayOfMonth: after.dayOfMonth, runHour: 6, timeZone: 'UTC' }, new Date());
         await deps.schedules.setNextDue(scheduleId, due);
         await eventing.publish({ type: 'report.schedule.due', payload: { scheduleId } }, { availableAt: due });
       });
@@ -119,7 +119,7 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
         if (s.nextDueAt && s.nextDueAt.getTime() > now) continue;
         const due = s.nextDueAt && s.nextDueAt.getTime() <= now
           ? s.nextDueAt
-          : nextRunAt(s.frequency as ScheduleFrequency, s.dayOfWeek, s.dayOfMonth, new Date());
+          : nextRunAt({ frequency: s.frequency as ScheduleFrequency, dayOfWeek: s.dayOfWeek, dayOfMonth: s.dayOfMonth, runHour: 6, timeZone: 'UTC' }, new Date());
         await deps.schedules.setNextDue(s.id, due);
         await eventing.publish({ type: 'report.schedule.due', payload: { scheduleId: s.id } }, { availableAt: due });
       }

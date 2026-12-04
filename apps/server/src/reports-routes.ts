@@ -134,7 +134,7 @@ export function registerReportRoutes(app: FastifyInstance<any, any, any, any>, c
     try { body = scheduleCreate.parse(req.body); } catch (err) { rethrowAsAppError(err); }
     if (!(await ctx.reporting.findSummary(id))) throw appError('RP0002', { message: `report not found: ${id}` });
     const sid = randomUUID();
-    const nextDueAt = nextRunAt(body.frequency as ScheduleFrequency, body.dayOfWeek ?? null, body.dayOfMonth ?? null, new Date());
+    const nextDueAt = nextRunAt({ frequency: body.frequency as ScheduleFrequency, dayOfWeek: body.dayOfWeek ?? null, dayOfMonth: body.dayOfMonth ?? null, runHour: 6, timeZone: 'UTC' }, new Date());
     await ctx.reportSchedules.create({
       id: sid, reportId: id, params: body.params ?? {}, frequency: body.frequency,
       dayOfWeek: body.dayOfWeek ?? null, dayOfMonth: body.dayOfMonth ?? null,
@@ -153,9 +153,9 @@ export function registerReportRoutes(app: FastifyInstance<any, any, any, any>, c
     if (!existing) throw appError('RP0002', { message: `schedule not found: ${sid}` });
     const timingChanged = body.frequency !== undefined || body.dayOfWeek !== undefined || body.dayOfMonth !== undefined;
     const nextDueAt = timingChanged
-      ? nextRunAt((body.frequency ?? existing.frequency) as ScheduleFrequency,
-          body.dayOfWeek !== undefined ? body.dayOfWeek : existing.dayOfWeek,
-          body.dayOfMonth !== undefined ? body.dayOfMonth : existing.dayOfMonth, new Date())
+      ? nextRunAt({ frequency: (body.frequency ?? existing.frequency) as ScheduleFrequency,
+          dayOfWeek: body.dayOfWeek !== undefined ? body.dayOfWeek : existing.dayOfWeek,
+          dayOfMonth: body.dayOfMonth !== undefined ? body.dayOfMonth : existing.dayOfMonth, runHour: 6, timeZone: 'UTC' }, new Date())
       : undefined;
     await ctx.reportSchedules.update(sid, { ...body, ...(nextDueAt ? { nextDueAt } : {}) });
     if (nextDueAt) await ctx.eventing.publish({ type: 'report.schedule.due', payload: { scheduleId: sid } }, { availableAt: nextDueAt });
