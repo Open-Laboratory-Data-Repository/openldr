@@ -123,7 +123,9 @@ export async function importCustomQueries(
   // arrange: whether the import may create groups and put queries in them. Arranging the list needs
   // query.manage (demo.4 item 13), so a caller without it imports the queries with no group. A
   // pack install and a caller with query.manage arrange; the default keeps that.
-  opts: { connectorName?: string; replace: boolean; arrange?: boolean },
+  // expect: the query id each name had when the caller checked it (null: none). A name that now maps to
+  // another query stops the import before any write (Codex review of Task 5).
+  opts: { connectorName?: string; replace: boolean; arrange?: boolean; expect?: Map<string, string | null> },
 ): Promise<ImportResult> {
   const arrange = opts.arrange ?? true;
   const { parsed, checked } = validateFile(file);
@@ -132,6 +134,9 @@ export async function importCustomQueries(
   const existing = new Map<string, { id: string; groupId: string | null }>();
   for (const query of parsed.queries) {
     const hit = await deps.customQueries.getByName(query.name);
+    if (opts.expect?.has(query.name) && (hit?.id ?? null) !== opts.expect.get(query.name)) {
+      throw new CustomQueryTransferError(`the saved query ${query.name} changed during the import; try again`);
+    }
     if (hit) existing.set(query.name, { id: hit.id, groupId: hit.groupId ?? null });
   }
 

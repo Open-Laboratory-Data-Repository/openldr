@@ -299,3 +299,20 @@ describe('an import that replaces a query keeps its dataset in step (Task 5)', (
     expect(d.calls).toEqual(['lock cq_b', 'follow cq_b select 3', 'unlock cq_b']);
   });
 });
+
+describe('an import bound to the query ids its caller checked (Codex review of Task 5)', () => {
+  it('stops_before_any_write_when_a_name_now_belongs_to_another_query_or_to_a_new_one', async () => {
+    const store = fakeStore([stored('cq_a', 'A'), stored('cq_late', 'Late')]);
+    await expect(importCustomQueries(deps(store), file([q('A', 'select 2'), q('Late', 'select 3')]), { replace: true, expect: new Map([['A', 'cq_a'], ['Late', null]]) }))
+      .rejects.toThrow('the saved query Late changed during the import; try again');
+    await expect(importCustomQueries(deps(store), file([q('A', 'select 2')]), { replace: true, expect: new Map([['A', 'cq_other']]) }))
+      .rejects.toThrow('the saved query A changed during the import; try again');
+    expect(store.writes).toBe(0);
+  });
+
+  it('imports_as_usual_when_every_name_still_matches', async () => {
+    const store = fakeStore([stored('cq_a', 'A')]);
+    const out = await importCustomQueries(deps(store), file([q('A', 'select 2'), q('New', 'select 4')]), { replace: true, expect: new Map([['A', 'cq_a'], ['New', null]]) });
+    expect(out.results.map((r) => r.outcome)).toEqual(['replaced', 'created']);
+  });
+});

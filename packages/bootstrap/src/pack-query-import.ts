@@ -46,7 +46,9 @@ export async function importPackQueries(
       if (hit && owned) throw new Error(`the saved query ${hit.name} has the dataset ${owned.name}; delete the dataset before installing this pack`);
     }
     const result = await importCustomQueries(
-      { customQueries, customQueryGroups: createCustomQueryGroupStore(trx), connectors: deps.connectors }, file, { replace: true });
+      { customQueries, customQueryGroups: createCustomQueryGroupStore(trx), connectors: deps.connectors }, file,
+      // Bound to the ids checked above: a query of a listed name made or changed since stops the install.
+      { replace: true, expect: new Map(names.map((n) => [n, beforeByName.get(n)?.id ?? null])) });
     const changes: PackQueryChange[] = [];
     for (const r of result.results) {
       if (r.outcome !== 'created' && r.outcome !== 'replaced') continue;

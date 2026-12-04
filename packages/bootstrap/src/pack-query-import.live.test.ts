@@ -92,4 +92,45 @@ describe.skipIf(!url)('a pack query import that fails part way, on real PostgreS
     expect((await queries.get('cq_local'))?.sql).toBe('select 1 as v');
     expect(await db.selectFrom('custom_query_packs').select('query_id').where('query_id', '=', 'cq_local').execute()).toEqual([]);
   });
+
+  it('a query made and saved as a dataset after the pack read the list stops the install', async () => {
+    // Codex review of Task 5: the pack read no query of that name, so it locked none; another pool
+    // then made the query and saved its dataset; the import's own lookup found it and replaced it.
+    const lock = <T>(ids: string[], fn: () => Promise<T>) => withAdvisoryLocks(targetUrl, ids.map(queryLockKey), fn);
+    let lists = 0;
+    let done = false;
+    const listIds = new Set<unknown>();
+    const hooked = other.withPlugin({
+      // The pack lists the saved queries twice: before taking its locks, and inside its transaction.
+      transformQuery: (args: any) => {
+        const n = args.node;
+        const table = n?.from?.froms?.[0]?.table?.identifier?.name;
+        if (n?.kind === 'SelectQueryNode' && table === 'custom_queries' && n.orderBy) listIds.add(args.queryId);
+        return n;
+      },
+      transformResult: async (args: any) => {
+        if (!done && listIds.has(args.queryId)) {
+          lists += 1;
+          // After the list inside the transaction: the other process makes the query and saves its dataset.
+          if (lists === 2) {
+            done = true;
+            await withAdvisoryLock(targetUrl, queryLockKey('cq_late'), async () => {
+              await createCustomQueryStore(db).create({ id: 'cq_late', name: 'Late count', connectorId: 'wh', sql: 'select 1 as v', params: [] });
+              await createWarehouseDatasetStore(db).putForQuery('cq_late', { name: 'q_late', sql: 'select 9 as v' });
+            });
+          }
+        }
+        return args.result;
+      },
+    });
+    const outcome = await importPackQueries({ db: hooked, connectors, lockQueries: lock }, {
+      format: 'openldr.custom-queries', version: 1, exportedAt: '2026-01-01T00:00:00Z',
+      queries: [{ name: 'Late count', sql: 'select 2 as v', params: [] }],
+    }, 'reports-mz').then(() => 'replaced', (e: Error) => e.message);
+    expect(done).toBe(true);
+    expect(outcome).toMatch(/Late count/);
+    expect(outcome).not.toBe('replaced');
+    expect((await createCustomQueryStore(db).get('cq_late'))?.sql).toBe('select 1 as v');
+    expect(await db.selectFrom('custom_query_packs').select('query_id').where('query_id', '=', 'cq_late').execute()).toEqual([]);
+  });
 });
