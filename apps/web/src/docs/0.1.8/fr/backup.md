@@ -13,6 +13,7 @@ Une sauvegarde contient tout ce qu'il faut pour reconstruire le serveur :
 | `storage.tar.gz` | Le stockage de fichiers : fichiers envoyés, sorties de rapports, fichiers des plugins. |
 | `install.tar.gz` | `.env`, `config`, `data`, les fichiers Compose, le lanceur `openldr` et `renew-cert.sh`. |
 | `version.txt` | La version d'OpenLDR, pour qu'une restauration lance la même. |
+| `databases.txt` | Les bases que contient cette sauvegarde, pour qu'une restauration sache ce qu'elle doit trouver. |
 
 `.env` contient `SECRETS_ENCRYPTION_KEY` et tous les mots de passe. Sans lui, un serveur restauré ne peut pas lire les mots de passe de connecteurs qu'il a enregistrés. Gardez le dossier de sauvegarde aussi privé que le serveur.
 
@@ -38,6 +39,12 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 DEST=${OPENLDR_BACKUP_DIR:-$DIR/backups}
 KEEP_DAYS=${OPENLDR_BACKUP_KEEP_DAYS:-14}
 cd "$DIR"
+[ -f .env ] || { echo "openldr backup: no .env in $DIR" >&2; exit 1; }
+# Docker Compose lets shell variables override .env. Clear every name .env sets, so this run always
+# backs up the install in this folder.
+for k in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env) COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES; do
+  unset "$k"
+done
 mkdir -p "$DEST"
 chmod 700 "$DEST"
 
@@ -62,9 +69,15 @@ chmod 700 "$OUT"
 # 1. Databases, while the server runs. Each dump is a consistent copy of one database.
 DBS=$(docker compose exec -T postgres psql -U openldr -d postgres -Atc \
   "select datname from pg_database where datname in ('openldr', 'openldr_target', 'keycloak') order by 1")
+NEED="openldr openldr_target"
+grep -q '^COMPOSE_PROFILES=.*keycloak' .env && NEED="$NEED keycloak"
+for db in $NEED; do
+  echo "$DBS" | grep -qx "$db" || { echo "openldr backup: the $db database is missing" >&2; exit 1; }
+done
 for db in $DBS; do
   docker compose exec -T postgres pg_dump -Fc -U openldr "$db" > "$OUT/$db.dump"
 done
+echo "$DBS" > "$OUT/databases.txt"
 docker compose exec -T postgres pg_dumpall --globals-only -U openldr > "$OUT/globals.sql"
 
 # 2. The file store. Garage is stopped while its volume is copied, and started again even when the
@@ -155,8 +168,17 @@ DIR=$(pwd)
 # 1. Check everything before changing anything.
 [ -z "$(ls -A "$DIR")" ] || fail "run it in an empty folder; $DIR is not empty"
 [ -f "$B/COMPLETE" ] || fail "$B has no COMPLETE file: that backup did not finish"
-for f in globals.sql openldr.dump openldr_target.dump storage.tar.gz install.tar.gz version.txt; do
+for f in globals.sql databases.txt storage.tar.gz install.tar.gz version.txt; do
   [ -s "$B/$f" ] || fail "$B/$f is missing or empty"
+done
+DBS=$(cat "$B/databases.txt")
+NEED="openldr openldr_target"
+tar xzOf "$B/install.tar.gz" .env | grep -q '^COMPOSE_PROFILES=.*keycloak' && NEED="$NEED keycloak"
+for db in $NEED; do
+  echo "$DBS" | grep -qx "$db" || fail "the backup has no $db database, and this install needs it"
+done
+for db in $DBS; do
+  [ -s "$B/$db.dump" ] || fail "$B/$db.dump is missing or empty"
 done
 if [ -n "${OPENLDR_DRILL_PROJECT:-}" ]; then
   [ -n "${OPENLDR_DRILL_HTTP_PORT:-}" ] && [ -n "${OPENLDR_DRILL_HTTPS_PORT:-}" ] \
@@ -164,7 +186,9 @@ if [ -n "${OPENLDR_DRILL_PROJECT:-}" ]; then
 fi
 PROJECT=${OPENLDR_DRILL_PROJECT:-$(tar xzOf "$B/install.tar.gz" .env | sed -n 's/^COMPOSE_PROJECT_NAME=//p')}
 [ -n "$PROJECT" ] || fail "the backup's .env has no COMPOSE_PROJECT_NAME"
-if [ -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT")" ]; then
+VOLS=$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT") \
+  || fail "could not list Docker volumes, so it cannot check for the project $PROJECT"
+if [ -n "$VOLS" ]; then
   fail "Docker already has volumes for the project $PROJECT. Restore on a machine without it, or run a drill with OPENLDR_DRILL_PROJECT."
 fi
 
@@ -179,14 +203,20 @@ if [ -n "${OPENLDR_DRILL_PROJECT:-}" ]; then
     -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=docker-compose.yml|" .env
 fi
 rm -f .env.orig
+# Docker Compose lets shell variables override .env. Clear every name .env sets, then check that
+# Compose now sees the project checked above, before any database is touched.
+for k in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env) COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES; do
+  unset "$k"
+done
+SEEN=$(docker compose config 2>/dev/null | sed -n 's/^name: //p')
+[ "$SEEN" = "$PROJECT" ] || fail "Docker Compose sees the project '$SEEN', not $PROJECT. Nothing in the databases was changed."
 
 # 3. The databases: roles first, then each database. Any error stops the restore.
 docker compose up -d postgres
 until docker compose exec -T postgres pg_isready -U openldr >/dev/null 2>&1; do sleep 2; done
 grep -v '^CREATE ROLE openldr;$' "$B/globals.sql" \
   | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U openldr -d postgres
-for db in openldr openldr_target keycloak; do
-  [ "$db" = keycloak ] && [ ! -s "$B/keycloak.dump" ] && continue
+for db in $DBS; do
   docker compose exec -T postgres dropdb -U openldr --if-exists "$db"
   docker compose exec -T postgres createdb -U openldr "$db"
   docker compose exec -T postgres pg_restore -U openldr -d "$db" --exit-on-error < "$B/$db.dump"
@@ -216,7 +246,10 @@ Avant de changer quoi que ce soit, il vérifie les points suivants, et s'arrête
 
 - le dossier est vide ;
 - la sauvegarde a son fichier `COMPLETE` et chaque fichier dont elle a besoin ;
-- Docker n'a pas déjà de volumes pour le projet de cette installation.
+- la sauvegarde contient `openldr` et `openldr_target`, et aussi `keycloak` quand l'installation se connecte avec Keycloak, chacune avec une copie non vide ;
+- Docker n'a pas déjà de volumes pour le projet de cette installation, et Docker a bien répondu.
+
+Il décompresse ensuite les réglages et vérifie que Docker Compose voit le même projet, quoi que votre shell définisse. Sinon, il s'arrête avant de toucher une base, et ne laisse que les réglages décompressés dans le dossier.
 
 Il restaure ensuite les réglages et la même version, les rôles, chaque base et le stockage de fichiers, puis démarre le serveur. Toute erreur l'arrête. Il se termine par `openldr restore OK`.
 

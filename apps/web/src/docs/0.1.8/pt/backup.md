@@ -13,6 +13,7 @@ Uma cópia contém tudo o que é preciso para reconstruir o servidor:
 | `storage.tar.gz` | O armazenamento de ficheiros: ficheiros enviados, saídas de relatórios, ficheiros dos plugins. |
 | `install.tar.gz` | `.env`, `config`, `data`, os ficheiros Compose, o lançador `openldr` e `renew-cert.sh`. |
 | `version.txt` | A versão do OpenLDR, para que uma restauração execute a mesma. |
+| `databases.txt` | As bases que esta cópia contém, para que uma restauração saiba o que esperar. |
 
 `.env` contém `SECRETS_ENCRYPTION_KEY` e todas as palavras-passe. Sem ele, um servidor restaurado não consegue ler as palavras-passe de conectores que guardou. Mantenha a pasta de cópias tão privada como o servidor.
 
@@ -38,6 +39,12 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 DEST=${OPENLDR_BACKUP_DIR:-$DIR/backups}
 KEEP_DAYS=${OPENLDR_BACKUP_KEEP_DAYS:-14}
 cd "$DIR"
+[ -f .env ] || { echo "openldr backup: no .env in $DIR" >&2; exit 1; }
+# Docker Compose lets shell variables override .env. Clear every name .env sets, so this run always
+# backs up the install in this folder.
+for k in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env) COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES; do
+  unset "$k"
+done
 mkdir -p "$DEST"
 chmod 700 "$DEST"
 
@@ -62,9 +69,15 @@ chmod 700 "$OUT"
 # 1. Databases, while the server runs. Each dump is a consistent copy of one database.
 DBS=$(docker compose exec -T postgres psql -U openldr -d postgres -Atc \
   "select datname from pg_database where datname in ('openldr', 'openldr_target', 'keycloak') order by 1")
+NEED="openldr openldr_target"
+grep -q '^COMPOSE_PROFILES=.*keycloak' .env && NEED="$NEED keycloak"
+for db in $NEED; do
+  echo "$DBS" | grep -qx "$db" || { echo "openldr backup: the $db database is missing" >&2; exit 1; }
+done
 for db in $DBS; do
   docker compose exec -T postgres pg_dump -Fc -U openldr "$db" > "$OUT/$db.dump"
 done
+echo "$DBS" > "$OUT/databases.txt"
 docker compose exec -T postgres pg_dumpall --globals-only -U openldr > "$OUT/globals.sql"
 
 # 2. The file store. Garage is stopped while its volume is copied, and started again even when the
@@ -155,8 +168,17 @@ DIR=$(pwd)
 # 1. Check everything before changing anything.
 [ -z "$(ls -A "$DIR")" ] || fail "run it in an empty folder; $DIR is not empty"
 [ -f "$B/COMPLETE" ] || fail "$B has no COMPLETE file: that backup did not finish"
-for f in globals.sql openldr.dump openldr_target.dump storage.tar.gz install.tar.gz version.txt; do
+for f in globals.sql databases.txt storage.tar.gz install.tar.gz version.txt; do
   [ -s "$B/$f" ] || fail "$B/$f is missing or empty"
+done
+DBS=$(cat "$B/databases.txt")
+NEED="openldr openldr_target"
+tar xzOf "$B/install.tar.gz" .env | grep -q '^COMPOSE_PROFILES=.*keycloak' && NEED="$NEED keycloak"
+for db in $NEED; do
+  echo "$DBS" | grep -qx "$db" || fail "the backup has no $db database, and this install needs it"
+done
+for db in $DBS; do
+  [ -s "$B/$db.dump" ] || fail "$B/$db.dump is missing or empty"
 done
 if [ -n "${OPENLDR_DRILL_PROJECT:-}" ]; then
   [ -n "${OPENLDR_DRILL_HTTP_PORT:-}" ] && [ -n "${OPENLDR_DRILL_HTTPS_PORT:-}" ] \
@@ -164,7 +186,9 @@ if [ -n "${OPENLDR_DRILL_PROJECT:-}" ]; then
 fi
 PROJECT=${OPENLDR_DRILL_PROJECT:-$(tar xzOf "$B/install.tar.gz" .env | sed -n 's/^COMPOSE_PROJECT_NAME=//p')}
 [ -n "$PROJECT" ] || fail "the backup's .env has no COMPOSE_PROJECT_NAME"
-if [ -n "$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT")" ]; then
+VOLS=$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJECT") \
+  || fail "could not list Docker volumes, so it cannot check for the project $PROJECT"
+if [ -n "$VOLS" ]; then
   fail "Docker already has volumes for the project $PROJECT. Restore on a machine without it, or run a drill with OPENLDR_DRILL_PROJECT."
 fi
 
@@ -179,14 +203,20 @@ if [ -n "${OPENLDR_DRILL_PROJECT:-}" ]; then
     -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=docker-compose.yml|" .env
 fi
 rm -f .env.orig
+# Docker Compose lets shell variables override .env. Clear every name .env sets, then check that
+# Compose now sees the project checked above, before any database is touched.
+for k in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env) COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES; do
+  unset "$k"
+done
+SEEN=$(docker compose config 2>/dev/null | sed -n 's/^name: //p')
+[ "$SEEN" = "$PROJECT" ] || fail "Docker Compose sees the project '$SEEN', not $PROJECT. Nothing in the databases was changed."
 
 # 3. The databases: roles first, then each database. Any error stops the restore.
 docker compose up -d postgres
 until docker compose exec -T postgres pg_isready -U openldr >/dev/null 2>&1; do sleep 2; done
 grep -v '^CREATE ROLE openldr;$' "$B/globals.sql" \
   | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U openldr -d postgres
-for db in openldr openldr_target keycloak; do
-  [ "$db" = keycloak ] && [ ! -s "$B/keycloak.dump" ] && continue
+for db in $DBS; do
   docker compose exec -T postgres dropdb -U openldr --if-exists "$db"
   docker compose exec -T postgres createdb -U openldr "$db"
   docker compose exec -T postgres pg_restore -U openldr -d "$db" --exit-on-error < "$B/$db.dump"
@@ -216,7 +246,10 @@ Antes de mudar qualquer coisa, verifica os pontos seguintes, e para com uma mens
 
 - a pasta está vazia;
 - a cópia tem o ficheiro `COMPLETE` e cada ficheiro de que precisa;
-- o Docker ainda não tem volumes para o projeto desta instalação.
+- a cópia contém `openldr` e `openldr_target`, e também `keycloak` quando a instalação inicia sessão com o Keycloak, cada uma com uma cópia não vazia;
+- o Docker ainda não tem volumes para o projeto desta instalação, e o Docker respondeu.
+
+Depois descompacta as definições e verifica que o Docker Compose vê o mesmo projeto, seja o que for que a sua shell defina. Se não vir, para antes de tocar em qualquer base, e deixa na pasta só as definições descompactadas.
 
 Depois restaura as definições e a mesma versão, as funções, cada base e o armazenamento de ficheiros, e inicia o servidor. Qualquer erro para-o. Termina com `openldr restore OK`.
 
