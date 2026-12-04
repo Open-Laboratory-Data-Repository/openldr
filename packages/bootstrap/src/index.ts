@@ -2680,7 +2680,7 @@ export { createReportCategoriesService, REPORT_CATEGORIES_SETTING_KEY } from './
 export type { ReportCategoriesService } from './report-categories';
 export { createActivityService } from './activity-service';
 export { createWarehouseDatasetService, createDatasetRefresher, datasetNotBuiltMessage, withDatasetMessage, listDatasetsWithState, explorerGroupName, QueryDatasetRuleError, QUERY_DATASET_PREFIX, type WarehouseDatasetService, type PackDataset, type DatasetBuildResult, type DatasetListItem } from './warehouse-datasets';
-export { queryDatasetEligibility, type QueryDatasetRefusal, type QueryDatasetContext } from './query-dataset-eligibility';
+export { queryDatasetEligibility, loadQueryDatasetContext, type QueryDatasetRefusal, type QueryDatasetContext } from './query-dataset-eligibility';
 export { readWarehouseReading, withRate, createWarehouseStatusReader, type WarehouseReading, type WarehouseStatus, type WarehouseStatusReader } from './warehouse-status';
 export type { ActivityService, ActivityImportRun, ActivityCopyRun, ActivityCheckRun, ActivityLifecycle, RecentPayload } from './activity-service';
 export { getSyncConfig, setSyncConfig, readSigningKeys } from './sync-settings';

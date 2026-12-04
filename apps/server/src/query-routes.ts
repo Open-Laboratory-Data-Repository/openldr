@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { dialectFor, exportCustomQueries, importCustomQueries, CustomQueryTransferError, explorerGroupName, type AppContext, type DatasetBuildResult, type DatasetListItem } from '@openldr/bootstrap';
+import { dialectFor, exportCustomQueries, importCustomQueries, CustomQueryTransferError, explorerGroupName, QueryDatasetRuleError, type AppContext, type DatasetBuildResult, type DatasetListItem, type QueryDatasetRefusal } from '@openldr/bootstrap';
 import { CustomQueryInputSchema, validateSelectSqlForSave } from '@openldr/dashboards';
-import type { CustomQueryGroupStore, CustomQueryStore, ExplorerGroupStore } from '@openldr/db';
+import type { CustomQuery, CustomQueryGroupStore, CustomQueryStore, ExplorerGroupStore } from '@openldr/db';
 import { holdsCapability, requireCapability } from './rbac';
 import { recordAudit } from './audit-helper';
 import { prepareSelect } from './run-stored-query';
@@ -25,6 +25,18 @@ export interface QueryRouteDeps {
   };
   runConnectorSql(input: { connectorId: string; sql: string; rowCap?: number; offset?: number }): Promise<{ columns: { key: string; label: string }[]; rows: Record<string, unknown>[] }>;
   /** Datasets a content pack defines, kept as warehouse tables. Absent: the list is empty. */
+  /** Saved queries as datasets (save a query as a dataset design). Absent: the query routes behave as
+   *  before, and every query lists `dataset: null`. */
+  queryDatasets?: {
+    /** Each query's dataset name, or null, and why it may not become one, or null. */
+    states(queries: CustomQuery[]): Promise<Map<string, { dataset: string | null; refusal: QueryDatasetRefusal | null }>>;
+    refusal(q: CustomQuery): Promise<QueryDatasetRefusal | null>;
+    save(queryId: string, sql: string, name: string): Promise<DatasetBuildResult>;
+    /** Throws QueryDatasetRuleError, writing nothing, when the change breaks the dataset rules. */
+    follow(queryId: string, sql: string, params: unknown[]): Promise<void>;
+    /** Throws when PostgreSQL refuses the drop; the dataset stays and the query must stay too. */
+    remove(queryId: string): Promise<void>;
+  };
   warehouseDatasets?: {
     /** `connectorId` is the warehouse connector the Query page browses the table through. */
     list(): Promise<Array<DatasetListItem & { connectorId: string | null }>>;
@@ -43,7 +55,39 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
   const MANAGE = { preHandler: [requireCapability('query.run'), requireCapability('query.manage')] };
 
   // ---- Custom Query CRUD ----
-  app.get('/api/custom-queries', GUARD, async () => deps.customQueries.list());
+  app.get('/api/custom-queries', GUARD, async () => {
+    const queries = await deps.customQueries.list();
+    if (!deps.queryDatasets) return queries.map((q) => ({ ...q, dataset: null, datasetRefusal: null }));
+    const states = await deps.queryDatasets.states(queries);
+    return queries.map((q) => ({ ...q, dataset: states.get(q.id)?.dataset ?? null, datasetRefusal: states.get(q.id)?.refusal ?? null }));
+  });
+
+  // Save a query as a dataset: its rows kept as the warehouse table dataset.q_<name>, rebuilt when the
+  // warehouse or the query changes.
+  app.post('/api/custom-queries/:id/dataset', MANAGE, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = z.object({ name: z.string().trim().min(1).max(100) }).safeParse(req.body);
+    if (!body.success) { reply.code(400); return { error: body.error.message, reason: 'name' }; }
+    const q = await deps.customQueries.get(id);
+    if (!q || !deps.queryDatasets) { reply.code(404); return { error: 'not found' }; }
+    const refusal = await deps.queryDatasets.refusal(q);
+    if (refusal) { reply.code(400); return { error: `this query cannot be saved as a dataset: ${refusal}`, reason: refusal }; }
+    let result: DatasetBuildResult;
+    try {
+      result = await deps.queryDatasets.save(id, q.sql, body.data.name);
+    } catch (e) {
+      const message = (e as Error).message;
+      if (e instanceof QueryDatasetRuleError) { reply.code(400); return { error: message, reason: 'sql' }; }
+      if (message.startsWith('dataset name must be')) { reply.code(400); return { error: message, reason: 'name' }; }
+      if (message.includes(' belongs to ') || message.includes(' already has the dataset ')) { reply.code(409); return { error: message }; }
+      throw e;
+    }
+    await recordAudit(ctx, req, {
+      action: 'dataset.createFromQuery', entityType: 'dataset', entityId: result.name, before: null, after: null,
+      metadata: { queryId: id, queryName: q.name, ...result },
+    });
+    return result;
+  });
 
   app.get('/api/custom-queries/:id', GUARD, async (req, reply) => {
     const { id } = req.params as { id: string };
@@ -77,6 +121,16 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
       const clash = await deps.customQueries.getByName(parsed.data.name);
       if (clash && clash.id !== id) { reply.code(409); return { error: 'name already exists' }; }
     }
+    if (deps.queryDatasets) {
+      // A query with a dataset keeps it in step. A change that breaks the dataset rules (a parameter,
+      // not one SELECT) is refused before the query is saved, so the query keeps its old SQL.
+      try {
+        await deps.queryDatasets.follow(id, parsed.data.sql ?? existing.sql, parsed.data.params ?? existing.params);
+      } catch (e) {
+        if (e instanceof QueryDatasetRuleError) { reply.code(400); return { error: (e as Error).message, reason: 'dataset' }; }
+        throw e;
+      }
+    }
     await deps.customQueries.update(id, parsed.data);
     const after = (await deps.customQueries.get(id)) ?? { ...existing, ...parsed.data };
     await recordAudit(ctx, req, {
@@ -85,9 +139,19 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
     return { ok: true };
   });
 
-  app.delete('/api/custom-queries/:id', MANAGE, async (req) => {
+  app.delete('/api/custom-queries/:id', MANAGE, async (req, reply) => {
     const { id } = req.params as { id: string };
     const before = await deps.customQueries.get(id);
+    if (deps.queryDatasets) {
+      // Its dataset goes first. When PostgreSQL refuses the drop (a view depends on the table), the
+      // dataset stays listed and the query stays, so the delete can be tried again.
+      try {
+        await deps.queryDatasets.remove(id);
+      } catch (e) {
+        reply.code(409);
+        return { error: (e as Error).message };
+      }
+    }
     await deps.customQueries.remove(id);
     await recordAudit(ctx, req, {
       action: 'customQuery.delete', entityType: 'customQuery', entityId: id, before, after: null,

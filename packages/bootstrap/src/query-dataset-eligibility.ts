@@ -1,3 +1,7 @@
+import type { Kysely } from 'kysely';
+import { createCustomQueryOriginStore, type InternalSchema } from '@openldr/db';
+import { DEFAULT_CONNECTOR_NAME } from './seed';
+
 /** Why a saved query cannot become a dataset (save a query as a dataset design, decisions 2, 3, 9). */
 export type QueryDatasetRefusal = 'parameters' | 'connector' | 'pack' | 'central' | 'engine';
 
@@ -22,4 +26,18 @@ export function queryDatasetEligibility(
   if (ctx.warehouseConnectorId === null || q.connectorId !== ctx.warehouseConnectorId) return { ok: false, reason: 'connector' };
   if (q.params.length > 0) return { ok: false, reason: 'parameters' };
   return { ok: true };
+}
+
+/** Loads the context `queryDatasetEligibility` needs, for the routes and the CLI alike. */
+export async function loadQueryDatasetContext(deps: {
+  internalDb: Kysely<InternalSchema>;
+  connectors: { list(): Promise<{ id: string; name: string; enabled: boolean }[]> };
+  targetStoreAdapter: string;
+}): Promise<QueryDatasetContext> {
+  const [connectors, origins] = await Promise.all([deps.connectors.list(), createCustomQueryOriginStore(deps.internalDb).origins()]);
+  const engine = deps.targetStoreAdapter === 'mssql' ? 'mssql' : deps.targetStoreAdapter === 'mysql' ? 'mysql' : 'postgres';
+  return {
+    warehouseConnectorId: connectors.find((c) => c.name === DEFAULT_CONNECTOR_NAME && c.enabled)?.id ?? null,
+    engine, packQueryIds: origins.packQueryIds, centralQueryIds: origins.centralQueryIds,
+  };
 }
