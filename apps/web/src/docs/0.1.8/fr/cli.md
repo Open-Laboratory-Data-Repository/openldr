@@ -261,7 +261,7 @@ openldr workflows enable wf_example
 
 ## Planifications de rapports
 
-`openldr report schedules` fait ce que fait le volet Planifications de la page Rapports. Chaque commande vérifie l'heure et le fuseau comme Studio, et enregistre votre acteur dans le journal d'audit. En local, la CLI enregistre l'acteur `cli`. Connectée, elle enregistre votre compte.
+`openldr report schedules` fait ce que fait le volet Planifications de la page Rapports. `add` et `change` vérifient l'heure et le fuseau comme Studio. `add`, `change`, `remove` et `run` écrivent chacune une entrée d'audit ; `list` ne fait que lire. En local, la CLI enregistre l'acteur `cli`. Connectée, elle enregistre votre compte.
 
 | Commande | Ce qu'elle fait |
 | --- | --- |
@@ -274,10 +274,14 @@ openldr workflows enable wf_example
 `add` et `change` acceptent `--hour <0-23>`, `--timezone <fuseau>`, `--day-of-week <0-6>` (0 est dimanche), `--day-of-month <1-28>` et `--param clé=valeur`. Un fuseau est un nom comme `Africa/Maputo`, jamais un décalage comme `+03:00`. `--param` remplace les paramètres de la planification : donnez tous ceux à garder. Ajoutez `--json` pour une sortie JSON.
 
 ```
+openldr report schedules list --report r-monthly-tb
 openldr report schedules add r-monthly-tb --frequency monthly --day-of-month 1 --format pdf --hour 7 --timezone Africa/Dar_es_Salaam
 openldr report schedules change 6f1c2a9e-0000-4000-8000-000000000000 --hour 8
 openldr report schedules run 6f1c2a9e-0000-4000-8000-000000000000
+openldr report schedules remove 6f1c2a9e-0000-4000-8000-000000000000 --force
 ```
+
+Utilisez `list` pour trouver l'identifiant d'une planification. `remove` refuse sans `--force`.
 
 ## Copier des fichiers entre stockages S3
 

@@ -286,7 +286,7 @@ openldr workflows enable wf_example
 
 ## Agendamentos de relatórios
 
-`openldr report schedules` faz o mesmo que o painel Agendamentos da página Relatórios. Cada comando verifica a hora e o fuso como o Studio, e regista o seu ator no registo de auditoria. Em local, a CLI regista o ator `cli`. Com sessão iniciada, regista a sua conta.
+`openldr report schedules` faz o mesmo que o painel Agendamentos da página Relatórios. `add` e `change` verificam a hora e o fuso como o Studio. `add`, `change`, `remove` e `run` escrevem cada um uma entrada de auditoria; `list` só lê. Em local, a CLI regista o ator `cli`. Com sessão iniciada, regista a sua conta.
 
 | Comando | O que faz |
 | --- | --- |
@@ -299,10 +299,14 @@ openldr workflows enable wf_example
 `add` e `change` aceitam `--hour <0-23>`, `--timezone <fuso>`, `--day-of-week <0-6>` (0 é domingo), `--day-of-month <1-28>` e `--param chave=valor`. Um fuso é um nome como `Africa/Maputo`, nunca um desvio como `+03:00`. `--param` substitui os parâmetros do agendamento, por isso indique todos os que quer manter. Junte `--json` para saída em JSON.
 
 ```
+openldr report schedules list --report r-monthly-tb
 openldr report schedules add r-monthly-tb --frequency monthly --day-of-month 1 --format pdf --hour 7 --timezone Africa/Dar_es_Salaam
 openldr report schedules change 6f1c2a9e-0000-4000-8000-000000000000 --hour 8
 openldr report schedules run 6f1c2a9e-0000-4000-8000-000000000000
+openldr report schedules remove 6f1c2a9e-0000-4000-8000-000000000000 --force
 ```
+
+Use `list` para encontrar o id de um agendamento. `remove` recusa sem `--force`.
 
 ## Copiar ficheiros entre armazenamentos S3
 

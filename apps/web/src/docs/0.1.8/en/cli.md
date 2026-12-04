@@ -279,7 +279,7 @@ openldr workflows enable wf_example
 
 ## Report schedules
 
-`openldr report schedules` does what the Schedules sheet on the Reports page does. Each command checks the hour and timezone the same way Studio does, and records your actor in the audit log. Run locally, the CLI records the actor as `cli`. Signed in, it records your account.
+`openldr report schedules` does what the Schedules sheet on the Reports page does. `add` and `change` check the hour and timezone the same way Studio does. `add`, `change`, `remove` and `run` each write an audit entry; `list` only reads. Run locally, the CLI records the actor as `cli`. Signed in, it records your account.
 
 | Command | What it does |
 | --- | --- |
@@ -292,10 +292,14 @@ openldr workflows enable wf_example
 `add` and `change` take `--hour <0-23>`, `--timezone <zone>`, `--day-of-week <0-6>` (0 is Sunday), `--day-of-month <1-28>` and `--param key=value`. A timezone is a name such as `Africa/Maputo`, never an offset such as `+03:00`. `--param` replaces the schedule's parameters, so give every one you want to keep. Add `--json` for JSON output.
 
 ```
+openldr report schedules list --report r-monthly-tb
 openldr report schedules add r-monthly-tb --frequency monthly --day-of-month 1 --format pdf --hour 7 --timezone Africa/Dar_es_Salaam
 openldr report schedules change 6f1c2a9e-0000-4000-8000-000000000000 --hour 8
 openldr report schedules run 6f1c2a9e-0000-4000-8000-000000000000
+openldr report schedules remove 6f1c2a9e-0000-4000-8000-000000000000 --force
 ```
+
+Use `list` to find a schedule's id. `remove` refuses without `--force`.
 
 ## Copy files between S3 stores
 
