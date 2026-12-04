@@ -6,17 +6,15 @@
 # of the Claude app lets no tool continue past it, so A3 could never pass (first Claude run,
 # 2026-12-03). This browser continues past certificate errors itself.
 #
-# Limits that keep that safe:
-#   - It can reach only this computer, and only on the test ports: the ports in the checklist's
-#     "Before each run", plus 3443, where the desktop app and the standalone share on the network.
-#     This computer counts by every name a tester may be shown: localhost, 127.0.0.1, its host
-#     name and its network addresses (P1, V4, W5 open it by those). Every other address is
-#     blocked, so the certificate rule never applies to a real site, nor to the operator's dev
-#     stack on port 3000.
+# Limits it is set up with:
+#   - It is told to open only this computer, and only on the test ports: the ports in the
+#     checklist's "Before each run", plus 3443, where the desktop app and the standalone share on
+#     the network. This computer counts by every name a tester may be shown: localhost, 127.0.0.1,
+#     its host name and its network addresses (P1, V4, W5 open it by those). Playwright says this
+#     list is not a security boundary. On 2026-12-04, opening https://example.com and a file:// page
+#     directly were both refused. That is what was checked, not a promise that nothing else is reached.
 #   - It may upload any file this user can read (E9 and E10 upload the licensed LOINC and SNOMED CT
 #     zips from where they are, and they may not be copied). The operator chose this on 2026-12-04.
-#     It still opens only the test ports above, so a file goes nowhere else, and file:// pages stay
-#     blocked by the same address list (checked 2026-12-04).
 #   - It runs headless (no window on the operator's screen) with a profile kept in memory only.
 #   - Its version is pinned, so Claude and Codex drive the same browser.
 #
