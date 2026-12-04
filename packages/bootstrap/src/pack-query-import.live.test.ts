@@ -2,8 +2,9 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
-import { internalMigrations } from '@openldr/db';
+import { createCustomQueryStore, createWarehouseDatasetStore, internalMigrations, queryLockKey, withAdvisoryLock } from '@openldr/db';
 import { importPackQueries } from './pack-query-import';
+import { withAdvisoryLocks } from '@openldr/db';
 
 // A pack's queries and their marks commit together (Codex review of Task 2). pg-mem does not roll a
 // failed transaction back, so this runs on real PostgreSQL. FHIR_SAVE_TEST_DATABASE_URL points at a
@@ -18,6 +19,8 @@ const file = {
 describe.skipIf(!url)('a pack query import that fails part way, on real PostgreSQL', () => {
   let admin: pg.Client;
   let db: Kysely<any>;
+  let other: Kysely<any>;
+  let targetUrl = '';
   const dbName = `pack_query_import_${randomUUID().replaceAll('-', '')}`;
 
   beforeAll(async () => {
@@ -26,14 +29,19 @@ describe.skipIf(!url)('a pack query import that fails part way, on real PostgreS
     await admin.query(`create database ${dbName}`);
     const target = new URL(url!);
     target.pathname = `/${dbName}`;
-    const pool = new pg.Pool({ connectionString: target.toString(), max: 3 });
+    targetUrl = target.toString();
+    const pool = new pg.Pool({ connectionString: targetUrl, max: 3 });
     pool.on('error', () => {});
     db = new Kysely<any>({ dialect: new PostgresDialect({ pool }) });
+    const pool2 = new pg.Pool({ connectionString: targetUrl, max: 3 });
+    pool2.on('error', () => {});
+    other = new Kysely<any>({ dialect: new PostgresDialect({ pool: pool2 }) });
     for (const m of Object.values(internalMigrations)) await m.up(db);
   }, 120_000);
 
   afterAll(async () => {
     await db?.destroy();
+    await other?.destroy();
     await admin?.query(`drop database if exists ${dbName} with (force)`);
     await admin?.end();
   });
@@ -57,5 +65,31 @@ describe.skipIf(!url)('a pack query import that fails part way, on real PostgreS
     const out = await importPackQueries({ db, connectors }, file, 'reports-zm');
     expect(await db.selectFrom('custom_query_packs').select(['query_id', 'pack_id']).execute())
       .toEqual([{ query_id: out.changes[0]!.id, pack_id: 'reports-zm' }]);
+  });
+
+  it('a pack waits for a dataset save in progress on the same query, then refuses to replace it', async () => {
+    // Codex review of Task 5: a save held the query's lock after reading it (no pack mark), a pack on
+    // another pool replaced the query meanwhile, and the save then built the old SQL.
+    const queries = createCustomQueryStore(db);
+    await queries.create({ id: 'cq_local', name: 'Local count', connectorId: 'wh', sql: 'select 1 as v', params: [] });
+    const lock = <T>(ids: string[], fn: () => Promise<T>) => withAdvisoryLocks(targetUrl, ids.map(queryLockKey), fn);
+    let packStarted = false;
+    const saving = withAdvisoryLock(targetUrl, queryLockKey('cq_local'), async () => {
+      const packing = importPackQueries({ db: other, connectors, lockQueries: lock }, {
+        format: 'openldr.custom-queries', version: 1, exportedAt: '2026-01-01T00:00:00Z',
+        queries: [{ name: 'Local count', sql: 'select 2 as v', params: [] }],
+      }, 'reports-zm').then(() => 'replaced', (e: Error) => e.message);
+      packStarted = true;
+      await new Promise((r) => setTimeout(r, 200));
+      // The save, still holding the lock, records the query's dataset.
+      await createWarehouseDatasetStore(db).putForQuery('cq_local', { name: 'q_local', sql: 'select 1 as v' });
+      // Wrapped: returning the promise itself would make the lock wait on the pack that waits on it.
+      return [packing] as const;
+    });
+    const packOutcome = await (await saving)[0];
+    expect(packStarted).toBe(true);
+    expect(packOutcome).toBe('the saved query Local count has the dataset q_local; delete the dataset before installing this pack');
+    expect((await queries.get('cq_local'))?.sql).toBe('select 1 as v');
+    expect(await db.selectFrom('custom_query_packs').select('query_id').where('query_id', '=', 'cq_local').execute()).toEqual([]);
   });
 });

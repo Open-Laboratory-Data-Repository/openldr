@@ -11,15 +11,23 @@ import pg from 'pg';
 export const queryLockKey = (queryId: string): string => `openldr.query.${queryId}`;
 
 export async function withAdvisoryLock<T>(connectionString: string, key: string, fn: () => Promise<T>): Promise<T> {
+  return withAdvisoryLocks(connectionString, [key], fn);
+}
+
+/** As `withAdvisoryLock`, for several keys at once, taken in sorted order on one connection, so two
+ *  callers locking overlapping sets cannot each hold one the other waits for. */
+export async function withAdvisoryLocks<T>(connectionString: string, keys: string[], fn: () => Promise<T>): Promise<T> {
+  const ordered = [...new Set(keys)].sort();
+  if (ordered.length === 0) return fn();
   const client = new pg.Client({ connectionString });
   // An idle connection the server drops would otherwise throw out of the process.
   client.on('error', () => {});
   await client.connect();
   try {
-    await client.query('select pg_advisory_lock(hashtext($1))', [key]);
+    for (const key of ordered) await client.query('select pg_advisory_lock(hashtext($1))', [key]);
     return await fn();
   } finally {
-    await client.query('select pg_advisory_unlock(hashtext($1))', [key]).catch(() => undefined);
+    await client.query('select pg_advisory_unlock_all()').catch(() => undefined);
     await client.end().catch(() => undefined);
   }
 }

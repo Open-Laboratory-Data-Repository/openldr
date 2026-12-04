@@ -177,4 +177,4 @@ export {
 } from './plugin-table-shape';
 export * from './change-log-site';
 
-export { withAdvisoryLock, queryLockKey } from './advisory-lock';
+export { withAdvisoryLock, withAdvisoryLocks, queryLockKey } from './advisory-lock';

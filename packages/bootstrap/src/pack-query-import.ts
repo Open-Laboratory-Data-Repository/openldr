@@ -15,11 +15,22 @@ function namesInFile(file: unknown): string[] {
 }
 
 export async function importPackQueries(
-  deps: { db: Kysely<InternalSchema>; connectors: { list(): Promise<{ id: string; name: string }[]> } },
+  deps: {
+    db: Kysely<InternalSchema>;
+    connectors: { list(): Promise<{ id: string; name: string }[]> };
+    /** Holds the per-query locks a dataset save takes, for these query ids, while `fn` runs. Absent in
+     *  a test with no other process. */
+    lockQueries?: <T>(queryIds: string[], fn: () => Promise<T>) => Promise<T>;
+  },
   file: unknown,
   packId: string,
 ): Promise<{ changes: PackQueryChange[] }> {
-  return deps.db.transaction().execute(async (trx) => {
+  // The queries this pack would replace are locked first, as a dataset save locks its query, so a save
+  // in progress finishes before the ownership check below and a save cannot start during the install
+  // (Codex review of Task 5).
+  const names = namesInFile(file);
+  const lockedIds = (await createCustomQueryStore(deps.db).list()).filter((q) => names.includes(q.name)).map((q) => q.id);
+  const install = () => deps.db.transaction().execute(async (trx) => {
     const customQueries = createCustomQueryStore(trx);
     const origins = createCustomQueryOriginStore(trx);
     // Read the rows first, so a replace can be audited with the SQL it overwrote.
@@ -27,8 +38,10 @@ export async function importPackQueries(
     // A pack's queries cannot own a dataset. A query of the same name a person saved as a dataset is
     // not replaced: the pack stops before any write and says which (Task 5).
     const owners = createWarehouseDatasetStore(trx);
-    for (const name of namesInFile(file)) {
+    for (const name of names) {
       const hit = beforeByName.get(name);
+      // A query of that name made after the locks were taken is not covered by them: stop, nothing written.
+      if (hit && !lockedIds.includes(hit.id)) throw new Error(`the saved query ${hit.name} changed during the install; install the pack again`);
       const owned = hit ? await owners.getByQuery(hit.id) : undefined;
       if (hit && owned) throw new Error(`the saved query ${hit.name} has the dataset ${owned.name}; delete the dataset before installing this pack`);
     }
@@ -48,4 +61,5 @@ export async function importPackQueries(
     }
     return { changes };
   });
+  return deps.lockQueries ? deps.lockQueries(lockedIds, install) : install();
 }

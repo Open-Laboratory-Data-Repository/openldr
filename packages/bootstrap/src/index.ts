@@ -57,7 +57,7 @@ import { linkMatchingFacilityCodes } from './facility-link-matching';
 import { canRunOffThread, createPluginStore, type PluginHost, type PluginRuntime } from '@openldr/plugins';
 import { createPluginHost } from './plugin-host';
 import { loadPluginPatientRefKey } from './plugin-patient-ref';
-import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSiteJobStore, type SiteJobStore, createReceivedJobStore, type ReceivedJobStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
+import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, withAdvisoryLocks, queryLockKey, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSiteJobStore, type SiteJobStore, createReceivedJobStore, type ReceivedJobStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
 import type { ReportDesign } from '@openldr/report-designer/pure';
 import { createBatchStore } from '@openldr/ingest';
 import { createSyncPushRunner, createSyncPullRunner, createAmendmentPullRunner, createSyncTokenProvider, createTerminologyBulkSync, readSyncConfig, combineCycleResults, type PushBatch, type PushResponse, type SyncConfig } from '@openldr/sync';
@@ -1460,7 +1460,11 @@ const reporting: ReportingApi = {
     checkQueries: checkCustomQueryFile,
     checkDatasets: (ownerPack, tables) => warehouseDatasets.check(ownerPack, tables),
     installDatasets: (ownerPack, tables) => warehouseDatasets.install(ownerPack, tables),
-    importQueries: (file, packId) => importPackQueries({ db: internal.db, connectors: connectorStore }, file, packId),
+    importQueries: (file, packId) => importPackQueries({
+      db: internal.db, connectors: connectorStore,
+      // The locks a dataset save takes, so a pack never replaces a query whose dataset is being saved.
+      lockQueries: (ids, fn) => withAdvisoryLocks(cfg.INTERNAL_DATABASE_URL, ids.map(queryLockKey), fn),
+    }, file, packId),
     register: (input) => importFacilityRegisterCsv(
       { db: internal.db, capture: referenceCapture, admin: termAdmin, facilityJobs, audit, logger }, input),
     previewLinkMatching: async (registerUrl) => {
