@@ -35,7 +35,19 @@ for host in $(echo "$hosts" | tr ' ' '\n' | sort -u); do
   done
 done
 
+out="${CU_BROWSER_OUT:-$HOME/cu-runs/$name}"
+
+# E9 and E10 upload the licensed LOINC and SNOMED CT zips. This browser uploads only files under its
+# output folder or its working folder, and the zips may not be copied. So it links them into
+# <output folder>/uploads: the browser reads the original through the link, and nothing is copied.
+# The fixtures README names this folder. A zip that is not on this computer is left out.
+licensed="${CU_LICENSED_FIXTURES:-$HOME/Projects/Repositories/corlix/fixtures}"
+mkdir -p "$out/uploads"
+for zip in Loinc/Loinc_2.82.zip SnomedCT/SnomedCT_InternationalRF2_PRODUCTION_20260601T120000Z.zip; do
+  if [ -f "$licensed/$zip" ]; then ln -sfn "$licensed/$zip" "$out/uploads/${zip##*/}"; fi
+done
+
 exec npx -y @playwright/mcp@0.0.80 \
   --headless --isolated --ignore-https-errors \
   --allowed-origins "${origins#;}" \
-  --output-dir "${CU_BROWSER_OUT:-$HOME/cu-runs/$name}"
+  --output-dir "$out"
