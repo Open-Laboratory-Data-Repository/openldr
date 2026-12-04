@@ -26,20 +26,28 @@ volumes:
 
 ## The file store (operator's decision)
 
-A Garage volume copied while it writes may not restore. The script stops the `storage` service for the
-few seconds it takes to copy the volume with an image the install already pins, then starts it again.
-A file upload during those seconds fails, so the guide says to run it at a quiet hour.
+A Garage volume copied while it writes may not restore. The script stops the `storage` service while it
+copies the volume with an image the install already pins, then starts it again. The stop lasts as long
+as the copy. A file upload during it fails, so the guide says to run it at a quiet hour. The database
+and file copies are seconds apart, so the guide says a restore can show a gap between them, and points
+to the upgrade guide's writer pause for a copy with no gap.
 
 ## The script
 
 It does the following:
 
-- writes into a dated folder;
-- checks every step's exit code and stops at the first failure;
+- holds a lock, so only one run works at a time;
+- writes into a new dated folder, never an earlier one;
+- stops at the first failure, and starts storage again even then;
+- writes `COMPLETE` only when every step worked;
 - keeps the last N days (default 14);
 - prints one summary line.
 
-It runs from cron on Linux and macOS. A PowerShell version for Windows Server runs from Task Scheduler.
+It runs from cron on Linux and macOS. A restore script checks the backup and the target before it changes
+anything, and stops on any error. A drill mode gives a restore its own Compose project and ports, and
+leaves out the updater. The guide says to run a drill on a machine that cannot reach live peers.
+
+A Windows version is not in this slice. The guide says so.
 
 ## Proof
 
@@ -52,8 +60,8 @@ own folder, Compose project and ports:
 4. Compare row counts in key tables, check that the known file opens, and check that a stored secret still
    decrypts.
 
-The Windows version is not run on the Linux box. It stays marked as not yet run until the operator
-approves a test on the Windows laptop.
+Failure paths are proven too: an overlapping run, a second run in the same second, every restore refusal,
+a bad roles file, a cut dump, and a drill beside a live install. Let's Encrypt is not tested here.
 
 ## Not in scope
 
