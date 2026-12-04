@@ -144,6 +144,17 @@ describe('COMMAND_META', () => {
     expect([m.capability, ...(m.alsoRequires ?? [])].sort()).toEqual(['facilities.manage', 'terminology.manage']);
   });
 
+  it('report schedules use the keys the schedule routes use (reports-routes.ts schedule routes)', () => {
+    const keys = Object.fromEntries(['list', 'add', 'change', 'remove', 'run'].map((v) => {
+      const m = COMMAND_META[`report schedules ${v}`]!;
+      return [v, `${m.capability}${m.destructive ? ' destructive' : ''}`];
+    }));
+    expect(keys).toEqual({
+      list: 'reports.view', add: 'reports.edit_templates', change: 'reports.edit_templates',
+      remove: 'reports.edit_templates destructive', run: 'reports.edit_templates',
+    });
+  });
+
   it('lists exactly the commands that need a second key', () => {
     const withSecond = Object.entries(COMMAND_META).filter(([, m]) => m.alsoRequires).map(([p, m]) => `${p}: ${m.capability} + ${m.alsoRequires!.join(', ')}`);
     expect(withSecond.sort()).toEqual([
@@ -214,6 +225,9 @@ const SETTING = 'a setting name or value, stored as text';
 const WHEN = 'a date, time, year or sync cursor';
 const PERSON = 'a name written into a record as is; refusing it through the app is a later task';
 const REASON: Record<string, string> = {
+  // Report schedules at a chosen hour and timezone.
+  'report-id': ID, 'schedule-id': 'a report schedule id (a UUID), looked up in report_schedules', '--report': ID,
+  '--frequency': CHOICE, '--day-of-week': NUM, '--day-of-month': NUM, '--hour': 'a whole hour, 0 to 23',
   // Save a query as a dataset.
   'query-name': 'the name of a saved query, looked up in custom_queries',
   // Central management slice 2.
@@ -420,6 +434,11 @@ const NOT_A_PATH: Record<string, string[]> = {
   'plugin run': ['--plugin', '--version'],
   'plugin remove': ['id', '--version', '--keep'],
   'report run': ['id', '--param', '--format', '--lang'],
+  'report schedules list': ['--report'],
+  'report schedules add': ['report-id', '--frequency', '--format', '--day-of-week', '--day-of-month', '--hour', '--timezone', '--param'],
+  'report schedules change': ['schedule-id', '--frequency', '--format', '--day-of-week', '--day-of-month', '--hour', '--timezone', '--param'],
+  'report schedules remove': ['schedule-id'],
+  'report schedules run': ['schedule-id'],
   'report glass-export': ['--country', '--year', '--from', '--to'],
   'audit list': ['--actor', '--entity', '--entity-type', '--entity-id', '--action', '--from', '--to', '--where', '--sort'],
   'user directory-list': ['--offset', '--limit', '--search', '--enabled'],

@@ -20,6 +20,9 @@ import { runIngest, runPipelineStatus, runPipelineRetry, runPipelineLogs, runQue
 import { runPluginInstall, runPluginList, runPluginTest, runPluginRun, runPluginRemove } from './plugin';
 import { runPluginVersionRemove, runWholePluginRemove } from './plugin-removal';
 import { runReportList, runReportRun, runReportGlassExport } from './report';
+import {
+  runReportSchedulesAdd, runReportSchedulesChange, runReportSchedulesList, runReportSchedulesRemove, runReportSchedulesRun,
+} from './report-schedules';
 import { runAuditList } from './audit';
 import { runWorkflowReceiptsList, runWorkflowReceiptShow, runWorkflowSetEnabled, runWorkflowRunContinue } from './workflows';
 import { runWorkflowMapTest } from './workflow-map';
@@ -1715,6 +1718,45 @@ export function buildProgram(): Command {
     .requiredOption('--country <iso3>', 'ISO3 country code').requiredOption('--year <yyyy>', 'reporting year')
     .option('--from <date>', 'window start').option('--to <date>', 'window end').option('--out <file>', 'output CSV file').option('--json', 'emit JSON rows', false)
     .action(async (o: { country: string; year: string; from?: string; to?: string; out?: string; json: boolean }) => { process.exitCode = await runReportGlassExport(o); });
+
+  // Report schedules, as the Reports page's Schedules sheet (schedule hour plan, Task 5).
+  const schedules = report.command('schedules').description('Report schedules: when a report runs by itself, and in which timezone');
+  const timing = (c: ReturnType<typeof schedules.command>) => c
+    .option('--day-of-week <n>', 'weekly: 0 (Sunday) to 6')
+    .option('--day-of-month <n>', 'monthly: 1 to 28')
+    .option('--hour <h>', 'local hour 0 to 23 (default 6)')
+    .option('--timezone <zone>', "zone name such as Africa/Maputo (default this machine's zone)")
+    .option('--param <kv...>', 'report parameter as key=value (repeatable)');
+  schedules.command('list').description('List report schedules')
+    .option('--report <id>', 'only this report').option('--json', 'emit JSON', false)
+    .action(async (o: { report?: string; json: boolean }) => {
+      try { process.exitCode = await runReportSchedulesList(o); } catch (err) { process.stderr.write(`report schedules list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  timing(schedules.command('add <report-id>').description('Add a schedule to a report; the first run is in the next period')
+    .requiredOption('--frequency <f>', 'daily, weekly, monthly or quarterly')
+    .requiredOption('--format <fmt>', 'csv, xlsx or pdf'))
+    .option('--json', 'emit JSON', false)
+    .action(async (reportId: string, o: Parameters<typeof runReportSchedulesAdd>[1]) => {
+      try { process.exitCode = await runReportSchedulesAdd(reportId, o); } catch (err) { process.stderr.write(`report schedules add failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  timing(schedules.command('change <schedule-id>').description('Change a schedule; a new time or zone sets the next run again')
+    .option('--frequency <f>', 'daily, weekly, monthly or quarterly')
+    .option('--format <fmt>', 'csv, xlsx or pdf'))
+    .option('--enable', 'turn the schedule on').option('--disable', 'turn the schedule off')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, o: Parameters<typeof runReportSchedulesChange>[1]) => {
+      try { process.exitCode = await runReportSchedulesChange(id, o); } catch (err) { process.stderr.write(`report schedules change failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  schedules.command('remove <schedule-id>').description('Remove a schedule; its past runs stay listed')
+    .option('--force', 'required: confirm the removal', false).option('--json', 'emit JSON', false)
+    .action(async (id: string, o: { force: boolean; json: boolean }) => {
+      try { process.exitCode = await runReportSchedulesRemove(id, o); } catch (err) { process.stderr.write(`report schedules remove failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  schedules.command('run <schedule-id>').description('Run a schedule now and wait for its result')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, o: { json: boolean }) => {
+      try { process.exitCode = await runReportSchedulesRun(id, o); } catch (err) { process.stderr.write(`report schedules run failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
 
   const audit = program.command('audit').description('Append-only audit log');
   audit
