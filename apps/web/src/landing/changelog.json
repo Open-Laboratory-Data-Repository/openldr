@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "bc6ed1a00",
+          "type": "fix",
+          "scope": "install",
+          "title": "A site reaches a central on the same computer as host.docker.internal"
+        },
+        {
           "hash": "4ed45eda2",
           "type": "fix",
           "scope": "bootstrap",
