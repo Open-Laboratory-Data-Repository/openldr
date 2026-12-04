@@ -10,12 +10,16 @@ export function viewerTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-/** Every zone name this browser knows, with UTC, sorted. */
-export function timeZoneOptions(): string[] {
+/**
+ * Every zone name this browser knows, with UTC, sorted. `keep` adds a zone the browser's list leaves
+ * out, such as Etc/GMT-3 set from the CLI, so an edit still shows the schedule's own zone.
+ */
+export function timeZoneOptions(keep?: string): string[] {
   const supported = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf;
   const zones = new Set(supported ? supported('timeZone') : []);
   zones.add('UTC');
   zones.add(viewerTimeZone());
+  if (keep) zones.add(keep);
   return [...zones].sort();
 }
 

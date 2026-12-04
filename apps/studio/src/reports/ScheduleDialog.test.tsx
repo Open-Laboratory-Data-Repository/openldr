@@ -104,6 +104,14 @@ describe('ScheduleDialog hour and timezone (schedule hour plan, Task 6)', () => 
     expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveTextContent('Europe/Lisbon');
   });
 
+  it('editing_shows_a_stored_zone_the_browser_list_leaves_out', () => {
+    render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}}
+      existing={{ id: 's4', reportId: 'r1', frequency: 'daily', dayOfWeek: null, dayOfMonth: null, outputFormat: 'csv', params: {},
+        enabled: true, lastRunAt: null, nextDueAt: null, createdBy: null, runHour: 6, timeZone: 'Etc/GMT-3' }}
+      onClose={() => {}} onSaved={() => {}} />);
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveTextContent('Etc/GMT-3');
+  });
+
   it('zone_list_filters_as_you_type', async () => {
     render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}} onClose={() => {}} onSaved={() => {}} />);
     fireEvent.click(screen.getByRole('combobox', { name: 'Timezone' }));

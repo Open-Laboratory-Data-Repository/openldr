@@ -40,7 +40,7 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
   // A new schedule starts at 06:00 in this browser's zone; an edit keeps what the schedule has.
   const [runHour, setRunHour] = useState(String(existing?.runHour ?? 6));
   const [timeZone, setTimeZone] = useState(existing?.timeZone ?? viewerTimeZone());
-  const zoneOptions = useMemo(() => timeZoneOptions().map((z) => ({ value: z, label: z })), []);
+  const zoneOptions = useMemo(() => timeZoneOptions(existing?.timeZone).map((z) => ({ value: z, label: z })), [existing?.timeZone]);
   // Seed from the schedule's own params (edit) or the page's current params (new), but
   // drop the daterange-derived `from`/`to` — a schedule's date window is auto-computed
   // per period at run time, so storing a fixed window would be stale/misleading.
