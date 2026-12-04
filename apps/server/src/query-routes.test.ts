@@ -945,6 +945,23 @@ describe('save a custom query as a dataset (Task 4)', () => {
     expect(calls).toEqual([`follow ${id} select 2 1`]);
   });
 
+  it('a_query_with_a_dataset_cannot_move_to_another_connector_and_one_without_can', async () => {
+    const { deps, calls } = withQueryDatasets();
+    deps.connectors.get = async (id: string) => ({ id, name: id, type: 'postgres', enabled: true } as any);
+    const app = await build(deps);
+    const id = await made(app);
+    expect((await app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'orders' } })).statusCode).toBe(200);
+    calls.length = 0;
+    const res = await app.inject({ method: 'PUT', url: `/api/custom-queries/${id}`, payload: { connectorId: 'c2' } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ reason: 'dataset' });
+    expect((await deps.customQueries.get(id))?.connectorId).toBe('c1');
+    expect(calls).toEqual([]);
+    const other = (await app.inject({ method: 'POST', url: '/api/custom-queries', payload: { name: 'Plain', connectorId: 'c1', sql: 'select 1', params: [] } })).json().id as string;
+    expect((await app.inject({ method: 'PUT', url: `/api/custom-queries/${other}`, payload: { connectorId: 'c2' } })).statusCode).toBe(200);
+    expect((await deps.customQueries.get(other))?.connectorId).toBe('c2');
+  });
+
   it('a_name_only_edit_follows_with_the_existing_sql_and_saves', async () => {
     const { deps, calls } = withQueryDatasets();
     const app = await build(deps);

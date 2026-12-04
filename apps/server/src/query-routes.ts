@@ -121,6 +121,15 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
       const clash = await deps.customQueries.getByName(parsed.data.name);
       if (clash && clash.id !== id) { reply.code(409); return { error: 'name already exists' }; }
     }
+    if (deps.queryDatasets && parsed.data.connectorId !== undefined && parsed.data.connectorId !== existing.connectorId) {
+      // A dataset is built in the warehouse. A query that owns one stays on the warehouse connector, or
+      // the query would read another source while its dataset kept showing warehouse rows.
+      const owned = (await deps.queryDatasets.states([existing])).get(id)?.dataset ?? null;
+      if (owned) {
+        reply.code(400);
+        return { error: `this query has the dataset ${owned}; delete the dataset before moving the query to another connector`, reason: 'dataset' };
+      }
+    }
     if (deps.queryDatasets) {
       // A query with a dataset keeps it in step. A change that breaks the dataset rules (a parameter,
       // not one SELECT) is refused before the query is saved, so the query keeps its old SQL.
