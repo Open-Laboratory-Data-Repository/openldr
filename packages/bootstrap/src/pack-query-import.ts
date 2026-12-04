@@ -1,0 +1,37 @@
+import type { Kysely } from 'kysely';
+import { createCustomQueryGroupStore, createCustomQueryOriginStore, createCustomQueryStore, type InternalSchema } from '@openldr/db';
+import type { PackQueryChange } from './content-pack-install';
+import { importCustomQueries } from './custom-query-transfer';
+
+/**
+ * A content pack's query step: imports the file with replace, and marks each created or replaced query
+ * as the pack `packId`'s, in one transaction. A failure part way leaves neither a query nor a mark, and
+ * no other connection sees a pack's query before its mark (Codex review of Task 2).
+ */
+export async function importPackQueries(
+  deps: { db: Kysely<InternalSchema>; connectors: { list(): Promise<{ id: string; name: string }[]> } },
+  file: unknown,
+  packId: string,
+): Promise<{ changes: PackQueryChange[] }> {
+  return deps.db.transaction().execute(async (trx) => {
+    const customQueries = createCustomQueryStore(trx);
+    const origins = createCustomQueryOriginStore(trx);
+    // Read the rows first, so a replace can be audited with the SQL it overwrote.
+    const beforeByName = new Map((await customQueries.list()).map((q) => [q.name, q]));
+    const result = await importCustomQueries(
+      { customQueries, customQueryGroups: createCustomQueryGroupStore(trx), connectors: deps.connectors }, file, { replace: true });
+    const changes: PackQueryChange[] = [];
+    for (const r of result.results) {
+      if (r.outcome === 'skipped') continue;
+      // Recorded so the query is never offered as a dataset: a later version of the pack can change it.
+      await origins.markFromPack(r.id, packId);
+      changes.push({
+        id: r.id,
+        outcome: r.outcome === 'created' ? 'created' : 'replaced',
+        before: beforeByName.get(r.name) ?? null,
+        after: await customQueries.get(r.id),
+      });
+    }
+    return { changes };
+  });
+}

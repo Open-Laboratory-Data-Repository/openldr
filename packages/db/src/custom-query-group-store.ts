@@ -18,6 +18,10 @@ export interface CustomQueryGroupStore {
 }
 
 export function createCustomQueryGroupStore(db: Kysely<InternalSchema>): CustomQueryGroupStore {
+  // Joins a transaction the caller already opened, so a pack's import and its marks commit together
+  // (Kysely refuses a transaction inside a transaction).
+  const inTx = <T>(work: (trx: Kysely<InternalSchema>) => Promise<T>): Promise<T> =>
+    (db.isTransaction ? work(db) : db.transaction().execute(work));
   return {
     async list() {
       // Name is unique, so it is a full tiebreaker on its own.
@@ -36,7 +40,7 @@ export function createCustomQueryGroupStore(db: Kysely<InternalSchema>): CustomQ
       await db.updateTable('custom_query_groups').set({ name }).where('id', '=', id).execute();
     },
     async remove(id) {
-      await db.transaction().execute(async (trx) => {
+      await inTx(async (trx) => {
         await trx.updateTable('custom_queries').set({ group_id: null }).where('group_id', '=', id).execute();
         await trx.deleteFrom('custom_query_groups').where('id', '=', id).execute();
       });
