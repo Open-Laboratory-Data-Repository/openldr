@@ -30,11 +30,11 @@ export async function runQueryDataset(queryName: string, opts: QueryDatasetOpts)
 
   const ctx = await createAppContext(loadConfig());
   try {
-    // Saving a dataset changes a saved query, so it needs query.manage, as the route does. A local run
-    // is the machine's operator and is not checked.
+    // The route needs query.run and query.manage (query-routes.ts, MANAGE); a served caller needs both
+    // here too. A local run is the machine's operator and is not checked.
     const caller = await servedCaller(ctx);
-    if (caller !== 'local' && caller?.capabilities.includes('query.manage') !== true) {
-      return fail('saving a query as a dataset needs query.manage');
+    if (caller !== 'local' && !(caller?.capabilities.includes('query.run') && caller.capabilities.includes('query.manage'))) {
+      return fail('saving a query as a dataset needs query.run and query.manage');
     }
     const queries = createCustomQueryStore(ctx.internalDb, referenceCapture);
     const found = await queries.getByName(queryName);
@@ -60,9 +60,13 @@ export async function runQueryDataset(queryName: string, opts: QueryDatasetOpts)
     if (refusal) return fail(refusal);
     const done = result as DatasetBuildResult | null;
     if (!done) return fail('nothing was saved');
-    if (opts.json) process.stdout.write(JSON.stringify(done) + '\n');
+    if (opts.json) {
+      // One JSON object, the build result, whether the build worked or not; the exit code says which.
+      process.stdout.write(JSON.stringify(done) + '\n');
+      return done.ok ? 0 : 1;
+    }
     if (!done.ok) return fail(`dataset ${done.name}: saved, but its first build failed: ${done.error ?? ''}`);
-    if (!opts.json) process.stdout.write(`dataset ${done.name}: built (${done.rows ?? 0} rows, ${done.ms ?? 0} ms)\n`);
+    process.stdout.write(`dataset ${done.name}: built (${done.rows ?? 0} rows, ${done.ms ?? 0} ms)\n`);
     return 0;
   } catch (e) {
     return fail(redactError(e));

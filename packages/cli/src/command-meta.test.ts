@@ -155,6 +155,7 @@ describe('COMMAND_META', () => {
       'patients duplicates list: patients.view_identifiers + patients.view',
       'patients list: patients.view_identifiers + patients.view',
       'patients show: patients.view_identifiers + patients.view',
+      'query dataset: query.manage + query.run',
       'report run: reports.export + reports.run',
       'test-catalog map match: terminology.manage + terminology.view',
       'test-catalog params: terminology.manage + terminology.view',

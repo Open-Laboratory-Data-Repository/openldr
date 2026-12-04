@@ -81,7 +81,7 @@ describe('openldr query dataset', () => {
 
     mocks.servedCaller.mockResolvedValueOnce({ capabilities: ['query.run'] });
     expect(await runQueryDataset('Monthly Orders', { name: 'orders', json: false })).toBe(1);
-    expect(err.join('')).toContain('needs query.manage');
+    expect(err.join('')).toContain('needs query.run and query.manage');
     expect(mocks.ctx.warehouseDatasets.saveForQuery).not.toHaveBeenCalled();
   });
 
@@ -92,5 +92,21 @@ describe('openldr query dataset', () => {
     mocks.ctx.warehouseDatasets.saveForQuery.mockResolvedValueOnce({ name: 'q_orders', ok: false, error: 'relation "x" does not exist' });
     expect(await runQueryDataset('Monthly Orders', { name: 'orders', json: false })).toBe(1);
     expect(err.join('')).toContain('dataset q_orders: saved, but its first build failed: relation "x" does not exist');
+  });
+});
+
+describe('openldr query dataset: JSON and keys (Codex review of Task 7)', () => {
+  it('a failed first build with --json prints one JSON object and exits 1', async () => {
+    mocks.ctx.warehouseDatasets.saveForQuery.mockResolvedValueOnce({ name: 'q_orders', ok: false, error: 'relation "x" does not exist' });
+    expect(await runQueryDataset('Monthly Orders', { name: 'orders', json: true })).toBe(1);
+    expect(JSON.parse(out.join(''))).toEqual({ name: 'q_orders', ok: false, error: 'relation "x" does not exist' });
+  });
+
+  it('a served caller needs query.run as well as query.manage, as the route does', async () => {
+    mocks.servedCaller.mockResolvedValueOnce({ capabilities: ['query.manage'] });
+    expect(await runQueryDataset('Monthly Orders', { name: 'orders', json: false })).toBe(1);
+    expect(err.join('')).toContain('needs query.run and query.manage');
+    mocks.servedCaller.mockResolvedValueOnce({ capabilities: ['query.run', 'query.manage'] });
+    expect(await runQueryDataset('Monthly Orders', { name: 'orders', json: false })).toBe(0);
   });
 });
