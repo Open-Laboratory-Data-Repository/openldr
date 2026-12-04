@@ -56,7 +56,7 @@ import { linkMatchingFacilityCodes } from './facility-link-matching';
 import { canRunOffThread, createPluginStore, type PluginHost, type PluginRuntime } from '@openldr/plugins';
 import { createPluginHost } from './plugin-host';
 import { loadPluginPatientRefKey } from './plugin-patient-ref';
-import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSiteJobStore, type SiteJobStore, createReceivedJobStore, type ReceivedJobStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
+import { createConnectorStore, createPluginDataStore, createPluginRequests, pluginDataRoleStatus, createPluginSchemas, type PluginDataStore, type ConnectorStore, createReportStore, type ReportStore, type ReportRecord, createCustomQueryStore, createCustomQueryGroupStore, createCustomQueryOriginStore, createSyncSiteStore, type SyncSiteStore, createWorkflowSecretStore, type WorkflowSecretStore, createSyncQuarantineStore, createSyncDivergenceStore, createSyncSiteCursorStore, type SyncSiteCursorStore, createSyncSiteReportStore, type SyncSiteReportStore, createSitePlanStore, type SitePlanStore, createReceivedPlanStore, type ReceivedPlanStore, createSiteJobStore, type SiteJobStore, createReceivedJobStore, type ReceivedJobStore, createSyncActivityStore, createTerminologyIngestJobStore, type TerminologyIngestJobStore, createFacilityJobStore, type FacilityJobStore, createJobInterruptionStore, type JobInterruptionStore, createFacilityImportRunStore, type FacilityImportRunStore, createImportCopyStore, createImportCheckHeldStore, createImportCheckCorrectionStore, createFormAccessStore, type FormAccessStore, createDashboardAccessStore, type DashboardAccessStore, createUserDataScopeStore, type UserDataScopeStore, type DataScope, FACILITY_REGISTRY_SYSTEM, createFormEntryStore, type FormEntryStore } from '@openldr/db';
 import type { ReportDesign } from '@openldr/report-designer/pure';
 import { createBatchStore } from '@openldr/ingest';
 import { createSyncPushRunner, createSyncPullRunner, createAmendmentPullRunner, createSyncTokenProvider, createTerminologyBulkSync, readSyncConfig, combineCycleResults, type PushBatch, type PushResponse, type SyncConfig } from '@openldr/sync';
@@ -1459,8 +1459,9 @@ const reporting: ReportingApi = {
     checkQueries: checkCustomQueryFile,
     checkDatasets: (ownerPack, tables) => warehouseDatasets.check(ownerPack, tables),
     installDatasets: (ownerPack, tables) => warehouseDatasets.install(ownerPack, tables),
-    importQueries: async (file) => {
+    importQueries: async (file, packId) => {
       const customQueries = createCustomQueryStore(internal.db);
+      const origins = createCustomQueryOriginStore(internal.db);
       // Read the rows first, so a replace can be audited with the SQL it overwrote.
       const beforeByName = new Map((await customQueries.list()).map((q) => [q.name, q]));
       const result = await importCustomQueries(
@@ -1468,6 +1469,8 @@ const reporting: ReportingApi = {
       const changes: PackQueryChange[] = [];
       for (const r of result.results) {
         if (r.outcome === 'skipped') continue;
+        // Recorded so the query is never offered as a dataset: a later version of the pack can change it.
+        await origins.markFromPack(r.id, packId);
         changes.push({
           id: r.id,
           outcome: r.outcome === 'created' ? 'created' : 'replaced',
@@ -2696,6 +2699,7 @@ export { createReportCategoriesService, REPORT_CATEGORIES_SETTING_KEY } from './
 export type { ReportCategoriesService } from './report-categories';
 export { createActivityService } from './activity-service';
 export { createWarehouseDatasetService, createDatasetRefresher, datasetNotBuiltMessage, withDatasetMessage, listDatasetsWithState, explorerGroupName, type WarehouseDatasetService, type PackDataset, type DatasetBuildResult, type DatasetListItem } from './warehouse-datasets';
+export { queryDatasetEligibility, type QueryDatasetRefusal, type QueryDatasetContext } from './query-dataset-eligibility';
 export { readWarehouseReading, withRate, createWarehouseStatusReader, type WarehouseReading, type WarehouseStatus, type WarehouseStatusReader } from './warehouse-status';
 export type { ActivityService, ActivityImportRun, ActivityCopyRun, ActivityCheckRun, ActivityLifecycle, RecentPayload } from './activity-service';
 export { getSyncConfig, setSyncConfig, readSigningKeys } from './sync-settings';

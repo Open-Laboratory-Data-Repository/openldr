@@ -502,6 +502,15 @@ describe('content pack installer: a pack\'s queries sit in a group named for the
     expect((s.deps.checkQueries as any).mock.calls[0][0].queries[0].group).toBeUndefined();
     await cleanup();
   });
+
+  it('passes_the_packs_id_with_its_queries_so_they_are_recorded_as_from_the_pack', async () => {
+    const pack = { formatVersion: 1, steps: [{ kind: 'custom-queries', file: { format: 'openldr.custom-queries', version: 1, exportedAt: '2026-01-01T00:00:00Z', queries: [{ name: 'plain', sql: 'select 1', params: [] }] } }] };
+    const { bundle, cleanup } = await buildPack({ pack, steps: summarizeContentPack(parseContentPack(pack)) });
+    const s = setup();
+    await s.installer.install(bundle, { actor });
+    expect((s.deps.importQueries as any).mock.calls[0][1]).toBe('test-pack');
+    await cleanup();
+  });
 });
 
 

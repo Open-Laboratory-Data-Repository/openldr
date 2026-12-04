@@ -1346,6 +1346,8 @@ export interface InternalSchema {
   explorer_group_items: { kind: string; item_id: string; group_name: string | null; updated_at: Generated<Date> };
   custom_queries: CustomQueriesTable;
   custom_query_groups: CustomQueryGroupsTable;
+  /** Which saved queries a content pack put here (migration 151). */
+  custom_query_packs: { query_id: string; pack_id: string; created_at: Generated<Date> };
   user_preferences: UserPreferencesTable;
   layout_presets: LayoutPresetsTable;
   role_layout_defaults: RoleLayoutDefaultsTable;

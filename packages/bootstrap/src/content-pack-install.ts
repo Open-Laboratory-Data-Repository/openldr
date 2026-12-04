@@ -43,8 +43,9 @@ export interface ContentPackDeps {
   checkResource(json: unknown): void;
   /** Throws when the query file would not import. Writes nothing. */
   checkQueries(file: unknown): void;
-  /** Imports with replace. Returns each created or replaced query with its row before and after. */
-  importQueries(file: unknown): Promise<{ changes: PackQueryChange[] }>;
+  /** Imports with replace, and records each created or replaced query as the pack `packId`'s. Returns
+   *  each created or replaced query with its row before and after. */
+  importQueries(file: unknown, packId: string): Promise<{ changes: PackQueryChange[] }>;
   register(input: { url: string; name: string; code: string; csv: string; extraColumns?: string[]; apply: boolean; actor: Actor }): Promise<StepOutcome>;
   linkMatching(registerUrl: string, actor: Actor): Promise<{ ok: true; counts: Record<string, number> } | { ok: false; error: string }>;
   /** Link-matching with `apply: false`. Writes nothing. */
@@ -216,7 +217,7 @@ export function createContentPackInstaller(deps: ContentPackDeps) {
         const { changes } = await deps.importQueries({
           ...step.file,
           queries: step.file.queries.map((q) => ((q as { group?: unknown }).group ? q : { ...q, group: at.packId })),
-        });
+        }, at.packId);
         for (const c of changes) {
           // A pack replaces a query by name, so the before row keeps the SQL it overwrote.
           await record({
