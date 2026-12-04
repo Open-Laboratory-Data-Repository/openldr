@@ -1,6 +1,6 @@
 # Nightly backups
 
-This page sets up a nightly backup of an OpenLDR server, and shows how to restore one and how to test a restore. It is for an install made with the installer on Linux or macOS. [Planned upgrades](/docs/upgrading) covers the backup to take before an upgrade.
+This page sets up a nightly backup of an OpenLDR server, and shows how to restore one and how to test a restore. It is for an install made with the installer. The last section covers Windows. [Planned upgrades](/docs/upgrading) covers the backup to take before an upgrade.
 
 A backup holds everything needed to rebuild the server:
 
@@ -171,6 +171,8 @@ DIR=$(pwd)
 for f in globals.sql databases.txt storage.tar.gz install.tar.gz version.txt; do
   [ -s "$B/$f" ] || fail "$B/$f is missing or empty"
 done
+tar tzf "$B/install.tar.gz" | grep -qx openldr \
+  || fail "$B was not made on Linux or macOS. Restore it with openldr-restore.ps1 on Windows."
 DBS=$(cat "$B/databases.txt")
 NEED="openldr openldr_target"
 tar xzOf "$B/install.tar.gz" .env | grep -q '^COMPOSE_PROFILES=.*keycloak' && NEED="$NEED keycloak"
@@ -300,4 +302,295 @@ These scripts back up the PostgreSQL warehouse that the installer sets up. When 
 
 ## Windows
 
-This page covers Linux and macOS. A tested version for Windows Server is not ready yet. Until then, use the backup steps in [Planned upgrades](/docs/upgrading) on Windows.
+On Windows Server, OpenLDR runs inside Linux, as [Windows Server](/docs/windows-server) shows. Use the Linux steps above inside that Linux. The steps below are for an install made with `install.ps1` on a Windows computer with Docker Desktop. A backup holds the same files as above, with the launcher `openldr.ps1` in place of `openldr`. A Windows install has no self-update service and no Let's Encrypt. Restore a backup with the script for the system it was made on: each script refuses a backup from the other.
+
+### 1. Save the backup script
+
+Save this file as `openldr-backup.ps1` in the install folder, next to `.env`:
+
+```powershell
+# Nightly backup of an OpenLDR install on Windows. Put this file in the install folder (next to .env)
+# and run it from there, or from Task Scheduler. It writes one new dated folder per run and keeps the
+# last OPENLDR_BACKUP_KEEP_DAYS days.
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+
+function Fail([string]$Message) { [Console]::Error.WriteLine("openldr backup: $Message"); exit 1 }
+# Runs docker, returns what it prints, and stops on a failed exit code. Docker writes progress to
+# stderr, so stderr alone is not treated as a failure.
+function Invoke-Docker {
+  $old = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { $out = & docker @args } finally { $ErrorActionPreference = $old }
+  if ($LASTEXITCODE -ne 0) { throw "docker $($args -join ' ') failed with exit code $LASTEXITCODE" }
+  $out
+}
+
+$Dir = $PSScriptRoot
+$Dest = if ($env:OPENLDR_BACKUP_DIR) { $env:OPENLDR_BACKUP_DIR } else { Join-Path $Dir 'backups' }
+$KeepDays = if ($env:OPENLDR_BACKUP_KEEP_DAYS) { [int]$env:OPENLDR_BACKUP_KEEP_DAYS } else { 14 }
+Set-Location -LiteralPath $Dir
+if (-not (Test-Path -LiteralPath '.env' -PathType Leaf)) { Fail "no .env in $Dir" }
+$EnvText = [IO.File]::ReadAllText((Join-Path $Dir '.env'))
+
+# Docker Compose lets environment variables override .env. Clear every name .env sets, so this run
+# always backs up the install in this folder.
+$names = [regex]::Matches($EnvText, '(?m)^([A-Za-z_][A-Za-z0-9_]*)=') | ForEach-Object { $_.Groups[1].Value }
+foreach ($k in @($names) + 'COMPOSE_FILE', 'COMPOSE_PROFILES', 'COMPOSE_ENV_FILES') {
+  Remove-Item -LiteralPath "Env:$k" -ErrorAction SilentlyContinue
+}
+
+# The backup folder is readable by this Windows user only.
+New-Item -ItemType Directory -Force -Path $Dest | Out-Null
+& icacls $Dest /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
+if ($LASTEXITCODE -ne 0) { Fail "could not make $Dest private" }
+
+# One run at a time: a second run would stop the file store during the first one's copy.
+$Lock = Join-Path $Dest '.running'
+try { New-Item -ItemType Directory -Path $Lock | Out-Null }
+catch { Fail "another run holds $Lock. If no backup is running, remove that folder." }
+
+$Stopped = $false
+$Failed = $false
+try {
+  # Always a new folder: a run never writes into an earlier one.
+  $Out = Join-Path $Dest (Get-Date -Format 'yyyy-MM-dd-HHmmss')
+  New-Item -ItemType Directory -Path $Out | Out-Null
+
+  # 1. Databases, while the server runs. Each dump is a consistent copy of one database. Dumps are
+  #    written inside the container and copied out, so PowerShell never re-encodes them.
+  $Dbs = @(Invoke-Docker compose exec -T postgres psql -U openldr -d postgres -Atc `
+    "select datname from pg_database where datname in ('openldr', 'openldr_target', 'keycloak') order by 1")
+  $Need = @('openldr', 'openldr_target')
+  if ($EnvText -match '(?m)^COMPOSE_PROFILES=[^\r\n]*keycloak') { $Need += 'keycloak' }
+  foreach ($db in $Need) { if ($Dbs -notcontains $db) { throw "the $db database is missing" } }
+  foreach ($db in $Dbs) {
+    Invoke-Docker compose exec -T postgres pg_dump -Fc -U openldr -f "/tmp/openldr-backup-$db.dump" $db | Out-Null
+    Invoke-Docker compose cp "postgres:/tmp/openldr-backup-$db.dump" (Join-Path $Out "$db.dump") | Out-Null
+    Invoke-Docker compose exec -T postgres rm -f "/tmp/openldr-backup-$db.dump" | Out-Null
+  }
+  Invoke-Docker compose exec -T postgres pg_dumpall --globals-only -U openldr -f /tmp/openldr-backup-globals.sql | Out-Null
+  Invoke-Docker compose cp postgres:/tmp/openldr-backup-globals.sql (Join-Path $Out 'globals.sql') | Out-Null
+  Invoke-Docker compose exec -T postgres rm -f /tmp/openldr-backup-globals.sql | Out-Null
+  [IO.File]::WriteAllText((Join-Path $Out 'databases.txt'), (($Dbs -join "`n") + "`n"))
+
+  # 2. The file store. Garage is stopped while its volume is copied, and started again even when the
+  #    copy fails. The copy uses the PostgreSQL image the install already has.
+  $pgId = Invoke-Docker compose ps -q postgres
+  $Image = Invoke-Docker inspect -f '{{.Config.Image}}' $pgId
+  Invoke-Docker compose stop storage | Out-Null
+  $Stopped = $true
+  $storageId = Invoke-Docker compose ps -aq storage
+  Invoke-Docker run --rm --volumes-from $storageId -v "${Out}:/backup" $Image `
+    tar czf /backup/storage.tar.gz -C /var/lib/garage . | Out-Null
+  Invoke-Docker compose start storage | Out-Null
+  $Stopped = $false
+
+  # 3. Settings and keys: .env holds SECRETS_ENCRYPTION_KEY and the passwords. Keep this folder private.
+  #    version.txt records the release, so a restore runs the same one.
+  $Version = Invoke-Docker compose exec -T api node -p "require('/app/package.json').version"
+  [IO.File]::WriteAllText((Join-Path $Out 'version.txt'), "$Version`n")
+  $Files = @('.env', 'config', 'data', 'openldr.ps1') + @(Get-ChildItem -Name -Filter 'docker-compose*.yml')
+  $Files = @($Files | Where-Object { Test-Path -LiteralPath $_ })
+  & tar -czf (Join-Path $Out 'install.tar.gz') @Files
+  if ($LASTEXITCODE -ne 0) { throw "tar failed with exit code $LASTEXITCODE" }
+
+  # 4. Mark the run complete, then delete dated runs older than KeepDays.
+  New-Item -ItemType File -Path (Join-Path $Out 'COMPLETE') | Out-Null
+  $cutoff = (Get-Date).AddDays(-$KeepDays)
+  Get-ChildItem -LiteralPath $Dest -Directory |
+    Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}-\d{6}$' -and $_.LastWriteTime -lt $cutoff } |
+    Remove-Item -Recurse -Force
+
+  $mb = [math]::Round(((Get-ChildItem -LiteralPath $Out -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+  Write-Output "openldr backup OK: $Out ($mb MB)"
+} catch {
+  [Console]::Error.WriteLine("openldr backup: $($_.Exception.Message)")
+  $Failed = $true
+} finally {
+  if ($Stopped) { & docker compose start storage | Out-Null }
+  Remove-Item -LiteralPath $Lock -Force
+}
+if ($Failed) { exit 1 }
+exit 0
+```
+
+Run it once by hand in PowerShell, from the install folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr-backup.ps1
+```
+
+It prints `openldr backup OK:` with the new folder and its size. It works like the Linux script: one run at a time, a new dated folder for each run, `COMPLETE` written last, and the same two settings, set as environment variables. Only your Windows user can read the backup folder.
+
+### 2. Run it every night
+
+Run these lines once in PowerShell, as the Windows user that runs Docker Desktop. Use your own install folder:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\openldr\openldr-backup.ps1" >> "C:\openldr\backups\backup.log" 2>&1'
+$trigger = New-ScheduledTaskTrigger -Daily -At 2am
+Register-ScheduledTask -TaskName 'OpenLDR backup' -Action $action -Trigger $trigger
+```
+
+Run the script by hand first, as in step 1, so the `backups` folder exists for the log. Docker Desktop runs only while its Windows user is signed in, so the task runs only then. Keep that user signed in, with the screen locked. Copy the backups off the server, as in step 4 for Linux.
+
+### 3. Restore a backup
+
+Save this file as `openldr-restore.ps1`, anywhere outside the folder you restore into:
+
+```powershell
+# Restore an OpenLDR backup made on Windows into the current folder, which must be empty.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File C:\path\to\openldr-restore.ps1 C:\openldr\backups\2026-12-04-020000
+# For a restore drill, give the drill its own Compose project and ports, so it never touches the
+# real install's volumes. Set these first in the same window:
+#   $env:OPENLDR_DRILL_PROJECT = 'openldr-drill'; $env:OPENLDR_DRILL_HTTP_PORT = '8080'; $env:OPENLDR_DRILL_HTTPS_PORT = '8443'
+param([string]$Backup = '')
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+
+function Fail([string]$Message) { [Console]::Error.WriteLine("openldr restore: $Message"); exit 1 }
+# Runs docker, returns what it prints, and stops on a failed exit code. Docker writes progress to
+# stderr, so stderr alone is not treated as a failure.
+function Invoke-Docker {
+  $old = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { $out = & docker @args } finally { $ErrorActionPreference = $old }
+  if ($LASTEXITCODE -ne 0) { throw "docker $($args -join ' ') failed with exit code $LASTEXITCODE" }
+  $out
+}
+function Test-Filled([string]$Path) { (Test-Path -LiteralPath $Path -PathType Leaf) -and (Get-Item -LiteralPath $Path).Length -gt 0 }
+
+if (-not $Backup) { Fail 'give the backup folder, for example: openldr-restore.ps1 C:\openldr\backups\2026-12-04-020000' }
+if (-not (Test-Path -LiteralPath $Backup -PathType Container)) { Fail "no such folder: $Backup" }
+$B = (Resolve-Path -LiteralPath $Backup).Path
+$Dir = (Get-Location).Path
+$Drill = $env:OPENLDR_DRILL_PROJECT
+
+# 1. Check everything before changing anything.
+if (@(Get-ChildItem -LiteralPath $Dir -Force).Count -gt 0) { Fail "run it in an empty folder; $Dir is not empty" }
+if (-not (Test-Path -LiteralPath (Join-Path $B 'COMPLETE'))) { Fail "$B has no COMPLETE file: that backup did not finish" }
+foreach ($f in 'globals.sql', 'databases.txt', 'storage.tar.gz', 'install.tar.gz', 'version.txt') {
+  if (-not (Test-Filled (Join-Path $B $f))) { Fail "$(Join-Path $B $f) is missing or empty" }
+}
+$Archive = Join-Path $B 'install.tar.gz'
+$list = & tar -tzf $Archive
+if ($LASTEXITCODE -ne 0) { Fail "cannot read $Archive" }
+if ($list -notcontains 'openldr.ps1') { Fail "$B was not made on Windows. Restore it with openldr-restore.sh on Linux or macOS." }
+$EnvText = (& tar -xzOf $Archive .env) -join "`n"
+if ($LASTEXITCODE -ne 0) { Fail "cannot read .env from $Archive" }
+$Dbs = @([IO.File]::ReadAllLines((Join-Path $B 'databases.txt')) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$Need = @('openldr', 'openldr_target')
+if ($EnvText -match '(?m)^COMPOSE_PROFILES=[^\r\n]*keycloak') { $Need += 'keycloak' }
+foreach ($db in $Need) { if ($Dbs -notcontains $db) { Fail "the backup has no $db database, and this install needs it" } }
+foreach ($db in $Dbs) { if (-not (Test-Filled (Join-Path $B "$db.dump"))) { Fail "$(Join-Path $B "$db.dump") is missing or empty" } }
+if ($Drill -and (-not $env:OPENLDR_DRILL_HTTP_PORT -or -not $env:OPENLDR_DRILL_HTTPS_PORT)) {
+  Fail 'a drill needs OPENLDR_DRILL_HTTP_PORT and OPENLDR_DRILL_HTTPS_PORT too'
+}
+if ($Drill) { $Project = $Drill }
+elseif ($EnvText -match '(?m)^COMPOSE_PROJECT_NAME=([^\r\n]+)') { $Project = $Matches[1].Trim() }
+else { Fail "the backup's .env has no COMPOSE_PROJECT_NAME" }
+try { $vols = @(Invoke-Docker volume ls -q --filter "label=com.docker.compose.project=$Project") }
+catch { Fail "could not list Docker volumes, so it cannot check for the project $Project" }
+if ($vols.Count -gt 0) {
+  Fail "Docker already has volumes for the project $Project. Restore on a machine without it, or run a drill with OPENLDR_DRILL_PROJECT."
+}
+
+# 2. The settings, configuration and launcher, pointed at the backup's release.
+& tar -xzf $Archive -C $Dir
+if ($LASTEXITCODE -ne 0) { Fail "could not unpack $Archive" }
+$EnvPath = Join-Path $Dir '.env'
+$text = [IO.File]::ReadAllText($EnvPath)
+$version = ([IO.File]::ReadAllText((Join-Path $B 'version.txt'))).Trim()
+$text = $text -replace '(?m)^OPENLDR_VERSION=[^\r\n]*', "OPENLDR_VERSION=$version"
+if ($Drill) {
+  $text = $text -replace '(?m)^COMPOSE_PROJECT_NAME=[^\r\n]*', "COMPOSE_PROJECT_NAME=$Drill"
+  $text = $text -replace '(?m)^GATEWAY_HTTP_PORT=[^\r\n]*', "GATEWAY_HTTP_PORT=$($env:OPENLDR_DRILL_HTTP_PORT)"
+  $text = $text -replace '(?m)^GATEWAY_HTTPS_PORT=[^\r\n]*', "GATEWAY_HTTPS_PORT=$($env:OPENLDR_DRILL_HTTPS_PORT)"
+}
+[IO.File]::WriteAllText($EnvPath, $text, (New-Object Text.UTF8Encoding($false)))
+# .env holds the keys: readable by this Windows user only, as the installer leaves it.
+& icacls $EnvPath /inheritance:r /grant:r "$($env:USERNAME):(M)" | Out-Null
+if ($LASTEXITCODE -ne 0) { Fail "could not make $EnvPath private" }
+
+# Docker Compose lets environment variables override .env. Clear every name .env sets, then check
+# that Compose now sees the project checked above, before any database is touched.
+$names = [regex]::Matches($text, '(?m)^([A-Za-z_][A-Za-z0-9_]*)=') | ForEach-Object { $_.Groups[1].Value }
+foreach ($k in @($names) + 'COMPOSE_FILE', 'COMPOSE_PROFILES', 'COMPOSE_ENV_FILES') {
+  Remove-Item -LiteralPath "Env:$k" -ErrorAction SilentlyContinue
+}
+$seen = ''
+try { $seen = (@(Invoke-Docker compose config) | Where-Object { $_ -match '^name: ' } | Select-Object -First 1) -replace '^name: ', '' } catch { }
+if ($seen -ne $Project) { Fail "Docker Compose sees the project '$seen', not $Project. Nothing in the databases was changed." }
+
+try {
+  # 3. The databases: roles first, then each database. Files are copied into the container, so
+  #    PowerShell never re-encodes them. Any error stops the restore.
+  Invoke-Docker compose up -d postgres | Out-Null
+  $ready = $false
+  for ($i = 0; $i -lt 90 -and -not $ready; $i++) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & docker compose exec -T postgres pg_isready -U openldr *> $null
+    $ready = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $old
+    if (-not $ready) { Start-Sleep -Seconds 2 }
+  }
+  if (-not $ready) { throw 'PostgreSQL did not start within 3 minutes' }
+  Invoke-Docker compose cp (Join-Path $B 'globals.sql') postgres:/tmp/openldr-restore-globals.sql | Out-Null
+  Invoke-Docker compose exec -T postgres sh -c `
+    'grep -v ''^CREATE ROLE openldr;$'' /tmp/openldr-restore-globals.sql | psql -v ON_ERROR_STOP=1 -q -U openldr -d postgres' | Out-Null
+  foreach ($db in $Dbs) {
+    Invoke-Docker compose exec -T postgres dropdb -U openldr --if-exists $db | Out-Null
+    Invoke-Docker compose exec -T postgres createdb -U openldr $db | Out-Null
+    Invoke-Docker compose cp (Join-Path $B "$db.dump") "postgres:/tmp/openldr-restore-$db.dump" | Out-Null
+    Invoke-Docker compose exec -T postgres pg_restore -U openldr -d $db --exit-on-error "/tmp/openldr-restore-$db.dump" | Out-Null
+    Invoke-Docker compose exec -T postgres rm -f "/tmp/openldr-restore-$db.dump" | Out-Null
+  }
+  Invoke-Docker compose exec -T postgres rm -f /tmp/openldr-restore-globals.sql | Out-Null
+
+  # 4. The file store.
+  Invoke-Docker compose create storage | Out-Null
+  $Image = Invoke-Docker inspect -f '{{.Config.Image}}' (Invoke-Docker compose ps -q postgres)
+  $storageId = Invoke-Docker compose ps -aq storage
+  Invoke-Docker run --rm --volumes-from $storageId -v "${B}:/backup:ro" $Image `
+    tar xzf /backup/storage.tar.gz -C /var/lib/garage | Out-Null
+
+  # 5. Start everything.
+  Invoke-Docker compose up -d | Out-Null
+} catch {
+  Fail $_.Exception.Message
+}
+Write-Output "openldr restore OK in $Dir (project $Project). Now run .\openldr.ps1 health and .\openldr.ps1 doctor."
+exit 0
+```
+
+Make an empty folder, and run it there with the full path of the dated backup folder:
+
+```powershell
+mkdir C:\openldr; cd C:\openldr
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\path\to\openldr-restore.ps1 C:\path\to\backups\2026-12-04-020000
+```
+
+It makes the same checks as the Linux script before it changes anything, and stops on any error. Then check it, and look for what step 3 of the Linux restore lists:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 health
+powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 doctor
+```
+
+### 4. Test a restore every month
+
+The rules for a drill are the same as above: a machine that cannot reach live systems, and the drill's own project and ports. In one PowerShell window:
+
+```powershell
+mkdir C:\openldr-drill; cd C:\openldr-drill
+$env:OPENLDR_DRILL_PROJECT = 'openldr-drill'; $env:OPENLDR_DRILL_HTTP_PORT = '8080'; $env:OPENLDR_DRILL_HTTPS_PORT = '8443'
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\path\to\openldr-restore.ps1 C:\path\to\backups\2026-12-04-020000
+docker compose config | Select-String '^name:'
+```
+
+The last line must show `name: openldr-drill`. If it shows another name, an error or nothing, open a new PowerShell window without `COMPOSE_PROJECT_NAME` or `COMPOSE_FILE` set, and check again. Then check `health`, `doctor` and a few records. Then remove the drill, from its folder only:
+
+```powershell
+docker compose -p openldr-drill -f docker-compose.yml down -v
+```

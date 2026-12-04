@@ -47,7 +47,11 @@ It runs from cron on Linux and macOS. A restore script checks the backup and the
 anything, and stops on any error. A drill mode gives a restore its own Compose project and ports, and
 leaves out the updater. The guide says to run a drill on a machine that cannot reach live peers.
 
-A Windows version is not in this slice. The guide says so.
+A PowerShell pair (`openldr-backup.ps1`, `openldr-restore.ps1`) covers an install made with `install.ps1` on a
+Windows computer with Docker Desktop, run from Task Scheduler. It moves dumps with `docker compose cp`, so
+PowerShell 5.1 never re-encodes them. A Windows Server install runs inside Linux and uses the Linux scripts.
+Each restore script refuses a backup made by the other system. Proven on a throwaway install on the
+Windows laptop, Keycloak sign-in included.
 
 ## Proof
 
