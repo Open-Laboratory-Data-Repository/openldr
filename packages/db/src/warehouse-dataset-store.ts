@@ -140,10 +140,12 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
         }
         if (mine.name === def.name && mine.sql === def.sql && JSON.stringify(mine.indexes) === indexes) return;
         try {
-          await db.updateTable(T).set({
+          const updated = await db.updateTable(T).set({
             name: def.name, sql: def.sql, indexes, built_at_seq: null, built_at: null, build_ms: null, row_count: null, last_error: null, failed_at_seq: null, updated_at: new Date(),
-          } as never).where('source_query_id', '=', queryId).execute();
-          return;
+          } as never).where('source_query_id', '=', queryId).returning('name').executeTakeFirst();
+          // No row written: another request removed this query's dataset after it was read. Read again.
+          if (updated) return;
+          continue;
         } catch (err) {
           // A rename onto a name another request took in the meantime.
           if ((err as { code?: string }).code !== '23505') throw err;

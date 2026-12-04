@@ -123,3 +123,32 @@ describe('warehouse dataset store: datasets a saved query owns (migration 150)',
     await db.destroy();
   });
 });
+
+describe('warehouse dataset store: a query dataset changed under a save (Codex review of Task 1)', () => {
+  it('an update that writes no row is not reported as saved: the name taken meanwhile gives the owner refusal', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('first', { name: 'q_trial', sql: 'select 1' });
+    // After the save has read its own row, another request removes it and claims the name.
+    let selects = 0;
+    let done = false;
+    const hooked = (db as any).withPlugin({
+      transformQuery: (args: any) => args.node,
+      transformResult: async (args: any) => {
+        if (!done && args.result.rows && 'source_query_id' in (args.result.rows[0] ?? { source_query_id: null })) {
+          selects += 1;
+          if (selects === 2) {
+            done = true;
+            await store.remove('q_trial');
+            await store.putForQuery('second', { name: 'q_trial', sql: 'select 3' });
+          }
+        }
+        return args.result;
+      },
+    });
+    const racing = createWarehouseDatasetStore(hooked);
+    await expect(racing.putForQuery('first', { name: 'q_trial', sql: 'select 2' })).rejects.toThrow('dataset q_trial belongs to query second');
+    expect(await store.get('q_trial')).toMatchObject({ sourceQueryId: 'second', sql: 'select 3' });
+    expect(done).toBe(true);
+    await db.destroy();
+  });
+});
