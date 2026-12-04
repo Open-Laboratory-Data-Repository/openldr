@@ -406,6 +406,8 @@ Leia a linha de palavra-passe MSSQL de demonstração no resultado real. A image
 
 ![Terminal ilustrado: Guardar a credencial de base gerada.](guide:install-mssql-ready)
 
+O SQL Server de avaliação é o armazém desta instalação apenas. Não publica nenhuma porta, por isso outra instalação do OpenLDR não o alcança, e um conector de outra instalação falha com `ENOTFOUND mssql`. Dentro desta instalação responde no anfitrião `mssql`, porta 1433. Para ligar a partir de outra instalação, use um SQL Server acessível na sua rede, como descreve a secção seguinte.
+
 ## Ligar a sua base analítica SQL Server
 
 Use SQL Server 2017, 2019 ou 2022 alojado na sua infraestrutura. Versões anteriores e bases geridas na nuvem como Azure SQL ou AWS RDS não são suportadas. A base alvo e a conta devem existir e estar acessíveis a partir da rede Docker. Esta tarefa não cria a base externa.
@@ -483,6 +485,48 @@ Substitua `mysql.internal`, `openldr_target`, `openldr` e `REPLACE_WITH_DATABASE
 Espere `mysql`, também para MariaDB. Verifique estado real e registos. Isto confirma configuração, não uma importação bem-sucedida. Os valores correspondem a `TARGET_STORE_ADAPTER=mysql` e `MYSQL_*` em [Variáveis de ambiente](/docs/environment).
 
 ![Terminal ilustrado: Verificar o adaptador e os serviços.](guide:install-target-status)
+
+## Remover o OpenLDR deste servidor
+
+Faça primeiro uma cópia de segurança se puder precisar dos dados. [Atualizar](/docs/upgrading) mostra como, na parte da cópia de segurança e da prova de reposição.
+
+**1. Encontrar o nome do projeto**
+
+Na pasta de instalação, leia o nome do projeto:
+
+```sh
+grep '^COMPOSE_PROJECT_NAME=' .env
+```
+
+No Windows, no PowerShell: `Select-String '^COMPOSE_PROJECT_NAME=' .env`.
+
+**2. Parar e remover os contentores**
+
+Saia da pasta de instalação e execute isto com o nome do seu projeto. Para e remove todos os contentores da instalação, incluindo o Keycloak e o atualizador quando a instalação os tem.
+
+```sh
+docker compose -p <project-name> down
+```
+
+As bases de dados e os ficheiros guardados ficam em volumes do Docker. Uma nova instalação na mesma pasta, com o mesmo nome de projeto, encontra-os.
+
+**3. Apagar também os dados, só se tiver a certeza**
+
+Isto apaga as bases de dados e os ficheiros guardados. Não se pode desfazer.
+
+```sh
+docker compose -p <project-name> down -v
+```
+
+Depois apague a pasta de instalação. Contém o `.env` com as chaves e palavras-passe da instalação.
+
+**4. Remover o que fica fora da pasta**
+
+- A sessão da linha de comandos, se usou `openldr login` neste servidor: `~/.config/openldr` no Linux e no macOS.
+- Uma tarefa de renovação do certificado, se acrescentou `renew-cert.sh` ao agendador.
+- As imagens, para libertar espaço: `docker image prune -a` remove todas as imagens que nenhum contentor usa, não só as do OpenLDR.
+
+**Resultado esperado:** `docker ps -a` não lista nenhum contentor do projeto, e as suas portas já não respondem.
 
 ## Opções do instalador
 

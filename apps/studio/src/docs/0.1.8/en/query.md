@@ -342,6 +342,8 @@ Open the sheet dots and select Import. One invalid definition prevents the file 
 
 Use this when a workflow has already prepared the rows you need. No workflow dataset is required for the other tasks in this guide.
 
+The Query page does not make datasets. To make one, add **Materialize Dataset** after a **SQL Query** step in a workflow, as "Save the result as a dataset" in [Scheduled reports with workflows](/docs/report-pipeline) shows.
+
 ### 1. Expand Datasets
 
 Select Datasets in the Explorer.

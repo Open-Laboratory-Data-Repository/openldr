@@ -342,6 +342,8 @@ Abra os pontos do painel e selecione Import. Uma definição inválida impede a 
 
 Use esta tarefa quando um workflow já preparou as linhas necessárias. As outras tarefas deste guia não exigem conjuntos de dados de workflow.
 
+A página Query não cria conjuntos de dados. Para criar um, adicione **Materialize Dataset** depois de um passo **SQL Query** num workflow, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
+
 ### 1. Expandir Datasets
 
 Selecione Datasets no Explorer.

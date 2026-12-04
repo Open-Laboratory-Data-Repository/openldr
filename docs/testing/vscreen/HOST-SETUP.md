@@ -74,6 +74,18 @@ startup_timeout_sec = 120
 Check it: `claude mcp list` and `codex mcp list` both list the two browsers. This computer had
 both registered on 2026-12-03.
 
+## 4. The Rust tool chain (rows Y3 and Y5)
+
+Y3 builds the plugin the scaffold makes, and Y5 signs a pack. Both need Rust with the WebAssembly
+target the plugins use. Check it (no password needed):
+
+```sh
+cargo --version && rustup target list --installed | grep wasm32-wasip1
+```
+
+If either is missing, install Rust from https://rustup.rs and run
+`rustup target add wasm32-wasip1`. This computer had both on 2026-12-04.
+
 ## Not covered
 
 - Serial ports: no published plugin asks for a serial port, so nothing can open the port chooser.

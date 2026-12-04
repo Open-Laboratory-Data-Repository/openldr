@@ -221,7 +221,7 @@ Abra o menu de pontos ao lado dos separadores e escolha **Adicionar plugin**, **
 
 Abra o menu de pontos ao lado dos separadores e escolha **Guardar plano**.
 
-**Resultado esperado:** Uma mensagem dá a nova revisão. **Resposta do site** mostra que o central espera que o site a aprove. Quando o site aprova ou recusa, a sincronização seguinte traz a resposta para aqui, com qualquer passo que falhou e o seu erro.
+**Resultado esperado:** Uma mensagem dá a nova revisão. **Resposta do site** mostra que o central espera que o site a aprove. Quando o site aprova ou recusa, a resposta aparece aqui em poucos segundos, com qualquer passo que falhou e o seu erro. Se o site não conseguir chegar ao central nesse momento, a resposta vem com a sincronização seguinte.
 
 Para dar a um site o mesmo plano de outro, escolha **Copiar o plano de outro site** e escolha o site.
 

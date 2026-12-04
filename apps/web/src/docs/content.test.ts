@@ -66,18 +66,20 @@ describe('website docs content', () => {
     expect(pageTitle('lab-setup', '0.1.8', 'pt')).toBe('Configurar um laboratório');
   });
 
-  it('documents the lab plugin, its install, its four permissions and the site limit, in every language', () => {
+  it('documents the Laboratory plugin (lab-bench): install, its six permissions, what reaches CE and amendment, in every language', () => {
     for (const locale of ['en', 'fr', 'pt'] as const) {
       const page = docPage('lab-plugin', DEFAULT_DOC_VERSION, locale)!;
       expect(page.localeUsed, locale).toBe(locale);
-      for (const term of ['`plugin_lab`', '--install --approve', '`lab.receive`', '`lab.reject`', '`lab.orders.enter`', '`lab.worklist.view`', '`patients.find`', 'openldr users scope <user> --facility <facility-id> --force']) {
+      for (const term of ['`lab-bench`', '--install --approve', '`bench.intake`', '`bench.operate`', '`bench.review`', '`bench.configure`', '`bench.referral_exchange`', '`bench.referral_poll`', 'DiagnosticReport', '**Amend report**']) {
         expect(page.body, `${locale} ${term}`).toContain(term);
       }
       expect(page.body, locale).not.toContain('\u2014');
+      expect(page.body, locale).not.toContain('`lab.receive`');
+      expect(page.body, locale).not.toContain('cannot amend');
     }
-    expect(pageTitle('lab-plugin', '0.1.8', 'en')).toBe('The lab plugin');
-    expect(pageTitle('lab-plugin', '0.1.8', 'fr')).toBe('Le plugin laboratoire');
-    expect(pageTitle('lab-plugin', '0.1.8', 'pt')).toBe('O plugin de laboratório');
+    expect(pageTitle('lab-plugin', '0.1.8', 'en')).toBe('The Laboratory plugin');
+    expect(pageTitle('lab-plugin', '0.1.8', 'fr')).toBe('Le plugin Laboratoire');
+    expect(pageTitle('lab-plugin', '0.1.8', 'pt')).toBe('O plugin Laboratório');
   });
 
   it('documents plugin tables, the four host functions, their capabilities and what is refused, in every language', () => {

@@ -21,7 +21,7 @@ Quando o central envia um novo plano, recebe uma notificação de que há altera
 2. Leia as permissões que os plugins recebem.
 3. Selecione **Aprovar**.
 
-**Resultado esperado:** Uma mensagem diz que a revisão foi aplicada, e **Estado** mostra **Aplicada**. O central vê o resultado na sincronização seguinte.
+**Resultado esperado:** Uma mensagem diz que a revisão foi aplicada, e **Estado** mostra **Aplicada**. O site envia o resultado ao central de imediato. Se o central não estiver acessível, a sincronização seguinte envia-o.
 
 As alterações correm por ordem: plugins, depois pacotes de conteúdo, depois definições. A primeira falha para as restantes.
 

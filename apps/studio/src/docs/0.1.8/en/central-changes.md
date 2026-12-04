@@ -21,7 +21,7 @@ When central sends a new plan, you get a notification that changes wait for appr
 2. Read the permissions the plugins get.
 3. Select **Approve**.
 
-**Expected result:** A message says the revision was applied, and **State** shows **Applied**. Central sees the result at the next sync.
+**Expected result:** A message says the revision was applied, and **State** shows **Applied**. The site sends the result to central at once. If central cannot be reached, the next sync sends it.
 
 Changes run in order: plugins, then content packs, then settings. The first failure stops the rest.
 

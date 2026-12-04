@@ -342,6 +342,8 @@ Ouvrez les points du panneau et sélectionnez Import. Une seule définition inva
 
 Utilisez cette tâche si un workflow a déjà préparé les lignes nécessaires. Les autres tâches de ce guide ne nécessitent aucun jeu de données de workflow.
 
+La page Query ne crée pas de jeu de données. Pour en créer un, ajoutez **Materialize Dataset** après une étape **SQL Query** dans un workflow, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
+
 ### 1. Développer Datasets
 
 Sélectionnez Datasets dans Explorer.

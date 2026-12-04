@@ -221,7 +221,7 @@ Ouvrez le menu à points à côté des onglets et choisissez **Ajouter un plugin
 
 Ouvrez le menu à points à côté des onglets et choisissez **Enregistrer le plan**.
 
-**Résultat attendu :** Un message donne la nouvelle révision. **Réponse du site** indique que le central attend l'approbation du site. Quand le site approuve ou refuse, la synchronisation suivante ramène sa réponse ici, avec toute étape en échec et son erreur.
+**Résultat attendu :** Un message donne la nouvelle révision. **Réponse du site** indique que le central attend l'approbation du site. Quand le site approuve ou refuse, sa réponse s'affiche ici en quelques secondes, avec toute étape en échec et son erreur. Si le site ne peut pas joindre le central à ce moment, la réponse arrive avec sa synchronisation suivante.
 
 Pour donner à un site le même plan qu'un autre, choisissez **Copier le plan d’un autre site** et choisissez le site.
 

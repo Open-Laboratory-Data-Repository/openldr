@@ -21,7 +21,7 @@ Quand le central envoie un nouveau plan, vous recevez une notification : des cha
 2. Lisez les permissions que reçoivent les plugins.
 3. Sélectionnez **Approuver**.
 
-**Résultat attendu :** Un message indique que la révision est appliquée, et **État** affiche **Appliquée**. Le central voit le résultat à la synchronisation suivante.
+**Résultat attendu :** Un message indique que la révision est appliquée, et **État** affiche **Appliquée**. Le site envoie le résultat au central tout de suite. Si le central n'est pas joignable, la synchronisation suivante l'envoie.
 
 Les changements s'exécutent dans l'ordre : plugins, puis packs de contenu, puis paramètres. Le premier échec arrête la suite.
 

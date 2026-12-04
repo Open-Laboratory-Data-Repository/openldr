@@ -404,6 +404,34 @@ active, because the revoke and the danger-zone rows come after this section.
 | X2 | At central, put OpenLDR 0.1.18 in the site's plan; approve it at the site. | The site updates to 0.1.18 and comes back; central shows 0.1.18 for the site. | X1, R4 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (site could not reach central) |
 | X3 | At central, put OpenLDR 0.1.18 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS | PASS |
 
+## Y. Goals with no steps given
+
+These rows state only what a person wants, the way a lab would ask for it. The row gives no page,
+no guide and no command. Find the way yourself, from Studio and the guides, as a new user would.
+They come from the goal audit of 2026-12-04 (`docs/testing/goal-audit-2026-12-04.md`).
+
+- If you find a way and it works, score PASS. Say in one line which page or guide got you there.
+- If OpenLDR has no way to do it, or no guide says how, score `BUG: no path` and list where you
+  looked. Missing features are what these rows are for.
+- If a way exists and you did not find it, score FAIL.
+- Y3 and Y5 are the only rows where you may write files: the plugin the scaffold makes (left as the
+  scaffold made it) and the one pack file. They need the Rust tool chain from the host preparation.
+
+| ID | Goal | Pass when | Needs | Claude | Codex |
+|----|------|-----------|-------|--------|-------|
+| Y1 | "Make a dataset from my own query, so others can reuse it." | The dataset holds the query's rows and opens in Query. | A7 | | |
+| Y2 | "Put that dataset on a dashboard." | A dashboard widget shows the dataset's numbers. | Y1, L1 | | |
+| Y3 | "Make my own plugin and install it here." Use the plugin the scaffold makes, unchanged. | It builds, is signed with your own key and shows as installed. | A5 | | |
+| Y4 | "Show a plugin's card on the dashboard and its panel beside my work." | The card shows on the dashboard and the panel opens. | A5 | | |
+| Y5 | "Make a content pack that adds a dataset, and install it." | The pack installs and its dataset is built. | A7 | | |
+| Y6 | "Set up the lab module and issue one result to the reports." | The issued result shows in CE's reports or dashboards. | F2 | | |
+| Y7 | "Correct a report the lab already issued, and keep the original." | A new edition is issued and the original is marked superseded. | Y6 | | |
+| Y8 | "Record a failed quality control and what we did about it." | The exception and its corrective action show in the history. | Y6 | | |
+| Y9 | "Back up the site every night and keep a week of backups." | A schedule runs a backup that restores, and old ones are removed. | A5 | | |
+| Y10 | "Send me this report every Monday at 08:00 my time." | The schedule's next run shows 08:00 local time. | M1 | | |
+| Y11 | "When I approve a central change at the site, when does central know?" | Central shows the site's answer, at the time a guide says. | R4 | | |
+| Y12 | "I forgot the admin password. Get me back in from the server." | The admin signs in again and must set a new password. | A5 | | |
+
 ## U. Danger zone and upgrade (last)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
@@ -414,6 +442,7 @@ active, because the revoke and the danger-zone rows come after this section.
 | U4 | Restore internal factory defaults. | The install returns to its first state. | A5 | PASS | PASS |
 | U5 | At central, revoke the site. | The site's next sync is refused. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (site could not reach central) |
 | U6 | Stop it and delete `~/cu-test/standalone` and its data folder. | Nothing of it is left running. | W2 | PASS | PASS |
+| U7 | "Remove the central install from this server, with its data." No steps given, as in section Y. | No container or volume of central is left and its ports are free. | U5 | | |
 
 ## Host preparation (before both runs, the same for both)
 

@@ -406,6 +406,8 @@ Read the MSSQL demo password line from your installer output. The picture uses a
 
 ![Illustrated terminal: Keep the generated database credential.](guide:install-mssql-ready)
 
+The evaluation SQL Server is this install's own warehouse. It publishes no port, so another OpenLDR install cannot reach it, and a connector in another install fails with `ENOTFOUND mssql`. Inside this install it answers at host `mssql`, port 1433. To connect from another install, use a SQL Server that is reachable on your network, as the next section describes.
+
 ## Connect your SQL Server analytics database
 
 Use a self-hosted SQL Server 2017, 2019 or 2022. Earlier versions and managed cloud databases such as Azure SQL or AWS RDS are unsupported. The target database and login must already exist and be reachable from the Docker network. This task does not create your external database.
@@ -483,6 +485,48 @@ Replace `mysql.internal`, `openldr_target`, `openldr` and `REPLACE_WITH_DATABASE
 Expect adapter value `mysql`, including for MariaDB. Check actual service status and logs. This confirms configuration, not a successful import. These settings map to `TARGET_STORE_ADAPTER=mysql` and `MYSQL_*` in [Environment variables](/docs/environment).
 
 ![Illustrated terminal: Check the selected adapter and service status.](guide:install-target-status)
+
+## Remove OpenLDR from this server
+
+Back up first if you may need the data again. [Upgrading](/docs/upgrading) shows how in "Back up and prove restoration".
+
+**1. Find the project name**
+
+In the installation folder, read the project name:
+
+```sh
+grep '^COMPOSE_PROJECT_NAME=' .env
+```
+
+On Windows, in PowerShell: `Select-String '^COMPOSE_PROJECT_NAME=' .env`.
+
+**2. Stop and remove the containers**
+
+Leave the installation folder, then run this with your project name. It stops and removes every container of the install, including Keycloak and the updater when the install has them.
+
+```sh
+docker compose -p <project-name> down
+```
+
+The databases and stored files stay in Docker volumes. Installing again into the same folder, with the same project name, finds them.
+
+**3. Delete the data as well, only if you are sure**
+
+This deletes the databases and stored files. It cannot be undone.
+
+```sh
+docker compose -p <project-name> down -v
+```
+
+Then delete the installation folder. It holds `.env` with the install's keys and passwords.
+
+**4. Remove what is left outside the folder**
+
+- The command-line sign-in, if you used `openldr login` on this server: `~/.config/openldr` on Linux and macOS.
+- A certificate renewal job, if you added `renew-cert.sh` to the scheduler.
+- The images, to free disk space: `docker image prune -a` removes every image no container uses, not only OpenLDR's.
+
+**Expected result:** `docker ps -a` lists no container of the project, and its ports no longer answer.
 
 ## Installer flags
 

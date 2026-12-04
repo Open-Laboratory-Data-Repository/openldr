@@ -221,7 +221,7 @@ Open the dots menu beside the tabs and choose **Add plugin**, **Add content pack
 
 Open the dots menu beside the tabs and choose **Save plan**.
 
-**Expected result:** A message gives the new revision. **Site answer** shows that central waits for the site to approve it. After the site approves or declines, the next sync brings its answer here, with any failed step and its error.
+**Expected result:** A message gives the new revision. **Site answer** shows that central waits for the site to approve it. After the site approves or declines, its answer shows here within seconds, with any failed step and its error. If the site cannot reach central at that moment, the answer comes with its next sync.
 
 To give a site the same plan as another, choose **Copy plan from another site** and pick the site.
 
