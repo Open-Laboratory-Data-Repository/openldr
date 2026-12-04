@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { Kysely, PostgresDialect } from 'kysely';
+import { Kysely, PostgresDialect, sql } from 'kysely';
 import { queryDatasetDeps } from './query-dataset-deps';
 
 // The per-query lock the dataset save, a query edit and a query delete share (Codex review of Task 4).
@@ -20,10 +20,11 @@ describe.skipIf(!url)('the per-query lock, on real PostgreSQL', () => {
     admin = new pg.Client({ connectionString: url });
     await admin.connect();
     await admin.query(`create database ${dbName}`);
-    const target = new URL(url!);
-    target.pathname = `/${dbName}`;
+    const u = new URL(url!);
+    u.pathname = `/${dbName}`;
+    target = u.toString();
     for (let i = 0; i < 2; i++) {
-      const pool = new pg.Pool({ connectionString: target.toString(), max: 3 });
+      const pool = new pg.Pool({ connectionString: target, max: 3 });
       pool.on('error', () => {});
       dbs.push(new Kysely<any>({ dialect: new PostgresDialect({ pool }) }));
     }
@@ -35,7 +36,8 @@ describe.skipIf(!url)('the per-query lock, on real PostgreSQL', () => {
     await admin?.end();
   });
 
-  const depsOn = (db: Kysely<any>) => queryDatasetDeps({ internalDb: db, connectors: {} as never, cfg: {} as never, warehouseDatasets: {} as never });
+  let target = '';
+  const depsOn = (db: Kysely<any>) => queryDatasetDeps({ internalDb: db, connectors: {} as never, cfg: { INTERNAL_DATABASE_URL: target } as never, warehouseDatasets: {} as never });
 
   it('two processes on one query run one after the other; on different queries they overlap', async () => {
     const a = depsOn(dbs[0]!);
@@ -60,4 +62,22 @@ describe.skipIf(!url)('the per-query lock, on real PostgreSQL', () => {
     await expect(a.guard('cq_3', async () => { throw new Error('boom'); })).rejects.toThrow('boom');
     await expect(b.guard('cq_3', async () => 'ran')).resolves.toBe('ran');
   });
+
+  it('guards on different queries finish with a small pool busy, each reading the database inside', async () => {
+    // Codex review of Task 4: a guard that held a pool connection for its lock and needed a second for
+    // its work stopped for good once guards held every connection. A pool of 2, 4 guards at once.
+    const pool = new pg.Pool({ connectionString: target, max: 2 });
+    pool.on('error', () => {});
+    const small = new Kysely<any>({ dialect: new PostgresDialect({ pool }) });
+    const d = depsOn(small);
+    const read = (n: number) => async () => {
+      await new Promise((r) => setTimeout(r, 50));
+      const out = await sql<{ n: number }>`select ${n}::int as n`.execute(small);
+      return Number(out.rows[0]!.n);
+    };
+    const all = Promise.all([1, 2, 3, 4].map((n) => d.guard(`cq_busy_${n}`, read(n))));
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('guards did not finish in 10 s')), 10_000));
+    await expect(Promise.race([all, timeout])).resolves.toEqual([1, 2, 3, 4]);
+    await small.destroy();
+  }, 20_000);
 });
