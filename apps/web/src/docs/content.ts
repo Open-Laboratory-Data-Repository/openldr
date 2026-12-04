@@ -71,6 +71,7 @@ export const NAV_SECTIONS: Array<{ id: string; label: Record<DocLocale, string>;
       { slug: 'requirements' },
       { slug: 'install', children: ['windows-server'] },
       { slug: 'upgrading' },
+      { slug: 'backup' },
       { slug: 'environment' },
       { slug: 'auth-providers' },
       { slug: 'load-data', children: ['map-to-fhir'] },
