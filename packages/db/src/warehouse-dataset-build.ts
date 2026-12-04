@@ -23,6 +23,9 @@ export function assertName(name: string): void {
 
 const lockKeyOf = (name: string): string => `openldr.dataset.${name}`;
 
+/** The dataset's definition changed or went while this build waited or ran: nothing was published. */
+export class DatasetSupersededError extends Error {}
+
 /**
  * Builds `dataset.<name>` from one SELECT.
  *
@@ -49,7 +52,12 @@ const lockKeyOf = (name: string): string => `openldr.dataset.${name}`;
  * that lock, the temporary table and the settings belong to a session.
  */
 export async function buildWarehouseDataset(
-  db: Kysely<any>, def: { name: string; sql: string; indexes?: string[][] }, opts: { timeoutMs?: number } = {},
+  db: Kysely<any>, def: { name: string; sql: string; indexes?: string[][] },
+  // stillCurrent: asked while the name's lock is held, once before the build and once just before the
+  // new table replaces the old. A delete and every other build of the name take the same lock, so a
+  // definition that is still current then is the one published. False throws DatasetSupersededError
+  // and leaves the old table as it was (Codex review of Task 3).
+  opts: { timeoutMs?: number; stillCurrent?: () => Promise<boolean> } = {},
 ): Promise<{ rows: number }> {
   assertName(def.name);
   const select = def.sql.trim().replace(/;+\s*$/, '');
@@ -62,6 +70,7 @@ export async function buildWarehouseDataset(
   return db.connection().execute(async (conn) => {
     try {
       await sql`select pg_advisory_lock(hashtext(${lockKeyOf(def.name)}))`.execute(conn);
+      if (opts.stillCurrent && !(await opts.stillCurrent())) throw new DatasetSupersededError(`dataset ${def.name} changed before its build`);
       await sql.raw(`set statement_timeout = ${timeoutMs}`).execute(conn);
       await sql`set standard_conforming_strings = on`.execute(conn);
       await sql`create schema if not exists ${sql.id(DATASET_SCHEMA)}`.execute(conn);
@@ -90,6 +99,7 @@ export async function buildWarehouseDataset(
         // Statistics, so the first report over the new table is planned well.
         await sql`analyze ${freshTable}`.execute(conn);
         const counted = await sql<{ n: string }>`select count(*) as n from ${freshTable}`.execute(conn);
+        if (opts.stillCurrent && !(await opts.stillCurrent())) throw new DatasetSupersededError(`dataset ${def.name} changed during its build`);
         await sql`begin`.execute(conn);
         try {
           await sql`drop table if exists ${finalTable}`.execute(conn);

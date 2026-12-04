@@ -1,6 +1,6 @@
 import type { Kysely } from 'kysely';
 import {
-  assertDatasetName, buildWarehouseDataset, dropWarehouseDataset,
+  assertDatasetName, buildWarehouseDataset, DatasetSupersededError, dropWarehouseDataset,
   type ExplorerGroupStore, type InternalSchema, type WarehouseDataset, type WarehouseDatasetDef, type WarehouseDatasetStore,
 } from '@openldr/db';
 import { validateSelectSql } from '@openldr/dashboards';
@@ -103,6 +103,16 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     const current = await deps.store.get(def.name);
     if (!current) return { name: def.name, ok: false, error: `no dataset named ${def.name}` };
     def = current;
+    // Another process (a CLI command beside the server) has its own queue, so only the warehouse lock
+    // orders us. The builder asks this under that lock, and the result is recorded only against the
+    // definition built (Codex review of Task 3).
+    const only = { ownerPack: current.ownerPack, sourceQueryId: current.sourceQueryId, sql: current.sql };
+    const indexesNow = JSON.stringify(current.indexes);
+    const stillCurrent = async (): Promise<boolean> => {
+      const now = await deps.store.get(current.name);
+      return !!now && now.ownerPack === only.ownerPack && now.sourceQueryId === only.sourceQueryId
+        && now.sql === only.sql && JSON.stringify(now.indexes) === indexesNow;
+    };
     // Read BEFORE the build, and it is what the WAREHOUSE has reached (`cursor`), not the newest
     // change saved (`head`). A table built during an import holds only what the warehouse held, so
     // it must read as out of date until the warehouse has caught up and it is built again. A record
@@ -110,13 +120,15 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     const before = await readWarehouseReading(deps.internalDb);
     const started = Date.now();
     try {
-      const { rows } = await build(deps.warehouseDb, { name: def.name, sql: def.sql, indexes: def.indexes });
+      const { rows } = await build(deps.warehouseDb, { name: def.name, sql: def.sql, indexes: def.indexes }, { stillCurrent });
       const ms = Date.now() - started;
-      await deps.store.markBuilt(def.name, { seq: before.cursor, ms, rows });
+      await deps.store.markBuilt(def.name, { seq: before.cursor, ms, rows }, only);
       return { name: def.name, ok: true, rows, ms };
     } catch (err) {
       const error = errorText(err);
-      await deps.store.markFailed(def.name, error, before.head);
+      // Its definition was deleted or replaced: nothing was published, and nothing is recorded.
+      if (err instanceof DatasetSupersededError) return { name: def.name, ok: false, error };
+      await deps.store.markFailed(def.name, error, before.head, only);
       deps.logger.warn({ dataset: def.name, error }, 'a pack dataset failed to build; the last good table stays');
       return { name: def.name, ok: false, error };
     }

@@ -152,3 +152,17 @@ describe('warehouse dataset store: a query dataset changed under a save (Codex r
     await db.destroy();
   });
 });
+
+describe('warehouse dataset store: a build is recorded only against the definition it built', () => {
+  it('markBuilt_and_markFailed_with_only_skip_a_row_whose_owner_or_sql_changed', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('new', { name: 'q_trial', sql: 'select 2' });
+    const old = { ownerPack: null, sourceQueryId: 'old', sql: 'select 1' };
+    await store.markBuilt('q_trial', { seq: 9, ms: 5, rows: 1 }, old);
+    await store.markFailed('q_trial', 'boom', 9, old);
+    expect(await store.get('q_trial')).toMatchObject({ builtAtSeq: null, lastError: null });
+    await store.markBuilt('q_trial', { seq: 9, ms: 5, rows: 1 }, { ownerPack: null, sourceQueryId: 'new', sql: 'select 2' });
+    expect(await store.get('q_trial')).toMatchObject({ builtAtSeq: 9, rowCount: 1 });
+    await db.destroy();
+  });
+});

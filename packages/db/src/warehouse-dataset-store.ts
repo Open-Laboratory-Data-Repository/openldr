@@ -28,6 +28,8 @@ export interface WarehouseDataset {
 }
 
 export interface WarehouseDatasetDef { name: string; sql: string; indexes?: string[][] }
+/** The definition a build used: who owned it and its SQL. */
+export interface BuiltDefinition { ownerPack: string | null; sourceQueryId: string | null; sql: string }
 
 export interface WarehouseDatasetStore {
   /** Ordered by owner pack, then the pack's own order. */
@@ -44,13 +46,24 @@ export interface WarehouseDatasetStore {
    *  throws `query <id> already has the dataset <name>` instead of changing a dataset the query owns. */
   putForQuery(queryId: string, def: WarehouseDatasetDef, opts?: { newOnly?: boolean }): Promise<void>;
   getByQuery(queryId: string): Promise<WarehouseDataset | undefined>;
-  markBuilt(name: string, built: { seq: number; ms: number; rows: number }): Promise<void>;
-  /** `seq` is the newest change number at the failed try. */
-  markFailed(name: string, error: string, seq: number): Promise<void>;
+  /** With `only`, records the build only while the row still holds that definition (owner and SQL), so a
+   *  build of a definition deleted and replaced meanwhile marks nothing. */
+  markBuilt(name: string, built: { seq: number; ms: number; rows: number }, only?: BuiltDefinition): Promise<void>;
+  /** `seq` is the newest change number at the failed try. `only` as for `markBuilt`. */
+  markFailed(name: string, error: string, seq: number, only?: BuiltDefinition): Promise<void>;
   remove(name: string): Promise<void>;
 }
 
 const T = 'warehouse_datasets' as const;
+
+/** Narrows an update to the row that still holds the definition a build used. */
+function onlyFor<Q extends { where: (...args: any[]) => Q }>(q: Q, only: BuiltDefinition | undefined): Q {
+  if (!only) return q;
+  let out = q.where('sql', '=', only.sql);
+  out = only.ownerPack === null ? out.where('owner_pack', 'is', null) : out.where('owner_pack', '=', only.ownerPack);
+  out = only.sourceQueryId === null ? out.where('source_query_id', 'is', null) : out.where('source_query_id', '=', only.sourceQueryId);
+  return out;
+}
 
 /** Who owns a dataset, for the refusal message: the pack's id, or `query <id>`. */
 function ownerOf(d: WarehouseDataset): string {
@@ -160,13 +173,13 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
       const r = await db.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();
       return r ? fromRow(r as Record<string, unknown>) : undefined;
     },
-    async markBuilt(name, built) {
-      await db.updateTable(T).set({
+    async markBuilt(name, built, only) {
+      await onlyFor(db.updateTable(T).set({
         built_at_seq: built.seq, built_at: new Date(), build_ms: Math.round(built.ms), row_count: built.rows, last_error: null, failed_at_seq: null, updated_at: new Date(),
-      } as never).where('name', '=', name).execute();
+      } as never).where('name', '=', name), only).execute();
     },
-    async markFailed(name, error, seq) {
-      await db.updateTable(T).set({ last_error: error, failed_at_seq: seq, updated_at: new Date() } as never).where('name', '=', name).execute();
+    async markFailed(name, error, seq, only) {
+      await onlyFor(db.updateTable(T).set({ last_error: error, failed_at_seq: seq, updated_at: new Date() } as never).where('name', '=', name), only).execute();
     },
     async remove(name) {
       await db.deleteFrom(T).where('name', '=', name).execute();
