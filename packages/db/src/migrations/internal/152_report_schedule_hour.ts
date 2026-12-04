@@ -18,11 +18,14 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`alter table report_schedule_runs add column if not exists lease_until timestamptz`.execute(db);
   // The report parameters a run was claimed with, so a takeover renders the same report.
   await sql`alter table report_schedule_runs add column if not exists params jsonb`.execute(db);
+  // How many times recovery took the run over; a run that keeps stopping the server is failed, not retried forever.
+  await sql`alter table report_schedule_runs add column if not exists takeovers integer not null default 0`.execute(db);
   await sql`create unique index if not exists report_schedule_runs_occurrence_uq on report_schedule_runs (schedule_id, due_at)`.execute(db);
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
   await sql`drop index if exists report_schedule_runs_occurrence_uq`.execute(db);
+  await sql`alter table report_schedule_runs drop column if exists takeovers`.execute(db);
   await sql`alter table report_schedule_runs drop column if exists params`.execute(db);
   await sql`alter table report_schedule_runs drop column if exists lease_until`.execute(db);
   await sql`alter table report_schedule_runs drop column if exists attempt_token`.execute(db);

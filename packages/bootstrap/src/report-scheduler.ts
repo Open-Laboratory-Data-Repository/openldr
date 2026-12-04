@@ -57,6 +57,8 @@ export interface ReportScheduler {
 
 export const REPORT_SCHEDULE_DUE = 'report.schedule.due';
 const OVERDUE_MS = 2 * 60_000;
+/** Takeovers after which a run that keeps stopping is failed instead of tried again. */
+const MAX_TAKEOVERS = 2;
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -192,6 +194,15 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
     for (const row of await deps.schedules.listExpired(at)) {
       const token = newToken();
       if (!(await deps.schedules.retakeExpired(row.id, row.attemptToken, at, lease(token)))) continue;
+      // A run that stopped the server (or its worker) every time it was tried is not tried again: an
+      // out-of-memory report would otherwise restart the server forever.
+      if (row.takeovers >= MAX_TAKEOVERS) {
+        await deps.schedules.finishRun(row.id, token, {
+          status: 'failed', objectKey: null, byteSize: null, rowCount: null,
+          errorMessage: `the run stopped before it finished ${row.takeovers + 1} times; it was not tried again`,
+        });
+        continue;
+      }
       const s = await deps.schedules.get(row.scheduleId);
       if (!s) {
         await deps.schedules.finishRun(row.id, token, { status: 'failed', objectKey: null, byteSize: null, rowCount: null, errorMessage: 'the schedule was removed' });
@@ -232,22 +243,28 @@ export function createReportScheduler(deps: SchedulerDeps): ReportScheduler {
       });
     },
     async reconcile(eventing) {
-      for (const s of await deps.schedules.list({})) {
-        if (!s.enabled) continue;
-        // Every enabled schedule's armed time is published again, even a future one: a due event lost
-        // before a restart comes back, and an extra one claims nothing.
-        let due = s.nextDueAt;
-        if (!due) {
-          due = nextRunAt(timingOf(s), now());
-          await deps.schedules.setNextDue(s.id, due);
-        }
-        await arm(eventing, s.id, due);
-      }
-      await sweep(eventing).catch((err) => deps.logger.error({ err }, 'report schedule sweep failed'));
+      // The sweep timer starts first, so a failure below never leaves the server without recovery.
       if (!sweepTimer && sweepEveryMs > 0) {
         sweepTimer = setInterval(() => { void sweep(eventing).catch((err) => deps.logger.error({ err }, 'report schedule sweep failed')); }, sweepEveryMs);
         sweepTimer.unref?.();
       }
+      for (const s of await deps.schedules.list({})) {
+        if (!s.enabled) continue;
+        // Every enabled schedule's armed time is published again, even a future one: a due event lost
+        // before a restart comes back, and an extra one claims nothing. One failure does not stop the rest.
+        try {
+          let due = s.nextDueAt;
+          if (!due) {
+            due = nextRunAt(timingOf(s), now());
+            await deps.schedules.setNextDue(s.id, due);
+          }
+          await arm(eventing, s.id, due);
+        } catch (err) {
+          deps.logger.error({ err, scheduleId: s.id }, 'report schedule: arming at startup failed; the sweep will retry');
+        }
+      }
+      // Not awaited: re-running a report a crash left behind must not hold up the server's start.
+      void sweep(eventing).catch((err) => deps.logger.error({ err }, 'report schedule sweep failed'));
     },
     sweep,
     stop() {

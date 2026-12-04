@@ -14,7 +14,7 @@ const DUE = 'report.schedule.due';
 
 type Payload = { scheduleId: string; dueAt?: string };
 
-async function world(start = '2026-06-01T10:00:00Z', opts: { renewEveryMs?: number } = {}) {
+async function world(start = '2026-06-01T10:00:00Z', opts: { renewEveryMs?: number; sweepEveryMs?: number } = {}) {
   const db = await makeMigratedDb();
   const store = createReportScheduleStore(db);
   let now = new Date(start);
@@ -58,11 +58,12 @@ async function world(start = '2026-06-01T10:00:00Z', opts: { renewEveryMs?: numb
   let tokens = 0;
   const scheduler = createReportScheduler({
     reporting, blob, schedules: store, logger, now: clock.now, newToken: () => `tok${++tokens}`,
-    leaseMs: 5 * 60_000, renewEveryMs: opts.renewEveryMs ?? 0, waitPollMs: 5,
+    leaseMs: 5 * 60_000, renewEveryMs: opts.renewEveryMs ?? 0, waitPollMs: 5, sweepEveryMs: opts.sweepEveryMs ?? 0,
   });
   // Lets a test pause a change after it has read the schedule and worked out its patch.
   let pauseMutate: Promise<void> | null = null;
-  const takePause = async () => { if (pauseMutate) { const p = pauseMutate; pauseMutate = null; await p; } };
+  let pausedNow = false;
+  const takePause = async () => { if (pauseMutate) { const p = pauseMutate; pauseMutate = null; pausedNow = true; await p; pausedNow = false; } };
   const serviceStore = {
     ...store,
     // Before the fix a change read the schedule and then wrote it with update(); pausing there shows
@@ -86,8 +87,18 @@ async function world(start = '2026-06-01T10:00:00Z', opts: { renewEveryMs?: numb
   const holdNextRender = () => { let release!: () => void; holds.push(new Promise<void>((r) => { release = r; })); return () => release(); };
   const runRows = async (sid: string) => (await store.listRuns({ scheduleId: sid, limit: 50, offset: 0 })).runs;
   const settle = () => new Promise((r) => setTimeout(r, 20));
+  /** Waits for a condition instead of a fixed time, so a loaded machine does not fail the test. */
+  const until = async (cond: () => boolean | Promise<boolean>, ms = 5000) => {
+    const end = Date.now() + ms;
+    while (!(await cond())) {
+      if (Date.now() > end) throw new Error('condition not met in time');
+      await new Promise((r) => setTimeout(r, 5));
+    }
+  };
   return {
-    db, store, clock, published, eventing, renders, blobs, audits, scheduler, service, fire, holdNextRender, runRows, settle,
+    db, store, clock, published, eventing, renders, blobs, audits, scheduler, service, fire, holdNextRender, runRows, settle, until,
+    untilRenders: (n: number) => until(() => renders.length >= n),
+    untilPaused: () => until(() => pausedNow),
     failNextPublish: () => { failPublishes += 1; },
     failNextRender: () => { failRenders += 1; },
     beforeNextPublish: (f: () => Promise<void>) => { beforePublish = f; },
@@ -182,7 +193,7 @@ describe('report schedule service (schedule hour plan, Task 3)', () => {
     const s = await w.service.add('r1', daily, ACTOR);
     const release = w.holdNextRender();
     const first = w.service.runNow(s.id, ACTOR, { wait: true });
-    await w.settle();
+    await w.untilRenders(1);
     const second = await w.service.runNow(s.id, ACTOR, { wait: true });
     release();
     const firstRec = await first;
@@ -209,7 +220,7 @@ describe('report schedule service (schedule hour plan, Task 3)', () => {
     const { runId } = await w.service.runNow(s.id, ACTOR);
     expect((await w.store.getRun(runId))?.status).toBe('running');
     release();
-    await w.settle();
+    await w.until(async () => (await w.store.getRun(runId))?.status === 'success');
     expect((await w.store.getRun(runId))?.status).toBe('success');
     await expect(w.service.runNow('nope', ACTOR)).rejects.toBeInstanceOf(ScheduleNotFoundError);
     await w.db.destroy();
@@ -243,7 +254,7 @@ describe('report schedule service (schedule hour plan, Task 3)', () => {
     const s = await w.service.add('r1', daily, ACTOR);
     const release = w.pauseNextChange();
     const formatEdit = w.service.change(s.id, { outputFormat: 'xlsx' }, ACTOR); // reads hour 6, then waits
-    await w.settle();
+    await w.untilPaused();
     await w.service.change(s.id, { runHour: 8 }, ACTOR);
     release();
     await formatEdit;
@@ -429,7 +440,7 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     w.clock.set('2026-06-02T06:00:00Z');
     w.holdNextRender(); // never released: the first worker "dies" mid-render
     void w.fire(w.published[0]!);
-    await w.settle();
+    await w.untilRenders(1);
     w.clock.add(6 * 60_000);
     await w.scheduler.sweep(w.eventing as any);
     await w.scheduler.sweep(w.eventing as any);
@@ -447,9 +458,9 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     w.clock.set('2026-06-02T06:00:00Z');
     const release = w.holdNextRender();
     const running = w.fire(w.published[0]!);
-    await w.settle();
+    await w.untilRenders(1);
     w.clock.add(4 * 60_000); // the renewal now pushes the lease to 06:09
-    await w.settle();
+    await w.until(async () => (await w.store.listExpired(new Date('2026-06-02T06:06:00Z'))).length === 0); // renewed past 06:06
     w.clock.add(2 * 60_000); // 06:06: past the first lease, inside the renewed one
     await w.scheduler.sweep(w.eventing as any);
     expect(w.renders).toHaveLength(1);
@@ -465,7 +476,7 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     w.clock.set('2026-06-02T06:00:00Z');
     const release = w.holdNextRender();
     const first = w.fire(w.published[0]!);
-    await w.settle();
+    await w.untilRenders(1);
     w.clock.add(6 * 60_000);
     await w.scheduler.sweep(w.eventing as any); // same scheduler, same process, fresh token
     const taken = (await w.runRows(s.id))[0]!;
@@ -483,7 +494,7 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     w.clock.set('2026-06-02T06:00:00Z');
     const release = w.holdNextRender();
     const first = w.fire(w.published[0]!);
-    await w.settle();
+    await w.untilRenders(1);
     w.clock.add(6 * 60_000);
     await w.scheduler.sweep(w.eventing as any);
     const winner = (await w.runRows(s.id))[0]!;
@@ -519,7 +530,7 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     w.clock.set('2026-06-02T06:00:00Z');
     w.holdNextRender();
     void w.fire(w.published[0]!);
-    await w.settle();
+    await w.untilRenders(1);
     await w.service.change(s.id, { params: { facility: 'B' } }, ACTOR);
     w.clock.add(6 * 60_000);
     await w.scheduler.sweep(w.eventing as any);
@@ -532,7 +543,7 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     const s = await w.service.add('r1', { ...daily, params: { facility: 'A' } }, ACTOR);
     w.holdNextRender();
     await w.service.runNow(s.id, ACTOR);
-    await w.settle();
+    await w.untilRenders(1);
     await w.service.change(s.id, { params: { facility: 'B' } }, ACTOR);
     w.clock.add(6 * 60_000);
     await w.scheduler.sweep(w.eventing as any);
@@ -545,11 +556,11 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     const s = await w.service.add('r1', daily, ACTOR);
     const releaseFirst = w.holdNextRender();
     const waiting = w.service.runNow(s.id, ACTOR, { wait: true });
-    await w.settle();
+    await w.untilRenders(1);
     w.clock.add(6 * 60_000);
     const releaseSecond = w.holdNextRender();
     const sweeping = w.scheduler.sweep(w.eventing as any);
-    await w.settle();
+    await w.untilRenders(2);
     releaseFirst(); // the first attempt loses: its finish is refused
     await w.settle();
     let settled = false;
@@ -559,6 +570,66 @@ describe('report schedule recovery (schedule hour plan, Task 3)', () => {
     releaseSecond();
     await sweeping;
     expect(await waiting).toMatchObject({ status: 'success' });
+    await w.db.destroy();
+  });
+
+  it('reconcile_does_not_wait_for_a_re_run_report', async () => {
+    const w = await world();
+    await w.service.add('r1', daily, ACTOR);
+    w.clock.set('2026-06-02T06:00:00Z');
+    w.holdNextRender(); // the first worker dies mid-render
+    void w.fire(w.published[0]!);
+    await w.untilRenders(1);
+    w.clock.add(6 * 60_000);
+    const releaseRerun = w.holdNextRender(); // the re-run is slow
+    const outcome = await Promise.race([
+      w.scheduler.reconcile(w.eventing as any).then(() => 'returned'),
+      new Promise((res) => setTimeout(() => res('waited'), 200)),
+    ]);
+    expect(outcome).toBe('returned');
+    releaseRerun();
+    w.scheduler.stop();
+    await w.settle();
+    await w.db.destroy();
+  });
+
+  it('a_run_that_keeps_stopping_the_server_is_failed_after_two_takeovers', async () => {
+    const w = await world();
+    const s = await w.service.add('r1', daily, ACTOR);
+    w.clock.set('2026-06-02T06:00:00Z');
+    w.holdNextRender(); // attempt 1 dies
+    void w.fire(w.published[0]!);
+    await w.untilRenders(1);
+    for (let i = 0; i < 2; i += 1) { // takeovers 1 and 2 die too
+      w.clock.add(6 * 60_000);
+      w.holdNextRender();
+      void w.scheduler.sweep(w.eventing as any);
+      await w.untilRenders(2 + i);
+    }
+    w.clock.add(6 * 60_000);
+    await w.scheduler.sweep(w.eventing as any); // the third expiry is not tried again
+    expect(w.renders).toHaveLength(3);
+    expect((await w.runRows(s.id))[0]).toMatchObject({ status: 'failed', errorMessage: expect.stringContaining('stopped') });
+    await w.db.destroy();
+  });
+
+  it('a_failed_publish_at_startup_still_arms_the_rest_and_starts_the_sweep', async () => {
+    const w = await world('2026-06-01T10:00:00Z', { sweepEveryMs: 10 });
+    const a = await w.service.add('r1', daily, ACTOR);
+    const b = await w.service.add('r1', { ...daily, runHour: 7 }, ACTOR);
+    w.published.length = 0;
+    w.failNextPublish();
+    await w.scheduler.reconcile(w.eventing as any);
+    // One schedule's publish failed; the other was still armed.
+    const armed = w.published.map((p) => p.scheduleId);
+    expect(armed).toHaveLength(1);
+    const failed = armed[0] === a.id ? b.id : a.id;
+    // The sweep timer runs: once both are overdue, it re-publishes the one that failed.
+    w.clock.set('2026-06-02T07:03:00Z');
+    w.published.length = 0;
+    await w.until(() => w.published.some((p) => p.scheduleId === failed));
+    expect(w.published.map((p) => p.scheduleId)).toContain(failed);
+    w.scheduler.stop();
     await w.db.destroy();
   });
 

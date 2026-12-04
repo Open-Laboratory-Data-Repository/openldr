@@ -803,6 +803,8 @@ export interface ReportScheduleRunsTable {
   lease_until: Date | null;
   /** Report parameters the run was claimed with (migration 152). */
   params: JSONColumnType<Record<string, unknown>> | null;
+  /** How many times recovery took the run over (migration 152). */
+  takeovers: Generated<number>;
 }
 
 export interface FormVersionsTable {

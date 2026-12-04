@@ -16,6 +16,11 @@ describe('schedule time', () => {
       .toEqual({ inZone: '2026-06-02 07:00 Africa/Maputo', viewer: null });
   });
 
+  it('a_zone_this_browser_does_not_know_falls_back_to_UTC_instead_of_throwing', () => {
+    expect(formatInZone('2026-06-02T05:00:00Z', 'Not/A_Zone')).toBe('2026-06-02 05:00 UTC');
+    expect(describeWhen('2026-06-02T05:00:00Z', 'Not/A_Zone', 'Africa/Maputo').inZone).toBe('2026-06-02 05:00 UTC Not/A_Zone');
+  });
+
   it('lists_named_zones_with_UTC', () => {
     const zones = timeZoneOptions();
     expect(zones).toContain('UTC');

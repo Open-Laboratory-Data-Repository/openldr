@@ -98,7 +98,7 @@ export interface RunResult {
 export interface RunLease { token: string; until: Date }
 
 /** A running row whose lease ran out, with the hold recovery takes over from. Internal to recovery. */
-export interface ExpiredRun extends ScheduleRunRecord { attemptToken: string; leaseUntil: Date; params: Record<string, unknown> }
+export interface ExpiredRun extends ScheduleRunRecord { attemptToken: string; leaseUntil: Date; params: Record<string, unknown>; takeovers: number }
 
 export interface ReportScheduleStore {
   create(s: NewSchedule): Promise<void>;
@@ -321,15 +321,16 @@ export function createReportScheduleStore(db: Kysely<InternalSchema>): ReportSch
       return row ? toRun(row) : null;
     },
     async listExpired(now) {
-      const rows = await db.selectFrom('report_schedule_runs').select([...RUN_COLS, 'attempt_token', 'lease_until', 'params'])
+      const rows = await db.selectFrom('report_schedule_runs').select([...RUN_COLS, 'attempt_token', 'lease_until', 'params', 'takeovers'])
         .where('status', '=', 'running').where('lease_until', '<', now).orderBy('id').execute();
       return rows.map((r) => ({
-        ...toRun(r), attemptToken: r.attempt_token ?? '', leaseUntil: r.lease_until!,
+        ...toRun(r), attemptToken: r.attempt_token ?? '', leaseUntil: r.lease_until!, takeovers: Number(r.takeovers ?? 0),
         params: (typeof r.params === 'string' ? JSON.parse(r.params) : r.params) ?? {},
       }));
     },
     async retakeExpired(runId, oldToken, now, lease) {
-      const r = await db.updateTable('report_schedule_runs').set({ attempt_token: lease.token, lease_until: lease.until })
+      const r = await db.updateTable('report_schedule_runs')
+        .set((eb) => ({ attempt_token: lease.token, lease_until: lease.until, takeovers: eb('takeovers', '+', 1) }))
         .where('id', '=', runId).where('status', '=', 'running').where('attempt_token', '=', oldToken)
         .where('lease_until', '<', now).executeTakeFirst();
       return Number(r.numUpdatedRows) > 0;

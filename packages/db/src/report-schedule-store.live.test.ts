@@ -33,7 +33,7 @@ describe.skipIf(!url)('report schedule occurrence claim, on real PostgreSQL', ()
       report_name text not null, run_at timestamptz not null default now(), period_start timestamptz, period_end timestamptz,
       output_format text not null, object_key text, byte_size integer, row_count integer, status text not null,
       error_message text, created_at timestamptz not null default now(), due_at timestamptz, attempt_token text,
-      lease_until timestamptz, params jsonb)`.execute(dbs[0]!);
+      lease_until timestamptz, params jsonb, takeovers integer not null default 0)`.execute(dbs[0]!);
     await sql`create unique index report_schedule_runs_occurrence_uq on report_schedule_runs (schedule_id, due_at)`.execute(dbs[0]!);
   });
 

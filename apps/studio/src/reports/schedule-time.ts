@@ -25,12 +25,20 @@ export function timeZoneOptions(keep?: string): string[] {
 
 export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
-/** `YYYY-MM-DD HH:mm` of `iso` in `zone`. */
+/**
+ * `YYYY-MM-DD HH:mm` of `iso` in `zone`. A zone this browser does not know (a name the server accepted
+ * from the CLI, say) shows the time in UTC, marked so, instead of breaking the list.
+ */
 export function formatInZone(iso: string, zone: string): string {
   const parts: Record<string, string> = {};
-  const f = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-  });
+  let f: Intl.DateTimeFormat;
+  try {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    });
+  } catch {
+    return `${formatInZone(iso, 'UTC')} UTC`;
+  }
   for (const p of f.formatToParts(new Date(iso))) parts[p.type] = p.value;
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
 }
