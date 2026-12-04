@@ -1,3 +1,4 @@
+import { sql } from 'kysely';
 import { loadQueryDatasetContext, queryDatasetEligibility, type AppContext } from '@openldr/bootstrap';
 import type { QueryRouteDeps } from './query-routes';
 
@@ -10,6 +11,17 @@ export function queryDatasetDeps(
     internalDb: ctx.internalDb, connectors: ctx.connectors, targetStoreAdapter: ctx.cfg.TARGET_STORE_ADAPTER,
   });
   return {
+    // A session advisory lock on the internal database, held on one connection while `fn` runs. Every
+    // process (the server, a CLI command) takes the same lock for the same query.
+    guard: (queryId, fn) => ctx.internalDb.connection().execute(async (conn) => {
+      const key = `openldr.query.${queryId}`;
+      await sql`select pg_advisory_lock(hashtext(${key}))`.execute(conn);
+      try {
+        return await fn();
+      } finally {
+        await sql`select pg_advisory_unlock(hashtext(${key}))`.execute(conn).catch(() => undefined);
+      }
+    }),
     states: async (queries) => {
       const [qctx, all] = await Promise.all([context(), ctx.warehouseDatasets.list()]);
       // A dataset being deleted is not shown as the query's.

@@ -856,15 +856,22 @@ describe('groups for the Connectors and Datasets branches', () => {
 });
 
 describe('save a custom query as a dataset (Task 4)', () => {
-  function withQueryDatasets(opts: { refusal?: string | null; saveError?: Error; followError?: Error; removeError?: Error } = {}) {
+  function withQueryDatasets(opts: { refusal?: string | null; saveError?: Error; followError?: Error; removeError?: Error; afterRefusal?: () => Promise<void> } = {}) {
     const deps = makeDeps();
     const calls: string[] = [];
     const owned = new Map<string, string>();
+    const locks = new Map<string, Promise<unknown>>();
     deps.queryDatasets = {
+      async guard(queryId, fn) {
+        const before = locks.get(queryId) ?? Promise.resolve();
+        const run = before.then(fn, fn);
+        locks.set(queryId, run.then(() => undefined, () => undefined));
+        return run;
+      },
       async states(queries) {
         return new Map(queries.map((q) => [q.id, { dataset: owned.get(q.id) ?? null, refusal: (opts.refusal ?? null) as never }]));
       },
-      async refusal() { return (opts.refusal ?? null) as never; },
+      async refusal() { if (opts.afterRefusal) await opts.afterRefusal(); return (opts.refusal ?? null) as never; },
       async save(queryId, sql, name) {
         calls.push(`save ${queryId} ${sql} ${name}`);
         if (opts.saveError) throw opts.saveError;
@@ -960,6 +967,27 @@ describe('save a custom query as a dataset (Task 4)', () => {
     const other = (await app.inject({ method: 'POST', url: '/api/custom-queries', payload: { name: 'Plain', connectorId: 'c1', sql: 'select 1', params: [] } })).json().id as string;
     expect((await app.inject({ method: 'PUT', url: `/api/custom-queries/${other}`, payload: { connectorId: 'c2' } })).statusCode).toBe(200);
     expect((await deps.customQueries.get(other))?.connectorId).toBe('c2');
+  });
+
+  it('a_dataset_save_and_a_connector_move_on_one_query_cannot_both_succeed', async () => {
+    let release: () => void = () => {};
+    let paused: () => void = () => {};
+    const atEligibility = new Promise<void>((r) => { paused = r; });
+    let hold = true;
+    const { deps } = withQueryDatasets({ afterRefusal: async () => { if (hold) { hold = false; paused(); await new Promise<void>((go) => { release = go; }); } } });
+    deps.connectors.get = async (id: string) => ({ id, name: id, type: 'postgres', enabled: true } as any);
+    const app = await build(deps);
+    const id = await made(app);
+    // POST is held after its eligibility check; PUT moves the query meanwhile.
+    const posting = app.inject({ method: 'POST', url: `/api/custom-queries/${id}/dataset`, payload: { name: 'review' } });
+    await atEligibility;
+    const putting = app.inject({ method: 'PUT', url: `/api/custom-queries/${id}`, payload: { connectorId: 'c2' } });
+    await new Promise((r) => setTimeout(r, 20));
+    release();
+    const [post, put] = await Promise.all([posting, putting]);
+    expect([post.statusCode, put.statusCode].sort()).toEqual([200, 400]);
+    const row = (await app.inject({ method: 'GET', url: '/api/custom-queries' })).json().find((q: any) => q.id === id);
+    expect(row.dataset === null || row.connectorId === 'c1').toBe(true);
   });
 
   it('a_name_only_edit_follows_with_the_existing_sql_and_saves', async () => {

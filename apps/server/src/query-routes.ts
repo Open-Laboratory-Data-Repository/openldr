@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { dialectFor, exportCustomQueries, importCustomQueries, CustomQueryTransferError, explorerGroupName, QueryDatasetRuleError, type AppContext, type DatasetBuildResult, type DatasetListItem, type QueryDatasetRefusal } from '@openldr/bootstrap';
 import { CustomQueryInputSchema, validateSelectSqlForSave } from '@openldr/dashboards';
@@ -29,6 +29,9 @@ export interface QueryRouteDeps {
    *  before, and every query lists `dataset: null`. */
   queryDatasets?: {
     /** Each query's dataset name, or null, and why it may not become one, or null. */
+    /** Runs `fn` holding a lock on query `queryId` that every process shares, so a dataset save, an edit
+     *  and a delete of one query never overlap (Codex review of Task 4). */
+    guard<T>(queryId: string, fn: () => Promise<T>): Promise<T>;
     states(queries: CustomQuery[]): Promise<Map<string, { dataset: string | null; refusal: QueryDatasetRefusal | null }>>;
     refusal(q: CustomQuery): Promise<QueryDatasetRefusal | null>;
     save(queryId: string, sql: string, name: string): Promise<DatasetBuildResult>;
@@ -68,13 +71,18 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
     const { id } = req.params as { id: string };
     const body = z.object({ name: z.string().trim().min(1).max(100) }).safeParse(req.body);
     if (!body.success) { reply.code(400); return { error: body.error.message, reason: 'name' }; }
+    if (!deps.queryDatasets) { reply.code(404); return { error: 'not found' }; }
+    const qd = deps.queryDatasets;
+    // Under the query's lock, read again inside it: an edit moving the query to another connector
+    // cannot land between the check and the save.
+    return qd.guard(id, async () => {
     const q = await deps.customQueries.get(id);
-    if (!q || !deps.queryDatasets) { reply.code(404); return { error: 'not found' }; }
-    const refusal = await deps.queryDatasets.refusal(q);
+    if (!q) { reply.code(404); return { error: 'not found' }; }
+    const refusal = await qd.refusal(q);
     if (refusal) { reply.code(400); return { error: `this query cannot be saved as a dataset: ${refusal}`, reason: refusal }; }
     let result: DatasetBuildResult;
     try {
-      result = await deps.queryDatasets.save(id, q.sql, body.data.name);
+      result = await qd.save(id, q.sql, body.data.name);
     } catch (e) {
       const message = (e as Error).message;
       if (e instanceof QueryDatasetRuleError) { reply.code(400); return { error: message, reason: 'sql' }; }
@@ -87,6 +95,7 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
       metadata: { queryId: id, queryName: q.name, ...result },
     });
     return result;
+    });
   });
 
   app.get('/api/custom-queries/:id', GUARD, async (req, reply) => {
@@ -113,6 +122,11 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
 
   app.put('/api/custom-queries/:id', MANAGE, async (req, reply) => {
     const { id } = req.params as { id: string };
+    // Under the query's lock, so the connector check below and a dataset save cannot overlap.
+    return deps.queryDatasets ? deps.queryDatasets.guard(id, () => updateQuery(req, reply, id)) : updateQuery(req, reply, id);
+  });
+
+  async function updateQuery(req: FastifyRequest, reply: FastifyReply, id: string): Promise<unknown> {
     const existing = await deps.customQueries.get(id);
     if (!existing) { reply.code(404); return { error: 'not found' }; }
     const parsed = CustomQueryInputSchema.partial().safeParse(req.body);
@@ -146,10 +160,14 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
       action: 'customQuery.update', entityType: 'customQuery', entityId: id, before: existing, after,
     });
     return { ok: true };
-  });
+  }
 
   app.delete('/api/custom-queries/:id', MANAGE, async (req, reply) => {
     const { id } = req.params as { id: string };
+    return deps.queryDatasets ? deps.queryDatasets.guard(id, () => deleteQuery(req, reply, id)) : deleteQuery(req, reply, id);
+  });
+
+  async function deleteQuery(req: FastifyRequest, reply: FastifyReply, id: string): Promise<unknown> {
     const before = await deps.customQueries.get(id);
     if (deps.queryDatasets) {
       // Its dataset goes first. When PostgreSQL refuses the drop (a view depends on the table), the
@@ -166,7 +184,7 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
       action: 'customQuery.delete', entityType: 'customQuery', entityId: id, before, after: null,
     });
     return { ok: true };
-  });
+  }
 
   // ---- Groups ----
   // Groups only arrange the Query page list. They are local to this install and never synced.
