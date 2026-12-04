@@ -216,7 +216,8 @@ export async function runDbWarehouseStatus(opts: JsonOpt & { seconds: number }):
 
 /** One line for `db datasets list`. */
 function datasetLine(d: DatasetListItem): string {
-  const parts = [d.name, d.ownerPack, d.group ? `group ${d.group}` : 'no group'];
+  // A saved query's dataset names its query, a pack dataset its pack.
+  const parts = [d.name, d.ownerPack ?? `query ${d.sourceQueryId}`, d.group ? `group ${d.group}` : 'no group'];
   if (d.builtAt === null) parts.push('not built');
   else parts.push(`${d.rowCount ?? 0} rows`, `built ${d.builtAt} in ${formatDuration((d.buildMs ?? 0) / 1000)}`);
   if (d.stale) parts.push('stale');

@@ -69,6 +69,7 @@ import {
   runIdentifierSystemsList, runIdentifierSystemsSet, runPatientsList, runPatientsShow,
   type IdentifierSystemsSetOpts, type PatientsListOpts,
 } from './patients';
+import { runQueryDataset } from './query-dataset';
 import { runQueryExport, runQueryImport, runQueryGroupsList, runQueryGroupsCreate, runQueryGroupsRename, runQueryGroupsDelete, runQueryGroupsMove } from './query';
 import { setActorOverride } from './cli-actor';
 import { guardServed, NAME_OPTIONS, nameRefusalText } from './served';
@@ -1170,6 +1171,14 @@ export function buildProgram(): Command {
     .option('--json', 'emit machine-readable JSON', false)
     .action(async (file: string, opts: { connector?: string; force: boolean; json: boolean }) => {
       process.exitCode = await runQueryImport(file, opts);
+    });
+  queryGroup
+    .command('dataset <query-name>')
+    .description('Save a custom query as a dataset: its rows kept as the warehouse table dataset.q_<name>, rebuilt when the warehouse or the query changes. The query must have no parameters and read the warehouse.')
+    .requiredOption('--name <name>', 'dataset name; the table is dataset.q_<name>')
+    .option('--json', 'emit machine-readable JSON', false)
+    .action(async (queryName: string, opts: { name: string; json: boolean }) => {
+      process.exitCode = await runQueryDataset(queryName, opts);
     });
 
   // Groups of the Query page's Connectors and Datasets branches. `--kind` says which branch.

@@ -342,7 +342,7 @@ Ouvrez les points du panneau et sélectionnez Import. Une seule définition inva
 
 Utilisez cette tâche si un workflow a déjà préparé les lignes nécessaires. Les autres tâches de ce guide ne nécessitent aucun jeu de données de workflow.
 
-La page Query ne crée pas de jeu de données. Pour en créer un, ajoutez **Materialize Dataset** après une étape **SQL Query** dans un workflow, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
+Pour créer un jeu de données à partir d’une requête enregistrée, voyez **Enregistrer une requête comme jeu de données** plus bas. Un workflow peut aussi garder son résultat comme jeu de données : ajoutez **Materialize Dataset** après une étape **SQL Query**, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
 
 ### 1. Développer Datasets
 
@@ -387,6 +387,30 @@ Un jeu de données commence dans un groupe portant le nom du pack qui l'a instal
 OpenLDR reconstruit aussi les jeux de données lui-même, une fois l'entrepôt à jour. Pendant un import volumineux, rien n'est reconstruit avant la fin de l'import. Un rapport qui lit un jeu de données peut donc avoir une reconstruction de retard sur l'entrepôt. La ligne **Entrepôt** dans [Activity](/docs/activity) affiche « reconstruction des jeux de données » pendant ce temps.
 
 Dans un terminal, `openldr db datasets list` affiche la même liste et `openldr db datasets rebuild` les reconstruit.
+
+## Enregistrer une requête comme jeu de données
+
+Utilisez cette tâche quand une requête enregistrée est lente et que des rapports ou d’autres requêtes la lisent souvent. L’enregistrer comme jeu de données l’exécute une fois et garde ses lignes dans la table d’entrepôt `dataset.q_` suivie du nom que vous choisissez. OpenLDR la reconstruit quand l’entrepôt ou la requête change. Il faut **Gérer les requêtes enregistrées**.
+
+### 1. Ouvrir le menu de la requête
+
+Dans **Custom Queries**, sélectionnez les points à côté de la requête enregistrée.
+
+### 2. Choisir Enregistrer comme jeu de données
+
+Sélectionnez **Enregistrer comme jeu de données**. Quand la requête ne peut pas devenir un jeu de données, l’entrée est grisée et dit pourquoi : elle a des paramètres, elle ne lit pas l’entrepôt, ou elle vient d’un pack de contenu ou du central.
+
+### 3. Nommer le jeu de données
+
+Le **Nom** proposé vient du nom de la requête. Changez-le si vous voulez : lettres minuscules, chiffres et tirets bas simples, en commençant par une lettre. Ouvrez les points et sélectionnez **Enregistrer**.
+
+**Résultat attendu :** Un message donne le nom du jeu de données et son nombre de lignes. Il apparaît sous **Datasets**, et ses **Details** nomment la requête dont il vient.
+
+Une requête avec des paramètres ne peut pas devenir un jeu de données. Retirez le filtre de dates de la requête, enregistrez tout le résultat comme jeu de données, et filtrez le jeu de données dans les requêtes et rapports qui le lisent.
+
+Modifier la requête reconstruit son jeu de données. Une modification qui ajoute un paramètre, ou qui déplace la requête vers un autre connecteur, est refusée tant que la requête a un jeu de données. Supprimer la requête supprime aussi son jeu de données. Si une vue de la base lit encore la table du jeu de données, la suppression est refusée et les deux restent jusqu’à ce que la vue disparaisse.
+
+Depuis un terminal, `openldr query dataset "<nom de la requête>" --name <nom>` fait la même chose.
 
 ## Ranger les connecteurs et les jeux de données dans des groupes
 

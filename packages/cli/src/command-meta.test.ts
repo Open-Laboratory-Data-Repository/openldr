@@ -213,6 +213,8 @@ const SETTING = 'a setting name or value, stored as text';
 const WHEN = 'a date, time, year or sync cursor';
 const PERSON = 'a name written into a record as is; refusing it through the app is a later task';
 const REASON: Record<string, string> = {
+  // Save a query as a dataset.
+  'query-name': 'the name of a saved query, looked up in custom_queries',
   // Central management slice 2.
   '--pack': 'a content pack id with @version, looked up in the enabled registries',
   '--sync-interval': 'a number of minutes', '--update-check': CHOICE, '--openldr': 'an OpenLDR version such as 0.1.16',
@@ -357,6 +359,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'query groups delete': ['name', '--kind'],
   'query groups move': ['item', '--kind', '--group'],
   'query import': ['--connector'],
+  'query dataset': ['query-name', '--name'],
   'sync enroll': ['siteId', '--name', '--central-url'],
   'sync rotate': ['siteId'],
   'sync revoke': ['siteId'],
