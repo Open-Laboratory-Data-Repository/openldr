@@ -280,10 +280,16 @@ OPENLDR_DRILL_PROJECT=openldr-drill OPENLDR_DRILL_HTTP_PORT=8080 OPENLDR_DRILL_H
   sh /path/to/openldr-restore.sh /path/to/backups/2026-12-04-020000
 ```
 
-Un exercice laisse aussi de côté le service de mise à jour automatique. Vérifiez `health`, `doctor` et quelques dossiers, comme à l'étape 3. Ne mettez pas en place le renouvellement Let's Encrypt dans un exercice. Puis supprimez-le, depuis le dossier de l'exercice seulement :
+Un exercice laisse aussi de côté le service de mise à jour automatique. Votre shell peut encore définir `COMPOSE_PROJECT_NAME` ou `COMPOSE_FILE`, et Docker Compose les suit avant `.env`. Vérifiez donc d'abord, depuis le dossier de l'exercice, que Compose voit l'exercice :
 
 ```shell
-docker compose down -v
+docker compose config | grep '^name:'
+```
+
+Il doit afficher `name: openldr-drill`. S'il affiche un autre nom, une erreur ou rien, ouvrez un nouveau shell sans ces réglages, et vérifiez de nouveau. Puis vérifiez `health`, `doctor` et quelques dossiers, comme à l'étape 3. Ne mettez pas en place le renouvellement Let's Encrypt dans un exercice. Puis supprimez-le, depuis le dossier de l'exercice seulement. La commande nomme le projet et le fichier de l'exercice, pour qu'un réglage du shell ne puisse pas la diriger vers une autre installation :
+
+```shell
+docker compose -p openldr-drill -f docker-compose.yml down -v
 ```
 
 Cela supprime les conteneurs et les volumes de l'exercice, qui appartiennent à son propre projet.

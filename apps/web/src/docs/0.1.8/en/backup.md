@@ -280,10 +280,16 @@ OPENLDR_DRILL_PROJECT=openldr-drill OPENLDR_DRILL_HTTP_PORT=8080 OPENLDR_DRILL_H
   sh /path/to/openldr-restore.sh /path/to/backups/2026-12-04-020000
 ```
 
-A drill also leaves out the self-update service. Check `health`, `doctor` and a few records, as in step 3. Do not set up Let's Encrypt renewal in a drill. Then remove it, from the drill folder only:
+A drill also leaves out the self-update service. Your shell can still set `COMPOSE_PROJECT_NAME` or `COMPOSE_FILE`, and Docker Compose obeys those before `.env`. So first check, from the drill folder, that Compose sees the drill:
 
 ```shell
-docker compose down -v
+docker compose config | grep '^name:'
+```
+
+It must show `name: openldr-drill`. If it shows another name, an error or nothing, open a new shell without those settings, and check again. Then check `health`, `doctor` and a few records, as in step 3. Do not set up Let's Encrypt renewal in a drill. Then remove it, from the drill folder only. The command names the drill's project and file, so a shell setting cannot point it at another install:
+
+```shell
+docker compose -p openldr-drill -f docker-compose.yml down -v
 ```
 
 That removes the drill's containers and volumes, which belong to the drill's own project.
