@@ -54,10 +54,10 @@ La première compilation télécharge le SDK, elle prend donc plus de temps. Les
 ## 4. Le tester avec un échantillon
 
 ```shell
-openldr artifact test lab-hello --sample sample.txt
+openldr artifact test lab-hello --sample lab-hello/README.md
 ```
 
-`--sample` est un fichier que votre plugin doit savoir lire. Le test lance le plugin comme le ferait CE, et compare ce qu'il renvoie au manifeste :
+`--sample` est un fichier que votre plugin doit savoir lire. Le point de départ ignore son entrée : n'importe quel fichier convient tant que votre code ne lit pas de vrais fichiers. Ici, c'est le README du squelette. Le test lance le plugin comme le ferait CE, et compare ce qu'il renvoie au manifeste :
 
 ```
 artifact test PASSED  emitted=[Patient]  egress=[]
@@ -79,7 +79,7 @@ Un registre est un dossier de paquets que CE peut installer. Publiez votre paque
 openldr artifact publish dist --to registry --install --approve
 ```
 
-Le paquet est copié dans `registry/lab-hello/0.1.0`. `--install` l'installe sur le CE auquel vous êtes connecté. Connectez-vous donc d'abord avec `openldr login`, avec un compte qui peut gérer le marketplace. `--approve` accorde les capacités demandées par le manifeste. Sans cette option, approuvez-les plus tard dans **Marketplace**.
+Le paquet est copié dans `registry/lab-hello/0.1.0`. `--install` l'installe sur le CE auquel vous êtes connecté. Connectez-vous donc d'abord avec `openldr login`, avec un compte qui peut gérer le marketplace. `--approve` accorde les capacités demandées par le manifeste, et `--install` en a besoin. Pour les lire et les approuver dans Studio à la place, publiez sans `--install`, ajoutez le dossier du registre dans **Paramètres**, et installez le plugin depuis **Marketplace**.
 
 Sans `--install`, la commande copie seulement le paquet dans le dossier du registre.
 

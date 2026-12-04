@@ -20,7 +20,7 @@ A pack is two files: `pack.json`, which lists the steps, and `manifest.json`, wh
 {
   "formatVersion": 1,
   "steps": [
-    { "kind": "code-system", "resource": { "resourceType": "CodeSystem", "url": "urn:my-lab:cs:sample-quality", "status": "active", "content": "complete", "concept": [] } }
+    { "kind": "code-system", "resource": { "resourceType": "CodeSystem", "url": "urn:my-lab:cs:sample-quality", "name": "SampleQuality", "status": "active", "content": "complete", "concept": [] } }
   ]
 }
 ```
@@ -101,7 +101,7 @@ Saved queries for the Query page and for reports. `file` is a file exported from
   "queries": [ { "name": "Requests by month", "sql": "select month, requests from dataset.my_requests_by_month order by month", "params": [] } ] } }
 ```
 
-Every query needs `params`, even an empty list. A query replaces the query with the same name. The pack's queries go in a Query page group named for the pack.
+Every query needs `params`, even an empty list. A query replaces the query with the same name. A query with no `group` goes in a Query page group named after the pack's id. A query that names a group keeps it.
 
 ### needs, role, layout and form
 

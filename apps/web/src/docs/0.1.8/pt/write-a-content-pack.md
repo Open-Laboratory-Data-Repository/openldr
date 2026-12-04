@@ -20,7 +20,7 @@ Um pacote são dois ficheiros: `pack.json`, que lista os passos, e `manifest.jso
 {
   "formatVersion": 1,
   "steps": [
-    { "kind": "code-system", "resource": { "resourceType": "CodeSystem", "url": "urn:my-lab:cs:sample-quality", "status": "active", "content": "complete", "concept": [] } }
+    { "kind": "code-system", "resource": { "resourceType": "CodeSystem", "url": "urn:my-lab:cs:sample-quality", "name": "SampleQuality", "status": "active", "content": "complete", "concept": [] } }
   ]
 }
 ```
@@ -101,7 +101,7 @@ Consultas guardadas para a página Query e para os relatórios. `file` é um fic
   "queries": [ { "name": "Requests by month", "sql": "select month, requests from dataset.my_requests_by_month order by month", "params": [] } ] } }
 ```
 
-Cada consulta precisa de `params`, mesmo vazio. Uma consulta substitui a consulta com o mesmo nome. As consultas do pacote ficam num grupo da página Query com o nome do pacote.
+Cada consulta precisa de `params`, mesmo vazio. Uma consulta substitui a consulta com o mesmo nome. Uma consulta sem `group` fica num grupo da página Query com o identificador do pacote. Uma consulta que nomeia um grupo mantém-no.
 
 ### needs, role, layout e form
 

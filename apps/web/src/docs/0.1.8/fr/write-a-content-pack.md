@@ -20,7 +20,7 @@ Un pack se compose de deux fichiers : `pack.json`, qui liste les étapes, et `ma
 {
   "formatVersion": 1,
   "steps": [
-    { "kind": "code-system", "resource": { "resourceType": "CodeSystem", "url": "urn:my-lab:cs:sample-quality", "status": "active", "content": "complete", "concept": [] } }
+    { "kind": "code-system", "resource": { "resourceType": "CodeSystem", "url": "urn:my-lab:cs:sample-quality", "name": "SampleQuality", "status": "active", "content": "complete", "concept": [] } }
   ]
 }
 ```
@@ -101,7 +101,7 @@ Des requêtes enregistrées pour la page Query et pour les rapports. `file` est 
   "queries": [ { "name": "Requests by month", "sql": "select month, requests from dataset.my_requests_by_month order by month", "params": [] } ] } }
 ```
 
-Chaque requête a besoin de `params`, même vide. Une requête remplace la requête de même nom. Les requêtes du pack vont dans un groupe de la page Query qui porte le nom du pack.
+Chaque requête a besoin de `params`, même vide. Une requête remplace la requête de même nom. Une requête sans `group` va dans un groupe de la page Query qui porte l'identifiant du pack. Une requête qui nomme un groupe le garde.
 
 ### needs, role, layout et form
 

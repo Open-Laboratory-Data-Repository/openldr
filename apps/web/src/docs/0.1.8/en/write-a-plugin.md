@@ -54,10 +54,10 @@ The first build downloads the SDK, so it takes longer. Later builds are quick.
 ## 4. Test it with a sample
 
 ```shell
-openldr artifact test lab-hello --sample sample.txt
+openldr artifact test lab-hello --sample lab-hello/README.md
 ```
 
-`--sample` is any file your plugin should be able to read. The test runs the plugin as CE would, and checks what it returns against the manifest:
+`--sample` is a file your plugin should be able to read. The starter ignores its input, so any file will do until your code reads real files; this uses the scaffold's own README. The test runs the plugin as CE would, and checks what it returns against the manifest:
 
 ```
 artifact test PASSED  emitted=[Patient]  egress=[]
@@ -79,7 +79,7 @@ A registry is a folder of bundles that CE can install from. Publish your bundle 
 openldr artifact publish dist --to registry --install --approve
 ```
 
-The bundle is copied to `registry/lab-hello/0.1.0`. `--install` installs it on the CE you are signed in to, so sign in first with `openldr login`, as an account that may manage the marketplace. `--approve` grants the capabilities the manifest asks for. Leave it out to approve them later in **Marketplace**.
+The bundle is copied to `registry/lab-hello/0.1.0`. `--install` installs it on the CE you are signed in to, so sign in first with `openldr login`, as an account that may manage the marketplace. `--approve` grants the capabilities the manifest asks for, and `--install` needs it. To read and approve them in Studio instead, publish without `--install`, add the registry folder in **Settings**, and install the plugin from **Marketplace**.
 
 Without `--install`, the command only copies the bundle into the registry folder.
 
