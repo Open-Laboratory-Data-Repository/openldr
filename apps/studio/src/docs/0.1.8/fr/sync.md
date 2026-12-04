@@ -259,7 +259,7 @@ Une installation faite avant la page Réseau peut afficher la liste comme défin
 
 ## Central sur le même ordinateur
 
-Pour un test, le central et le laboratoire peuvent être deux installations sur un seul ordinateur. Dans le serveur du laboratoire, `localhost` désigne le laboratoire lui-même, donc le central n'y est pas. Utilisez `host.docker.internal`, un nom de cet ordinateur que le certificat du central contient déjà :
+Pour un test, le central et le laboratoire peuvent être deux installations sur un seul ordinateur. Dans le serveur du laboratoire, `localhost` désigne le laboratoire lui-même, donc le central n'y est pas. Utilisez `host.docker.internal`, un nom de cet ordinateur. Le certificat que l'installateur crée pour le central le contient. Si le central utilise votre propre certificat, utilisez plutôt un nom que ce certificat contient et que le serveur du laboratoire peut joindre :
 
 - Au central, inscrivez le site avec l'URL du central `https://host.docker.internal:<port HTTPS du central>`.
 - Au laboratoire, saisissez cette URL du central. Pour **OIDC issuer URL**, utilisez celle de l'inscription en remplaçant `localhost` par `host.docker.internal`.

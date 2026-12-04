@@ -259,7 +259,7 @@ An install made before the Network page may show the list as set outside OpenLDR
 
 ## Central on the same computer
 
-For a test, central and the lab can be two installs on one computer. Inside the lab's server, `localhost` is the lab itself, so central is not there. Use `host.docker.internal`, a name for this computer that central's certificate already lists:
+For a test, central and the lab can be two installs on one computer. Inside the lab's server, `localhost` is the lab itself, so central is not there. Use `host.docker.internal`, a name for this computer. The certificate the installer makes for central lists it. If central uses a certificate of your own, use a name that certificate lists and that the lab's server can reach, instead:
 
 - At central, enroll the site with the Central URL `https://host.docker.internal:<central's HTTPS port>`.
 - At the lab, enter that Central URL. For **OIDC issuer URL**, use the one from enrollment with `localhost` changed to `host.docker.internal`.
