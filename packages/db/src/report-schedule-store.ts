@@ -95,6 +95,9 @@ export interface RunResult {
 /** One attempt's hold on a running row: its own random token, and when the hold runs out. */
 export interface RunLease { token: string; until: Date }
 
+/** A running row whose lease ran out, with the hold recovery takes over from. Internal to recovery. */
+export interface ExpiredRun extends ScheduleRunRecord { attemptToken: string; leaseUntil: Date }
+
 export interface ReportScheduleStore {
   create(s: NewSchedule): Promise<void>;
   get(id: string): Promise<ScheduleRecord | null>;
@@ -123,10 +126,13 @@ export interface ReportScheduleStore {
   renewLease(runId: string, token: string, until: Date): Promise<boolean>;
   /** Ends a running row held under `token`; null when another attempt holds it or it already ended. */
   finishRun(runId: string, token: string, result: RunResult): Promise<ScheduleRunRecord | null>;
-  /** Running rows whose lease ran out before `now`. */
-  listExpired(now: Date): Promise<ScheduleRunRecord[]>;
-  /** Moves an expired row from `oldToken` to a fresh lease; true for exactly one caller. */
-  retakeExpired(runId: string, oldToken: string, lease: RunLease): Promise<boolean>;
+  /** Running rows whose lease ran out before `now`, with the token held. */
+  listExpired(now: Date): Promise<ExpiredRun[]>;
+  /**
+   * Moves a row from `oldToken` to a fresh lease, only while it is still running under that token and
+   * its lease is still out at `now`. A renewal after the row was listed makes this false.
+   */
+  retakeExpired(runId: string, oldToken: string, now: Date, lease: RunLease): Promise<boolean>;
   /** Enabled schedules whose `next_due_at` is before `before`. */
   listOverdue(before: Date): Promise<ScheduleRecord[]>;
 }
@@ -281,13 +287,14 @@ export function createReportScheduleStore(db: Kysely<InternalSchema>): ReportSch
       return row ? toRun(row) : null;
     },
     async listExpired(now) {
-      const rows = await db.selectFrom('report_schedule_runs').select([...RUN_COLS, 'attempt_token'])
+      const rows = await db.selectFrom('report_schedule_runs').select([...RUN_COLS, 'attempt_token', 'lease_until'])
         .where('status', '=', 'running').where('lease_until', '<', now).orderBy('id').execute();
-      return rows.map(toRun);
+      return rows.map((r) => ({ ...toRun(r), attemptToken: r.attempt_token ?? '', leaseUntil: r.lease_until! }));
     },
-    async retakeExpired(runId, oldToken, lease) {
+    async retakeExpired(runId, oldToken, now, lease) {
       const r = await db.updateTable('report_schedule_runs').set({ attempt_token: lease.token, lease_until: lease.until })
-        .where('id', '=', runId).where('status', '=', 'running').where('attempt_token', '=', oldToken).executeTakeFirst();
+        .where('id', '=', runId).where('status', '=', 'running').where('attempt_token', '=', oldToken)
+        .where('lease_until', '<', now).executeTakeFirst();
       return Number(r.numUpdatedRows) > 0;
     },
     async listOverdue(before) {

@@ -70,6 +70,10 @@ export {
   type SchedulePatch as ReportSchedulePatch,
   type ScheduleRunRecord,
   type NewScheduleRun,
+  type NewRunningRun as NewRunningReportRun,
+  type RunResult as ReportRunResult,
+  type RunLease as ReportRunLease,
+  type ExpiredRun as ExpiredReportRun,
   type ReportScheduleStore,
 } from './report-schedule-store';
 export * from './projection';

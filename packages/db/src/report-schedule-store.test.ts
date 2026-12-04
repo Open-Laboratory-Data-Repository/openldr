@@ -142,7 +142,10 @@ describe('report schedule store: hour, timezone, occurrences and leases (schedul
     const { db, store, plan } = await world();
     await store.claimOccurrence('s1', DUE, plan, lease('t1', new Date('2026-06-02T05:05:00Z')));
     expect(await store.listExpired(new Date('2026-06-02T05:04:00Z'))).toEqual([]);
-    expect((await store.listExpired(new Date('2026-06-02T05:06:00Z'))).map((r) => r.id)).toEqual(['run1']);
+    const expired = await store.listExpired(new Date('2026-06-02T05:06:00Z'));
+    expect(expired.map((r) => r.id)).toEqual(['run1']);
+    // Recovery needs the token it takes over from (Codex review of Task 2).
+    expect(expired[0]).toMatchObject({ attemptToken: 't1', leaseUntil: new Date('2026-06-02T05:05:00Z') });
     await store.finishRun('run1', 't1', ok);
     expect(await store.listExpired(new Date('2026-06-02T05:06:00Z'))).toEqual([]);
     await db.destroy();
@@ -150,11 +153,24 @@ describe('report schedule store: hour, timezone, occurrences and leases (schedul
 
   it('retakeExpired_wins_once', async () => {
     const { db, store, plan } = await world();
+    const now = new Date('2026-06-02T05:06:00Z');
     await store.claimOccurrence('s1', DUE, plan, lease('t1'));
-    expect(await store.retakeExpired('run1', 't1', lease('t2', new Date('2026-06-02T05:15:00Z')))).toBe(true);
-    expect(await store.retakeExpired('run1', 't1', lease('t3', new Date('2026-06-02T05:15:00Z')))).toBe(false);
+    expect(await store.retakeExpired('run1', 't1', now, lease('t2', new Date('2026-06-02T05:15:00Z')))).toBe(true);
+    expect(await store.retakeExpired('run1', 't1', now, lease('t3', new Date('2026-06-02T05:15:00Z')))).toBe(false);
     expect(await store.finishRun('run1', 't1', ok)).toBeNull();
     expect(await store.finishRun('run1', 't2', ok)).toMatchObject({ status: 'success' });
+    await db.destroy();
+  });
+
+  it('retakeExpired_refuses_a_lease_renewed_after_it_was_listed', async () => {
+    const { db, store, plan } = await world();
+    const now = new Date('2026-06-02T05:06:00Z');
+    await store.claimOccurrence('s1', DUE, plan, lease('t1', new Date('2026-06-02T05:05:00Z')));
+    const [seen] = await store.listExpired(now);
+    // The owner renews between the list and the takeover.
+    expect(await store.renewLease('run1', 't1', new Date('2026-06-02T05:11:00Z'))).toBe(true);
+    expect(await store.retakeExpired('run1', seen!.attemptToken, now, lease('t2', new Date('2026-06-02T05:16:00Z')))).toBe(false);
+    expect(await store.finishRun('run1', 't1', ok)).toMatchObject({ status: 'success' });
     await db.destroy();
   });
 
