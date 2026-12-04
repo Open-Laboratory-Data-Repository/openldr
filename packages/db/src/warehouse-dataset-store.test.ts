@@ -70,3 +70,56 @@ describe('warehouse dataset store (pack datasets, migration 131)', () => {
     await db.destroy();
   });
 });
+
+describe('warehouse dataset store: datasets a saved query owns (migration 150)', () => {
+  it('putForQuery_inserts_a_query_dataset_with_ownerPack_null_and_sourceQueryId_set', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    expect(await store.get('q_orders')).toMatchObject({ name: 'q_orders', ownerPack: null, sourceQueryId: 'cq_1', sql: 'select 1', builtAtSeq: null });
+    await db.destroy();
+  });
+
+  it('putForQuery_with_new_sql_clears_the_build_and_with_the_same_sql_keeps_it', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    await store.markBuilt('q_orders', { seq: 5, ms: 10, rows: 2 });
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    expect((await store.get('q_orders'))?.builtAtSeq).toBe(5);
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 2' });
+    expect(await store.get('q_orders')).toMatchObject({ sql: 'select 2', builtAtSeq: null, rowCount: null });
+    await db.destroy();
+  });
+
+  it('putForQuery_refuses_a_name_a_pack_owns_or_another_query_owns', async () => {
+    const { db, store } = await world();
+    await store.replaceForPack('reports-zm', [{ name: 'q_taken', sql: 'select 1' }]);
+    await expect(store.putForQuery('cq_1', { name: 'q_taken', sql: 'select 2' })).rejects.toThrow('dataset q_taken belongs to reports-zm');
+    await store.putForQuery('cq_2', { name: 'q_mine', sql: 'select 3' });
+    await expect(store.putForQuery('cq_1', { name: 'q_mine', sql: 'select 4' })).rejects.toThrow('dataset q_mine belongs to query cq_2');
+    await db.destroy();
+  });
+
+  it('replaceForPack_refuses_a_name_a_query_dataset_owns', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_x', sql: 'select 1' });
+    await expect(store.replaceForPack('p', [{ name: 'q_x', sql: 'select 2' }])).rejects.toThrow('dataset q_x belongs to query cq_1');
+    await db.destroy();
+  });
+
+  it('getByQuery_finds_the_linked_row', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    expect((await store.getByQuery('cq_1'))?.name).toBe('q_orders');
+    expect(await store.getByQuery('cq_9')).toBeUndefined();
+    await db.destroy();
+  });
+
+  it('a_pack_save_leaves_query_datasets_alone', async () => {
+    const { db, store } = await world();
+    await store.putForQuery('cq_1', { name: 'q_orders', sql: 'select 1' });
+    await store.replaceForPack('p', [{ name: 'abc', sql: 'select 2' }]);
+    await store.replaceForPack('p', []);
+    expect((await store.list()).map((d) => d.name)).toEqual(['q_orders']);
+    await db.destroy();
+  });
+});

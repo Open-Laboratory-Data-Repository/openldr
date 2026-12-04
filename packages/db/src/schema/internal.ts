@@ -914,10 +914,13 @@ export interface WorkflowDatasetsTable {
   updated_at: Generated<Date>;
 }
 
-/** A dataset a content pack defines (migration 131). Its built table is `dataset.<name>` in the warehouse. */
+/** A dataset a content pack defines (migration 131), or one a saved query owns (migration 150). Its
+ *  built table is `dataset.<name>` in the warehouse. Exactly one of `owner_pack` and
+ *  `source_query_id` is set. */
 export interface WarehouseDatasetsTable {
   name: string;
-  owner_pack: string;
+  owner_pack: string | null;
+  source_query_id: string | null;
   sql: string;
   indexes: JSONColumnType<string[][]>;
   position: number;

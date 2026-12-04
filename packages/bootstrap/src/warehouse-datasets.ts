@@ -244,7 +244,7 @@ export async function withDatasetMessage<T>(operation: () => Promise<T>): Promis
 /** One dataset as a list shows it. `stale` is true when the warehouse has changed since its last
  *  build, or it was never built. */
 export interface DatasetListItem {
-  name: string; ownerPack: string; group: string | null; rowCount: number | null; builtAt: string | null; buildMs: number | null; lastError: string | null; stale: boolean;
+  name: string; ownerPack: string | null; sourceQueryId: string | null; group: string | null; rowCount: number | null; builtAt: string | null; buildMs: number | null; lastError: string | null; stale: boolean;
 }
 
 /** The list for the Query page and the CLI: one definition of `stale` for both. */
@@ -253,7 +253,7 @@ export async function listDatasetsWithState(
 ): Promise<DatasetListItem[]> {
   const [all, reading, placed] = await Promise.all([service.list(), readWarehouseReading(internalDb), groups.itemGroups('dataset')]);
   return all.map((d) => ({
-    name: d.name, ownerPack: d.ownerPack, group: placed[d.name] ?? null, rowCount: d.rowCount, builtAt: d.builtAt, buildMs: d.buildMs, lastError: d.lastError,
+    name: d.name, ownerPack: d.ownerPack, sourceQueryId: d.sourceQueryId, group: placed[d.name] ?? null, rowCount: d.rowCount, builtAt: d.builtAt, buildMs: d.buildMs, lastError: d.lastError,
     stale: d.builtAtSeq === null || d.builtAtSeq < reading.head,
   }));
 }

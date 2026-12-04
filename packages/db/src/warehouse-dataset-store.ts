@@ -1,12 +1,16 @@
 import type { Kysely } from 'kysely';
 import type { InternalSchema } from './schema/internal';
 
-/** A dataset a content pack defines: one SELECT whose result CE keeps as the warehouse table
- *  `dataset.<name>`. The fields from `builtAtSeq` on describe its last build that worked. */
+/** A dataset a content pack defines, or one a saved query owns: one SELECT whose result CE keeps as
+ *  the warehouse table `dataset.<name>`. The fields from `builtAtSeq` on describe its last build
+ *  that worked. */
 export interface WarehouseDataset {
   name: string;
-  /** The pack's id, without its version, so a new version of the pack replaces its own datasets. */
-  ownerPack: string;
+  /** The pack's id, without its version, so a new version of the pack replaces its own datasets.
+   *  Null for a dataset a saved query owns. */
+  ownerPack: string | null;
+  /** The saved query that owns it. Null for a pack dataset. */
+  sourceQueryId: string | null;
   sql: string;
   /** Each entry is the columns of one plain index. */
   indexes: string[][];
@@ -34,6 +38,11 @@ export interface WarehouseDatasetStore {
    *  as never built. Throws `dataset <name> belongs to <pack>` when another pack owns a name, and
    *  then writes nothing. Resolves to the names it removed, whose warehouse tables the caller drops. */
   replaceForPack(ownerPack: string, defs: WarehouseDatasetDef[]): Promise<string[]>;
+  /** Makes `def` the dataset query `queryId` owns: inserts it, or updates the one it already owns.
+   *  A changed SQL or set of indexes clears the build, as `replaceForPack` does. Throws
+   *  `dataset <name> belongs to <owner>` when a pack or another query owns the name. */
+  putForQuery(queryId: string, def: WarehouseDatasetDef): Promise<void>;
+  getByQuery(queryId: string): Promise<WarehouseDataset | undefined>;
   markBuilt(name: string, built: { seq: number; ms: number; rows: number }): Promise<void>;
   /** `seq` is the newest change number at the failed try. */
   markFailed(name: string, error: string, seq: number): Promise<void>;
@@ -42,12 +51,20 @@ export interface WarehouseDatasetStore {
 
 const T = 'warehouse_datasets' as const;
 
+/** Who owns a dataset, for the refusal message: the pack's id, or `query <id>`. */
+function ownerOf(d: WarehouseDataset): string {
+  return d.ownerPack ?? `query ${d.sourceQueryId}`;
+}
+
 function fromRow(r: Record<string, unknown>): WarehouseDataset {
   // jsonb comes back parsed on PostgreSQL and as text on pg-mem. bigint comes back as text.
   const indexes = typeof r.indexes === 'string' ? JSON.parse(r.indexes) : (r.indexes ?? []);
   const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
   return {
-    name: String(r.name), ownerPack: String(r.owner_pack), sql: String(r.sql), indexes: indexes as string[][],
+    name: String(r.name),
+    ownerPack: r.owner_pack === null || r.owner_pack === undefined ? null : String(r.owner_pack),
+    sourceQueryId: r.source_query_id === null || r.source_query_id === undefined ? null : String(r.source_query_id),
+    sql: String(r.sql), indexes: indexes as string[][],
     position: Number(r.position),
     builtAtSeq: num(r.built_at_seq),
     builtAt: r.built_at ? new Date(r.built_at as string | number | Date).toISOString() : null,
@@ -74,7 +91,7 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
         const byName = new Map(existing.map((d) => [d.name, d]));
         for (const def of defs) {
           const other = byName.get(def.name);
-          if (other && other.ownerPack !== ownerPack) throw new Error(`dataset ${def.name} belongs to ${other.ownerPack}`);
+          if (other && other.ownerPack !== ownerPack) throw new Error(`dataset ${def.name} belongs to ${ownerOf(other)}`);
         }
         const listed = new Set(defs.map((d) => d.name));
         for (const d of existing) {
@@ -98,6 +115,29 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
         }
       });
       return removed;
+    },
+    async putForQuery(queryId, def) {
+      await db.transaction().execute(async (trx) => {
+        const other = await trx.selectFrom(T).selectAll().where('name', '=', def.name).executeTakeFirst();
+        const otherOwner = other ? fromRow(other as Record<string, unknown>) : undefined;
+        if (otherOwner && otherOwner.sourceQueryId !== queryId) throw new Error(`dataset ${def.name} belongs to ${ownerOf(otherOwner)}`);
+        const mineRow = await trx.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();
+        const mine = mineRow ? fromRow(mineRow as Record<string, unknown>) : undefined;
+        const indexes = JSON.stringify(def.indexes ?? []);
+        if (!mine) {
+          await trx.insertInto(T).values({ name: def.name, owner_pack: null, source_query_id: queryId, sql: def.sql, indexes, position: 0 } as never).execute();
+        } else if (mine.name === def.name && mine.sql === def.sql && JSON.stringify(mine.indexes) === indexes) {
+          // Nothing changed: the last build stays.
+        } else {
+          await trx.updateTable(T).set({
+            name: def.name, sql: def.sql, indexes, built_at_seq: null, built_at: null, build_ms: null, row_count: null, last_error: null, failed_at_seq: null, updated_at: new Date(),
+          } as never).where('source_query_id', '=', queryId).execute();
+        }
+      });
+    },
+    async getByQuery(queryId) {
+      const r = await db.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();
+      return r ? fromRow(r as Record<string, unknown>) : undefined;
     },
     async markBuilt(name, built) {
       await db.updateTable(T).set({
