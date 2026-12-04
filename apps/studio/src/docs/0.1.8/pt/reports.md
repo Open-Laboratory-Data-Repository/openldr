@@ -236,7 +236,7 @@ Abra os pontos Actions do editor e escolha Save. O período é calculado na exec
 
 ![Save guarda o agendamento.](reports-guide-schedule-save-step-6.png)
 
-**Resultado esperado:** a lista mostra frequência, formato, interruptor de ativação e próxima execução.
+**Resultado esperado:** a lista mostra frequência, hora e fuso, formato, interruptor de ativação e próxima execução.
 
 ![O agendamento guardado mostra frequência, formato e próxima execução.](reports-guide-schedule-saved.png)
 
@@ -412,16 +412,20 @@ Após terminar, selecione Spreadsheet e consulte os valores. Tabelas largas pode
 
 ## Compreender a hora e os períodos dos agendamentos
 
-Os agendamentos executam às 06:00 UTC. O editor não tem definição separada de hora ou fuso. Next e Last usam o fuso do navegador. O filtro de fuso do relatório controla o agrupamento dos dados, não o relógio do agendamento.
+Cada agendamento executa à sua própria Hora, no seu próprio Fuso horário. Um novo agendamento começa às 06:00 no fuso do seu navegador. Pode mudar os dois no editor. Os fusos são nomes como Africa/Maputo, por isso a hora de verão é tratada onde existe. Os agendamentos criados antes desta definição mantêm 06:00 UTC até serem editados.
 
-Um novo agendamento Daily começa amanhã. Weekly usa o próximo dia escolhido, nunca hoje. Monthly usa o dia escolhido do próximo mês. Quarterly usa o primeiro dia do próximo trimestre civil.
+Next e Last mostram a hora no fuso do agendamento. Quando o seu navegador está noutro fuso, a sua hora aparece entre parênteses. O filtro de fuso do relatório controla o agrupamento dos dados, não o relógio do agendamento.
+
+Um novo agendamento Daily começa amanhã, mesmo que a hora escolhida ainda não tenha passado hoje. Weekly usa o próximo dia escolhido, nunca hoje. Monthly usa o dia escolhido do próximo mês. Quarterly usa o primeiro dia do próximo trimestre civil. O dia da semana e o dia do mês seguem o fuso do agendamento.
 
 | Frequência | Período na execução |
 | --- | --- |
-| Daily | O dia UTC anterior. |
-| Weekly | Os sete dias UTC anteriores, até ontem. |
-| Monthly | O mês civil anterior em UTC. |
-| Quarterly | O trimestre civil anterior em UTC. |
+| Daily | O dia anterior, no fuso do agendamento. |
+| Weekly | Os sete dias anteriores, até ontem. |
+| Monthly | O mês civil anterior. |
+| Quarterly | O trimestre civil anterior. |
+
+O período vem da hora prevista, não do momento em que a execução começa. Uma execução prevista para as 00:00 que começa uns minutos atrasada cobre na mesma o dia anterior. Quando uma mudança de hora elimina a hora escolhida, a execução acontece uma vez, no primeiro momento seguinte; em algumas ilhas é meia hora depois. Quando o servidor esteve parado, o agendamento executa uma vez para o último período perdido e depois continua. Não repete cada período perdido.
 
 Run now usa o mesmo período calculado. Não reutiliza as datas escolhidas na página do relatório. A consulta deve incluir o dia final completo. A execução semanal verificada cobriu 5 a 11 de novembro de 2026.
 
