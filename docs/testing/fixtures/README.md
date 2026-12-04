@@ -21,6 +21,7 @@ the checkout of the release under test (0.1.17), not a newer one.
 | J7 | `examples/workflows/ingest-lab-rows.workflow.json` | A workflow with a saved mapping, to import. |
 | J8 | `apps/web/public/docs-samples/user-guide/workflows/example-patient.json` | A FHIR transaction bundle with one patient, for the CLI load. Copy it into the install's shared `data` folder first, as the web guide "Load data" says. |
 | O3 | `bundles/lab-bench-0.6.2/` in the marketplace repository (`Open-Laboratory-Data-Repository/openldr_ce-marketplace`; on this computer `~/Projects/Repositories/openldr_ce-marketplace`) | lab-bench 0.6.2, signed by the reference publisher, installed as a local bundle so O5 can update it to 0.7.0 from the registry and roll back. |
+| O6 | `ui-reference` 0.1.0 from Default registry (Marketplace) | The reference plugin, signed by the reference publisher. It has a dashboard card (Reference card), a side panel (Reference panel) and a page. Install it for O6; remove it afterward. |
 | K4 | `examples/queries/queries.json` | Saved queries, as a second import besides the run's own export. |
 | L4 | `examples/dashboards/one-widget.dashboard.json` | A one-widget dashboard, as a second import besides the run's own export. |
 
