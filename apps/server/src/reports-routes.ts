@@ -138,7 +138,7 @@ export function registerReportRoutes(app: FastifyInstance<any, any, any, any>, c
     await ctx.reportSchedules.create({
       id: sid, reportId: id, params: body.params ?? {}, frequency: body.frequency,
       dayOfWeek: body.dayOfWeek ?? null, dayOfMonth: body.dayOfMonth ?? null,
-      outputFormat: body.outputFormat, createdBy: req.user?.id ?? null, nextDueAt,
+      outputFormat: body.outputFormat, createdBy: req.user?.id ?? null, nextDueAt, runHour: 6, timeZone: 'UTC',
     });
     await ctx.eventing.publish({ type: 'report.schedule.due', payload: { scheduleId: sid } }, { availableAt: nextDueAt });
     reply.code(201);
