@@ -264,7 +264,9 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
         if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
         checkQuerySql(mine.name, sql);
         if (mine.sql === sql) return;
-        await deps.store.putForQuery(queryId, { name: mine.name, sql, indexes: mine.indexes });
+        // Update only: when another process deleted the dataset since it was read, nothing matches and
+        // nothing is recreated or built.
+        if (!(await deps.store.updateForQuery(queryId, mine.name, sql))) return;
         await buildOne({ name: mine.name, sql, indexes: mine.indexes });
       });
     },

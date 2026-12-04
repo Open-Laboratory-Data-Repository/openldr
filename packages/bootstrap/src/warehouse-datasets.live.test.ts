@@ -74,13 +74,17 @@ describe.skipIf(!url)('a dataset deleted while another instance builds or recrea
   const dbs: Kysely<any>[] = [];
   const dbName = `dataset_delete_${randomUUID().replaceAll('-', '')}`;
   const quietLog = quiet;
-  const hooks: { beforeRemove: (() => Promise<void>) | null; beforeDrop: (() => Promise<void>) | null } = { beforeRemove: null, beforeDrop: null };
+  const hooks: { beforeRemove: (() => Promise<void>) | null; beforeDrop: (() => Promise<void>) | null; afterGetByQuery: (() => Promise<void>) | null } = { beforeRemove: null, beforeDrop: null, afterGetByQuery: null };
 
   const service = (db: Kysely<any>, hooked: boolean) => {
     const store = createWarehouseDatasetStore(db);
     const s: WarehouseDatasetStore = hooked ? { ...store, remove: async (...args: Parameters<WarehouseDatasetStore['remove']>) => {
       if (hooks.beforeRemove) await hooks.beforeRemove();
       return store.remove(...args);
+    }, getByQuery: async (queryId: string) => {
+      const out = await store.getByQuery(queryId);
+      if (hooks.afterGetByQuery) await hooks.afterGetByQuery();
+      return out;
     } } : store;
     return createWarehouseDatasetService({
       store: s, groups: createExplorerGroupStore(db), internalDb: db, warehouseDb: db, engine: 'postgres', logger: quietLog,
@@ -140,6 +144,23 @@ describe.skipIf(!url)('a dataset deleted while another instance builds or recrea
     await a.removeForQuery('viewed');
     expect(await createWarehouseDatasetStore(dbs[0]!).get('q_viewed')).toBeUndefined();
     expect(await values(dbs[0]!, 'q_viewed')).toBeNull();
+  });
+
+  it('a query edit held after reading its dataset does not recreate it once another instance deleted it', async () => {
+    const a = service(dbs[0]!, true);
+    const b = service(dbs[1]!, false);
+    await b.saveForQuery('qa', 'select 1 as v', 'edited');
+    let release: () => void = () => {};
+    const afterRead = new Promise<void>((r) => { hooks.afterGetByQuery = async () => { r(); await new Promise<void>((go) => { release = go; }); }; });
+    const following = a.followQuery('qa', 'select 8 as v', []);
+    await afterRead;
+    hooks.afterGetByQuery = null;
+    await b.removeForQuery('qa');
+    expect(await createWarehouseDatasetStore(dbs[1]!).getByQuery('qa')).toBeUndefined();
+    release();
+    await following;
+    expect(await createWarehouseDatasetStore(dbs[0]!).getByQuery('qa')).toBeUndefined();
+    expect(await values(dbs[0]!, 'q_edited')).toBeNull();
   });
 
   it('a delayed deletion does not remove a dataset another query has since taken over', async () => {

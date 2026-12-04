@@ -48,6 +48,10 @@ export interface WarehouseDatasetStore {
    *  throws `query <id> already has the dataset <name>` instead of changing a dataset the query owns. */
   putForQuery(queryId: string, def: WarehouseDatasetDef, opts?: { newOnly?: boolean }): Promise<void>;
   getByQuery(queryId: string): Promise<WarehouseDataset | undefined>;
+  /** Changes the SQL of the dataset query `queryId` owns, only while that row still has `name` and is not
+   *  being deleted; never inserts. Clears the build when the SQL changed. Resolves to whether a row
+   *  changed, so a query edit never recreates a dataset deleted meanwhile (Codex review of Task 3). */
+  updateForQuery(queryId: string, name: string, sql: string): Promise<boolean>;
   /** With `only`, records the build only while the row still holds that definition (owner and SQL), so a
    *  build of a definition deleted and replaced meanwhile marks nothing. */
   markBuilt(name: string, built: { seq: number; ms: number; rows: number }, only?: BuiltDefinition): Promise<void>;
@@ -175,6 +179,13 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
       }
       await refuseIfOthers();
       throw new Error(`dataset ${def.name} could not be saved; try again`);
+    },
+    async updateForQuery(queryId, name, sqlText) {
+      const out = await db.updateTable(T).set({
+        sql: sqlText, built_at_seq: null, built_at: null, build_ms: null, row_count: null, last_error: null, failed_at_seq: null, updated_at: new Date(),
+      } as never).where('source_query_id', '=', queryId).where('name', '=', name).where('deleting', '=', false as never)
+        .returning('name').executeTakeFirst();
+      return !!out;
     },
     async getByQuery(queryId) {
       const r = await db.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();

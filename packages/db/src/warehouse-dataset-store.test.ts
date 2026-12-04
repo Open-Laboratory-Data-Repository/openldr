@@ -166,3 +166,19 @@ describe('warehouse dataset store: a build is recorded only against the definiti
     await db.destroy();
   });
 });
+
+describe('warehouse dataset store: updateForQuery never inserts', () => {
+  it('updates_only_a_row_with_that_owner_and_name_that_is_not_being_deleted', async () => {
+    const { db, store } = await world();
+    expect(await store.updateForQuery('cq_1', 'q_x', 'select 2')).toBe(false);
+    expect(await store.list()).toEqual([]);
+    await store.putForQuery('cq_1', { name: 'q_x', sql: 'select 1' });
+    expect(await store.updateForQuery('cq_1', 'q_other', 'select 2')).toBe(false);
+    await store.markDeleting('q_x', { ownerPack: null, sourceQueryId: 'cq_1' }, true);
+    expect(await store.updateForQuery('cq_1', 'q_x', 'select 2')).toBe(false);
+    await store.markDeleting('q_x', { ownerPack: null, sourceQueryId: 'cq_1' }, false);
+    expect(await store.updateForQuery('cq_1', 'q_x', 'select 2')).toBe(true);
+    expect((await store.get('q_x'))?.sql).toBe('select 2');
+    await db.destroy();
+  });
+});
