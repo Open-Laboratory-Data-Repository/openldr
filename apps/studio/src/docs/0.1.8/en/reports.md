@@ -416,7 +416,7 @@ Each schedule runs at its own Hour in its own Timezone. A new schedule starts at
 
 Next and Last show the time in the schedule's timezone. When your browser is in a different timezone, your own time follows in brackets. A report's own timezone filter controls data grouping, not the schedule clock.
 
-A newly saved Daily schedule starts tomorrow, even when the chosen hour is still ahead today. Weekly uses the next chosen weekday, never today. Monthly uses the chosen day next month. Quarterly uses the first day of the next calendar quarter. The weekday and the day of the month follow the schedule's timezone.
+A newly saved Daily schedule starts tomorrow, even when the chosen hour is still ahead today. The same holds when you change a schedule's hour, timezone or frequency, or turn it back on: its next run is in the next period. Weekly uses the next chosen weekday, never today. Monthly uses the chosen day next month. Quarterly uses the first day of the next calendar quarter. The weekday and the day of the month follow the schedule's timezone.
 
 | Frequency | Date window at run time |
 | --- | --- |

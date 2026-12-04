@@ -416,7 +416,7 @@ Chaque planification s'exécute à sa propre Heure, dans son propre Fuseau horai
 
 Next et Last montrent l'heure dans le fuseau de la planification. Si votre navigateur est dans un autre fuseau, votre heure suit entre parenthèses. Le filtre de fuseau d'un rapport contrôle les regroupements de données, pas l'horloge de planification.
 
-Une nouvelle planification Daily commence demain, même si l'heure choisie n'est pas encore passée aujourd'hui. Weekly prend le prochain jour choisi, jamais aujourd'hui. Monthly utilise le jour choisi du mois prochain. Quarterly utilise le premier jour du prochain trimestre civil. Le jour de la semaine et le jour du mois suivent le fuseau de la planification.
+Une nouvelle planification Daily commence demain, même si l'heure choisie n'est pas encore passée aujourd'hui. C'est aussi le cas quand vous changez l'heure, le fuseau ou la fréquence d'une planification, ou la réactivez : sa prochaine exécution a lieu à la période suivante. Weekly prend le prochain jour choisi, jamais aujourd'hui. Monthly utilise le jour choisi du mois prochain. Quarterly utilise le premier jour du prochain trimestre civil. Le jour de la semaine et le jour du mois suivent le fuseau de la planification.
 
 | Fréquence | Période à l'exécution |
 | --- | --- |

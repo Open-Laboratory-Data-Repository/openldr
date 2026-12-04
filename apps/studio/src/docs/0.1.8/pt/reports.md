@@ -416,7 +416,7 @@ Cada agendamento executa à sua própria Hora, no seu próprio Fuso horário. Um
 
 Next e Last mostram a hora no fuso do agendamento. Quando o seu navegador está noutro fuso, a sua hora aparece entre parênteses. O filtro de fuso do relatório controla o agrupamento dos dados, não o relógio do agendamento.
 
-Um novo agendamento Daily começa amanhã, mesmo que a hora escolhida ainda não tenha passado hoje. Weekly usa o próximo dia escolhido, nunca hoje. Monthly usa o dia escolhido do próximo mês. Quarterly usa o primeiro dia do próximo trimestre civil. O dia da semana e o dia do mês seguem o fuso do agendamento.
+Um novo agendamento Daily começa amanhã, mesmo que a hora escolhida ainda não tenha passado hoje. O mesmo acontece quando muda a hora, o fuso ou a frequência de um agendamento, ou o volta a ativar: a próxima execução é no período seguinte. Weekly usa o próximo dia escolhido, nunca hoje. Monthly usa o dia escolhido do próximo mês. Quarterly usa o primeiro dia do próximo trimestre civil. O dia da semana e o dia do mês seguem o fuso do agendamento.
 
 | Frequência | Período na execução |
 | --- | --- |
