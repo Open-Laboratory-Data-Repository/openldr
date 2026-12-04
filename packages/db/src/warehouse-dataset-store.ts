@@ -117,23 +117,40 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
       return removed;
     },
     async putForQuery(queryId, def) {
-      await db.transaction().execute(async (trx) => {
-        const other = await trx.selectFrom(T).selectAll().where('name', '=', def.name).executeTakeFirst();
-        const otherOwner = other ? fromRow(other as Record<string, unknown>) : undefined;
-        if (otherOwner && otherOwner.sourceQueryId !== queryId) throw new Error(`dataset ${def.name} belongs to ${ownerOf(otherOwner)}`);
-        const mineRow = await trx.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();
+      const indexes = JSON.stringify(def.indexes ?? []);
+      const refuseIfOthers = async (): Promise<WarehouseDataset | undefined> => {
+        const r = await db.selectFrom(T).selectAll().where('name', '=', def.name).executeTakeFirst();
+        const holder = r ? fromRow(r as Record<string, unknown>) : undefined;
+        if (holder && holder.sourceQueryId !== queryId) throw new Error(`dataset ${def.name} belongs to ${ownerOf(holder)}`);
+        return holder;
+      };
+      // Two requests can both find a name free. The insert therefore claims the name with
+      // ON CONFLICT DO NOTHING and never fails on a key: when it writes nothing, the row now holding
+      // the name, or this query's own row, is read again and the loop decides (Codex review, Task 1).
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await refuseIfOthers();
+        const mineRow = await db.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();
         const mine = mineRow ? fromRow(mineRow as Record<string, unknown>) : undefined;
-        const indexes = JSON.stringify(def.indexes ?? []);
         if (!mine) {
-          await trx.insertInto(T).values({ name: def.name, owner_pack: null, source_query_id: queryId, sql: def.sql, indexes, position: 0 } as never).execute();
-        } else if (mine.name === def.name && mine.sql === def.sql && JSON.stringify(mine.indexes) === indexes) {
-          // Nothing changed: the last build stays.
-        } else {
-          await trx.updateTable(T).set({
+          const inserted = await db.insertInto(T)
+            .values({ name: def.name, owner_pack: null, source_query_id: queryId, sql: def.sql, indexes, position: 0 } as never)
+            .onConflict((oc) => oc.doNothing()).returning('name').executeTakeFirst();
+          if (inserted) return;
+          continue;
+        }
+        if (mine.name === def.name && mine.sql === def.sql && JSON.stringify(mine.indexes) === indexes) return;
+        try {
+          await db.updateTable(T).set({
             name: def.name, sql: def.sql, indexes, built_at_seq: null, built_at: null, build_ms: null, row_count: null, last_error: null, failed_at_seq: null, updated_at: new Date(),
           } as never).where('source_query_id', '=', queryId).execute();
+          return;
+        } catch (err) {
+          // A rename onto a name another request took in the meantime.
+          if ((err as { code?: string }).code !== '23505') throw err;
         }
-      });
+      }
+      await refuseIfOthers();
+      throw new Error(`dataset ${def.name} could not be saved; try again`);
     },
     async getByQuery(queryId) {
       const r = await db.selectFrom(T).selectAll().where('source_query_id', '=', queryId).executeTakeFirst();
