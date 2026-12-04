@@ -6,7 +6,7 @@ Um pacote de perfil é um pacote de conteúdo cujos passos incluem `needs`, `rol
 
 As capacidades continuam a ser o único cadeado. Uma disposição esconde páginas e não concede nada. Uma pessoa só abre uma página se uma das suas funções tiver a capacidade para isso.
 
-O guia da aplicação **Pacotes de perfil** mostra a um administrador como instalar um pacote, ler o resumo e removê-lo. Esta página é para quem escreve o pacote.
+O guia da aplicação **Pacotes de perfil** mostra a um administrador como instalar um pacote, ler o resumo e removê-lo. Esta página é para quem escreve o pacote. [Escrever um pacote de conteúdo](/docs/write-a-content-pack) lista todos os outros tipos de passos, e mostra como construir, testar e distribuir um pacote.
 
 ## O ficheiro do pacote
 
