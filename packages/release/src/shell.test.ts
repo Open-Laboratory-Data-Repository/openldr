@@ -620,6 +620,12 @@ describe('install.sh trusted certificates', () => {
       expect(api).toContain('./config/nginx/certs/central/fullchain.pem:/etc/ssl/central-ca.pem:ro');
     });
 
+    it('lets the api reach this computer as host.docker.internal, the name on a central certificate', () => {
+      // Docker Engine on Linux does not define the name; without it a site on the same computer as
+      // its central fails sync with ENOTFOUND (checklist R2, 2026-12-04).
+      expect(service('api')).toMatch(/^    extra_hosts:\n      - "host\.docker\.internal:host-gateway"$/m);
+    });
+
     it('gives the folder to the api user before the api starts', () => {
       const init = service('trust-init');
       expect(init).toContain('./config/trust:/trust');

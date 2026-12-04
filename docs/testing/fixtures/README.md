@@ -32,6 +32,9 @@ first; the files above are a second check.
 The official distributions (licensed). They stay where they are; testers read them and never change,
 move or copy them into the repo.
 
+`cu-browser` may read files anywhere on this computer, so E9 and E10 upload each zip from the path
+below. Nothing is copied.
+
 | Row | File | What it is |
 |-----|------|------------|
 | E9 | `/home/fredrick/Projects/Repositories/corlix/fixtures/Loinc/Loinc_2.82.zip` | LOINC 2.82, official zip. |

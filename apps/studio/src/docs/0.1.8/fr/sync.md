@@ -257,6 +257,16 @@ Le certificat doit correspondre au nom d'hôte ou à l'IP centrale, y compris so
 
 Une installation faite avant la page Réseau peut afficher la liste comme définie hors d'OpenLDR. Elle fait alors toujours confiance au fichier que désigne son réglage `NODE_EXTRA_CA_CERTS`, comme avant. Le guide d'environnement du site web explique comment la déplacer.
 
+## Central sur le même ordinateur
+
+Pour un test, le central et le laboratoire peuvent être deux installations sur un seul ordinateur. Dans le serveur du laboratoire, `localhost` désigne le laboratoire lui-même, donc le central n'y est pas. Utilisez `host.docker.internal`, un nom de cet ordinateur. Le certificat que l'installateur crée pour le central le contient. Si le central utilise votre propre certificat, utilisez plutôt un nom que ce certificat contient et que le serveur du laboratoire peut joindre :
+
+- Au central, inscrivez le site avec l'URL du central `https://host.docker.internal:<port HTTPS du central>`.
+- Au laboratoire, saisissez cette URL du central. Pour **OIDC issuer URL**, utilisez celle de l'inscription en remplaçant `localhost` par `host.docker.internal`.
+- Faites confiance au certificat du central sur le laboratoire, comme l'indique la section ci-dessus.
+
+Une installation faite avant la mise en place de ce nom peut ne pas le connaître sous Linux, et la synchronisation affiche alors **fetch failed**. Relancez l'installateur dans le dossier de cette installation : il met à jour son `docker-compose.yml`.
+
 ## Utiliser la CLI
 
 Suivez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, le central utilise sync enroll, list, rotate et revoke. Ces identifiants sont de véritables secrets. N'affichez pas leurs sorties dans des journaux partagés ou des captures.

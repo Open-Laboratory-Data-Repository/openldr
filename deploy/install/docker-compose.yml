@@ -8,6 +8,11 @@ services:
     stop_grace_period: ${OPENLDR_STOP_GRACE_PERIOD:-5m}
     env_file: .env
     expose: ["3000"]
+    # host.docker.internal is this computer, as the api sees it. The installer puts that name on
+    # every certificate, so a site on the same computer as its central uses it for the central URL
+    # and OIDC issuer. Docker Desktop defines the name; Docker Engine on Linux does not.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./config/nginx/certs/fullchain.pem:/etc/openldr/tls-cert.pem:ro
       # A CENTRAL's certificate, trusted via NODE_EXTRA_CA_CERTS so an enrolled lab can reach it
