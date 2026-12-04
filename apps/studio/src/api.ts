@@ -245,6 +245,10 @@ export interface ReportSchedule {
   lastRunAt: string | null;
   nextDueAt: string | null;
   createdBy: string | null;
+  /** Local hour 0 to 23 in `timeZone`. */
+  runHour: number;
+  /** IANA zone name, such as Africa/Maputo. */
+  timeZone: string;
 }
 export interface ReportScheduleRun {
   id: string;
@@ -258,8 +262,10 @@ export interface ReportScheduleRun {
   objectKey: string | null;
   byteSize: number | null;
   rowCount: number | null;
-  status: 'success' | 'failed';
+  status: 'running' | 'success' | 'failed';
   errorMessage: string | null;
+  /** The due time a scheduled run covered; null for a run started by hand. */
+  dueAt?: string | null;
 }
 export interface ScheduleInput {
   frequency: ReportSchedule['frequency'];
@@ -267,6 +273,8 @@ export interface ScheduleInput {
   dayOfMonth?: number | null;
   outputFormat: ReportSchedule['outputFormat'];
   params?: Record<string, string>;
+  runHour?: number;
+  timeZone?: string;
 }
 
 export async function fetchSchedules(

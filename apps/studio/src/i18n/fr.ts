@@ -1704,6 +1704,8 @@ export const fr: EnShape = {
       saveError: 'Impossible d’enregistrer la planification.', loadError: 'Impossible de charger les planifications.',
       save: 'Enregistrer', cancel: 'Annuler', activity: 'Activité', scheduledRuns: 'Exécutions planifiées',
       colStatus: 'Statut', colPeriod: 'Période', statusSuccess: 'OK', statusFailed: 'Échec',
+      statusRunning: 'En cours',
+      hour: 'Heure', timeZone: 'Fuseau horaire', searchTimeZones: 'Rechercher un fuseau horaire', yourTime: '{{time}} chez vous',
       runsLoadError: 'Impossible de charger les exécutions planifiées.', noRuns: 'Aucune exécution planifiée.',
       download: 'Télécharger',
     },

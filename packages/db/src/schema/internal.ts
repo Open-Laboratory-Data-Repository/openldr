@@ -776,6 +776,10 @@ export interface ReportSchedulesTable {
   created_by: string | null;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+  /** Local hour 0 to 23 in `timezone` (migration 152). */
+  run_hour: Generated<number>;
+  /** IANA zone name (migration 152). */
+  timezone: Generated<string>;
 }
 
 export interface ReportScheduleRunsTable {
@@ -793,6 +797,14 @@ export interface ReportScheduleRunsTable {
   status: string;
   error_message: string | null;
   created_at: Generated<Date>;
+  /** The due time a scheduled run claimed; NULL for a manual run (migration 152). */
+  due_at: Date | null;
+  attempt_token: string | null;
+  lease_until: Date | null;
+  /** Report parameters the run was claimed with (migration 152). */
+  params: JSONColumnType<Record<string, unknown>> | null;
+  /** How many times recovery took the run over (migration 152). */
+  takeovers: Generated<number>;
 }
 
 export interface FormVersionsTable {

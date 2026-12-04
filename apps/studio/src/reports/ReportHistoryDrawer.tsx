@@ -137,6 +137,8 @@ export function ReportHistoryDrawer({ open, reportId, onClose, onApplyParams }: 
                         <TableCell>
                           {r.status === 'success'
                             ? <Badge variant="outline">{t('reports.scheduling.statusSuccess')}</Badge>
+                            : r.status === 'running'
+                            ? <Badge variant="outline" className="text-muted-foreground">{t('reports.scheduling.statusRunning')}</Badge>
                             : <Badge variant="outline" className="border-destructive/40 text-destructive" title={r.errorMessage ?? ''}>{t('reports.scheduling.statusFailed')}</Badge>}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(r.runAt).toLocaleString()}</TableCell>

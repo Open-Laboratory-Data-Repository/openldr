@@ -51,20 +51,21 @@ it('keeps design preview errors visible per element', async () => {
 it('stores no scheduled PDF when only a secondary query exceeds the bound', async () => {
   const { reporting, render } = fixture(1001, 'small');
   const put = vi.fn();
-  const recordRun = vi.fn();
+  const finishRun = vi.fn(async (_id: string, _token: string, r: any) => r);
   const scheduler = createReportScheduler({
     reporting: { ...reporting, findSummary: async () => ({ id: 'r', name: 'Rows', parameters: [] }) } as any,
     blob: { put } as any,
     schedules: {
-      get: async () => ({ id: 's', reportId: 'r', params: {}, frequency: 'daily', outputFormat: 'pdf', enabled: true }),
-      recordRun, markRun: vi.fn(),
+      get: async () => ({ id: 's', reportId: 'r', params: {}, frequency: 'daily', outputFormat: 'pdf', enabled: true, runHour: 6, timeZone: 'UTC' }),
+      startManualRun: vi.fn(), finishRun, markRun: vi.fn(),
     } as any,
     logger: { error: vi.fn() } as any,
+    renewEveryMs: 0,
   });
-  await scheduler.runDue('s');
+  await (await scheduler.runManual('s'))!.done;
   expect(put).not.toHaveBeenCalled();
   expect(render).not.toHaveBeenCalled();
-  expect(recordRun).toHaveBeenCalledWith(expect.objectContaining({
+  expect(finishRun).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.objectContaining({
     status: 'failed', objectKey: null, errorMessage: expect.stringContaining('1000'),
   }));
 });

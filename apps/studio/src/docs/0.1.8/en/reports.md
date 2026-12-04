@@ -236,7 +236,7 @@ Open the schedule editor Actions dots and choose Save. The date window is calcul
 
 ![Save records the schedule.](reports-guide-schedule-save-step-6.png)
 
-**Expected result:** The list shows the frequency, format, enabled switch and next due time.
+**Expected result:** The list shows the frequency, the hour and timezone, the format, the enabled switch and the next due time.
 
 ![The saved schedule shows its cadence, format and next due time.](reports-guide-schedule-saved.png)
 
@@ -412,16 +412,20 @@ After the run completes, select Spreadsheet and inspect the values. Wide tables 
 
 ## Understand schedule time and date windows
 
-Report schedules run at 06:00 UTC. This editor has no separate time or timezone setting. Next and Last display in the browser's timezone. A report's own timezone filter controls data grouping, not the schedule clock.
+Each schedule runs at its own Hour in its own Timezone. A new schedule starts at 06:00 in your browser's timezone. You can change both in the schedule editor. Timezones are names such as Africa/Maputo, so summer time is handled where a zone has it. Schedules made before this setting existed keep 06:00 UTC until you edit them.
 
-A newly saved Daily schedule starts tomorrow. Weekly uses the next chosen weekday, never today. Monthly uses the chosen day next month. Quarterly uses the first day of the next calendar quarter.
+Next and Last show the time in the schedule's timezone. When your browser is in a different timezone, your own time follows in brackets. A report's own timezone filter controls data grouping, not the schedule clock.
+
+A newly saved Daily schedule starts tomorrow, even when the chosen hour is still ahead today. The same holds when you change a schedule's hour, timezone or frequency, or turn it back on: its next run is in the next period. Weekly uses the next chosen weekday, never today. Monthly uses the chosen day next month. Quarterly uses the first day of the next calendar quarter. The weekday and the day of the month follow the schedule's timezone.
 
 | Frequency | Date window at run time |
 | --- | --- |
-| Daily | The previous UTC day. |
-| Weekly | The previous seven UTC days, ending yesterday. |
-| Monthly | The previous calendar month in UTC. |
-| Quarterly | The previous calendar quarter in UTC. |
+| Daily | The previous day in the schedule's timezone. |
+| Weekly | The previous seven days, ending yesterday. |
+| Monthly | The previous calendar month. |
+| Quarterly | The previous calendar quarter. |
+
+The date window comes from the planned run time, not the moment the run starts. A run planned for 00:00 that starts a few minutes late still covers the day before. When a summer-time change removes the chosen hour, the run happens once, at the first time after it; on a few islands that is half an hour later. When the server was down, the schedule runs once for the latest missed period and then carries on. It does not run every missed period.
 
 Run now uses that same computed window. It does not reuse the report page's chosen date range. The reporting query should include the complete end day. The review's weekly run covered 5 to 11 November 2026.
 

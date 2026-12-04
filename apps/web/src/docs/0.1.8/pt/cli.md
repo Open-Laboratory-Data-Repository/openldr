@@ -284,6 +284,30 @@ openldr workflows disable wf_example
 openldr workflows enable wf_example
 ```
 
+## Agendamentos de relatórios
+
+`openldr report schedules` faz o mesmo que o painel Agendamentos da página Relatórios. `add` e `change` verificam a hora e o fuso como o Studio. `add`, `change`, `remove` e `run` escrevem cada um uma entrada de auditoria; `list` só lê. Em local, a CLI regista o ator `cli`. Com sessão iniciada, regista a sua conta.
+
+| Comando | O que faz |
+| --- | --- |
+| `list [--report <id>]` | Lista os agendamentos, com a hora, o fuso e a próxima execução nesse fuso. |
+| `add <report-id> --frequency <f> --format <fmt>` | Adiciona um agendamento. A hora é 6 por omissão e o fuso é o desta máquina. |
+| `change <schedule-id>` | Muda só as opções indicadas. Uma nova hora ou um novo fuso volta a calcular a próxima execução. |
+| `remove <schedule-id> --force` | Remove um agendamento. As execuções anteriores continuam listadas. |
+| `run <schedule-id>` | Executa o agendamento agora e espera pelo resultado. Sai com código diferente de zero se a execução falhou. |
+
+`add` e `change` aceitam `--hour <0-23>`, `--timezone <fuso>`, `--day-of-week <0-6>` (0 é domingo), `--day-of-month <1-28>` e `--param chave=valor`. Um fuso é um nome como `Africa/Maputo`, nunca um desvio como `+03:00`. `--param` substitui os parâmetros do agendamento, por isso indique todos os que quer manter. Junte `--json` para saída em JSON.
+
+```
+openldr report schedules list --report r-monthly-tb
+openldr report schedules add r-monthly-tb --frequency monthly --day-of-month 1 --format pdf --hour 7 --timezone Africa/Dar_es_Salaam
+openldr report schedules change 6f1c2a9e-0000-4000-8000-000000000000 --hour 8
+openldr report schedules run 6f1c2a9e-0000-4000-8000-000000000000
+openldr report schedules remove 6f1c2a9e-0000-4000-8000-000000000000 --force
+```
+
+Use `list` para encontrar o id de um agendamento. `remove` recusa sem `--force`.
+
 ## Copiar ficheiros entre armazenamentos S3
 
 `openldr storage copy` copia todos os objetos de outro bucket S3 para o armazenamento desta instalação. Use-o para sair do MinIO, como descreve o [guia de atualização](/docs/upgrading). Lê a origem e nunca a altera. Ignora uma chave que já está no destino com o mesmo tamanho, por isso pode executá-lo de novo para retomar. Um objeto com o mesmo tamanho mas conteúdo diferente não é copiado de novo. Mostra o número de objetos e de bytes dos dois lados e depois verifica se cada objeto da origem está no destino com o mesmo tamanho. Termina com código diferente de zero se faltar algum. Objetos a mais no destino são normais enquanto a api corre, porque ela continua a escrever ficheiros novos lá. Não fazem a verificação falhar. A CLI regista o ator como `cli`.

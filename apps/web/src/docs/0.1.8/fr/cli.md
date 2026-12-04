@@ -259,6 +259,30 @@ openldr workflows disable wf_example
 openldr workflows enable wf_example
 ```
 
+## Planifications de rapports
+
+`openldr report schedules` fait ce que fait le volet Planifications de la page Rapports. `add` et `change` vérifient l'heure et le fuseau comme Studio. `add`, `change`, `remove` et `run` écrivent chacune une entrée d'audit ; `list` ne fait que lire. En local, la CLI enregistre l'acteur `cli`. Connectée, elle enregistre votre compte.
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `list [--report <id>]` | Liste les planifications, avec l'heure, le fuseau et la prochaine exécution dans ce fuseau. |
+| `add <report-id> --frequency <f> --format <fmt>` | Ajoute une planification. L'heure vaut 6 par défaut et le fuseau celui de cette machine. |
+| `change <schedule-id>` | Ne change que les options données. Une nouvelle heure ou un nouveau fuseau recalcule la prochaine exécution. |
+| `remove <schedule-id> --force` | Supprime une planification. Ses exécutions passées restent listées. |
+| `run <schedule-id>` | Exécute la planification maintenant et attend son résultat. Le code de sortie est non nul si l'exécution a échoué. |
+
+`add` et `change` acceptent `--hour <0-23>`, `--timezone <fuseau>`, `--day-of-week <0-6>` (0 est dimanche), `--day-of-month <1-28>` et `--param clé=valeur`. Un fuseau est un nom comme `Africa/Maputo`, jamais un décalage comme `+03:00`. `--param` remplace les paramètres de la planification : donnez tous ceux à garder. Ajoutez `--json` pour une sortie JSON.
+
+```
+openldr report schedules list --report r-monthly-tb
+openldr report schedules add r-monthly-tb --frequency monthly --day-of-month 1 --format pdf --hour 7 --timezone Africa/Dar_es_Salaam
+openldr report schedules change 6f1c2a9e-0000-4000-8000-000000000000 --hour 8
+openldr report schedules run 6f1c2a9e-0000-4000-8000-000000000000
+openldr report schedules remove 6f1c2a9e-0000-4000-8000-000000000000 --force
+```
+
+Utilisez `list` pour trouver l'identifiant d'une planification. `remove` refuse sans `--force`.
+
 ## Copier des fichiers entre stockages S3
 
 `openldr storage copy` copie chaque objet d'un autre compartiment S3 dans le stockage de cette installation. Utilisez-la pour quitter MinIO, comme le décrit le [guide de mise à niveau](/docs/upgrading). Elle lit la source et ne la modifie jamais. Elle ignore une clé déjà présente sur la cible avec la même taille : vous pouvez donc la relancer pour reprendre. Un objet de même taille mais de contenu différent n'est pas recopié. Elle affiche le nombre d'objets et d'octets des deux côtés, puis vérifie que chaque objet de la source est sur la cible avec la même taille. Elle se termine avec un code non nul s'il en manque un. Des objets en plus sur la cible sont normaux tant que l'api tourne, car elle continue d'y écrire de nouveaux fichiers. Ils ne font pas échouer la vérification. La CLI enregistre l'acteur sous `cli`.

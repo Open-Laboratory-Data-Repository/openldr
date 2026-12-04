@@ -7,6 +7,11 @@ const { createSchedule, updateSchedule } = vi.hoisted(() => ({
   updateSchedule: vi.fn(async () => ({ id: 's1' })),
 }));
 vi.mock('../api', () => ({ createSchedule, updateSchedule }));
+// The browser's zone, fixed so the default is known.
+vi.mock('./schedule-time', async (importActual) => ({
+  ...(await importActual<typeof import('./schedule-time')>()),
+  viewerTimeZone: () => 'Africa/Maputo',
+}));
 
 import { ScheduleDialog } from './ScheduleDialog';
 import type { ReportParamMeta } from '../api';
@@ -46,10 +51,10 @@ describe('ScheduleDialog', () => {
     render(<ScheduleDialog open reportId="report-1" parameters={parameters} options={{}} initialParams={{}}
       existing={{ id: 's2', reportId: 'report-1', frequency: 'weekly', dayOfWeek: 3, dayOfMonth: null,
         outputFormat: 'csv', params: { facility: 'F2', from: '2026-01-01', to: '2026-01-31' },
-        enabled: false, lastRunAt: null, nextDueAt: null, createdBy: null }} onClose={() => {}} onSaved={onSaved} />);
+        enabled: false, lastRunAt: null, nextDueAt: null, createdBy: null, runHour: 6, timeZone: 'UTC' }} onClose={() => {}} onSaved={onSaved} />);
     await saveFromMenu();
     await waitFor(() => expect(updateSchedule).toHaveBeenCalledWith('s2', {
-      frequency: 'weekly', dayOfWeek: 3, dayOfMonth: null, outputFormat: 'csv', params: { facility: 'F2' },
+      frequency: 'weekly', dayOfWeek: 3, dayOfMonth: null, outputFormat: 'csv', params: { facility: 'F2' }, runHour: 6, timeZone: 'UTC',
     }));
     expect(createSchedule).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledOnce();
@@ -74,5 +79,47 @@ describe('ScheduleDialog', () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(createSchedule).not.toHaveBeenCalled();
     expect(updateSchedule).not.toHaveBeenCalled();
+  });
+});
+
+describe('ScheduleDialog hour and timezone (schedule hour plan, Task 6)', () => {
+  it('new_schedule_defaults_to_the_browser_zone_and_hour_06', () => {
+    render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}} onClose={() => {}} onSaved={() => {}} />);
+    expect(screen.getByRole('combobox', { name: 'Hour' })).toHaveTextContent('06:00');
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveTextContent('Africa/Maputo');
+  });
+
+  it('saving_sends_runHour_and_timeZone', async () => {
+    render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}} onClose={() => {}} onSaved={() => {}} />);
+    await saveFromMenu();
+    await waitFor(() => expect(createSchedule).toHaveBeenCalledWith('r1', expect.objectContaining({ runHour: 6, timeZone: 'Africa/Maputo' })));
+  });
+
+  it('editing_shows_the_stored_hour_and_zone', () => {
+    render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}}
+      existing={{ id: 's3', reportId: 'r1', frequency: 'daily', dayOfWeek: null, dayOfMonth: null, outputFormat: 'csv', params: {},
+        enabled: true, lastRunAt: null, nextDueAt: null, createdBy: null, runHour: 8, timeZone: 'Europe/Lisbon' }}
+      onClose={() => {}} onSaved={() => {}} />);
+    expect(screen.getByRole('combobox', { name: 'Hour' })).toHaveTextContent('08:00');
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveTextContent('Europe/Lisbon');
+  });
+
+  it('editing_shows_a_stored_zone_the_browser_list_leaves_out', () => {
+    render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}}
+      existing={{ id: 's4', reportId: 'r1', frequency: 'daily', dayOfWeek: null, dayOfMonth: null, outputFormat: 'csv', params: {},
+        enabled: true, lastRunAt: null, nextDueAt: null, createdBy: null, runHour: 6, timeZone: 'Etc/GMT-3' }}
+      onClose={() => {}} onSaved={() => {}} />);
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveTextContent('Etc/GMT-3');
+  });
+
+  it('zone_list_filters_as_you_type', async () => {
+    render(<ScheduleDialog open reportId="r1" parameters={[]} options={{}} initialParams={{}} onClose={() => {}} onSaved={() => {}} />);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Timezone' }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Search timezones' }), { target: { value: 'lord' } });
+    expect(await screen.findByRole('option', { name: 'Australia/Lord_Howe' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Africa/Maputo' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Australia/Lord_Howe' }));
+    await saveFromMenu();
+    await waitFor(() => expect(createSchedule).toHaveBeenCalledWith('r1', expect.objectContaining({ timeZone: 'Australia/Lord_Howe' })));
   });
 });

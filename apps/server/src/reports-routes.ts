@@ -1,10 +1,10 @@
-import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { z, ZodError } from 'zod';
-import { ReportNotFoundError, type AppContext } from '@openldr/bootstrap';
-import { toCsv, nextRunAt, GLASS_SUBMISSION_COLUMNS, type ScheduleFrequency } from '@openldr/reporting';
+import { ReportNotFoundError, ScheduleNotFoundError, ScheduleRuleError, type AppContext } from '@openldr/bootstrap';
+import { toCsv, GLASS_SUBMISSION_COLUMNS } from '@openldr/reporting';
 import { appError, type AppError } from '@openldr/core';
 import { requireCapability } from './rbac';
+import { actorFromRequest } from './audit-helper';
 
 const runBeaconBody = z.object({
   format: z.enum(['preview', 'csv', 'pdf', 'xlsx']),
@@ -14,12 +14,17 @@ const runBeaconBody = z.object({
 
 const FREQ = z.enum(['daily', 'weekly', 'monthly', 'quarterly']);
 const FORMAT = z.enum(['csv', 'xlsx', 'pdf']);
+// The hour and zone are checked again by the shared service, which the CLI calls too.
+const RUN_HOUR = z.number().int().min(0).max(23);
+const TIME_ZONE = z.string().min(1).max(64);
 const scheduleCreate = z.object({
   frequency: FREQ,
   dayOfWeek: z.number().int().min(0).max(6).nullable().optional(),
   dayOfMonth: z.number().int().min(1).max(28).nullable().optional(),
   outputFormat: FORMAT,
   params: z.record(z.string()).optional(),
+  runHour: RUN_HOUR.optional(),
+  timeZone: TIME_ZONE.optional(),
 });
 const FORMAT_CONTENT_TYPE: Record<string, string> = {
   csv: 'text/csv',
@@ -33,7 +38,16 @@ const schedulePatch = z.object({
   dayOfMonth: z.number().int().min(1).max(28).nullable().optional(),
   outputFormat: FORMAT.optional(),
   params: z.record(z.string()).optional(),
+  runHour: RUN_HOUR.optional(),
+  timeZone: TIME_ZONE.optional(),
 });
+
+/** The shared schedule service's errors, as the catalogue codes these routes already use. */
+function scheduleError(err: unknown): never {
+  if (err instanceof ScheduleNotFoundError) throw appError('RP0002', { message: err.message, cause: err });
+  if (err instanceof ScheduleRuleError) throw appError('RP0004', { message: err.message, cause: err });
+  throw err;
+}
 
 // These routes (other than the schedule-mutation ones, which were already MANAGE-gated) were
 // previously UNGATED (no requireRole at all). Task 8 adds capability gates per the mapping table:
@@ -125,53 +139,41 @@ export function registerReportRoutes(app: FastifyInstance<any, any, any, any>, c
     const q = req.query as { limit?: string; offset?: string };
     const limit = Math.min(Math.max(Number(q.limit ?? 50) || 50, 1), 200);
     const offset = Math.max(Number(q.offset ?? 0) || 0, 0);
-    return ctx.reportSchedules.listPaged({ reportId: id, limit, offset });
+    return await ctx.reportScheduleService.list({ reportId: id, limit, offset });
   });
 
   app.post('/api/reports/:id/schedules', EDIT_TEMPLATES, async (req, reply) => {
     const { id } = req.params as { id: string };
     let body: z.infer<typeof scheduleCreate>;
     try { body = scheduleCreate.parse(req.body); } catch (err) { rethrowAsAppError(err); }
-    if (!(await ctx.reporting.findSummary(id))) throw appError('RP0002', { message: `report not found: ${id}` });
-    const sid = randomUUID();
-    const nextDueAt = nextRunAt(body.frequency as ScheduleFrequency, body.dayOfWeek ?? null, body.dayOfMonth ?? null, new Date());
-    await ctx.reportSchedules.create({
-      id: sid, reportId: id, params: body.params ?? {}, frequency: body.frequency,
-      dayOfWeek: body.dayOfWeek ?? null, dayOfMonth: body.dayOfMonth ?? null,
-      outputFormat: body.outputFormat, createdBy: req.user?.id ?? null, nextDueAt,
-    });
-    await ctx.eventing.publish({ type: 'report.schedule.due', payload: { scheduleId: sid } }, { availableAt: nextDueAt });
+    let created;
+    try { created = await ctx.reportScheduleService.add(id, body, actorFromRequest(req)); } catch (err) { scheduleError(err); }
     reply.code(201);
-    return await ctx.reportSchedules.get(sid);
+    return created;
   });
 
   app.patch('/api/reports/schedules/:sid', EDIT_TEMPLATES, async (req, reply) => {
     const { sid } = req.params as { sid: string };
     let body: z.infer<typeof schedulePatch>;
     try { body = schedulePatch.parse(req.body); } catch (err) { rethrowAsAppError(err); }
-    const existing = await ctx.reportSchedules.get(sid);
-    if (!existing) throw appError('RP0002', { message: `schedule not found: ${sid}` });
-    const timingChanged = body.frequency !== undefined || body.dayOfWeek !== undefined || body.dayOfMonth !== undefined;
-    const nextDueAt = timingChanged
-      ? nextRunAt((body.frequency ?? existing.frequency) as ScheduleFrequency,
-          body.dayOfWeek !== undefined ? body.dayOfWeek : existing.dayOfWeek,
-          body.dayOfMonth !== undefined ? body.dayOfMonth : existing.dayOfMonth, new Date())
-      : undefined;
-    await ctx.reportSchedules.update(sid, { ...body, ...(nextDueAt ? { nextDueAt } : {}) });
-    if (nextDueAt) await ctx.eventing.publish({ type: 'report.schedule.due', payload: { scheduleId: sid } }, { availableAt: nextDueAt });
-    return await ctx.reportSchedules.get(sid);
+    try { return await ctx.reportScheduleService.change(sid, body, actorFromRequest(req)); } catch (err) { scheduleError(err); }
   });
 
   app.delete('/api/reports/schedules/:sid', EDIT_TEMPLATES, async (req) => {
     const { sid } = req.params as { sid: string };
-    await ctx.reportSchedules.remove(sid);
+    await ctx.reportScheduleService.remove(sid, actorFromRequest(req));
     return { ok: true };
   });
 
   app.post('/api/reports/schedules/:sid/run', EDIT_TEMPLATES, async (req, reply) => {
     const { sid } = req.params as { sid: string };
-    if (!(await ctx.reportSchedules.get(sid))) { reply.code(404); return { error: `schedule not found: ${sid}` }; }
-    ctx.reportScheduler.runNow(sid);
+    try {
+      await ctx.reportScheduleService.runNow(sid, actorFromRequest(req));
+    } catch (err) {
+      if (!(err instanceof ScheduleNotFoundError)) throw err;
+      reply.code(404);
+      return { error: `schedule not found: ${sid}` };
+    }
     reply.code(202);
     return { ok: true };
   });

@@ -400,6 +400,13 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // JSON is reports.run (:197). Neither key implies the other, so run needs both.
   'report glass-export': { kind: 'app', capability: 'reports.export', paths: [outFile('--out')] }, // :65
   'report list': { kind: 'app', capability: 'reports.view' }, // :51
+  // Report schedules: the schedule routes in reports-routes.ts need reports.view to list and
+  // reports.edit_templates to add, change, remove or run (schedule hour plan, Task 5).
+  'report schedules list': { kind: 'app', capability: 'reports.view' },
+  'report schedules add': { kind: 'app', capability: 'reports.edit_templates' },
+  'report schedules change': { kind: 'app', capability: 'reports.edit_templates' },
+  'report schedules remove': { kind: 'app', capability: 'reports.edit_templates', destructive: true },
+  'report schedules run': { kind: 'app', capability: 'reports.edit_templates' },
   // With --format pdf and no --out it writes <id>.pdf in the working folder, which the app removes.
   'report run': {
     kind: 'app', capability: 'reports.export', alsoRequires: ['reports.run'], paths: [outFile('--out')],

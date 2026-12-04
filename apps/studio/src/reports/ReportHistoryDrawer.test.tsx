@@ -34,3 +34,17 @@ describe('ReportHistoryDrawer', () => {
     await waitFor(() => expect(api.downloadScheduleRun).toHaveBeenCalledWith('run1'));
   });
 });
+
+describe('ReportHistoryDrawer running runs (schedule hour plan, Task 6)', () => {
+  it('a_running_run_shows_a_running_label', async () => {
+    const api = await import('../api');
+    vi.mocked(api.fetchScheduleRuns).mockResolvedValueOnce({
+      runs: [{ id: 'run2', scheduleId: 's1', reportId: 'amr-resistance', reportName: 'AMR', runAt: '2026-03-16T06:05:00Z', periodStart: null, periodEnd: null, outputFormat: 'csv', objectKey: null, byteSize: null, rowCount: null, status: 'running', errorMessage: null, dueAt: '2026-03-16T06:00:00Z' }],
+      total: 1,
+    } as never);
+    render(<ReportHistoryDrawer open reportId="amr-resistance" onClose={() => {}} onApplyParams={() => {}} />);
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: /scheduled runs/i }), { button: 0 });
+    expect(await screen.findByText('Running')).toBeInTheDocument();
+    expect(screen.queryByText('Failed')).not.toBeInTheDocument();
+  });
+});

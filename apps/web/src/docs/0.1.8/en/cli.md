@@ -277,6 +277,30 @@ openldr workflows disable wf_example
 openldr workflows enable wf_example
 ```
 
+## Report schedules
+
+`openldr report schedules` does what the Schedules sheet on the Reports page does. `add` and `change` check the hour and timezone the same way Studio does. `add`, `change`, `remove` and `run` each write an audit entry; `list` only reads. Run locally, the CLI records the actor as `cli`. Signed in, it records your account.
+
+| Command | What it does |
+| --- | --- |
+| `list [--report <id>]` | Lists schedules, with each one's hour, timezone and next run in that timezone. |
+| `add <report-id> --frequency <f> --format <fmt>` | Adds a schedule. The hour defaults to 6 and the timezone to this machine's timezone. |
+| `change <schedule-id>` | Changes only the flags you give. A new hour or timezone sets the next run again. |
+| `remove <schedule-id> --force` | Removes a schedule. Its past runs stay listed. |
+| `run <schedule-id>` | Runs the schedule now and waits for its result. It exits non-zero when the run failed. |
+
+`add` and `change` take `--hour <0-23>`, `--timezone <zone>`, `--day-of-week <0-6>` (0 is Sunday), `--day-of-month <1-28>` and `--param key=value`. A timezone is a name such as `Africa/Maputo`, never an offset such as `+03:00`. `--param` replaces the schedule's parameters, so give every one you want to keep. Add `--json` for JSON output.
+
+```
+openldr report schedules list --report r-monthly-tb
+openldr report schedules add r-monthly-tb --frequency monthly --day-of-month 1 --format pdf --hour 7 --timezone Africa/Dar_es_Salaam
+openldr report schedules change 6f1c2a9e-0000-4000-8000-000000000000 --hour 8
+openldr report schedules run 6f1c2a9e-0000-4000-8000-000000000000
+openldr report schedules remove 6f1c2a9e-0000-4000-8000-000000000000 --force
+```
+
+Use `list` to find a schedule's id. `remove` refuses without `--force`.
+
 ## Copy files between S3 stores
 
 `openldr storage copy` copies every object from another S3 bucket into this install's storage. Use it to move off MinIO, as the [upgrading guide](/docs/upgrading) describes. It reads the source and never changes it. It skips a key that is already on the target with the same size, so you can run it again to resume. A same-size object with different content is not copied again. It prints object counts and bytes for both sides, then checks that every source object is on the target at the same size. It exits non-zero if any is missing. Extra objects on the target are expected while the api runs, because it keeps writing new files there. They do not fail the check. The CLI records the actor as `cli`.

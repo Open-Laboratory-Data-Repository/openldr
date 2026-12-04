@@ -1704,6 +1704,8 @@ export const pt: EnShape = {
       saveError: 'Não foi possível guardar o agendamento.', loadError: 'Não foi possível carregar os agendamentos.',
       save: 'Guardar', cancel: 'Cancelar', activity: 'Atividade', scheduledRuns: 'Execuções agendadas',
       colStatus: 'Status', colPeriod: 'Período', statusSuccess: 'OK', statusFailed: 'Falhou',
+      statusRunning: 'Em curso',
+      hour: 'Hora', timeZone: 'Fuso horário', searchTimeZones: 'Pesquisar fusos horários', yourTime: '{{time}} na sua hora',
       runsLoadError: 'Não foi possível carregar as execuções agendadas.', noRuns: 'Nenhuma execução agendada.',
       download: 'Transferir',
     },

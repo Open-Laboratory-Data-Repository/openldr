@@ -236,7 +236,7 @@ Ouvrez les points Actions de l'éditeur et choisissez Save. La période est calc
 
 ![Save enregistre la planification.](reports-guide-schedule-save-step-6.png)
 
-**Résultat attendu :** la liste montre fréquence, format, interrupteur d'activation et prochaine échéance.
+**Résultat attendu :** la liste montre fréquence, heure et fuseau, format, interrupteur d'activation et prochaine échéance.
 
 ![La planification enregistrée affiche sa fréquence, son format et sa prochaine échéance.](reports-guide-schedule-saved.png)
 
@@ -412,16 +412,20 @@ Après exécution, sélectionnez Spreadsheet et inspectez les valeurs. Les table
 
 ## Comprendre l'heure et les périodes des planifications
 
-Les planifications s'exécutent à 06:00 UTC. Cet éditeur n'a aucun réglage séparé d'heure ou de fuseau. Next et Last utilisent le fuseau du navigateur. Le filtre de fuseau d'un rapport contrôle les regroupements de données, pas l'horloge de planification.
+Chaque planification s'exécute à sa propre Heure, dans son propre Fuseau horaire. Une nouvelle planification commence à 06:00 dans le fuseau de votre navigateur. Vous pouvez changer les deux dans l'éditeur. Les fuseaux sont des noms comme Africa/Maputo, donc l'heure d'été est prise en compte là où elle existe. Les planifications créées avant ce réglage gardent 06:00 UTC jusqu'à leur modification.
 
-Une nouvelle planification Daily commence demain. Weekly prend le prochain jour choisi, jamais aujourd'hui. Monthly utilise le jour choisi du mois prochain. Quarterly utilise le premier jour du prochain trimestre civil.
+Next et Last montrent l'heure dans le fuseau de la planification. Si votre navigateur est dans un autre fuseau, votre heure suit entre parenthèses. Le filtre de fuseau d'un rapport contrôle les regroupements de données, pas l'horloge de planification.
+
+Une nouvelle planification Daily commence demain, même si l'heure choisie n'est pas encore passée aujourd'hui. C'est aussi le cas quand vous changez l'heure, le fuseau ou la fréquence d'une planification, ou la réactivez : sa prochaine exécution a lieu à la période suivante. Weekly prend le prochain jour choisi, jamais aujourd'hui. Monthly utilise le jour choisi du mois prochain. Quarterly utilise le premier jour du prochain trimestre civil. Le jour de la semaine et le jour du mois suivent le fuseau de la planification.
 
 | Fréquence | Période à l'exécution |
 | --- | --- |
-| Daily | Le jour UTC précédent. |
-| Weekly | Les sept jours UTC précédents, jusqu'à hier. |
-| Monthly | Le mois civil précédent en UTC. |
-| Quarterly | Le trimestre civil précédent en UTC. |
+| Daily | Le jour précédent, dans le fuseau de la planification. |
+| Weekly | Les sept jours précédents, jusqu'à hier. |
+| Monthly | Le mois civil précédent. |
+| Quarterly | Le trimestre civil précédent. |
+
+La période vient de l'heure prévue, pas du moment où l'exécution démarre. Une exécution prévue à 00:00 qui démarre quelques minutes en retard couvre toujours la veille. Si un changement d'heure supprime l'heure choisie, l'exécution a lieu une fois, au premier moment qui suit ; sur quelques îles, c'est une demi-heure plus tard. Si le serveur était arrêté, la planification s'exécute une fois pour la dernière période manquée, puis reprend. Elle ne rattrape pas chaque période manquée.
 
 Run now utilise cette même période calculée. Il ne reprend pas les dates choisies sur la page du rapport. La requête doit inclure toute la journée de fin. L'exécution hebdomadaire vérifiée couvrait le 5 au 11 novembre 2026.
 

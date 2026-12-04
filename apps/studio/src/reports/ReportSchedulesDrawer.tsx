@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { TablePagination } from '@/components/ui/table-pagination';
 import { ScheduleDialog } from './ScheduleDialog';
+import { describeWhen, hourLabel, viewerTimeZone } from './schedule-time';
 
 interface Props {
   open: boolean;
@@ -21,6 +22,13 @@ interface Props {
 }
 
 const WEEKDAY_ABBR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** A stored time in the schedule's own zone, with the viewer's time beside it when their zone differs. */
+function When({ iso, zone, t }: { iso: string | null; zone: string; t: (k: string, o?: Record<string, unknown>) => string }) {
+  if (!iso) return <>—</>;
+  const w = describeWhen(iso, zone, viewerTimeZone());
+  return <>{w.inZone}{w.viewer ? ` (${t('reports.scheduling.yourTime', { time: w.viewer })})` : ''}</>;
+}
 
 function freqLabel(s: ReportSchedule, t: (k: string) => string): string {
   const f = t(`reports.scheduling.${s.frequency}`);
@@ -91,12 +99,12 @@ export function ReportSchedulesDrawer({ open, reportId, parameters, options, cur
               <div key={s.id} className="mb-2 flex items-center gap-3 rounded-md border border-border px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="font-medium">{freqLabel(s, t)}</span>
+                    <span className="font-medium">{freqLabel(s, t)} · {hourLabel(s.runHour)} {s.timeZone}</span>
                     <Badge variant="outline" className="text-[10px] uppercase">{s.outputFormat}</Badge>
                   </div>
                   <div className="text-[11px] text-muted-foreground">
-                    {t('reports.scheduling.nextRun')}: {s.nextDueAt ? new Date(s.nextDueAt).toLocaleString() : '—'}
-                    {' · '}{t('reports.scheduling.lastRun')}: {s.lastRunAt ? new Date(s.lastRunAt).toLocaleString() : '—'}
+                    {t('reports.scheduling.nextRun')}: <When iso={s.nextDueAt} zone={s.timeZone} t={t} />
+                    {' · '}{t('reports.scheduling.lastRun')}: <When iso={s.lastRunAt} zone={s.timeZone} t={t} />
                   </div>
                 </div>
                 <Switch checked={s.enabled} onCheckedChange={() => void onToggle(s)} aria-label={`enabled-${s.id}`} />
