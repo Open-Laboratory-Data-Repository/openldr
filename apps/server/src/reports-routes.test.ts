@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import Fastify from 'fastify';
 import { registerReportRoutes } from './reports-routes';
 import { registerErrorHandler } from './error-handler';
-import { ReportNotFoundError } from '@openldr/bootstrap';
+import { ReportNotFoundError, createReportScheduleService, createReportScheduler } from '@openldr/bootstrap';
+import { makeMigratedDb } from '@openldr/db/testing';
+import { createReportScheduleStore } from '@openldr/db';
 
 // These routes were previously mostly UNGATED. Tests below cover route BEHAVIOR, not RBAC, so
 // grant every reports.* capability by default — RBAC itself is covered by the dedicated 403 tests
@@ -327,65 +329,133 @@ describe('report run history routes', () => {
 });
 
 describe('report schedule routes', () => {
-  function appWithSchedules(capabilities = ['reports.view', 'reports.edit_templates']) {
-    const created: any[] = [];
-    const ctx = {
-      reporting: {
-        list: () => [{ id: 'amr-resistance', name: 'AMR Resistance Rate', description: '', category: 'amr', parameters: [] }],
-        findSummary: async (id: string) => (id === 'amr-resistance' ? { id: 'amr-resistance', name: 'AMR Resistance Rate', description: '', source: 'catalog' } : undefined),
-      },
-      eventing: { publish: async () => {} },
-      reportSchedules: {
-        create: async (s: any) => { created.push(s); },
-        listPaged: async () => ({ schedules: [{ id: 's1', reportId: 'amr-resistance', params: {}, frequency: 'weekly', dayOfWeek: 1, dayOfMonth: null, outputFormat: 'pdf', enabled: true, lastRunAt: null, nextDueAt: new Date('2026-03-16T06:00:00Z'), createdBy: 'u1' }], total: 1 }),
-        get: async (id: string) => (id === 's1' ? { id: 's1', reportId: 'amr-resistance', frequency: 'weekly', dayOfWeek: 1, dayOfMonth: null, outputFormat: 'pdf', enabled: true, params: {}, lastRunAt: null, nextDueAt: null, createdBy: 'u1' } : null),
-        update: async () => {}, remove: async () => {},
-      },
-      reportScheduler: { runNow: () => {} },
-      reportScheduleService: { runNow: async () => ({ runId: 'run1' }) },
-    } as unknown as Parameters<typeof registerReportRoutes>[1];
+  // The routes call the shared schedule service (schedule hour plan, Task 4). It runs here for real, on
+  // the schedule store over pg-mem, so the wire shape and the status codes are pinned against what the
+  // service actually does. Time is fixed so the due times are known.
+  async function appWithSchedules(capabilities = ['reports.view', 'reports.edit_templates']) {
+    const db = await makeMigratedDb();
+    const store = createReportScheduleStore(db);
+    const published: unknown[] = [];
+    const eventing = { publish: async (e: { payload: unknown }) => { published.push(e.payload); }, subscribe: async () => {}, healthCheck: async () => ({}) } as any;
+    const reporting = {
+      list: () => [],
+      findSummary: async (id: string) => (id === 'amr-resistance' ? { id: 'amr-resistance', name: 'AMR Resistance Rate', description: '', source: 'catalog', parameters: [] } : undefined),
+      run: async () => ({ columns: [], rows: [], meta: { rowCount: 0 } }),
+      renderPdf: async () => Buffer.from(''),
+    };
+    const now = () => new Date('2026-06-01T10:00:00Z');
+    const scheduler = createReportScheduler({ reporting, blob: { put: async () => {} }, schedules: store, logger: { error: () => {} }, now, renewEveryMs: 0 });
+    const audits: Record<string, unknown>[] = [];
+    const reportScheduleService = createReportScheduleService({
+      schedules: store, reporting, eventing, scheduler, now,
+      audit: async (actor, d) => { audits.push({ ...actor, ...d }); },
+    });
+    const ctx = { reporting, eventing, reportSchedules: store, reportScheduleService } as unknown as Parameters<typeof registerReportRoutes>[1];
     const app = Fastify();
     registerErrorHandler(app);
     withAuth(app, capabilities);
     registerReportRoutes(app, ctx);
-    return { app, created };
-  }
-
-  it('POST creates a schedule with computed nextDueAt + createdBy', async () => {
-    const { app, created } = appWithSchedules();
     await app.ready();
-    const res = await app.inject({ method: 'POST', url: '/api/reports/amr-resistance/schedules', payload: { frequency: 'weekly', dayOfWeek: 1, outputFormat: 'pdf' } });
+    return { app, db, store, published, audits };
+  }
+  const post = (app: any, payload: unknown, report = 'amr-resistance') =>
+    app.inject({ method: 'POST', url: `/api/reports/${report}/schedules`, payload });
+
+  it('post_with_runHour_7_and_Africa_Maputo_returns_them_and_next_due_is_05_utc_tomorrow', async () => {
+    const { app, db } = await appWithSchedules();
+    const res = await post(app, { frequency: 'daily', outputFormat: 'csv', runHour: 7, timeZone: 'Africa/Maputo' });
     expect(res.statusCode).toBe(201);
-    expect(created[0]).toMatchObject({ reportId: 'amr-resistance', frequency: 'weekly', outputFormat: 'pdf', createdBy: 'u1' });
-    expect(created[0].nextDueAt).toBeInstanceOf(Date);
-    await app.close();
+    expect(res.json()).toMatchObject({ reportId: 'amr-resistance', runHour: 7, timeZone: 'Africa/Maputo', createdBy: 'u1', nextDueAt: '2026-06-02T05:00:00.000Z' });
+    await app.close(); await db.destroy();
   });
 
-  it('GET lists schedules for a report', async () => {
-    const { app } = appWithSchedules();
-    await app.ready();
+  it('post_without_the_new_fields_stores_6_and_UTC', async () => {
+    const { app, db } = await appWithSchedules();
+    const res = await post(app, { frequency: 'weekly', dayOfWeek: 1, outputFormat: 'pdf' });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ runHour: 6, timeZone: 'UTC', nextDueAt: '2026-06-08T06:00:00.000Z' });
+    await app.close(); await db.destroy();
+  });
+
+  it('post_refuses_runHour_24_and_timeZone_plus_03_00_with_400', async () => {
+    const { app, db, store } = await appWithSchedules();
+    expect((await post(app, { frequency: 'daily', outputFormat: 'csv', runHour: 24 })).statusCode).toBe(400);
+    const bad = await post(app, { frequency: 'daily', outputFormat: 'csv', timeZone: '+03:00' });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error?.message ?? bad.body).toContain('timezone');
+    expect(await store.list({})).toEqual([]);
+    await app.close(); await db.destroy();
+  });
+
+  it('post_for_an_unknown_report_is_RP0002_404', async () => {
+    const { app, db } = await appWithSchedules();
+    const res = await post(app, { frequency: 'daily', outputFormat: 'csv' }, 'nope');
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toContain('RP0002');
+    await app.close(); await db.destroy();
+  });
+
+  it('patch_of_an_unknown_schedule_is_RP0002_404', async () => {
+    const { app, db } = await appWithSchedules();
+    const res = await app.inject({ method: 'PATCH', url: '/api/reports/schedules/nope', payload: { runHour: 3 } });
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toContain('RP0002');
+    await app.close(); await db.destroy();
+  });
+
+  it('patch_runHour_returns_the_new_next_due', async () => {
+    const { app, db } = await appWithSchedules();
+    const sid = (await post(app, { frequency: 'daily', outputFormat: 'csv' })).json().id;
+    const res = await app.inject({ method: 'PATCH', url: `/api/reports/schedules/${sid}`, payload: { runHour: 8, timeZone: 'Africa/Dar_es_Salaam' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ runHour: 8, timeZone: 'Africa/Dar_es_Salaam', nextDueAt: '2026-06-02T05:00:00.000Z' });
+    expect((await app.inject({ method: 'PATCH', url: `/api/reports/schedules/${sid}`, payload: { runHour: -1 } })).statusCode).toBe(400);
+    await app.close(); await db.destroy();
+  });
+
+  it('GET lists schedules for a report with runHour and timeZone', async () => {
+    const { app, db } = await appWithSchedules();
+    await post(app, { frequency: 'daily', outputFormat: 'csv', runHour: 7, timeZone: 'Africa/Maputo' });
     const res = await app.inject({ method: 'GET', url: '/api/reports/amr-resistance/schedules' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ total: 1 });
-    expect(res.json().schedules).toHaveLength(1);
-    await app.close();
+    expect(res.json().schedules[0]).toMatchObject({ runHour: 7, timeZone: 'Africa/Maputo' });
+    await app.close(); await db.destroy();
   });
 
   it('forbids creation for a non-manager (403)', async () => {
-    const { app } = appWithSchedules([]);
-    await app.ready();
-    const res = await app.inject({ method: 'POST', url: '/api/reports/amr-resistance/schedules', payload: { frequency: 'daily', outputFormat: 'csv' } });
-    expect(res.statusCode).toBe(403);
-    await app.close();
+    const { app, db } = await appWithSchedules([]);
+    expect((await post(app, { frequency: 'daily', outputFormat: 'csv' })).statusCode).toBe(403);
+    await app.close(); await db.destroy();
   });
 
-  it('PATCH updates and DELETE removes; run-now returns 202', async () => {
-    const { app } = appWithSchedules();
-    await app.ready();
-    expect((await app.inject({ method: 'PATCH', url: '/api/reports/schedules/s1', payload: { enabled: false } })).statusCode).toBe(200);
-    expect((await app.inject({ method: 'DELETE', url: '/api/reports/schedules/s1' })).statusCode).toBe(200);
-    expect((await app.inject({ method: 'POST', url: '/api/reports/schedules/s1/run' })).statusCode).toBe(202);
-    await app.close();
+  it('run_route_still_answers_202_and_404', async () => {
+    const { app, db } = await appWithSchedules();
+    const sid = (await post(app, { frequency: 'daily', outputFormat: 'csv' })).json().id;
+    expect((await app.inject({ method: 'POST', url: `/api/reports/schedules/${sid}/run` })).statusCode).toBe(202);
+    const missing = await app.inject({ method: 'POST', url: '/api/reports/schedules/nope/run' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toEqual({ error: 'schedule not found: nope' });
+    await app.close(); await db.destroy();
+  });
+
+  it('DELETE removes the schedule and answers ok', async () => {
+    const { app, db, store } = await appWithSchedules();
+    const sid = (await post(app, { frequency: 'daily', outputFormat: 'csv' })).json().id;
+    expect((await app.inject({ method: 'DELETE', url: `/api/reports/schedules/${sid}` })).json()).toEqual({ ok: true });
+    expect(await store.get(sid)).toBeNull();
+    await app.close(); await db.destroy();
+  });
+
+  it('schedule_mutations_write_audit_rows_with_the_request_actor', async () => {
+    const { app, db, audits } = await appWithSchedules();
+    const sid = (await post(app, { frequency: 'daily', outputFormat: 'csv' })).json().id;
+    await app.inject({ method: 'PATCH', url: `/api/reports/schedules/${sid}`, payload: { enabled: false } });
+    await app.inject({ method: 'POST', url: `/api/reports/schedules/${sid}/run` });
+    await app.inject({ method: 'DELETE', url: `/api/reports/schedules/${sid}` });
+    expect(audits.map((a) => a.action)).toEqual(['report.schedule.create', 'report.schedule.update', 'report.schedule.run', 'report.schedule.delete']);
+    expect(audits.every((a) => a.actorId === 'u1' && a.actorName === 'ada')).toBe(true);
+    await app.close(); await db.destroy();
   });
 });
 

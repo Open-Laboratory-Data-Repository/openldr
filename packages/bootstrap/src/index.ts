@@ -2918,7 +2918,7 @@ export {
   createReportScheduleService, ScheduleRuleError, ScheduleNotFoundError,
   type ReportScheduleService, type ScheduleInput, type SchedulePatchInput,
 } from './report-schedules';
-export { REPORT_SCHEDULE_DUE, type ReportScheduler, type ManualRun } from './report-scheduler';
+export { REPORT_SCHEDULE_DUE, createReportScheduler, type ReportScheduler, type ManualRun } from './report-scheduler';
 export { checkReadOp, recordCheckRead } from './check-read-audit';
 export type { CheckReadKind } from './check-read-audit';
 export type { AuditActor, AuditDetails } from './record-audit';
