@@ -393,3 +393,41 @@ describe('query datasets: save, follow and remove (save a query as a dataset, Ta
     await w.db.destroy();
   });
 });
+
+describe('query datasets: nothing rebuilds a dataset after its deletion (Codex review of Task 3)', () => {
+  it('a_query_edit_that_overlaps_its_deletion_does_not_rebuild_it', async () => {
+    const w = await world();
+    await w.catchUp();
+    await w.service.saveForQuery('cq_1', 'select 1', 'trial');
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    w.onBuild(() => gate);
+    const blocking = w.service.rebuild('q_trial');
+    const removing = w.service.removeForQuery('cq_1');
+    const following = w.service.followQuery('cq_1', 'select 2', []);
+    await new Promise((r) => setTimeout(r, 20));
+    w.onBuild(null);
+    release();
+    await Promise.all([blocking, removing, following]);
+    expect(await w.store.getByQuery('cq_1')).toBeUndefined();
+    // Built once by the save and once by the blocking rebuild, never after the drop.
+    expect(w.built).toEqual(['q_trial', 'q_trial']);
+    expect(w.dropped).toEqual(['q_trial']);
+    await w.db.destroy();
+  });
+
+  it('a_queued_refresh_skips_a_dataset_deleted_while_it_waited', async () => {
+    const w = await world();
+    await w.catchUp();
+    await w.service.saveForQuery('cq_1', 'select 1', 'refresh');
+    await w.save('p-1');
+    await w.catchUp();
+    // After the refresh has listed what is out of date, the dataset is deleted ahead of it.
+    const list = w.store.list.bind(w.store);
+    (w.store as any).list = async () => { const rows = await list(); void w.service.removeForQuery('cq_1'); return rows; };
+    expect(await w.service.refreshDue()).toEqual([]);
+    expect(w.built).toEqual(['q_refresh']);
+    expect(await w.store.getByQuery('cq_1')).toBeUndefined();
+    await w.db.destroy();
+  });
+});

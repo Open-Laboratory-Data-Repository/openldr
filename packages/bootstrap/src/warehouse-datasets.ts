@@ -97,6 +97,12 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
   }
 
   async function buildOne(def: WarehouseDataset | (PackDataset & { name: string })): Promise<DatasetBuildResult> {
+    // Build what is saved now, not what the caller read earlier: a dataset deleted, or a query's SQL
+    // changed, while this build waited its turn must not come back as an old table (Codex review of
+    // Task 3). A dataset that is gone is skipped and nothing is recorded.
+    const current = await deps.store.get(def.name);
+    if (!current) return { name: def.name, ok: false, error: `no dataset named ${def.name}` };
+    def = current;
     // Read BEFORE the build, and it is what the WAREHOUSE has reached (`cursor`), not the newest
     // change saved (`head`). A table built during an import holds only what the warehouse held, so
     // it must read as out of date until the warehouse has caught up and it is built again. A record
@@ -208,19 +214,25 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       const full = `${QUERY_DATASET_PREFIX}${name}`;
       assertDatasetName(full);
       checkQuerySql(full, sql);
-      // newOnly: two saves of one query at once cannot both pass a check made first; the store's claim
-      // refuses the second, so no first table is left behind under a renamed row.
-      await deps.store.putForQuery(queryId, { name: full, sql }, { newOnly: true });
-      return inTurn(() => buildOne({ name: full, sql }));
+      // In its turn, so a deletion queued before it finishes first. newOnly: two saves of one query at
+      // once cannot both pass a check made first; the store's claim refuses the second, so no first
+      // table is left behind under a renamed row.
+      return inTurn(async () => {
+        await deps.store.putForQuery(queryId, { name: full, sql }, { newOnly: true });
+        return buildOne({ name: full, sql });
+      });
     },
     async followQuery(queryId, sql, params) {
-      const mine = await deps.store.getByQuery(queryId);
-      if (!mine) return;
-      if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
-      checkQuerySql(mine.name, sql);
-      if (mine.sql === sql) return;
-      await deps.store.putForQuery(queryId, { name: mine.name, sql, indexes: mine.indexes });
-      await inTurn(() => buildOne({ name: mine.name, sql, indexes: mine.indexes }));
+      // Read, write and build in one turn, so a deletion queued before it wins and is not undone.
+      await inTurn(async () => {
+        const mine = await deps.store.getByQuery(queryId);
+        if (!mine) return;
+        if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
+        checkQuerySql(mine.name, sql);
+        if (mine.sql === sql) return;
+        await deps.store.putForQuery(queryId, { name: mine.name, sql, indexes: mine.indexes });
+        await buildOne({ name: mine.name, sql, indexes: mine.indexes });
+      });
     },
     async removeForQuery(queryId) {
       await inTurn(async () => {
