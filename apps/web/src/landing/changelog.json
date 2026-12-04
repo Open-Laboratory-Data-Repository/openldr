@@ -6,6 +6,72 @@
       "version": null,
       "entries": [
         {
+          "hash": "4ed45eda2",
+          "type": "fix",
+          "scope": "bootstrap",
+          "title": "Final review, startup does not wait for re-runs, a crashing run stops after two takeovers, a failed arm keeps the sweep"
+        },
+        {
+          "hash": "fcba80da9",
+          "type": "fix",
+          "scope": "studio",
+          "title": "An edited schedule shows its stored zone even when the browser list leaves it out"
+        },
+        {
+          "hash": "be7203a4b",
+          "type": "feat",
+          "scope": "studio",
+          "title": "Schedule hour and timezone in the form and list"
+        },
+        {
+          "hash": "f0db1a1bf",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Report schedules refuse a bad --param or blank number, list reads every page, --json survives a startup failure"
+        },
+        {
+          "hash": "2a60b0120",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Openldr report schedules list, add, change, remove, run"
+        },
+        {
+          "hash": "4adb46d64",
+          "type": "feat",
+          "scope": "server",
+          "title": "Schedule routes take an hour and timezone through the shared service"
+        },
+        {
+          "hash": "a07a4a53c",
+          "type": "fix",
+          "scope": "bootstrap",
+          "title": "Schedule edits under a row lock, runs keep their params, saved changes survive a failed publish"
+        },
+        {
+          "hash": "f08e89d0e",
+          "type": "feat",
+          "scope": "bootstrap",
+          "title": "Report schedule service, occurrence claim and recovery"
+        },
+        {
+          "hash": "5f9e8f3bf",
+          "type": "fix",
+          "scope": "db",
+          "title": "Recovery gets the held token and cannot take a renewed lease"
+        },
+        {
+          "hash": "567c0b8e2",
+          "type": "feat",
+          "scope": "db",
+          "title": "Report schedule hour, timezone and occurrence rows (migration 152)"
+        },
+        {
+          "hash": "a8b4df22e",
+          "type": "feat",
+          "scope": "reporting",
+          "title": "Schedule run hour and timezone in the period maths"
+        },
+        {
           "hash": "0111107a9",
           "type": "fix",
           "scope": "datasets",
