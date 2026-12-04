@@ -101,7 +101,7 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     // changed, while this build waited its turn must not come back as an old table (Codex review of
     // Task 3). A dataset that is gone is skipped and nothing is recorded.
     const current = await deps.store.get(def.name);
-    if (!current) return { name: def.name, ok: false, error: `no dataset named ${def.name}` };
+    if (!current || current.deleting) return { name: def.name, ok: false, error: `no dataset named ${def.name}` };
     def = current;
     // Another process (a CLI command beside the server) has its own queue, so only the warehouse lock
     // orders us. The builder asks this under that lock, and the result is recorded only against the
@@ -110,7 +110,7 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     const indexesNow = JSON.stringify(current.indexes);
     const stillCurrent = async (): Promise<boolean> => {
       const now = await deps.store.get(current.name);
-      return !!now && now.ownerPack === only.ownerPack && now.sourceQueryId === only.sourceQueryId
+      return !!now && !now.deleting && now.ownerPack === only.ownerPack && now.sourceQueryId === only.sourceQueryId
         && now.sql === only.sql && JSON.stringify(now.indexes) === indexesNow;
     };
     // Read BEFORE the build, and it is what the WAREHOUSE has reached (`cursor`), not the newest
@@ -138,10 +138,22 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
    *  nothing; then the table, under the name's lock, unless a definition holds the name again by then.
    *  The definition goes only while `d`'s owner still owns it (Codex review of Task 3). */
   async function forget(d: WarehouseDataset): Promise<void> {
-    const gone = await deps.store.remove(d.name, { ownerPack: d.ownerPack, sourceQueryId: d.sourceQueryId });
-    if (!gone) return;
+    const owner = { ownerPack: d.ownerPack, sourceQueryId: d.sourceQueryId };
+    // Marked first, so a build from now on treats it as gone. The row itself stays until the table is
+    // really dropped: a drop PostgreSQL refuses (a view depends on the table) clears the mark and leaves
+    // the dataset listed, so the delete can be tried again (Codex review of Task 3). Nothing cascades.
+    if (!(await deps.store.markDeleting(d.name, owner, true))) return;
+    try {
+      await drop(deps.warehouseDb, d.name, { stillGone: async () => {
+        const now = await deps.store.get(d.name);
+        return !now || (now.deleting && now.ownerPack === owner.ownerPack && now.sourceQueryId === owner.sourceQueryId);
+      } });
+    } catch (err) {
+      await deps.store.markDeleting(d.name, owner, false);
+      throw err;
+    }
+    await deps.store.remove(d.name, owner);
     await deps.groups.forgetItem('dataset', d.name);
-    await drop(deps.warehouseDb, d.name, { stillGone: async () => !(await deps.store.get(d.name)) });
   }
 
   /** True when the dataset was never built, or the warehouse has changed since its last build. */
@@ -209,7 +221,7 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       // Out of date: never built, or built before the newest change. One whose build failed is left
       // alone until a newer change exists: without that, a dataset that cannot build was rebuilt
       // every tick, reading whole warehouse tables each time.
-      const stale = (await deps.store.list()).filter((d) => (d.builtAtSeq === null || d.builtAtSeq < reading.head)
+      const stale = (await deps.store.list()).filter((d) => !d.deleting && (d.builtAtSeq === null || d.builtAtSeq < reading.head)
         && !(d.failedAtSeq !== null && d.failedAtSeq >= reading.head));
       if (stale.length === 0) return [];
       return inTurn(async () => {

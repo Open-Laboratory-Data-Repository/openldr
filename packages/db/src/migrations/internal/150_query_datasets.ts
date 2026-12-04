@@ -9,9 +9,13 @@ export async function up(db: Kysely<unknown>): Promise<void> {
   await sql`alter table warehouse_datasets add constraint warehouse_datasets_one_owner
     check ((owner_pack is null) <> (source_query_id is null))`.execute(db);
   await sql`create unique index warehouse_datasets_source_query_idx on warehouse_datasets (source_query_id)`.execute(db);
+  // Set while a delete drops the table. A build treats it as gone; a drop that fails clears it, so the
+  // dataset stays listed and the delete can be tried again (Codex review of Task 3).
+  await sql`alter table warehouse_datasets add column deleting boolean not null default false`.execute(db);
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
+  await sql`alter table warehouse_datasets drop column if exists deleting`.execute(db);
   await sql`drop index if exists warehouse_datasets_source_query_idx`.execute(db);
   // A query dataset has no pack to put back in owner_pack, so its row cannot stay.
   await sql`delete from warehouse_datasets where source_query_id is not null`.execute(db);

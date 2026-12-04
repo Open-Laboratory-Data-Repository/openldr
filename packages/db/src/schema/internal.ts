@@ -921,6 +921,8 @@ export interface WarehouseDatasetsTable {
   name: string;
   owner_pack: string | null;
   source_query_id: string | null;
+  /** Set while a delete drops the table (migration 150). */
+  deleting: Generated<boolean>;
   sql: string;
   indexes: JSONColumnType<string[][]>;
   position: number;

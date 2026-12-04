@@ -11,6 +11,8 @@ export interface WarehouseDataset {
   ownerPack: string | null;
   /** The saved query that owns it. Null for a pack dataset. */
   sourceQueryId: string | null;
+  /** A delete is dropping its table. A build treats it as gone. */
+  deleting: boolean;
   sql: string;
   /** Each entry is the columns of one plain index. */
   indexes: string[][];
@@ -54,6 +56,8 @@ export interface WarehouseDatasetStore {
   /** Forgets a dataset. With `owner`, only while that pack or query still owns it, so a delayed delete
    *  never removes a dataset another owner has taken since. Resolves to whether a row went. */
   remove(name: string, owner?: { ownerPack: string | null; sourceQueryId: string | null }): Promise<boolean>;
+  /** Sets or clears `deleting`, only while that owner still owns the row. Resolves to whether it did. */
+  markDeleting(name: string, owner: { ownerPack: string | null; sourceQueryId: string | null }, on: boolean): Promise<boolean>;
 }
 
 const T = 'warehouse_datasets' as const;
@@ -80,6 +84,7 @@ function fromRow(r: Record<string, unknown>): WarehouseDataset {
     name: String(r.name),
     ownerPack: r.owner_pack === null || r.owner_pack === undefined ? null : String(r.owner_pack),
     sourceQueryId: r.source_query_id === null || r.source_query_id === undefined ? null : String(r.source_query_id),
+    deleting: r.deleting === true || r.deleting === 't' || r.deleting === 'true',
     sql: String(r.sql), indexes: indexes as string[][],
     position: Number(r.position),
     builtAtSeq: num(r.built_at_seq),
@@ -191,6 +196,13 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
       }
       const out = await q.executeTakeFirst();
       return Number(out.numDeletedRows ?? 0) > 0;
+    },
+    async markDeleting(name, owner, on) {
+      let q = db.updateTable(T).set({ deleting: on, updated_at: new Date() } as never).where('name', '=', name);
+      q = owner.ownerPack === null ? q.where('owner_pack', 'is', null) : q.where('owner_pack', '=', owner.ownerPack);
+      q = owner.sourceQueryId === null ? q.where('source_query_id', 'is', null) : q.where('source_query_id', '=', owner.sourceQueryId);
+      const out = await q.executeTakeFirst();
+      return Number(out.numUpdatedRows ?? 0) > 0;
     },
   };
   return store;

@@ -128,6 +128,20 @@ describe.skipIf(!url)('a dataset deleted while another instance builds or recrea
     expect(await values(dbs[0]!, 'q_gone')).toBeNull();
   });
 
+  it('a drop that fails keeps the dataset listed, and a retry after the cause is gone removes it', async () => {
+    const a = service(dbs[0]!, false);
+    await a.saveForQuery('viewed', 'select 7 as v', 'viewed');
+    await sql`create view public.reads_viewed as select v from dataset.q_viewed`.execute(dbs[0]!);
+    // PostgreSQL refuses the drop (2BP01): a view depends on the table. Nothing is cascaded.
+    await expect(a.removeForQuery('viewed')).rejects.toThrow(/depend/);
+    expect(await createWarehouseDatasetStore(dbs[0]!).get('q_viewed')).toMatchObject({ sourceQueryId: 'viewed', deleting: false });
+    expect(await values(dbs[0]!, 'q_viewed')).toEqual([7]);
+    await sql`drop view public.reads_viewed`.execute(dbs[0]!);
+    await a.removeForQuery('viewed');
+    expect(await createWarehouseDatasetStore(dbs[0]!).get('q_viewed')).toBeUndefined();
+    expect(await values(dbs[0]!, 'q_viewed')).toBeNull();
+  });
+
   it('a delayed deletion does not remove a dataset another query has since taken over', async () => {
     const a = service(dbs[0]!, true);
     const b = service(dbs[1]!, false);
