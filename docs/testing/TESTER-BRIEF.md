@@ -11,8 +11,8 @@ You are testing OpenLDR CE by using it, the way a person would, and scoring ever
   pull.
 - OpenLDR itself is installed from the signed 0.1.19 release, with the installer as the checklist
   says, never built from this checkout. The fixture files in `examples/` and
-  `apps/web/public/docs-samples/` in this checkout are identical to release 0.1.19 (checked
-  when it was tagged).
+  `apps/web/public/docs-samples/` in this checkout must match release 0.1.19; the checklist's
+  preflight checks it with `git diff`.
 
 ## 1. Check who you are
 

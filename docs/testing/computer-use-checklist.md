@@ -76,10 +76,13 @@ Check these and write the result in "Where a run is". If one is missing, do not 
 setup gap, not a score.
 
 - OpenLDR 0.1.19 is published (GitHub release `v0.1.19`, images `:0.1.19`) and signed with the
-  release key trusted in `packages/core/src/release-keys.ts`. It is the first release whose desktop
-  app starts; 0.1.17 and 0.1.18 do not.
+  release key trusted in `packages/core/src/release-keys.ts`. Its desktop app is expected to start
+  (the 0.1.17 and 0.1.18 apps do not); V2 checks it.
+- The fixtures in this checkout match the release: `git diff --stat v0.1.19 HEAD -- examples
+  apps/web/public/docs-samples` prints nothing. Write the result in "Where a run is".
 - OpenLDR 0.1.20 is published and signed with the same key: the update rows (V6, X2) update 0.1.19
-  to it. The refusal row (X3) needs no newer release.
+  to it. The refusal row (X3) needs no newer release. Every fresh install names `--version 0.1.19`, so
+  nothing starts on 0.1.20 by default; record the installed version before V6 and X2.
 - Ports free on this computer: 8081, 8444 (site), 8082, 8445 (central), 8083, 8446 (SQL Server
   evaluation install), 3100 (standalone launcher). The operator's dev API already uses 3000.
 - `~/cu-runs/<tester>.log` is empty or moved aside, so `cu-watch` reads only this run.
@@ -302,7 +305,7 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | N1 | Add a PostgreSQL connection to the site install's own analytics database (details as the in-app guide "Connectors" says where to find them); test it. | The test passes. | A5 | PASS | PASS |
 | N2 | Change its settings; disable it; enable it again. | Each works. The connection stays for O8. | N1 | PASS | PASS |
-| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: the demo publishes no port and the guides give no address or step for connecting from another install, so no diagnosis was run (N3-install.log) | FAIL: SQL Server was healthy but port 1433 was internal. The site diagnosed "getaddrinfo ENOTFOUND mssql". Removed the evaluation install. See N3-sql-diagnose.png. |
+| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--version 0.1.19 --dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: the demo publishes no port and the guides give no address or step for connecting from another install, so no diagnosis was run (N3-install.log) | FAIL: SQL Server was healthy but port 1433 was internal. The site diagnosed "getaddrinfo ENOTFOUND mssql". Removed the evaluation install. See N3-sql-diagnose.png. |
 | N4 | Add a second, throwaway connection and remove it. | It is gone; the first one is untouched. | N1 | PASS | PASS |
 
 ## O. Marketplace, plugins and profile packs
@@ -343,7 +346,7 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| R0 | Install central: `install.sh --auth keycloak --dir <other folder> --http-port <n> --https-port <n>`; sign in to its Studio as its admin. | Central's Studio opens and its Sites page loads. Setup only: a missing service here is FAIL, not BUG, unless OpenLDR is at fault. | A1 | PASS | PASS |
+| R0 | Install central: `install.sh --version 0.1.19 --auth keycloak --dir <other folder> --http-port <n> --https-port <n>`; sign in to its Studio as its admin. | Central's Studio opens and its Sites page loads. Setup only: a missing service here is FAIL, not BUG, unless OpenLDR is at fault. | A1 | PASS | PASS |
 | R1 | At central, enroll the site with the Central URL `https://host.docker.internal:8445` (central is on this computer; in-app guide "Distributed sync", "Central on the same computer"). | The enrollment values show once. | R0 | PASS | PASS |
 | R2 | At the site, trust central's certificate (Settings > Network), then enter the values in Distributed sync, with `localhost` in the OIDC issuer URL changed to `host.docker.internal`; save. | Sync runs; Activity shows no error. | R1 | FAIL: Activity shows fetch failed. The site container cannot resolve host.docker.internal (ENOTFOUND), the only name besides localhost on central's certificate; a central on localhost is not reachable from the site container, and no guide covers two installs on one computer (R2-fetch-failed.png) | FAIL: Distributed sync Activity showed "fetch failed". The API log reported "getaddrinfo ENOTFOUND host.docker.internal". See R2-fetch-failed.png. |
 | R3 | At central, see the site's health. | The site shows its version and last report. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
@@ -376,7 +379,7 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| V1 | Install the desktop app with the Linux command in the web guide "Desktop app". | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | PASS | PASS |
+| V1 | Install the desktop app 0.1.19 with the Linux command in the web guide "Desktop app", in its one-version form (`\| bash -s -- --version 0.1.19`). | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | PASS | PASS |
 | V2 | Start the virtual screen (`vscreen start`). First run: start the app on it (`vscreen run` with the app's command from the guide); it starts its own OpenLDR; sign in. | Studio shows in the app window on the virtual screen. | V1 | BUG: desktop app 0.1.17 does not start. No window, no data folder; main process prints Uncaught Exception: Error: Dynamic require of "fs" is not supported (from adm-zip in dist/main.js) (V2-app-start.log) | BUG: The desktop app showed no window or tray icon. Its main process logged `Dynamic require of "fs" is not supported`. See V2-desktop-screen.png and V2-app-start.log. |
 | V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
 | V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
@@ -389,7 +392,7 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, install, build). | The build finishes. | A1 | PASS | PASS |
+| W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, then `git checkout v0.1.19`, install, build). | The build finishes. | A1 | PASS | PASS |
 | W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V8 | PASS | PASS |
 | W3 | Check, stop and restart it. | Each command does what the guide says. | W2 | PASS | PASS |
 | W4 | Run a CLI command against it; change a setting. | Both work. | W2 | PASS | PASS |
