@@ -38,8 +38,17 @@ set -eu
 DIR=$(cd "$(dirname "$0")" && pwd)
 DEST=${OPENLDR_BACKUP_DIR:-$DIR/backups}
 KEEP_DAYS=${OPENLDR_BACKUP_KEEP_DAYS:-14}
+case $KEEP_DAYS in
+  ''|0*|*[!0-9]*) echo "openldr backup: OPENLDR_BACKUP_KEEP_DAYS must be a whole number of days, 1 or more, not '$KEEP_DAYS'" >&2; exit 1 ;;
+esac
 cd "$DIR"
-[ -f .env ] || { echo "openldr backup: no .env in $DIR" >&2; exit 1; }
+# Check the install's own files before anything is dumped or stopped: a backup without them cannot
+# be restored.
+FILES=".env config data openldr docker-compose.yml"
+for f in $FILES; do [ -e "$f" ] || { echo "openldr backup: $f is missing from $DIR" >&2; exit 1; }; done
+for f in docker-compose*.yml renew-cert.sh; do
+  [ -f "$f" ] && [ "$f" != docker-compose.yml ] && FILES="$FILES $f"
+done
 # Docker Compose lets shell variables override .env. Clear every name .env sets, so this run always
 # backs up the install in this folder.
 for k in $(sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env) COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES; do
@@ -93,13 +102,11 @@ STOPPED=0
 # 3. Settings and keys: .env holds SECRETS_ENCRYPTION_KEY and the passwords. Keep this folder private.
 #    version.txt records the release, so a restore runs the same one.
 docker compose exec -T api node -p "require('/app/package.json').version" > "$OUT/version.txt"
-FILES=".env config data openldr"
-for f in docker-compose*.yml renew-cert.sh; do [ -f "$f" ] && FILES="$FILES $f"; done
 tar czf "$OUT/install.tar.gz" $FILES
 
-# 4. Mark the run complete, then delete dated runs older than KEEP_DAYS.
+# 4. Mark the run complete, then delete earlier dated runs older than KEEP_DAYS.
 touch "$OUT/COMPLETE"
-find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??-??????' -mtime +"$KEEP_DAYS" -exec rm -rf {} +
+find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??-??????' ! -path "$OUT" -mtime +"$KEEP_DAYS" -exec rm -rf {} +
 
 echo "openldr backup OK: $OUT ($(du -sh "$OUT" | cut -f1))"
 ```
@@ -125,7 +132,7 @@ Two settings change where and how long:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `OPENLDR_BACKUP_DIR` | `backups` in the installation folder | Where the dated folders go. |
-| `OPENLDR_BACKUP_KEEP_DAYS` | `14` | Folders older than this many days are deleted after a good run. |
+| `OPENLDR_BACKUP_KEEP_DAYS` | `14` | Folders older than this many days are deleted after a good run. A whole number, 1 or more. |
 
 On Docker Desktop, the backup folder must be in a folder Docker can share, such as your home folder. The file store copy mounts it into a container.
 
@@ -328,9 +335,15 @@ function Invoke-Docker {
 
 $Dir = $PSScriptRoot
 $Dest = if ($env:OPENLDR_BACKUP_DIR) { $env:OPENLDR_BACKUP_DIR } else { Join-Path $Dir 'backups' }
-$KeepDays = if ($env:OPENLDR_BACKUP_KEEP_DAYS) { [int]$env:OPENLDR_BACKUP_KEEP_DAYS } else { 14 }
+$KeepText = if ($env:OPENLDR_BACKUP_KEEP_DAYS) { $env:OPENLDR_BACKUP_KEEP_DAYS } else { '14' }
+if ($KeepText -notmatch '^[1-9][0-9]{0,4}$') { Fail "OPENLDR_BACKUP_KEEP_DAYS must be a whole number of days, 1 or more, not '$KeepText'" }
+$KeepDays = [int]$KeepText
 Set-Location -LiteralPath $Dir
-if (-not (Test-Path -LiteralPath '.env' -PathType Leaf)) { Fail "no .env in $Dir" }
+# Check the install's own files before anything is dumped or stopped: a backup without them cannot
+# be restored.
+$Files = @('.env', 'config', 'data', 'openldr.ps1', 'docker-compose.yml')
+foreach ($f in $Files) { if (-not (Test-Path -LiteralPath $f)) { Fail "$f is missing from $Dir" } }
+$Files += @(Get-ChildItem -Name -Filter 'docker-compose*.yml' | Where-Object { $_ -ne 'docker-compose.yml' })
 $EnvText = [IO.File]::ReadAllText((Join-Path $Dir '.env'))
 
 # Docker Compose lets environment variables override .env. Clear every name .env sets, so this run
@@ -340,10 +353,15 @@ foreach ($k in @($names) + 'COMPOSE_FILE', 'COMPOSE_PROFILES', 'COMPOSE_ENV_FILE
   Remove-Item -LiteralPath "Env:$k" -ErrorAction SilentlyContinue
 }
 
-# The backup folder is readable by this Windows user only.
+# The backup folder is readable by this Windows user only. A folder that also lets anyone else in
+# is refused, because the backups hold the keys.
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 & icacls $Dest /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail "could not make $Dest private" }
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+$others = @((Get-Acl -LiteralPath $Dest).Access | Where-Object {
+  $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]) -ne $me } | ForEach-Object { "$($_.IdentityReference)" })
+if ($others.Count -gt 0) { Fail "$Dest also gives access to $($others -join ', '). Remove that access, or use a folder only you can read." }
 
 # One run at a time: a second run would stop the file store during the first one's copy.
 $Lock = Join-Path $Dest '.running'
@@ -390,16 +408,14 @@ try {
   #    version.txt records the release, so a restore runs the same one.
   $Version = Invoke-Docker compose exec -T api node -p "require('/app/package.json').version"
   [IO.File]::WriteAllText((Join-Path $Out 'version.txt'), "$Version`n")
-  $Files = @('.env', 'config', 'data', 'openldr.ps1') + @(Get-ChildItem -Name -Filter 'docker-compose*.yml')
-  $Files = @($Files | Where-Object { Test-Path -LiteralPath $_ })
   & tar -czf (Join-Path $Out 'install.tar.gz') @Files
   if ($LASTEXITCODE -ne 0) { throw "tar failed with exit code $LASTEXITCODE" }
 
-  # 4. Mark the run complete, then delete dated runs older than KeepDays.
+  # 4. Mark the run complete, then delete earlier dated runs older than KeepDays.
   New-Item -ItemType File -Path (Join-Path $Out 'COMPLETE') | Out-Null
   $cutoff = (Get-Date).AddDays(-$KeepDays)
   Get-ChildItem -LiteralPath $Dest -Directory |
-    Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}-\d{6}$' -and $_.LastWriteTime -lt $cutoff } |
+    Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}-\d{6}$' -and $_.FullName -ne $Out -and $_.LastWriteTime -lt $cutoff } |
     Remove-Item -Recurse -Force
 
   $mb = [math]::Round(((Get-ChildItem -LiteralPath $Out -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
@@ -421,7 +437,7 @@ Run it once by hand in PowerShell, from the install folder:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr-backup.ps1
 ```
 
-It prints `openldr backup OK:` with the new folder and its size. It works like the Linux script: one run at a time, a new dated folder for each run, `COMPLETE` written last, and the same two settings, set as environment variables. Only your Windows user can read the backup folder.
+It prints `openldr backup OK:` with the new folder and its size. It works like the Linux script: one run at a time, a new dated folder for each run, `COMPLETE` written last, and the same two settings, set as environment variables. Only your Windows user can read the backup folder. A folder that already lets anyone else in is refused, because the backups hold the keys.
 
 ### 2. Run it every night
 
