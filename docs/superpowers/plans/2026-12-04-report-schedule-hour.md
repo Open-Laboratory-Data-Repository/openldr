@@ -9,7 +9,7 @@
 - The schedule logic moves out of the route handlers into one `@openldr/bootstrap` service. That covers create, change, remove and run, and both the routes and the CLI call it.
 - Each due event carries the instant it was armed for (`dueAt`).
 - A scheduled run is a row in `report_schedule_runs`, unique on `(schedule_id, due_at)`. Inserting that row is the claim, so only one event can run an occurrence.
-- A running row carries an owner and a lease. The owner renews the lease while it works. A sweep, at startup and every 5 minutes, re-runs only rows whose lease has run out, and re-publishes due events that were lost.
+- A running row carries an attempt token and a lease. Every claim or takeover makes a fresh random token. Renew, finish and the report file's key all use that token, so a stale attempt can neither finish nor overwrite the winner's file. The attempt renews the lease while it works. A sweep, at startup and every 5 minutes, re-runs only rows whose lease has run out, and re-publishes due events that were lost.
 
 **Tech Stack:** TypeScript, Kysely migrations, Fastify routes with zod, commander CLI, React with shadcn in Studio, vitest with pg-mem.
 
@@ -24,7 +24,7 @@
 - Existing schedules get `run_hour = 6` and `timezone = 'UTC'`. They must fire at exactly the same instants as today.
 - A new Studio schedule starts with the browser's zone and hour 6. A new CLI schedule starts with the machine's zone and hour 6.
 - **The first run is in the next period, as today.** Daily means tomorrow, weekly means the next chosen weekday at least one day ahead, and so on. This holds even when the chosen hour is still ahead today.
-- **Catch-up after downtime stays as today: one run, never a replay.** A scheduled run covers the period of the latest scheduled instant at or before now, starting from its `dueAt`. When it is on time, that is the `dueAt`. After three days down, it is the last missed one. The next run is `nextRunAt(timing, now)`. A manual run uses the clock.
+- **Catch-up after downtime stays as today: one run, never a replay.** Walking the recurrence forward from the claimed `dueAt` gives two things. The latest instant at or before now sets the run's period: when the run is on time, that is the `dueAt`, and after three days down it is the last missed one. The first instant after now is the next run, so recovery at 05:00 still keeps today's 06:00. A new schedule keeps the first-run rule above. A manual run uses the clock.
   - The `from` and `to` are local calendar dates in the schedule's zone.
   - `period_start` and `period_end` hold those dates as UTC midnight and UTC 23:59:59.999, the same encoding as today.
 - When the chosen local time does not exist because of a summer-time change, the run happens at the first instant whose local time is at or after it. That may be a half-hour later, as on Lord Howe. A repeated hour runs once, at the earlier instant.
@@ -99,18 +99,18 @@
 - Produces:
   - `ScheduleRecord`, `NewSchedule` and `SchedulePatch` gain `runHour` and `timeZone`. They are optional in `SchedulePatch`.
   - `ScheduleRunRecord` gains `dueAt: Date | null`. Its `status` becomes `'running' | 'success' | 'failed'`.
-  - `claimOccurrence(id: string, dueAt: Date, plan: (locked: ScheduleRecord) => { next: Date; run: NewRunningRun }, lease: { owner: string; until: Date }): Promise<{ schedule: ScheduleRecord; run: NewRunningRun; next: Date } | null>`. In one transaction it does four things:
+  - `claimOccurrence(id: string, dueAt: Date, plan: (locked: ScheduleRecord) => { next: Date; run: NewRunningRun }, lease: { token: string; until: Date }): Promise<{ schedule: ScheduleRecord; run: NewRunningRun; next: Date } | null>`. In one transaction it does four things:
     1. reads the schedule `FOR UPDATE` and requires it to be enabled with `next_due_at = dueAt`;
     2. calls `plan` with that locked row, so the next time and the period come from the timing as it is now;
-    3. inserts the `running` row with `due_at = dueAt`, the owner and the lease. It conflicts on `(schedule_id, due_at)`;
+    3. inserts the `running` row with `due_at = dueAt`, the attempt token and the lease. It conflicts on `(schedule_id, due_at)`;
     4. sets `next_due_at = next`.
 
     It returns null, and changes nothing, when any condition fails.
   - `startManualRun(run: NewRunningRun): Promise<void>`. This is a running row with `due_at` NULL.
-  - `renewLease(runId: string, owner: string, until: Date): Promise<boolean>`. It renews only while the row is `running` and owned by `owner`.
-  - `finishRun(runId: string, owner: string, result: RunResult): Promise<ScheduleRunRecord | null>`. It sets `status`, `object_key`, `byte_size`, `row_count` and `error_message`, only where `status = 'running' AND owner = owner`. It returns null when another owner has taken the row.
+  - `renewLease(runId: string, token: string, until: Date): Promise<boolean>`. It renews only while the row is `running` and holds `token`.
+  - `finishRun(runId: string, token: string, result: RunResult): Promise<ScheduleRunRecord | null>`. It sets `status`, `object_key`, `byte_size`, `row_count` and `error_message`, only where `status = 'running' AND attempt_token = token`. It returns null when another attempt has taken the row.
   - `listExpired(now: Date): Promise<ScheduleRunRecord[]>`. These are `running` rows whose `lease_until < now`.
-  - `retakeExpired(runId: string, oldOwner: string, oldLease: Date, lease: { owner: string; until: Date }): Promise<boolean>`. A conditional update of the owner and lease, so only one process resumes a row.
+  - `retakeExpired(runId: string, oldToken: string, lease: { token: string; until: Date }): Promise<boolean>`. A conditional update from the old token to a fresh one, so exactly one attempt resumes a row, even inside the same process.
   - `listOverdue(before: Date): Promise<ScheduleRecord[]>`. These are enabled schedules with `next_due_at < before`.
   - `recordRun` stays for compatibility, but the scheduler stops using it.
 
@@ -122,8 +122,8 @@
     - `claimOccurrence_twice_for_one_dueAt_returns_null_the_second_time`;
     - `claimOccurrence_refuses_when_next_due_differs_or_the_schedule_is_disabled`;
     - `claimOccurrence_plans_from_the_locked_row`: a cadence edit that keeps `next_due_at` is what `plan` receives;
-    - `finishRun_by_a_stale_owner_returns_null_and_changes_nothing`;
-    - `renewLease_by_a_stale_owner_returns_false`;
+    - `finishRun_with_a_stale_token_returns_null_and_changes_nothing`;
+    - `renewLease_with_a_stale_token_returns_false`;
     - `listExpired_returns_only_running_rows_past_their_lease`;
     - `retakeExpired_wins_once`.
   - The live test (real Postgres): `two_concurrent_claimOccurrence_for_one_dueAt_one_wins`, and a failure inside the transaction leaves `next_due_at` unchanged.
@@ -131,7 +131,7 @@
 - [ ] **Step 3: Implement.**
   - Migration 152 does four things:
     - adds `run_hour smallint not null default 6` and `timezone text not null default 'UTC'` to `report_schedules`;
-    - adds `due_at timestamptz`, `owner text` and `lease_until timestamptz` to `report_schedule_runs`;
+    - adds `due_at timestamptz`, `attempt_token text` and `lease_until timestamptz` to `report_schedule_runs`;
     - adds a unique index `report_schedule_runs_occurrence_uq` on `(schedule_id, due_at)`, which lets NULLs repeat;
     - has a down step that drops all of them.
   - Before you commit, check every local and remote branch: `git ls-tree -r <branch> -- packages/db/src/migrations/internal | grep /152_` must find nothing.
@@ -181,25 +181,28 @@
   - Recovery. A worker "dies" by stopping without finishing or renewing:
     - `sweep_reruns_an_occurrence_whose_lease_ran_out_once_and_finishes_its_row`;
     - `a_second_worker_does_not_take_a_row_whose_lease_is_being_renewed`;
-    - `the_first_worker_cannot_finish_a_row_after_the_sweep_took_it`;
+    - `the_first_attempt_cannot_finish_a_row_after_the_sweep_took_it_even_in_the_same_process`;
+    - `a_losing_upload_that_finishes_last_does_not_change_the_downloaded_bytes`;
     - `a_failed_publish_still_runs_the_occurrence_and_the_sweep_republishes_once_overdue`;
     - `startup_reconcile_publishes_the_armed_time_even_when_it_is_in_the_future`;
     - `two_reconciles_publish_twice_but_the_occurrence_runs_once`.
   - Catch-up:
-    - `after_three_days_down_a_daily_schedule_runs_once_for_the_latest_missed_day_and_next_is_from_now`;
+    - `after_three_days_down_a_daily_schedule_runs_once_for_the_latest_missed_day`;
+    - `recovery_at_05_00_of_a_missed_06_00_daily_keeps_today_06_00_as_next`;
+    - `recovery_at_07_00_arms_tomorrow_06_00`;
     - `a_cadence_edit_that_keeps_the_next_time_is_not_overwritten_by_a_waiting_event`.
 - [ ] **Step 2: Run them.** `pnpm --filter @openldr/bootstrap exec vitest run src/report-schedules.test.ts src/report-scheduler.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
   - The runner, for each `report.schedule.due` event:
     1. Read the schedule. Take `dueAt` from the event. For a legacy event, use the stored `next_due_at` when it is at or before now. Otherwise stop.
-    2. Call `claimOccurrence` with a `plan` that uses the locked row's timing. It walks `nextRunAt` from `dueAt` to the latest scheduled instant at or before now, and that instant's period becomes the run's period. It sets `next = nextRunAt(timing, now)`. The lease is 5 minutes, with this process's random owner id. If the claim returns null, stop.
+    2. Call `claimOccurrence` with a `plan` that uses the locked row's timing. It walks `nextRunAt` forward from `dueAt`. The latest instant at or before now gives the run's period, and the first instant after now becomes `next`. The lease is 5 minutes, with a fresh random attempt token. If the claim returns null, stop.
     3. Publish the next event with `availableAt: next` and `dueAt: next`. A publish error is logged and does not stop the run.
-    4. Run the report while renewing the lease every minute. Then call `finishRun` with the owner id. A null result means another worker took the row, so log it and drop the result.
+    4. Run the report while renewing the lease every minute. Write the file to `report-schedules/<scheduleId>/<runId>-<token>.<ext>`, then call `finishRun` with the token and that key. A null result means another attempt took the row, so log it and leave the orphan file. Only the winner's key is ever recorded or downloaded.
 
     The old step that re-armed after the run, from a fresh read, is removed.
   - Reconcile at startup: for each enabled schedule, publish an event for its stored `next_due_at`, even a future one. A schedule with none gets `nextRunAt(timing, now)` first. The old "skip future times" rule goes, because the claim makes extra events harmless.
   - The sweep runs at startup and then every 5 minutes, on a timer cleared on close. It does two things:
-    1. For each row from `listExpired(now)` that `retakeExpired` wins, run the occurrence again with that row's period, then finish the same row.
+    1. For each row from `listExpired(now)` that `retakeExpired` wins with a fresh token, run the occurrence again with that row's period, then finish the same row with that token.
     2. For each schedule from `listOverdue(now - 2 minutes)`, publish an event for its `next_due_at`.
   - Manual runs call `startManualRun` and use the clock for the period.
   - The service runs everything through these paths and records audit through `recordAuditEvent`.
