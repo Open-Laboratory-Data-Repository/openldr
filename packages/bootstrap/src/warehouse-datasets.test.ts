@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeMigratedDb } from '@openldr/db/testing';
 import { advanceCursor, createExplorerGroupStore, createFhirStore, createWarehouseDatasetStore } from '@openldr/db';
-import { createWarehouseDatasetService, createDatasetRefresher, datasetNotBuiltMessage, withDatasetMessage } from './warehouse-datasets';
+import { createWarehouseDatasetService, createDatasetRefresher, datasetNotBuiltMessage, withDatasetMessage, QueryDatasetRuleError } from './warehouse-datasets';
 import { readWarehouseReading } from './warehouse-status';
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} } as never;
@@ -295,3 +295,101 @@ describe('pack datasets: a report run before its dataset exists', () => {
   });
 });
 
+describe('query datasets: save, follow and remove (save a query as a dataset, Task 3)', () => {
+  it('saveForQuery_builds_dataset_q_orders_in_no_group', async () => {
+    const w = await world();
+    await w.catchUp();
+    expect(await w.service.saveForQuery('cq_1', 'select 1', 'orders')).toMatchObject({ name: 'q_orders', ok: true, rows: 7 });
+    expect(await w.store.get('q_orders')).toMatchObject({ sourceQueryId: 'cq_1', ownerPack: null, sql: 'select 1' });
+    expect(w.built).toEqual(['q_orders']);
+    expect((await w.groups.itemGroups('dataset'))['q_orders'] ?? null).toBeNull();
+    await w.db.destroy();
+  });
+
+  it('saveForQuery_refuses_the_names_Orders_x__y_and_a_47_character_name_and_writes_nothing', async () => {
+    const w = await world();
+    for (const bad of ['Orders', 'x__y', 'a'.repeat(47)]) {
+      await expect(w.service.saveForQuery('cq_1', 'select 1', bad)).rejects.toThrow(/dataset name must be/);
+    }
+    expect(await w.store.list()).toEqual([]);
+    await w.db.destroy();
+  });
+
+  it('saveForQuery_refuses_a_query_that_already_has_a_dataset', async () => {
+    const w = await world();
+    await w.service.saveForQuery('cq_1', 'select 1', 'orders');
+    await expect(w.service.saveForQuery('cq_1', 'select 1', 'other')).rejects.toThrow('query cq_1 already has the dataset q_orders');
+    expect((await w.store.list()).map((d) => d.name)).toEqual(['q_orders']);
+    await w.db.destroy();
+  });
+
+  it('saveForQuery_refuses_a_warehouse_that_is_not_postgresql_and_sql_that_is_not_one_select', async () => {
+    const m = await world({ engine: 'mssql' });
+    await expect(m.service.saveForQuery('cq_1', 'select 1', 'orders')).rejects.toThrow('datasets need a PostgreSQL warehouse');
+    await m.db.destroy();
+    const w = await world();
+    await expect(w.service.saveForQuery('cq_1', 'select 1; select 2', 'orders')).rejects.toThrow(QueryDatasetRuleError);
+    expect(await w.store.list()).toEqual([]);
+    await w.db.destroy();
+  });
+
+  it('followQuery_with_a_parameter_throws_QueryDatasetRuleError_and_leaves_the_row', async () => {
+    const w = await world();
+    await w.service.saveForQuery('cq_1', 'select 1', 'orders');
+    await expect(w.service.followQuery('cq_1', 'select 2', [{ name: 'from' }])).rejects.toThrow(QueryDatasetRuleError);
+    expect((await w.store.get('q_orders'))?.sql).toBe('select 1');
+    await w.db.destroy();
+  });
+
+  it('followQuery_with_new_sql_saves_it_and_rebuilds', async () => {
+    const w = await world();
+    await w.catchUp();
+    await w.service.saveForQuery('cq_1', 'select 1', 'orders');
+    await w.service.followQuery('cq_1', 'select 2', []);
+    expect(await w.store.get('q_orders')).toMatchObject({ sql: 'select 2', rowCount: 7 });
+    expect(w.built).toEqual(['q_orders', 'q_orders']);
+    await w.db.destroy();
+  });
+
+  it('followQuery_for_a_query_with_no_dataset_does_nothing', async () => {
+    const w = await world();
+    await w.service.followQuery('cq_9', 'select 1; select 2', [{ name: 'from' }]);
+    expect(await w.store.list()).toEqual([]);
+    await w.db.destroy();
+  });
+
+  it('removeForQuery_drops_table_and_row_and_does_nothing_for_a_query_with_none', async () => {
+    const w = await world();
+    await w.service.saveForQuery('cq_1', 'select 1', 'orders');
+    await w.service.removeForQuery('cq_1');
+    await w.service.removeForQuery('cq_9');
+    expect(w.dropped).toEqual(['q_orders']);
+    expect(await w.store.list()).toEqual([]);
+    await w.db.destroy();
+  });
+
+  it('removeForQuery_during_a_running_build_waits_its_turn_then_drops_both', async () => {
+    const w = await world();
+    await w.service.saveForQuery('cq_1', 'select 1', 'orders');
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    w.onBuild(() => gate);
+    const rebuilding = w.service.rebuild('q_orders');
+    const removing = w.service.removeForQuery('cq_1');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(w.dropped).toEqual([]);
+    w.onBuild(null);
+    release();
+    await rebuilding;
+    await removing;
+    expect(w.dropped).toEqual(['q_orders']);
+    expect(await w.store.list()).toEqual([]);
+    await w.db.destroy();
+  });
+
+  it('check_refuses_a_pack_dataset_named_q_x', async () => {
+    const w = await world();
+    await expect(w.service.check('p', [{ name: 'q_x', sql: 'select 1' }])).rejects.toThrow('dataset q_x: names starting q_ are kept for saved queries');
+    await w.db.destroy();
+  });
+});

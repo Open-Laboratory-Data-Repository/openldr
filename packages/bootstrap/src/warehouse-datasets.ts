@@ -1,6 +1,6 @@
 import type { Kysely } from 'kysely';
 import {
-  buildWarehouseDataset, dropWarehouseDataset,
+  assertDatasetName, buildWarehouseDataset, dropWarehouseDataset,
   type ExplorerGroupStore, type InternalSchema, type WarehouseDataset, type WarehouseDatasetDef, type WarehouseDatasetStore,
 } from '@openldr/db';
 import { validateSelectSql } from '@openldr/dashboards';
@@ -15,6 +15,13 @@ import { readWarehouseReading } from './warehouse-status';
 export type PackDataset = WarehouseDatasetDef;
 
 export interface DatasetBuildResult { name: string; ok: boolean; rows?: number; ms?: number; error?: string }
+
+/** A saved query's SQL or parameters break the dataset rules: one read-only SELECT, no parameters.
+ *  The caller refuses the change to the query, which keeps its old SQL and its dataset. */
+export class QueryDatasetRuleError extends Error {}
+
+/** A saved query's dataset is `dataset.q_<name>`, so it never takes a pack's name (design decision 11). */
+export const QUERY_DATASET_PREFIX = 'q_';
 
 export interface WarehouseDatasetService {
   list(): Promise<WarehouseDataset[]>;
@@ -32,6 +39,16 @@ export interface WarehouseDatasetService {
   refreshDue(): Promise<string[]>;
   /** Drops the built table and forgets the dataset. */
   remove(name: string): Promise<void>;
+  /** Saves `sql` as the dataset `q_<name>` that query `queryId` owns, and builds it in its turn. Throws,
+   *  writing nothing, for a warehouse that is not PostgreSQL, a bad name, SQL that is not one read-only
+   *  SELECT (QueryDatasetRuleError), or a query that already has a dataset. A failed build is reported. */
+  saveForQuery(queryId: string, sql: string, name: string): Promise<DatasetBuildResult>;
+  /** Keeps the dataset of query `queryId` in step with its new SQL: nothing when it has none. Throws
+   *  QueryDatasetRuleError, writing nothing, when `params` is not empty or the SQL is not one SELECT.
+   *  Rebuilds when the SQL changed. */
+  followQuery(queryId: string, sql: string, params: unknown[]): Promise<void>;
+  /** Drops the table and forgets the dataset of query `queryId`, in its turn. Nothing when it has none. */
+  removeForQuery(queryId: string): Promise<void>;
   /** True while a build runs in this process. */
   building(): boolean;
 }
@@ -46,6 +63,15 @@ export interface WarehouseDatasetDeps {
   logger: { info(o: unknown, m?: string): void; warn(o: unknown, m?: string): void; error(o: unknown, m?: string): void };
   build?: typeof buildWarehouseDataset;
   drop?: typeof dropWarehouseDataset;
+}
+
+/** Throws QueryDatasetRuleError when a saved query's SQL is not one read-only SELECT. */
+function checkQuerySql(name: string, sql: string): void {
+  try {
+    validateSelectSql(sql, 'postgres');
+  } catch (err) {
+    throw new QueryDatasetRuleError(`dataset ${name}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** One sentence for the screen and the stored row: the first line, with secrets masked. The lines
@@ -101,6 +127,9 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
 
     async check(ownerPack, defs) {
       if (deps.engine !== 'postgres') throw new Error('datasets need a PostgreSQL warehouse');
+      for (const def of defs) {
+        if (def.name.startsWith(QUERY_DATASET_PREFIX)) throw new Error(`dataset ${def.name}: names starting ${QUERY_DATASET_PREFIX} are kept for saved queries`);
+      }
       for (const def of defs) {
         try {
           validateSelectSql(def.sql, 'postgres');
@@ -174,6 +203,34 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       });
     },
 
+    async saveForQuery(queryId, sql, name) {
+      if (deps.engine !== 'postgres') throw new Error('datasets need a PostgreSQL warehouse');
+      const full = `${QUERY_DATASET_PREFIX}${name}`;
+      assertDatasetName(full);
+      checkQuerySql(full, sql);
+      // newOnly: two saves of one query at once cannot both pass a check made first; the store's claim
+      // refuses the second, so no first table is left behind under a renamed row.
+      await deps.store.putForQuery(queryId, { name: full, sql }, { newOnly: true });
+      return inTurn(() => buildOne({ name: full, sql }));
+    },
+    async followQuery(queryId, sql, params) {
+      const mine = await deps.store.getByQuery(queryId);
+      if (!mine) return;
+      if (params.length > 0) throw new QueryDatasetRuleError(`dataset ${mine.name}: a query with parameters cannot be a dataset`);
+      checkQuerySql(mine.name, sql);
+      if (mine.sql === sql) return;
+      await deps.store.putForQuery(queryId, { name: mine.name, sql, indexes: mine.indexes });
+      await inTurn(() => buildOne({ name: mine.name, sql, indexes: mine.indexes }));
+    },
+    async removeForQuery(queryId) {
+      await inTurn(async () => {
+        const mine = await deps.store.getByQuery(queryId);
+        if (!mine) return;
+        await drop(deps.warehouseDb, mine.name);
+        await deps.store.remove(mine.name);
+        await deps.groups.forgetItem('dataset', mine.name);
+      });
+    },
     building: () => waiting > 0,
   };
   return service;

@@ -15,7 +15,9 @@ const NAME = /^(?!.*__)[a-z][a-z0-9_]{2,47}$/;
  *  million requests the largest took 57 seconds. */
 export const DATASET_BUILD_TIMEOUT_MS = 15 * 60 * 1000;
 
-function assertName(name: string): void {
+/** Throws when `name` is not a dataset name. Exported so a saved query's dataset is checked before
+ *  anything is written. */
+export function assertName(name: string): void {
   if (!NAME.test(name)) throw new Error(`dataset name must be 3 to 48 lower case letters, digits or single underscores, starting with a letter: ${name}`);
 }
 

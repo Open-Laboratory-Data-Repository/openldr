@@ -60,6 +60,19 @@ describe.skipIf(!url)('query datasets claimed at the same moment, on real Postgr
     }
   });
 
+  it('one query saved as two new datasets at once: one wins, the other is told the query already has one', async () => {
+    for (let i = 0; i < ROUNDS; i++) {
+      const out = await Promise.allSettled([
+        stores[0]!.putForQuery(`qn_${i}`, { name: `q_first_${i}`, sql: 'select 1' }, { newOnly: true }),
+        stores[1]!.putForQuery(`qn_${i}`, { name: `q_second_${i}`, sql: 'select 1' }, { newOnly: true }),
+      ]);
+      const lost = out.filter((o): o is PromiseRejectedResult => o.status === 'rejected');
+      expect(lost, `round ${i}`).toHaveLength(1);
+      expect(String(lost[0]?.reason?.message), `round ${i}`).toMatch(new RegExp(`^query qn_${i} already has the dataset q_(first|second)_${i}$`));
+      expect((await stores[0]!.list()).filter((d) => d.sourceQueryId === `qn_${i}`), `round ${i}`).toHaveLength(1);
+    }
+  });
+
   it('one query saved twice at once with the same definition: both succeed, one row', async () => {
     for (let i = 0; i < ROUNDS; i++) {
       const name = `q_same_${i}`;

@@ -40,8 +40,9 @@ export interface WarehouseDatasetStore {
   replaceForPack(ownerPack: string, defs: WarehouseDatasetDef[]): Promise<string[]>;
   /** Makes `def` the dataset query `queryId` owns: inserts it, or updates the one it already owns.
    *  A changed SQL or set of indexes clears the build, as `replaceForPack` does. Throws
-   *  `dataset <name> belongs to <owner>` when a pack or another query owns the name. */
-  putForQuery(queryId: string, def: WarehouseDatasetDef): Promise<void>;
+   *  `dataset <name> belongs to <owner>` when a pack or another query owns the name. With `newOnly`,
+   *  throws `query <id> already has the dataset <name>` instead of changing a dataset the query owns. */
+  putForQuery(queryId: string, def: WarehouseDatasetDef, opts?: { newOnly?: boolean }): Promise<void>;
   getByQuery(queryId: string): Promise<WarehouseDataset | undefined>;
   markBuilt(name: string, built: { seq: number; ms: number; rows: number }): Promise<void>;
   /** `seq` is the newest change number at the failed try. */
@@ -116,7 +117,7 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
       });
       return removed;
     },
-    async putForQuery(queryId, def) {
+    async putForQuery(queryId, def, opts) {
       const indexes = JSON.stringify(def.indexes ?? []);
       const refuseIfOthers = async (): Promise<WarehouseDataset | undefined> => {
         const r = await db.selectFrom(T).selectAll().where('name', '=', def.name).executeTakeFirst();
@@ -138,6 +139,7 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
           if (inserted) return;
           continue;
         }
+        if (opts?.newOnly) throw new Error(`query ${queryId} already has the dataset ${mine.name}`);
         if (mine.name === def.name && mine.sql === def.sql && JSON.stringify(mine.indexes) === indexes) return;
         try {
           const updated = await db.updateTable(T).set({
