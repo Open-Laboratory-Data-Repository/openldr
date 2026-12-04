@@ -158,11 +158,11 @@ pnpm openldr market sites <plugin-id> panel on
 
 ## Pratique facultative avec Reference Plugin
 
-Utilisez votre plugin installé pour le travail habituel. Dans une installation de test depuis les sources, le plugin de référence montre une carte, un panneau et une page distincte. La compilation exige Rust et la cible `wasm32-wasip1`.
+Utilisez votre plugin installé pour le travail habituel. Dans une installation de test, le plugin de référence montre une carte, un panneau et une page distincte.
 
-Depuis `openldr_ce`, lancez `pnpm build:ui-reference`, puis `pnpm openldr plugin install reference-plugins/ui-reference/plugin.wasm`. L'installation passe par l'API en marche, donc démarrez-la et connectez-vous d'abord. Rechargez Studio. Dashboard affiche Reference card et Side panels propose Reference panel. Le plugin ne déclare aucune signature d'éditeur. Utilisez-le seulement dans une installation de test.
+Dans **Marketplace**, ouvrez **ui-reference** depuis Default registry. Sa seule permission est Read and run reports. Installez-le, puis rechargez Studio. Dashboard affiche Reference card et Side panels propose Reference panel. Il est signé par l'OpenLDR Reference Publisher, et reste réservé à une installation de test.
 
-La capture indique Drawn in: widget ou Drawn in: panel selon l'emplacement. Sa note de test est fictive. Retirez ensuite le plugin avec `pnpm openldr plugin remove ui-reference`.
+La capture indique Drawn in: widget ou Drawn in: panel selon l'emplacement. Sa note de test est fictive. Retirez ensuite le plugin avec `openldr plugin remove ui-reference`.
 
 ## Résolution de problèmes
 
