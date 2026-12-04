@@ -134,6 +134,16 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     }
   }
 
+  /** Deletes a dataset: the definition first, so a build from now on finds it gone and publishes
+   *  nothing; then the table, under the name's lock, unless a definition holds the name again by then.
+   *  The definition goes only while `d`'s owner still owns it (Codex review of Task 3). */
+  async function forget(d: WarehouseDataset): Promise<void> {
+    const gone = await deps.store.remove(d.name, { ownerPack: d.ownerPack, sourceQueryId: d.sourceQueryId });
+    if (!gone) return;
+    await deps.groups.forgetItem('dataset', d.name);
+    await drop(deps.warehouseDb, d.name, { stillGone: async () => !(await deps.store.get(d.name)) });
+  }
+
   /** True when the dataset was never built, or the warehouse has changed since its last build. */
   async function isStale(name: string): Promise<boolean> {
     const [d, reading] = await Promise.all([deps.store.get(name), readWarehouseReading(deps.internalDb)]);
@@ -167,7 +177,10 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
       const removed = await deps.store.replaceForPack(ownerPack, defs);
       // A dataset this version of the pack no longer lists: its table goes too, or it would stay in
       // the warehouse with old rows, in no list, with nothing able to delete it.
-      for (const name of removed) { await inTurn(() => drop(deps.warehouseDb, name)); await deps.groups.forgetItem('dataset', name); }
+      for (const name of removed) {
+        await inTurn(() => drop(deps.warehouseDb, name, { stillGone: async () => !(await deps.store.get(name)) }));
+        await deps.groups.forgetItem('dataset', name);
+      }
       // Where it came from shows in the list: a new dataset starts in a group named for its pack.
       // One a person has since moved, or taken out of every group, stays where they put it.
       for (const def of defs) await deps.groups.placeIfUnplaced('dataset', def.name, ownerPack);
@@ -213,12 +226,9 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     },
 
     async remove(name) {
-      if (!(await deps.store.get(name))) throw new Error(`no dataset named ${name}`);
-      await inTurn(async () => {
-        await drop(deps.warehouseDb, name);
-        await deps.store.remove(name);
-        await deps.groups.forgetItem('dataset', name);
-      });
+      const d = await deps.store.get(name);
+      if (!d) throw new Error(`no dataset named ${name}`);
+      await inTurn(() => forget(d));
     },
 
     async saveForQuery(queryId, sql, name) {
@@ -249,10 +259,7 @@ export function createWarehouseDatasetService(deps: WarehouseDatasetDeps): Wareh
     async removeForQuery(queryId) {
       await inTurn(async () => {
         const mine = await deps.store.getByQuery(queryId);
-        if (!mine) return;
-        await drop(deps.warehouseDb, mine.name);
-        await deps.store.remove(mine.name);
-        await deps.groups.forgetItem('dataset', mine.name);
+        if (mine) await forget(mine);
       });
     },
     building: () => waiting > 0,

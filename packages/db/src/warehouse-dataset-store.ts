@@ -51,7 +51,9 @@ export interface WarehouseDatasetStore {
   markBuilt(name: string, built: { seq: number; ms: number; rows: number }, only?: BuiltDefinition): Promise<void>;
   /** `seq` is the newest change number at the failed try. `only` as for `markBuilt`. */
   markFailed(name: string, error: string, seq: number, only?: BuiltDefinition): Promise<void>;
-  remove(name: string): Promise<void>;
+  /** Forgets a dataset. With `owner`, only while that pack or query still owns it, so a delayed delete
+   *  never removes a dataset another owner has taken since. Resolves to whether a row went. */
+  remove(name: string, owner?: { ownerPack: string | null; sourceQueryId: string | null }): Promise<boolean>;
 }
 
 const T = 'warehouse_datasets' as const;
@@ -181,8 +183,14 @@ export function createWarehouseDatasetStore(db: Kysely<InternalSchema>): Warehou
     async markFailed(name, error, seq, only) {
       await onlyFor(db.updateTable(T).set({ last_error: error, failed_at_seq: seq, updated_at: new Date() } as never).where('name', '=', name), only).execute();
     },
-    async remove(name) {
-      await db.deleteFrom(T).where('name', '=', name).execute();
+    async remove(name, owner) {
+      let q = db.deleteFrom(T).where('name', '=', name);
+      if (owner) {
+        q = owner.ownerPack === null ? q.where('owner_pack', 'is', null) : q.where('owner_pack', '=', owner.ownerPack);
+        q = owner.sourceQueryId === null ? q.where('source_query_id', 'is', null) : q.where('source_query_id', '=', owner.sourceQueryId);
+      }
+      const out = await q.executeTakeFirst();
+      return Number(out.numDeletedRows ?? 0) > 0;
     },
   };
   return store;

@@ -130,11 +130,17 @@ export async function buildWarehouseDataset(
 
 /** Drops a built dataset. A dataset that was never built is not an error. It takes the build's
  *  lock, so a delete during a build waits for it and removes what the build made. */
-export async function dropWarehouseDataset(db: Kysely<any>, name: string): Promise<void> {
+export async function dropWarehouseDataset(
+  db: Kysely<any>, name: string,
+  // stillGone: asked under the name's lock before dropping. The caller removes the definition first;
+  // when a definition holds the name again by now, its table is someone else's and is left alone.
+  opts: { stillGone?: () => Promise<boolean> } = {},
+): Promise<void> {
   assertName(name);
   await db.connection().execute(async (conn) => {
     try {
       await sql`select pg_advisory_lock(hashtext(${lockKeyOf(name)}))`.execute(conn);
+      if (opts.stillGone && !(await opts.stillGone())) return;
       await sql`drop table if exists ${sql.id(DATASET_SCHEMA, name)}`.execute(conn);
       await sql`drop table if exists ${sql.id(DATASET_SCHEMA, `${name}__new`)}`.execute(conn);
     } finally {

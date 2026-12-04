@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import pg from 'pg';
-import { buildWarehouseDataset, createExplorerGroupStore, createWarehouseDatasetStore, internalMigrations } from '@openldr/db';
+import { buildWarehouseDataset, createExplorerGroupStore, createWarehouseDatasetStore, dropWarehouseDataset, internalMigrations, type WarehouseDatasetStore } from '@openldr/db';
 import { createWarehouseDatasetService, type WarehouseDatasetService } from './warehouse-datasets';
 
 // Two service instances, as the server and a CLI command are: each has its own build queue, so only
@@ -66,5 +66,83 @@ describe.skipIf(!url)('a dataset deleted and its name reused while another insta
     expect(rows.rows.map((r) => Number(r.v))).toEqual([2]);
     const def = await createWarehouseDatasetStore(dbs[0]!).get('q_trial');
     expect(def).toMatchObject({ sourceQueryId: 'new', sql: 'select 2 as v', rowCount: 1, lastError: null });
+  });
+});
+
+describe.skipIf(!url)('a dataset deleted while another instance builds or recreates it, on real PostgreSQL (Codex review of Task 3)', () => {
+  let admin: pg.Client;
+  const dbs: Kysely<any>[] = [];
+  const dbName = `dataset_delete_${randomUUID().replaceAll('-', '')}`;
+  const quietLog = quiet;
+  const hooks: { beforeRemove: (() => Promise<void>) | null; beforeDrop: (() => Promise<void>) | null } = { beforeRemove: null, beforeDrop: null };
+
+  const service = (db: Kysely<any>, hooked: boolean) => {
+    const store = createWarehouseDatasetStore(db);
+    const s: WarehouseDatasetStore = hooked ? { ...store, remove: async (...args: Parameters<WarehouseDatasetStore['remove']>) => {
+      if (hooks.beforeRemove) await hooks.beforeRemove();
+      return store.remove(...args);
+    } } : store;
+    return createWarehouseDatasetService({
+      store: s, groups: createExplorerGroupStore(db), internalDb: db, warehouseDb: db, engine: 'postgres', logger: quietLog,
+      drop: async (wdb, name, opts) => { if (hooked && hooks.beforeDrop) await hooks.beforeDrop(); return dropWarehouseDataset(wdb, name, opts); },
+    });
+  };
+  const values = async (db: Kysely<any>, name: string): Promise<number[] | null> => {
+    try { return (await sql<{ v: number }>`select v from ${sql.id('dataset', name)}`.execute(db)).rows.map((r) => Number(r.v)); } catch { return null; }
+  };
+
+  beforeAll(async () => {
+    admin = new pg.Client({ connectionString: url });
+    await admin.connect();
+    await admin.query(`create database ${dbName}`);
+    const target = new URL(url!);
+    target.pathname = `/${dbName}`;
+    for (let i = 0; i < 2; i++) {
+      const pool = new pg.Pool({ connectionString: target.toString(), max: 4 });
+      pool.on('error', () => {});
+      dbs.push(new Kysely<any>({ dialect: new PostgresDialect({ pool }) }));
+    }
+    for (const m of Object.values(internalMigrations)) await m.up(dbs[0]!);
+  }, 120_000);
+
+  afterAll(async () => {
+    for (const db of dbs) await db.destroy();
+    await admin?.query(`drop database if exists ${dbName} with (force)`);
+    await admin?.end();
+  });
+
+  it('a rebuild in the middle of a deletion leaves no table behind', async () => {
+    const a = service(dbs[0]!, true);
+    const b = service(dbs[1]!, false);
+    await b.saveForQuery('gone', 'select 7 as v', 'gone');
+    let release: () => void = () => {};
+    const atDrop = new Promise<void>((r) => { hooks.beforeDrop = async () => { r(); await new Promise<void>((go) => { release = go; }); }; });
+    const removing = a.removeForQuery('gone');
+    await atDrop;
+    const [rebuilt] = await b.rebuild('q_gone').catch(() => [{ name: 'q_gone', ok: false }]);
+    expect(rebuilt).toMatchObject({ ok: false });
+    hooks.beforeDrop = null;
+    release();
+    await removing;
+    expect(await createWarehouseDatasetStore(dbs[0]!).get('q_gone')).toBeUndefined();
+    expect(await values(dbs[0]!, 'q_gone')).toBeNull();
+  });
+
+  it('a delayed deletion does not remove a dataset another query has since taken over', async () => {
+    const a = service(dbs[0]!, true);
+    const b = service(dbs[1]!, false);
+    await b.saveForQuery('first', 'select 1 as v', 'taken');
+    let release: () => void = () => {};
+    const atRemove = new Promise<void>((r) => { hooks.beforeRemove = async () => { r(); await new Promise<void>((go) => { release = go; }); }; });
+    const removing = a.removeForQuery('first');
+    await atRemove;
+    hooks.beforeRemove = null;
+    // While A is held, B deletes the first query's dataset and gives the name to another query.
+    await createWarehouseDatasetStore(dbs[1]!).remove('q_taken');
+    expect(await b.saveForQuery('second', 'select 2 as v', 'taken')).toMatchObject({ ok: true });
+    release();
+    await removing;
+    expect(await createWarehouseDatasetStore(dbs[0]!).get('q_taken')).toMatchObject({ sourceQueryId: 'second' });
+    expect(await values(dbs[0]!, 'q_taken')).toEqual([2]);
   });
 });
