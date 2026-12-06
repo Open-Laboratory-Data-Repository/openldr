@@ -2883,6 +2883,12 @@ export const en = {
     },
   },
   dashboard: {
+    filterBar: {
+      all: 'All',
+      pickDateRange: 'Pick a date range',
+      label: { period: 'Period', test: 'Test', priority: 'Priority' },
+      preset: { today: "Today", last7: 'Last 7 days', last30: 'Last 30 days', thisMonth: 'This month' },
+    },
     dataLimit: {
       notAvailable: 'Not available with your data limit',
     },

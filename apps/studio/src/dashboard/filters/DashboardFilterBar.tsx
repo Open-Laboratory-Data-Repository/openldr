@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -21,12 +22,9 @@ function monthStart(): string {
   return iso(new Date(d.getFullYear(), d.getMonth(), 1));
 }
 
-const DATE_PRESETS: DateRangePreset[] = [
-  { label: 'Today', range: { from: iso(new Date()), to: iso(new Date()) } },
-  { label: 'Last 7 days', range: { from: daysAgo(7), to: iso(new Date()) } },
-  { label: 'Last 30 days', range: { from: daysAgo(30), to: iso(new Date()) } },
-  { label: 'This month', range: { from: monthStart(), to: iso(new Date()) } },
-];
+/** The labels the sample dashboard gives its three filters. Only these exact stored words are translated: a
+ *  dashboard an operator wrote keeps whatever label they typed. */
+const DEFAULT_FILTER_LABELS: Record<string, string> = { period: 'Period', test: 'Test', priority: 'Priority' };
 
 export function DashboardFilterBar({
   filters,
@@ -42,6 +40,15 @@ export function DashboardFilterBar({
 }) {
   // Dynamic dropdown options resolved from each filter's optionsSql (first column of the result).
   const [dynamicOptions, setDynamicOptions] = useState<Record<string, string[]>>({});
+  const { t } = useTranslation();
+  const datePresets = useMemo<DateRangePreset[]>(() => [
+    { label: t('dashboard.filterBar.preset.today'), range: { from: iso(new Date()), to: iso(new Date()) } },
+    { label: t('dashboard.filterBar.preset.last7'), range: { from: daysAgo(7), to: iso(new Date()) } },
+    { label: t('dashboard.filterBar.preset.last30'), range: { from: daysAgo(30), to: iso(new Date()) } },
+    { label: t('dashboard.filterBar.preset.thisMonth'), range: { from: monthStart(), to: iso(new Date()) } },
+  ], [t]);
+  const labelOf = (f: DashboardFilterDef): string =>
+    DEFAULT_FILTER_LABELS[f.id] === f.label ? t(`dashboard.filterBar.label.${f.id}`) : f.label;
 
   useEffect(() => {
     let alive = true;
@@ -72,18 +79,18 @@ export function DashboardFilterBar({
         return (
           <div key={f.id} className="flex flex-col gap-1">
             <Label htmlFor={`f-${f.id}`} className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              {f.label}
+              {labelOf(f)}
             </Label>
             {f.type === 'text' && options ? (
               <Select
                 value={values[f.id] == null || values[f.id] === '' ? ALL : String(values[f.id])}
                 onValueChange={(v) => set(f.id, v === ALL ? null : v)}
               >
-                <SelectTrigger id={`f-${f.id}`} aria-label={f.label} className="h-8 w-32 text-xs">
+                <SelectTrigger id={`f-${f.id}`} aria-label={labelOf(f)} className="h-8 w-32 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL}>All</SelectItem>
+                  <SelectItem value={ALL}>{t('dashboard.filterBar.all')}</SelectItem>
                   {options.map((o) => (
                     <SelectItem key={o} value={o}>
                       {o}
@@ -94,7 +101,7 @@ export function DashboardFilterBar({
             ) : f.type === 'text' ? (
               <Input
                 id={`f-${f.id}`}
-                aria-label={f.label}
+                aria-label={labelOf(f)}
                 className="h-8 w-32 text-xs"
                 value={String(values[f.id] ?? '')}
                 onChange={(e) => set(f.id, e.target.value)}
@@ -103,7 +110,7 @@ export function DashboardFilterBar({
               <Input
                 id={`f-${f.id}`}
                 type="number"
-                aria-label={f.label}
+                aria-label={labelOf(f)}
                 className="h-8 w-24 text-xs"
                 value={String(values[f.id] ?? '')}
                 onChange={(e) => set(f.id, e.target.value === '' ? null : Number(e.target.value))}
@@ -118,7 +125,8 @@ export function DashboardFilterBar({
               <DateRangePicker
                 value={(values[f.id] as { from: string; to: string }) ?? null}
                 onChange={(v) => set(f.id, v)}
-                presets={DATE_PRESETS}
+                presets={datePresets}
+                placeholder={t('dashboard.filterBar.pickDateRange')}
                 className="h-8 text-xs"
               />
             )}

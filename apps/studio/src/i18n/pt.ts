@@ -2774,6 +2774,12 @@ export const pt: EnShape = {
     },
   },
   dashboard: {
+    filterBar: {
+      all: 'Todos',
+      pickDateRange: 'Escolher um período',
+      label: { period: 'Período', test: 'Teste', priority: 'Prioridade' },
+      preset: { today: "Hoje", last7: 'Últimos 7 dias', last30: 'Últimos 30 dias', thisMonth: 'Este mês' },
+    },
     dataLimit: {
       notAvailable: 'Não disponível com o seu limite de dados',
     },
