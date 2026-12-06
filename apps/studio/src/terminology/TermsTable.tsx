@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import {
   searchTerms,
   importTerms,
-  termsTemplateUrl,
+  downloadTermsTemplate,
   deleteTerm,
   type Term,
 } from '../api';
@@ -221,11 +221,9 @@ export function TermsTable({
               <Upload className="mr-2 h-3.5 w-3.5" />
               {importBusy ? 'Importing…' : 'Import terms'}
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <a href={termsTemplateUrl(systemId)} download className="text-inherit no-underline">
-                <Download className="mr-2 h-3.5 w-3.5" />
-                Download template
-              </a>
+            <DropdownMenuItem onSelect={() => { downloadTermsTemplate(systemId).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>
+              <Download className="mr-2 h-3.5 w-3.5" />
+              Download template
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

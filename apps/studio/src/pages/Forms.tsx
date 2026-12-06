@@ -17,7 +17,7 @@ import { TablePagination } from '@/components/ui/table-pagination';
 import {
   ActiveFilterChips, DataTableToolbar, applyTableState, useTableState, type ColumnDef,
 } from '@/components/data-table';
-import { createForm, deleteForm, duplicateForm, exportFormBundle, formQuestionnaireUrl, listForms, publishForm, setFormStatus, type FormDefinition, type FormStatus, type FormSummary } from '@/api';
+import { createForm, deleteForm, duplicateForm, downloadFormQuestionnaire, exportFormBundle, listForms, publishForm, setFormStatus, type FormDefinition, type FormStatus, type FormSummary } from '@/api';
 import { useAuth } from '@/auth/AuthProvider';
 import { formCreateFromImport } from './form-import';
 
@@ -217,6 +217,14 @@ export function Forms() {
     }
   };
 
+  const exportQuestionnaire = async (form: FormSummary) => {
+    try {
+      await downloadFormQuestionnaire(form.id, form.name);
+    } catch (err) {
+      actionFailed(err);
+    }
+  };
+
   const exportBundle = async (form: FormSummary) => {
     try {
       await exportFormBundle(form.id);
@@ -312,9 +320,7 @@ export function Forms() {
                           <DropdownMenuItem onClick={() => navigate(`/forms/${form.id}/builder`)}>{t('forms.compare')}</DropdownMenuItem>
                           {canEdit ? <DropdownMenuItem onClick={() => { void publish(form); }} disabled={form.status === 'published'}>{t('forms.publish')}</DropdownMenuItem> : null}
                           {canEdit ? <DropdownMenuItem onClick={() => { void changeStatus(form, 'archived'); }} disabled={form.status === 'archived'}>{t('forms.archive')}</DropdownMenuItem> : null}
-                          <DropdownMenuItem asChild>
-                            <a href={formQuestionnaireUrl(form.id)} download={`${form.name}.questionnaire.json`}>{t('forms.export')}</a>
-                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { void exportQuestionnaire(form); }}>{t('forms.export')}</DropdownMenuItem>
                           {form.status === 'published' ? (
                             <DropdownMenuItem
                               data-testid={`export-bundle-${form.id}`}

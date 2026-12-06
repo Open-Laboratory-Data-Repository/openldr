@@ -699,9 +699,9 @@ describe('FormBuilderPage (three-pane shell)', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Deleted Specimen intake'));
   });
 
-  it('Export: ⋯ → Export calls formQuestionnaireUrl(formId)', async () => {
+  it('Export: ⋯ → Export downloads the questionnaire with the sign-in token', async () => {
     vi.spyOn(api, 'getForm').mockResolvedValue(makeFormDef());
-    const urlSpy = vi.spyOn(api, 'formQuestionnaireUrl');
+    const downloadSpy = vi.spyOn(api, 'downloadFormQuestionnaire').mockResolvedValue(undefined);
 
     render(
       <MemoryRouter initialEntries={['/forms/form-1/builder']}>
@@ -712,7 +712,7 @@ describe('FormBuilderPage (three-pane shell)', () => {
     openBuilderMenu();
     fireEvent.click(await screen.findByText('Export'));
     await waitFor(() =>
-      expect(urlSpy).toHaveBeenCalledWith('form-1'),
+      expect(downloadSpy).toHaveBeenCalledWith('form-1', 'Specimen intake'),
     );
   });
 

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createForm,
   deleteForm,
+  downloadFormQuestionnaire,
+  downloadWorkflowDatasetCsv,
   duplicateForm,
   formQuestionnaireUrl,
   getForm,
@@ -73,5 +75,25 @@ describe('forms api client', () => {
     expect(updateBody.fhirVersion).toBe('4.0.1');
     expect(updateBody.fhirProfileUrl).toBe('http://example.org/profile');
     expect(updateBody.facilityId).toBe('FAC-42');
+  });
+});
+
+describe('token downloads', () => {
+  it('fetches the file through authFetch and saves it, instead of following a plain link', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"resourceType":"Questionnaire"}', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="Intake.questionnaire.json"' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const created = vi.fn(() => 'blob:x');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await downloadFormQuestionnaire('form-1', 'Intake');
+    expect(fetchMock).toHaveBeenCalledWith('/api/forms/form-1/questionnaire', expect.objectContaining({ method: 'GET' }));
+    expect(created).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  it('throws a readable error when the server refuses, so the caller can toast it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'authentication required' }), { status: 401, headers: { 'content-type': 'application/json' } })));
+    await expect(downloadWorkflowDatasetCsv('request_summary')).rejects.toThrow(/download dataset/);
   });
 });
