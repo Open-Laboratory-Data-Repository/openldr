@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "74a521d60",
+          "type": "fix",
+          "scope": "updater",
+          "title": "Flush files to disk before each update step is recorded"
+        },
+        {
           "hash": "afd7cbc90",
           "type": "fix",
           "scope": "cli",
