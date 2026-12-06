@@ -438,7 +438,13 @@ Utilisez ceci quand vous connaissez le genre d'examen mais pas son nom ni son co
 
 ### Types de prélèvement et SNOMED
 
-Une nouvelle installation a 15 types de prélèvement : Blood, Urine, CSF, Sputum, Plasma, Serum, Stool, Pleural fluid, Ascitic fluid, Saliva, Wound specimen, Throat swab, Nasal swab, Synovial fluid et Bone marrow. Chacun est lié à son code SNOMED dans la table de correspondance locale. Un choix LOINC trouve un type de prélèvement par ce lien.
+Une nouvelle installation a 16 types de prélèvement : Blood, Urine, CSF, Sputum, Plasma, Serum, Serum or plasma, Stool, Pleural fluid, Ascitic fluid, Saliva, Wound specimen, Throat swab, Nasal swab, Synovial fluid et Bone marrow. Chacun est lié à son code SNOMED dans la table de correspondance locale.
+
+LOINC lie beaucoup de codes à un ou plusieurs prélèvements SNOMED. Un choix LOINC suggère seulement un type de prélèvement lié à ce même code SNOMED. Un code plus large ou plus étroit ne compte pas. Par exemple, LOINC lie 2093-3 (Cholestérol) au prélèvement de sérum ou plasma, donc le choix suggère **Serum or plasma**. Il ne suggère pas **Serum** ni **Plasma**. Cochez-les à la main si votre laboratoire les enregistre séparément.
+
+Un code SNOMED auquel aucun type de prélèvement d'ici n'est lié s'affiche en ligne sous **Types de prélèvement**. LOINC y nomme parfois une substance, comme `Plasma (substance)`, et non un prélèvement. Vous n'avez pas besoin d'associer un type à un code de substance.
+
+Quand LOINC ne lie aucun prélèvement au code, le choix compare le système LOINC, comme `Ser/Plas`, aux noms des types de prélèvement. Il suggère chaque type dont le nom correspond, comme Serum, Plasma et Serum or plasma.
 
 Une installation mise à jour depuis une version antérieure reçoit les types et liens manquants lors de la mise à jour. La mise à jour ajoute seulement ce qui manque. Un type que vous avez retiré de la liste reste retiré. Un lien SNOMED que vous avez changé ou désactivé reste tel que vous l'avez laissé.
 

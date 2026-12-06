@@ -438,7 +438,13 @@ Use this when you know the kind of test but not its name or code.
 
 ### Specimen types and SNOMED
 
-A new install has 15 specimen types: Blood, Urine, CSF, Sputum, Plasma, Serum, Stool, Pleural fluid, Ascitic fluid, Saliva, Wound specimen, Throat swab, Nasal swab, Synovial fluid and Bone marrow. Each one is linked to its SNOMED code in the local map. A LOINC pick finds a specimen type through that link.
+A new install has 16 specimen types: Blood, Urine, CSF, Sputum, Plasma, Serum, Serum or plasma, Stool, Pleural fluid, Ascitic fluid, Saliva, Wound specimen, Throat swab, Nasal swab, Synovial fluid and Bone marrow. Each one is linked to its SNOMED code in the local map.
+
+LOINC links many codes to one or more SNOMED specimens. A LOINC pick suggests only a specimen type linked to that same SNOMED code. A broader or narrower code does not count. For example, LOINC links 2093-3 (Cholesterol) to the serum or plasma specimen, so the pick suggests **Serum or plasma**. It does not suggest **Serum** or **Plasma**. Tick them by hand if your lab records them apart.
+
+A SNOMED code that no specimen type here is linked to shows as a line under **Specimen types**. LOINC sometimes names a substance there, such as `Plasma (substance)`, not a specimen. You do not need to map a type to a substance code.
+
+When LOINC links no specimen to the code, the pick compares LOINC's system, such as `Ser/Plas`, with the specimen type names. It suggests each type whose name matches, such as Serum, Plasma and Serum or plasma.
 
 An install upgraded from an earlier release gets the missing types and links when it updates. The update only adds what is missing. A type you removed from the list stays removed. A SNOMED link you changed or switched off stays as you left it.
 

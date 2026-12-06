@@ -438,7 +438,13 @@ Use isto quando sabe o tipo de exame mas não o nome nem o código.
 
 ### Tipos de amostra e SNOMED
 
-Uma instalação nova tem 15 tipos de amostra: Blood, Urine, CSF, Sputum, Plasma, Serum, Stool, Pleural fluid, Ascitic fluid, Saliva, Wound specimen, Throat swab, Nasal swab, Synovial fluid e Bone marrow. Cada um está ligado ao seu código SNOMED na tabela de correspondência local. Uma escolha LOINC encontra um tipo de amostra por essa ligação.
+Uma instalação nova tem 16 tipos de amostra: Blood, Urine, CSF, Sputum, Plasma, Serum, Serum or plasma, Stool, Pleural fluid, Ascitic fluid, Saliva, Wound specimen, Throat swab, Nasal swab, Synovial fluid e Bone marrow. Cada um está ligado ao seu código SNOMED na tabela de correspondência local.
+
+O LOINC liga muitos códigos a uma ou mais amostras SNOMED. Uma escolha LOINC sugere só um tipo de amostra ligado a esse mesmo código SNOMED. Um código mais largo ou mais estreito não conta. Por exemplo, o LOINC liga 2093-3 (Colesterol) à amostra de soro ou plasma, por isso a escolha sugere **Serum or plasma**. Não sugere **Serum** nem **Plasma**. Marque-os à mão se o seu laboratório os regista em separado.
+
+Um código SNOMED a que nenhum tipo de amostra daqui está ligado aparece numa linha em **Tipos de amostra**. Por vezes o LOINC indica aí uma substância, como `Plasma (substance)`, e não uma amostra. Não precisa de associar um tipo a um código de substância.
+
+Quando o LOINC não liga nenhuma amostra ao código, a escolha compara o sistema LOINC, como `Ser/Plas`, com os nomes dos tipos de amostra. Sugere cada tipo cujo nome corresponde, como Serum, Plasma e Serum or plasma.
 
 Uma instalação atualizada a partir de uma versão anterior recebe os tipos e ligações em falta na atualização. A atualização só adiciona o que falta. Um tipo que retirou da lista continua retirado. Uma ligação SNOMED que alterou ou desligou fica como a deixou.
 
