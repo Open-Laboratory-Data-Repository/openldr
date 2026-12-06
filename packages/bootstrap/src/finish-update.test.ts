@@ -61,6 +61,21 @@ describe('finishUpdate', () => {
     expect(deps.audit).toHaveBeenCalledWith('central.plan.apply', expect.objectContaining({ revision: 3, outcome: 'applied', attempt: ATTEMPT }), expect.objectContaining({ name: 'site-admin' }));
   });
 
+  it('wakes the plan worker once the update ends, so central hears now and not at the next interval', async () => {
+    const decided = vi.fn(async () => undefined);
+    const { deps, dataDir } = setup('updating', { decided });
+    writeUpdateRequest(dataDir, request());
+    expect(await finishUpdate(deps, 'listening')).toBe('applied');
+    expect(decided).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let a failed wake-up change how the update ended', async () => {
+    const { deps, dataDir, row } = setup('updating', { decided: vi.fn(async () => { throw new Error('no worker'); }) });
+    writeUpdateRequest(dataDir, request());
+    expect(await finishUpdate(deps, 'listening')).toBe('applied');
+    expect(row()!.state).toBe('applied');
+  });
+
   it('updated, then continue: the approver is checked again and the rest of the plan runs', async () => {
     const { deps, dataDir, row } = setup();
     writeUpdateRequest(dataDir, request({ then: 'continue', done: [] }));

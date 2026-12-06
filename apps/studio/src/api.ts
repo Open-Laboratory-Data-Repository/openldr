@@ -2350,6 +2350,30 @@ export const setFormStatus = (id: string, status: FormStatus): Promise<FormDefin
   authFetch(`/api/forms/${id}/status`, jbody({ status }, 'POST')).then((r) => okJson<FormDefinition>(r, 'set form status'));
 export const deleteForm = (id: string): Promise<void> => apiDelete(`/api/forms/${id}`, 'delete form');
 export const formQuestionnaireUrl = (id: string): string => `/api/forms/${id}/questionnaire`;
+
+/**
+ * Fetch a file with the sign-in token, then save it. A plain `<a href download>` link cannot carry the
+ * bearer token the API needs, so the server answered 401 and the browser saved nothing, with no message.
+ * The server names the file in Content-Disposition; `fallbackName` is used when it does not.
+ */
+async function downloadWithAuth(path: string, fallbackName: string, what: string): Promise<void> {
+  const res = await authFetch(path, { method: 'GET' });
+  if (!res.ok) throw new Error(formatApiError(what, await errorDetail(res)));
+  const blob = await res.blob();
+  const match = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = match?.[1] ?? fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+export const downloadFormQuestionnaire = (id: string, name: string): Promise<void> =>
+  downloadWithAuth(formQuestionnaireUrl(id), `${name || 'form'}.questionnaire.json`, 'export form');
+export const downloadWorkflowDatasetCsv = (name: string): Promise<void> =>
+  downloadWithAuth(`/api/workflows/datasets/${encodeURIComponent(name)}.csv`, `${name}.csv`, 'download dataset');
 export async function exportFormBundle(id: string): Promise<void> {
   const r = await authFetch(`/api/forms/${encodeURIComponent(id)}/export-bundle`, { method: 'GET' });
   if (!r.ok) throw new Error(`export failed: ${r.status}`);
@@ -2792,6 +2816,10 @@ export const importTerms = (systemId: string, source: string | Blob) => {
   return authFetch(`/api/terminology/systems/${encodeURIComponent(systemId)}/terms/import`, init).then((r) => okJson<{ imported: number }>(r, 'import terms'));
 };
 export const termsTemplateUrl = (systemId: string) => `/api/terminology/systems/${encodeURIComponent(systemId)}/terms/template.csv`;
+export const downloadTermsTemplate = (systemId: string): Promise<void> =>
+  downloadWithAuth(termsTemplateUrl(systemId), 'terms-template.csv', 'download template');
+export const downloadValueSetExport = (id: string): Promise<void> =>
+  downloadWithAuth(valueSetExportUrl(id), 'value-set.json', 'export value set');
 
 export const listTermMappings = (system: string, code: string) =>
   authFetch(`/api/terminology/terms/${encodeURIComponent(system)}/${encodeURIComponent(code)}/mappings`).then((r) => okJson<{ outgoing: TermMapping[]; reverse: TermMapping[] }>(r, 'list mappings'));
@@ -4051,7 +4079,7 @@ export const diagnoseConnector = (id: string): Promise<DiagnoseResult> =>
 export const SETUP_CHECK_IDS = ['adapters', 'signIn', 'secretsKey', 'labName', 'timeZone', 'connectors', 'sync', 'facilities'] as const;
 export const SETUP_HINTS = [
   'adapterDown', 'adapterDegraded', 'signInOff', 'signInSetup', 'secretsKeyMissing', 'labNameDefault', 'timeZoneEmpty',
-  'timeZoneSqlServer', 'connectorFailed', 'syncIncomplete', 'syncFailing', 'facilitiesUnmatched', 'checkError',
+  'timeZoneSqlServer', 'connectorFailed', 'syncIncomplete', 'syncFailing', 'syncHistoryElsewhere', 'facilitiesUnmatched', 'checkError',
 ] as const;
 export type SetupStatus = 'pass' | 'warn' | 'fail' | 'skip';
 export interface SetupCheck { id: (typeof SETUP_CHECK_IDS)[number]; status: SetupStatus; detail?: string; hint?: (typeof SETUP_HINTS)[number]; fix?: string }

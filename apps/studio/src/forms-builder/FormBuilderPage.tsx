@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { AppShell } from '@/shell/AppShell';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { LoadFailed } from '@/components/ui/load-failed';
-import { createForm, deleteForm, formQuestionnaireUrl, getForm, listFormVersions, loadStarterPack, publishForm, setFormStatus, updateForm, type FormDefinition } from '../api';
+import { createForm, deleteForm, downloadFormQuestionnaire, getForm, listFormVersions, loadStarterPack, publishForm, setFormStatus, updateForm, type FormDefinition } from '../api';
 import { createDefaultFormSchema, formSchemaOf, makeUniqueFieldId, newField, slugify } from './builderModel';
 import {
   buildFieldFromElement, buildFieldFromPackEntry, buildGroupPart, linkTestDetails, buildNamedSlot, groupIdForPath, insertFieldAfter, lastPartIdOf,
@@ -522,12 +522,13 @@ export function FormBuilderPage(): JSX.Element {
     }
   };
 
-  const exportForm = () => {
+  const exportForm = async (): Promise<void> => {
     if (!formId) return;
-    const a = document.createElement('a');
-    a.href = formQuestionnaireUrl(formId);
-    a.download = `${schema.name || 'form'}.questionnaire.json`;
-    a.click();
+    try {
+      await downloadFormQuestionnaire(formId, schema.name);
+    } catch (err) {
+      toast.error(messageOf(err));
+    }
   };
 
   // ── Render ───────────────────────────────────────────────────────────────────

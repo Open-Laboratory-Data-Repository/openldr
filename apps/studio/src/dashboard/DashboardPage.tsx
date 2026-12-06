@@ -208,7 +208,7 @@ export function DashboardPage() {
   if (!current) {
     const isEmpty = error === 'No dashboards found.';
     return (
-      <AppShell title="Dashboard" fullBleed>
+      <AppShell title={t('nav.dashboard')} fullBleed>
         <div className="ui-scope flex min-h-0 flex-1 flex-col">
           {createError && <div role="alert" className="px-4 pt-3 text-sm text-destructive">{createError}</div>}
           {isEmpty ? (
@@ -238,7 +238,7 @@ export function DashboardPage() {
   }
 
   return (
-    <AppShell title="Dashboard" fullBleed>
+    <AppShell title={t('nav.dashboard')} fullBleed>
       <div className="ui-scope flex min-h-full flex-col overflow-y-auto">
         {createError && <div role="alert" className="px-4 pt-3 text-sm text-destructive">{createError}</div>}
         {createdName && <div role="status" className="px-4 pt-3 text-sm">{t('dashboard.created', { name: createdName })}</div>}

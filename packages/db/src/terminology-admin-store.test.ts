@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Kysely } from 'kysely';
 import { newDb } from 'pg-mem';
 import { internalMigrations } from './migrations/internal/index';
-import { createTerminologyAdminStore, TerminologyAdminError, type TermMappingInput } from './terminology-admin-store';
+import { createTerminologyAdminStore, defaultSystemUrl, TerminologyAdminError, type TermMappingInput } from './terminology-admin-store';
 import { referenceCapture } from './reference-capture';
 import { FACILITY_REGISTER_KIND } from './migrations/internal/081_facility_source_and_register_state';
 import type { InternalSchema } from './schema/internal';
@@ -58,6 +58,18 @@ describe('terminology admin store', () => {
     await expect(
       s.codingSystems.create({ systemCode: 'B', systemName: 'B', url: 'http://dup.org', active: true, publisherId: null }),
     ).rejects.toMatchObject({ kind: 'conflict' });
+  });
+
+  it('gives a code system with a blank URL a default one, so its terms can be stored', async () => {
+    const { s } = await store();
+    const blank = await s.codingSystems.create({ systemCode: 'My Local', systemName: 'My local list', url: '  ', active: true, publisherId: null });
+    expect(blank.url).toBe('urn:openldr:cs:my-local');
+    const none = await s.codingSystems.create({ systemCode: 'NOURL', systemName: 'No url', active: true, publisherId: null });
+    expect(none.url).toBe('urn:openldr:cs:nourl');
+    // Editing with the URL blank again keeps the URL the terms are filed under.
+    const kept = await s.codingSystems.update(none.id, { systemCode: 'NOURL', systemName: 'renamed', url: '', active: true, publisherId: null });
+    expect(kept.url).toBe('urn:openldr:cs:nourl');
+    expect(defaultSystemUrl('  A/B c ')).toBe('urn:openldr:cs:a-b-c');
   });
 
   it('updates a code system but keeps system_code immutable, and 404s on missing', async () => {

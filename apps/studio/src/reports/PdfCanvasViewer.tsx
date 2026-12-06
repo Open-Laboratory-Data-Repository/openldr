@@ -5,7 +5,10 @@ import * as pdfjs from 'pdfjs-dist';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist';
 import { ensurePdfWorkerConfigured } from './pdfWorker';
 
-const MIN_SCALE = 0.5;
+const MIN_SCALE = 0.3;
+const DEFAULT_SCALE = 1.2;
+/** The scroll pane's own padding (`p-5`), both sides. */
+const PANE_PADDING = 40;
 const MAX_SCALE = 3;
 const SCALE_STEP = 0.2;
 
@@ -24,7 +27,8 @@ export function PdfCanvasViewer({ blob, fileName, onDownload }: Props) {
 
   const [numPages, setNumPages] = useState(0);
   const [pageNum, setPageNum] = useState(1);
-  const [scale, setScale] = useState(1.2);
+  const [scale, setScale] = useState(DEFAULT_SCALE);
+  const paneRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -52,7 +56,20 @@ export function PdfCanvasViewer({ blob, fileName, onDownload }: Props) {
           docRef.current = doc;
           setNumPages(doc.numPages);
           setPageNum(1);
-          setStatus('ready');
+          // Open at 120 percent, unless that is wider than the pane: on a phone the page then ran off
+          // the right edge and the first thing a person saw was a clipped report. Fit the page to the
+          // pane instead. The zoom buttons still work from there.
+          return doc.getPage(1).then((page) => {
+            if (cancelled) return;
+            const avail = (paneRef.current?.clientWidth ?? 0) - PANE_PADDING;
+            const pageWidth = page.getViewport({ scale: 1 }).width;
+            if (avail > 0 && pageWidth > 0 && avail < pageWidth * DEFAULT_SCALE) {
+              setScale(Math.max(MIN_SCALE, Math.floor((avail / pageWidth) * 10) / 10));
+            } else {
+              setScale(DEFAULT_SCALE);
+            }
+            setStatus('ready');
+          });
         });
       })
       .catch((err: unknown) => {
@@ -171,7 +188,7 @@ export function PdfCanvasViewer({ blob, fileName, onDownload }: Props) {
           {t('reports.download')}
         </button>
       </div>
-      <div className="flex-1 overflow-auto bg-[#262626] p-5">
+      <div ref={paneRef} className="flex-1 overflow-auto bg-[#262626] p-5">
         {status === 'loading' ? (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
             {t('common.loading')}

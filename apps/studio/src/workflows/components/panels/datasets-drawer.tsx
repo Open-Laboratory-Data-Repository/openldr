@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
-import { fetchWorkflowDatasets, type WorkflowDatasetSummary } from '@/api';
+import { toast } from 'sonner';
+import { downloadWorkflowDatasetCsv, fetchWorkflowDatasets, type WorkflowDatasetSummary } from '@/api';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { TruncatedText } from '@/components/ui/truncated-text';
@@ -72,14 +73,16 @@ export function DatasetsDrawer({ open, onClose }: Props) {
                       {d.updatedAt ? new Date(d.updatedAt).toLocaleString() : '—'}
                     </TableCell>
                     <TableCell className="text-right">
-                      <a
-                        href={`/api/workflows/datasets/${encodeURIComponent(d.name)}.csv`}
-                        download={`${d.name}.csv`}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          downloadWorkflowDatasetCsv(d.name).catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
+                        }}
                         className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-violet-400 transition-colors hover:bg-violet-500/10 hover:text-violet-300"
                       >
                         <Download className="h-3 w-3" />
                         CSV
-                      </a>
+                      </button>
                     </TableCell>
                   </TableRow>
                 ))}

@@ -174,6 +174,19 @@ describe('setup checks', () => {
     expect(recovered.check).toEqual({ id: 'sync', status: 'pass' });
   });
 
+  it('skips the sync history in a process that is not the server, and still checks the settings', async () => {
+    const on = { ...syncOff, enabled: true, centralUrl: 'https://central.example', siteId: 'site-1' };
+    const failing = { ...on, push: direction({ lastErrorAt: '2026-11-11T11:00:00.000Z' }), pull: direction() };
+    // openldr doctor: a fresh process with no sync history. It must not pass a failing sync.
+    const elsewhere = await check('sync', { syncHistoryHere: false, syncStatus: async () => failing as never });
+    expect(elsewhere.check).toEqual({ id: 'sync', status: 'skip', hint: 'syncHistoryElsewhere', fix: '/settings/setup' });
+    const incomplete = await check('sync', { syncHistoryHere: false, syncStatus: async () => ({ ...syncOff, enabled: true }) as never });
+    expect(incomplete.check).toMatchObject({ status: 'fail', hint: 'syncIncomplete' });
+    const base = { cfg: deps().cfg, targetEngine: 'postgres' } as unknown as Parameters<typeof setupCheckDeps>[0];
+    expect(setupCheckDeps(base).syncHistoryHere).toBeUndefined();
+    expect(setupCheckDeps(base, { syncHistoryHere: false }).syncHistoryHere).toBe(false);
+  });
+
   it('warns when facilities seen in the data have no match in the register, with the count and a link', async () => {
     expect((await check('facilities')).check).toEqual({ id: 'facilities', status: 'skip' });
     expect((await check('facilities', { observedFacilities: async () => ({ total: 12, unmatched: 0 }) })).check)

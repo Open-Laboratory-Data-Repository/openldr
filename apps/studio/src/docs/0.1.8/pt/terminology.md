@@ -110,7 +110,7 @@ Selecione **Close** no canto superior direito para sair sem guardar alterações
 
 Crie um sistema de códigos quando a lista necessária ainda não existir. Escolha primeiro o publicador. As capturas usam System e mantêm Active selecionado.
 
-**System code** é o identificador curto e não pode mudar depois da criação. **System name** é o nome legível. **Canonical URL** identifica a lista nas trocas com outros sistemas. Pode ficar vazio numa lista personalizada.
+**System code** é o identificador curto e não pode mudar depois da criação. **System name** é o nome legível. **Canonical URL** identifica a lista nas trocas com outros sistemas. Pode ficar vazio numa lista personalizada. O OpenLDR preenche então `urn:openldr:cs:` seguido do código do sistema, para que a lista possa conter termos.
 
 ### 1. Abrir o menu da página
 
@@ -144,7 +144,7 @@ Introduza o nome a apresentar em **System name**.
 
 ### 6. Introduzir o URL canónico, se necessário
 
-Introduza o identificador da sua organização em **Canonical URL**. Numa lista personalizada, pode deixar o campo vazio.
+Introduza o identificador da sua organização em **Canonical URL**. Numa lista personalizada, pode deixar o campo vazio. O OpenLDR preenche `urn:openldr:cs:` e o código do sistema.
 
 ![Captura do Studio: Introduzir o URL canónico, se necessário](terminology-guide-system-url.png)
 

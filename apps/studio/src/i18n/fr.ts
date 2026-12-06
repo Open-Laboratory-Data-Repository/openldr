@@ -1055,6 +1055,7 @@ export const fr: EnShape = {
         connectorFailed: "Un connecteur ne répond pas. Lancez Tester ou Diagnostiquer dessus.",
         syncIncomplete: "La synchronisation est activée mais n’a pas d’URL du central ou pas d’identifiant de site. Complétez les paramètres, ou désactivez la synchronisation.",
         syncFailing: "Le dernier cycle de synchronisation a échoué. La page de synchronisation indique pourquoi.",
+        syncHistoryElsewhere: "L'historique de synchronisation est dans le serveur en marche, et la ligne de commande n'en a pas. Ouvrez Paramètres, Vérifications de l'installation pour voir si le dernier cycle a échoué.",
         facilitiesUnmatched: "Certains établissements des données reçues ne correspondent à aucun établissement du registre, donc les rapports ne peuvent pas placer leurs résultats. Ouvrez Établissements, Observés, et associez chacun à un établissement du registre.",
         checkError: "Cette vérification n’a pas pu s’exécuter. Le journal du serveur en donne la raison.",
       },
@@ -2774,6 +2775,12 @@ export const fr: EnShape = {
     },
   },
   dashboard: {
+    filterBar: {
+      all: 'Tous',
+      pickDateRange: 'Choisir une période',
+      label: { period: 'Période', test: 'Test', priority: 'Priorité' },
+      preset: { today: "Aujourd'hui", last7: '7 derniers jours', last30: '30 derniers jours', thisMonth: 'Ce mois-ci' },
+    },
     dataLimit: {
       notAvailable: 'Non disponible avec votre limite de données',
     },

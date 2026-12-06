@@ -128,8 +128,14 @@ describe('TermsTable', () => {
 
     expect(await screen.findByRole('menuitem', { name: /import terms/i })).toBeInTheDocument();
     const template = screen.getByRole('menuitem', { name: /download template/i });
-    expect(template).toHaveAttribute('download');
-    fireEvent.click(screen.getByRole('menuitem', { name: /new term/i }));
+    // A plain link cannot carry the sign-in token, so the template is fetched with it and saved.
+    expect(template).not.toHaveAttribute('href');
+    const download = vi.spyOn(api, 'downloadTermsTemplate').mockResolvedValue(undefined);
+    fireEvent.click(template);
+    await waitFor(() => expect(download).toHaveBeenCalledWith('sys1'));
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    if (!screen.queryByRole('menuitem', { name: /new term/i })) fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /new term/i }));
     expect(onOpenTerm).toHaveBeenCalledWith(null);
   });
 });

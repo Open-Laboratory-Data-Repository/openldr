@@ -18,8 +18,8 @@ import {
   importTerms,
   importValueSet,
   listOntologyDistributions,
-  termsTemplateUrl,
-  valueSetExportUrl,
+  downloadTermsTemplate,
+  downloadValueSetExport,
   publisherDeletionImpact,
   systemDeletionImpact,
   uploadTerminologyDistribution,
@@ -794,8 +794,8 @@ export function Terminology(): JSX.Element {
                           >
                             Import terms...
                           </DropdownMenuItem>
-                          <DropdownMenuItem disabled={!selectedSystem} asChild>
-                            <a href={selectedSystem ? termsTemplateUrl(selectedSystem.id) : '#'} download className="text-inherit no-underline">Download template</a>
+                          <DropdownMenuItem disabled={!selectedSystem} onSelect={() => { if (selectedSystem) downloadTermsTemplate(selectedSystem.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>
+                            Download template
                           </DropdownMenuItem>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
@@ -913,8 +913,8 @@ export function Terminology(): JSX.Element {
                                       <DropdownMenuSubTrigger>Terms</DropdownMenuSubTrigger>
                                       <DropdownMenuSubContent>
                                         <DropdownMenuItem onClick={() => openTermImport(s)}>Import</DropdownMenuItem>
-                                        <DropdownMenuItem asChild>
-                                          <a href={termsTemplateUrl(s.id)} download className="text-inherit no-underline">Download template</a>
+                                        <DropdownMenuItem onSelect={() => { downloadTermsTemplate(s.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>
+                                          Download template
                                         </DropdownMenuItem>
                                       </DropdownMenuSubContent>
                                     </DropdownMenuSub>
@@ -1027,7 +1027,7 @@ export function Terminology(): JSX.Element {
                                   <DropdownMenuContent align="end">
                                     <DropdownMenuItem onClick={() => void openValueSet(vs.id)}>{vs.immutable ? 'View' : 'Edit'}</DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => void handleValueSetDuplicate(vs.id)}>Duplicate</DropdownMenuItem>
-                                    <DropdownMenuItem asChild><a href={valueSetExportUrl(vs.id)} download>Export</a></DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => { downloadValueSetExport(vs.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>Export</DropdownMenuItem>
                                     {!vs.immutable && (<><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handleValueSetDelete(vs)}>Delete</DropdownMenuItem></>)}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
@@ -1118,7 +1118,7 @@ export function Terminology(): JSX.Element {
                   setEditingValueSet(null);
                 }}
                 onExport={(id) => {
-                  window.location.href = valueSetExportUrl(id);
+                  downloadValueSetExport(id).catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
                 }}
                 onDelete={(id) => {
                   const vs = valueSets.find((v) => v.id === id);

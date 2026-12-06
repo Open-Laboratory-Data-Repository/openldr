@@ -2,7 +2,7 @@
 
 Setup checks reviews the services and settings this installation needs. Use it after installation or configuration changes, then follow the advice beside each warning or failure.
 
-You need View settings. Changing a linked setting may need another permission. These checks use the same list as `openldr doctor`. Read [Start here](/docs/start-here) for command-line setup.
+You need View settings. Changing a linked setting may need another permission. These checks use the same list as `openldr doctor`, with one difference. The command cannot see whether the last sync cycle failed, because that history lives in the running server. It shows the sync check as SKIP with a note, and this page shows the result. Read [Start here](/docs/start-here) for command-line setup.
 
 Use your own installation results. The pictures show an isolated development installation with deliberate missing configuration. No sample data is required.
 

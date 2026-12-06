@@ -110,7 +110,7 @@ Sélectionnez **Close** en haut à droite pour quitter sans enregistrer de modif
 
 Créez un système de codes si la liste nécessaire n'existe pas encore. Choisissez d'abord son éditeur. Les captures utilisent System et laissent Active coché.
 
-**System code** est l'identifiant court. Il ne peut plus être modifié après la création. **System name** est le nom lisible. **Canonical URL** identifie la liste lors des échanges avec d'autres systèmes. Ce champ peut rester vide pour une liste personnalisée.
+**System code** est l'identifiant court. Il ne peut plus être modifié après la création. **System name** est le nom lisible. **Canonical URL** identifie la liste lors des échanges avec d'autres systèmes. Ce champ peut rester vide pour une liste personnalisée. OpenLDR remplit alors `urn:openldr:cs:` suivi du code du système, pour que la liste puisse contenir des termes.
 
 ### 1. Ouvrir le menu de la page
 
@@ -144,7 +144,7 @@ Saisissez le nom à afficher dans **System name**.
 
 ### 6. Saisir son URL canonique si nécessaire
 
-Saisissez l'identifiant utilisé par votre organisation dans **Canonical URL**. Pour une liste personnalisée, vous pouvez laisser ce champ vide.
+Saisissez l'identifiant utilisé par votre organisation dans **Canonical URL**. Pour une liste personnalisée, vous pouvez laisser ce champ vide. OpenLDR remplit `urn:openldr:cs:` et le code du système.
 
 ![Capture de Studio : Saisir son URL canonique si nécessaire](terminology-guide-system-url.png)
 

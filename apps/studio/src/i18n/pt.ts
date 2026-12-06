@@ -1055,6 +1055,7 @@ export const pt: EnShape = {
         connectorFailed: "Um conector não responde. Execute Testar ou Diagnosticar nele.",
         syncIncomplete: "A sincronização está ligada mas não tem URL do central ou identificador do local. Complete as definições, ou desligue a sincronização.",
         syncFailing: "O último ciclo de sincronização falhou. A página de sincronização mostra porquê.",
+        syncHistoryElsewhere: "O histórico de sincronização está no servidor em execução, e a linha de comandos não o tem. Abra Definições, Verificações de configuração para ver se o último ciclo falhou.",
         facilitiesUnmatched: "Algumas unidades de saúde nos dados recebidos não correspondem a nenhuma unidade do registo, por isso os relatórios não conseguem situar os seus resultados. Abra Unidades, Observadas, e associe cada uma a uma unidade do registo.",
         checkError: "Não foi possível executar esta verificação. O registo do servidor tem o motivo.",
       },
@@ -2774,6 +2775,12 @@ export const pt: EnShape = {
     },
   },
   dashboard: {
+    filterBar: {
+      all: 'Todos',
+      pickDateRange: 'Escolher um período',
+      label: { period: 'Período', test: 'Teste', priority: 'Prioridade' },
+      preset: { today: "Hoje", last7: 'Últimos 7 dias', last30: 'Últimos 30 dias', thisMonth: 'Este mês' },
+    },
     dataLimit: {
       notAvailable: 'Não disponível com o seu limite de dados',
     },

@@ -110,7 +110,7 @@ Select **Close** at the top right to leave without saving changes.
 
 Create a code system when your lab needs a list that does not already exist. Choose its publisher first. The screenshots use System and leave Active checked.
 
-**System code** is the short identifier and cannot be changed after creation. **System name** is the readable name. A **Canonical URL** identifies the list when codes are shared with other systems. It can be left blank for a custom list.
+**System code** is the short identifier and cannot be changed after creation. **System name** is the readable name. A **Canonical URL** identifies the list when codes are shared with other systems. It can be left blank for a custom list. OpenLDR then fills in `urn:openldr:cs:` followed by the system code, so the list can hold terms.
 
 ### 1. Open the page dots menu
 
@@ -144,7 +144,7 @@ Enter the name people should see in **System name**.
 
 ### 6. Enter its canonical URL, if needed
 
-Enter the identifier your organization uses in **Canonical URL**, or leave it blank for a custom list.
+Enter the identifier your organization uses in **Canonical URL**, or leave it blank for a custom list. OpenLDR fills in `urn:openldr:cs:` and the system code.
 
 ![Use a stable canonical URL when sharing these codes with other systems.](terminology-guide-system-url.png)
 

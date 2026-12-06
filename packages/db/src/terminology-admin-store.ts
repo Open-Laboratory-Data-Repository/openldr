@@ -125,6 +125,17 @@ function pubContentHash(r: { name: string; role: string; icon: string | null; ma
   const mp = typeof r.match_prefixes === 'string' ? JSON.parse(r.match_prefixes) : (r.match_prefixes ?? []);
   return canonicalHash({ name: r.name, role: r.role, icon: r.icon, matchPrefixes: mp, sortOrder: r.sort_order });
 }
+/**
+ * A code system with no canonical URL cannot hold terms: every term is stored under the system's url,
+ * and the term routes refuse a system that has none. The Terminology guide lets a custom list leave
+ * the URL blank, so a blank URL gets this default from the system code. `urn:openldr:cs:` is the
+ * same prefix the shipped custom code systems use.
+ */
+export function defaultSystemUrl(systemCode: string): string {
+  const slug = systemCode.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return `urn:openldr:cs:${slug || 'custom'}`;
+}
+
 function csContentHash(r: { system_code: string; system_name: string; url: string | null; system_version: string | null; description: string | null; active: boolean; publisher_id: string | null }): string {
   return canonicalHash({
     systemCode: r.system_code, systemName: r.system_name, url: r.url, systemVersion: r.system_version,
@@ -616,14 +627,15 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
         return db.transaction().execute(async (trx) => {
           try {
             await trx.insertInto('coding_systems').values({
-              id, system_code: input.systemCode, system_name: input.systemName, url: input.url ?? null,
+              id, system_code: input.systemCode, system_name: input.systemName,
+              url: input.url?.trim() || defaultSystemUrl(input.systemCode),
               system_version: input.systemVersion ?? null, description: input.description ?? null,
               active: input.active, publisher_id: input.publisherId ?? null, seeded: false,
             }).execute();
           } catch (err) {
             const e = err as { code?: string; message?: string };
             const isUnique = e.code === '23505' || /unique|duplicate/i.test(e.message ?? '');
-            if (isUnique) throw new TerminologyAdminError(`duplicate code system url: ${input.url}`, 'conflict');
+            if (isUnique) throw new TerminologyAdminError(`duplicate code system url: ${input.url?.trim() || defaultSystemUrl(input.systemCode)}`, 'conflict');
             throw err;
           }
           const row = await trx.selectFrom('coding_systems').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
@@ -632,7 +644,7 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
         });
       },
       async update(id, input) {
-        const existing = await db.selectFrom('coding_systems').select(['id', 'url', 'kind']).where('id', '=', id).executeTakeFirst();
+        const existing = await db.selectFrom('coding_systems').select(['id', 'url', 'kind', 'system_code']).where('id', '=', id).executeTakeFirst();
         if (!existing) throw new TerminologyAdminError(`coding system not found: ${id}`, 'not-found');
         // ⛔ Only a URL CHANGE is refused, and only when facilities are already filed under the old
         // url. Name, version, description, contact, jurisdiction, publisher and active stay editable
@@ -640,7 +652,8 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
         // hashed from, so it is the only one whose edit orphans them. Checked here, before the
         // transaction opens, because pg-mem does not roll back on a thrown error. It carries the
         // same unclosed race window described on `delete` below.
-        const nextUrl = input.url ?? null;
+        // A blank URL keeps the system's current one, or fills the default when it has none.
+        const nextUrl = input.url?.trim() || existing.url || defaultSystemUrl(existing.system_code);
         if (nextUrl !== existing.url) {
           const facilityCount = await facilitiesFiledUnder(existing);
           if (facilityCount > 0) {
@@ -655,7 +668,7 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
         return db.transaction().execute(async (trx) => {
           // system_code is immutable on update (the UI disables it).
           await trx.updateTable('coding_systems').set({
-            system_name: input.systemName, url: input.url ?? null, system_version: input.systemVersion ?? null,
+            system_name: input.systemName, url: nextUrl, system_version: input.systemVersion ?? null,
             description: input.description ?? null, active: input.active, publisher_id: input.publisherId ?? null,
           }).where('id', '=', id).execute();
           const row = await trx.selectFrom('coding_systems').selectAll().where('id', '=', id).executeTakeFirstOrThrow();

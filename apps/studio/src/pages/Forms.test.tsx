@@ -46,6 +46,7 @@ describe('Forms page', () => {
     vi.spyOn(api, 'publishForm').mockResolvedValue({ ...form, status: 'published', schema: importedSchema, targetPages: ['forms'], createdAt: form.updatedAt });
     vi.spyOn(api, 'deleteForm').mockResolvedValue();
     vi.spyOn(api, 'exportFormBundle').mockResolvedValue(undefined);
+    vi.spyOn(api, 'downloadFormQuestionnaire').mockResolvedValue(undefined);
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
   });
@@ -174,7 +175,10 @@ describe('Forms page', () => {
 
     fireEvent.pointerDown(screen.getByRole('button', { name: /actions for specimen intake/i }), { button: 0, ctrlKey: false, pointerType: 'mouse' });
     if (!screen.queryByText('Export')) fireEvent.keyDown(screen.getByRole('button', { name: /actions for specimen intake/i }), { key: 'Enter' });
-    expect(await screen.findByRole('menuitem', { name: 'Export' })).toHaveAttribute('href', '/api/forms/form-1/questionnaire');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export' }));
+    await waitFor(() => expect(api.downloadFormQuestionnaire).toHaveBeenCalledWith('form-1', 'Specimen intake'));
+    fireEvent.pointerDown(screen.getByRole('button', { name: /actions for specimen intake/i }), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    if (!screen.queryByText('Delete')) fireEvent.keyDown(screen.getByRole('button', { name: /actions for specimen intake/i }), { key: 'Enter' });
 
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     fireEvent.click(await screen.findByRole('button', { name: /^delete$/i }));

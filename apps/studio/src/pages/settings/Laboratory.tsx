@@ -233,7 +233,13 @@ export function Laboratory(): JSX.Element {
             ? <img src={logo} alt={t('settings.laboratory.logo')} className="h-12 w-12 border border-border object-contain" />
             : <div className="flex h-12 w-12 items-center justify-center border border-dashed border-border text-[10px] text-muted-foreground">—</div>}
           <input ref={fileRef} type="file" data-testid="logo-file" aria-label={t('settings.laboratory.chooseLogo')}
-            className="hidden" accept={meta.logo.mimeTypes.join(',')} onChange={(e) => onLogoFile(e.target.files?.[0])} />
+            className="hidden" accept={meta.logo.mimeTypes.join(',')} onChange={(e) => {
+              const input = e.target;
+              onLogoFile(input.files?.[0]);
+              // Reset so choosing the same file again fires change. After Clear the browser still holds
+              // the old file, sees no difference, and does nothing.
+              input.value = '';
+            }} />
           <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
             {t('settings.laboratory.chooseLogo')}
           </Button>

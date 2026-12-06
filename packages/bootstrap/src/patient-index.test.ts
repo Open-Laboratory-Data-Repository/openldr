@@ -94,6 +94,18 @@ describe('patient index: list', () => {
     expect((await index.list({ ...Q, q: 'MPI-000' }, { unmask: false })).rows).toEqual([]);
   });
 
+  it('finds a patient by first and last name typed together, in either order', async () => {
+    // The Workflows guide tells the tester to search "Docs Example": a first name and a surname.
+    // Each word has to match; the phrase as a whole sits in no single column.
+    const { index } = await build();
+    for (const q of ['John Mwanza', 'mwanza john', 'jo mwa']) {
+      expect((await index.list({ ...Q, q }, { unmask: true })).rows.map((r) => r.id), q).toEqual(['hl7-111']);
+    }
+    expect((await index.list({ ...Q, q: 'John Banda' }, { unmask: true })).rows).toEqual([]);
+    // A masked user still gets nothing for a partial name.
+    expect((await index.list({ ...Q, q: 'John Mwanza' }, { unmask: false })).rows).toEqual([]);
+  });
+
   it('lets an unmasked user search part of a name or patient_guid, case-insensitively', async () => {
     const { index } = await build();
     expect((await index.list({ ...Q, q: 'mwan' }, { unmask: true })).rows.map((r) => r.id)).toEqual(['hl7-111']);

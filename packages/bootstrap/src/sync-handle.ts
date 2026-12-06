@@ -67,7 +67,8 @@ interface WorkerRef {
  *  through these getters on every call (rather than capturing fixed values at construction) is what
  *  lets a Settings toggle take effect on the SAME handle instance without a restart. */
 export type SyncRuntimeView = Pick<SyncRuntime,
-  'isEnabled' | 'mode' | 'centralUrl' | 'siteId' | 'pushWorker' | 'pullWorker' | 'retryQuarantine'>;
+  'isEnabled' | 'mode' | 'centralUrl' | 'siteId' | 'pushWorker' | 'pullWorker' | 'retryQuarantine'>
+  & Partial<Pick<SyncRuntime, 'planWorker'>>;
 
 export function createSyncHandle(opts: {
   db: Kysely<InternalSchema>;
@@ -88,6 +89,9 @@ export function createSyncHandle(opts: {
   const fireWorkers = (): void => {
     opts.runtime.pushWorker()?.trigger();
     opts.runtime.pullWorker()?.trigger();
+    // The plan worker fetches central's plans and user requests. Sync now left it out, so they only
+    // arrived at the next interval, or when the sync settings were saved again.
+    opts.runtime.planWorker?.()?.trigger();
   };
   const cursorRow = (consumer: string) =>
     opts.db
