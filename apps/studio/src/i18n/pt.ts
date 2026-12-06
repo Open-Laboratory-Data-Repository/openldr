@@ -2167,7 +2167,7 @@ export const pt: EnShape = {
     hintCategory: 'O LOINC sugere {{name}}.',
     hintClass: 'A classe LOINC {{class}} não corresponde a nenhuma categoria aqui.',
     hintSpecimens: 'O LOINC sugere {{names}}.',
-    hintSpecimenMap: 'Associe um tipo de amostra ao seu código SNOMED em Terminologia, e ele fica marcado sozinho.',
+    hintSpecimenMap: 'Se um dos seus tipos de amostra é a amostra indicada aqui, ligue-o a esse código SNOMED em Terminologia, e uma escolha encontra-o. Uma substância não precisa de ligação.',
     hintPanel_one: 'Este código LOINC é um painel de {{count}} teste. Preencher a partir do painel adiciona-o.',
     hintPanel_other: 'Este código LOINC é um painel de {{count}} testes. Preencher a partir do painel adiciona-os.',
     hintResult: 'Campo de resultado do LOINC: {{name}}{{unit}}.',

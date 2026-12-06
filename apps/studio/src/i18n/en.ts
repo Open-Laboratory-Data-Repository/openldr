@@ -2178,7 +2178,7 @@ export const en = {
     hintCategory: 'LOINC suggests {{name}}.',
     hintClass: 'LOINC class {{class}} matches no category here.',
     hintSpecimens: 'LOINC suggests {{names}}.',
-    hintSpecimenMap: 'Map a specimen type to its SNOMED code in Terminology, and it is ticked by itself.',
+    hintSpecimenMap: 'If one of your specimen types is the specimen named here, link it to that SNOMED code in Terminology, and a pick finds it. A substance needs no link.',
     hintPanel_one: 'This LOINC code is a panel of {{count}} test. Fill from panel adds it.',
     hintPanel_other: 'This LOINC code is a panel of {{count}} tests. Fill from panel adds them.',
     hintResult: "LOINC's result field: {{name}}{{unit}}.",
