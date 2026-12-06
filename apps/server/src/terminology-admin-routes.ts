@@ -134,7 +134,7 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
   async function systemInfo(id: string): Promise<{ url: string; systemCode: string }> {
     const sys = (await admin.codingSystems.list()).find((s) => s.id === id || s.url === id);
     if (!sys || !sys.url) {
-      throw Object.assign(new Error(`coding system has no url: ${id}`), { name: 'TerminologyAdminError', kind: 'not-found' as const });
+      throw Object.assign(new Error(`coding system has no url: ${id}. Open Edit on the code system and save it; a blank Canonical URL fills in by itself.`), { name: 'TerminologyAdminError', kind: 'not-found' as const });
     }
     return { url: sys.url, systemCode: sys.systemCode };
   }
