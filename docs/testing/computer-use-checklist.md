@@ -96,15 +96,15 @@ Each run keeps this block up to date, so a power cut or a new session can pick i
 | | Claude | Codex |
 |---|---|---|
 | Model (exact ID) | claude-sonnet-5-5 | gpt-6.2-sol |
-| Started (date, time) | 2026-12-03 18:28 | 2026-12-04 00:41 EAT |
-| Install kind and settings | server, --auth local --seedless --dir ~/cu-test/site, ports 8081/8444; preflight OK (releases 0.1.17/0.1.18, ports free, no ~/cu-test, no desktop/launcher data folder) | Preflight passed. OpenSSL verified both signed release manifests. The 0.1.17 API image resolved. All seven test ports were free. No prior Codex log, scratch folder, desktop data, or launcher data. Site used local sign-in and --seedless on 8081/8444. Central used Keycloak on 8082/8445. SQL Server evaluation used 8083/8446. The standalone launcher used 3100. |
-| Last row done | U6 | U6 |
-| Stopped at (if stopped) | not stopped; ran to the end | Ran through U6. |
-| OpenLDR build (version, image tag) | 0.1.17, images ghcr.io/open-laboratory-data-repository/openldr-*:0.1.17; desktop 0.1.17; launcher source tag v0.1.17 | Docker image tag 0.1.17, desktop 0.1.17, and source launcher tag v0.1.17. Planned update target 0.1.18. |
-| Plugin, pack and fixture versions | lab-bench 0.6.2 (local bundle) and 0.7.0 (default registry); no content or profile pack installed; fixtures at 3243041e8 | Installed lab-bench 0.6.2 from the local bundle and 0.7.0 from Default registry. No profile pack available. Fixtures at b0304a7a3. |
-| Rows attempted | 182 rows scored; 161 tried, 21 blocked | 182 rows scored. 160 tried and 22 blocked. |
-| Total score | 137 | 130 |
-| PASS / FAIL / BUG / BLOCKED counts | 144 / 7 / 10 / 21 | 140 / 10 / 10 / 22 |
+| Started (date, time) | 2026-12-04 14:39 EAT | 2026-12-04 18:27 EAT |
+| Install kind and settings | server, --version 0.1.19 --auth local --seedless --dir ~/cu-test/site, ports 8081/8444. Preflight OK: v0.1.19 and v0.1.20 published, SHA256SUMS and IMAGES signatures verified against the trusted key, fixtures diff empty, all test ports free, no ~/cu-test, no desktop or launcher data folder (an Electron profile ~/.config/openldr-desktop from 2026-12-04 02:21 and the operator's openldr-desktop-spike from November are present; neither is a folder the guides name); previous claude.log and evidence moved aside | Installed the site with `--version 0.1.19 --auth local --seedless --dir ~/cu-test/site --http-port 8081 --https-port 8444`. Both releases were published. OpenSSL verified both SHA256SUMS and IMAGES signatures for each release against the trusted key. All six image tags per release matched the signed digests. All seven test ports were free. `rmdir` removed the empty `~/cu-test` directory before preflight. No Codex log or documented desktop or launcher data folder was present. An older `~/.config/openldr-desktop` profile exists outside the documented data paths. Central used Keycloak on 8082/8445. The evaluation peer used 8083/8446. Desktop used its automatic local port 46875 and shared on 3443. Standalone used 3100. |
+| Last row done | U7 | U7 |
+| Stopped at (if stopped) | Not stopped. Ran from A1 through U7, finished 2026-12-04 17:50 EAT | Finished A1 through U7 on 2026-12-04 at 20:55 EAT. The tool session disconnected during X2 and resumed after the site rolled back. This interrupted progress logging until the tool returned. |
+| OpenLDR build (version, image tag) | 0.1.19 (update target 0.1.20) | Docker site and central started on 0.1.19. Desktop updated from 0.1.19 to 0.1.20. The Docker update to 0.1.20 rolled back to 0.1.19. Standalone source tag v0.1.19. |
+| Plugin, pack and fixture versions | lab-bench 0.6.2 from the local bundle and 0.7.0 from Default registry; ui-reference 0.1.0; my own lab-hello 0.1.0 and my-pack 0.1.0 (Y3, Y5). No profile pack available. Fixtures at 68efeed28. | Lab Bench 0.6.2 from the local bundle, 0.7.0 from Default registry, rollback to 0.6.2, and 0.7.0 for Y6 through Y8. ui-reference 0.1.0, lab-hello 0.1.0 and my-pack 0.1.0. No profile pack was available. Fixtures at `68efeed28`. `git diff --stat v0.1.19 HEAD -- examples apps/web/public/docs-samples` printed nothing. |
+| Rows attempted | 197 rows scored. 195 tried and 2 blocked. | 197 scored. 194 tried and 3 blocked. |
+| Total score | 172 | 166 |
+| PASS / FAIL / BUG / BLOCKED counts | 177 / 5 / 13 / 2 | 174 / 8 / 12 / 3 |
 
 Run order is the order of this file. "Needs" lists the rows a row depends on; A rows are needed by
 everything.
@@ -123,7 +123,7 @@ everything.
 | A6 | First run: name the laboratory. | The name shows where the guide says. | A5 | PASS | PASS |
 | A7 | First run: load the sample data (the install was seedless). | Sample data loads; dashboards show numbers. | A5 | PASS | PASS |
 | A9 | Sign in to the CLI as the admin (web guide "CLI access", `openldr login`). | `openldr whoami` names the admin. | A5 | PASS | PASS |
-| A8 | Read the setup checks, follow one warning, run the checks again. | The report shows; the fixed warning clears. | A5 | PASS | PASS |
+| A8 | Read the setup checks, follow one warning, run the checks again. | The report shows; the fixed warning clears. | A5 | PASS (ran after G6: mapping all four facilities cleared the one warning; Setup checks show All checks passed) | PASS |
 
 ## B. Your own account
 
@@ -131,7 +131,7 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | B1 | Change your password, sign out, sign in with the new one. | The old password is refused, the new one works. | A5 | PASS | PASS |
 | B2 | Sign in with a wrong password several times. | Sign-in is refused; the lock message matches the guide. | A5 | PASS | PASS |
-| B3 | Change language to French, then Portuguese, then back to English. | The whole UI switches each time; no raw `{keys}` show. | A5 | BUG: Dashboard in French/Portuguese keeps English page title "Dashboard", "Pick a date range" and "All" (B3-french-dashboard.png); the guide says some pages still have English text | BUG: Dashboard retained "Dashboard", "Pick a date range" and "All" in French and Portuguese. See B3-french-dashboard.png. |
+| B3 | Change language to French, then Portuguese, then back to English. | The whole UI switches each time; no raw `{keys}` show. | A5 | BUG: in French and Portuguese the Dashboard keeps English page title "Dashboard", "Period", "Test", "Priority", "Pick a date range" and "All" (B3-french-dashboard.png); the user-preferences guide says some pages still have English text | BUG: Switched Studio to French and Portuguese. The Dashboard still showed "Dashboard", "Period" and "Priority" in both languages. Returned to English. B3-french-dashboard.png. |
 | B4 | Switch light and dark theme. | The theme changes and stays after a reload. | A5 | PASS | PASS |
 | B5 | Choose which page opens first; sign out and in. | That page opens after sign-in. | A5 | PASS | PASS |
 | B6 | Collapse and expand the sidebar for more room. | The page widens; the choice is remembered. | A5 | PASS | PASS |
@@ -143,49 +143,49 @@ everything.
 | C1 | Create a user `tech1` with role Lab technician and a temporary password. | The user is listed with that role. | A5 | PASS | PASS |
 | C2 | Sign in as `tech1` with the temporary password. | Studio asks for a new password before anything else. | C1 | PASS | PASS |
 | C3 | Set the new password as `tech1`. | Sign-in works; only lab-technician pages show. | C2 | PASS | PASS |
-| C4 | As admin, edit `tech1`'s profile and add a second role. | The change saves and shows on the user. | C1 | BUG: profile edit saved, but Edit user offers one Role only; a second role added with `openldr user assign-role` (data_analyst on top of lab_technician) does not show on the user: sheet and tech1 menu show only Data Analyst (C4-edit-user.png) | BUG: Users saved the profile edit. Edit user showed only Data Analyst after the CLI added that role to Lab Technician. See C4-edit-user.png. |
+| C4 | As admin, edit `tech1`'s profile and add a second role. | The change saves and shows on the user. | C1 | FAIL: Studio keeps one role per person (the Users guide says so), so the step cannot be done in Studio. A second role came from the CLI and Edit user shows only the first. Not a bug; the checklist step is wrong (code review 2026-12-06) | FAIL: Studio keeps one role per person (the Users guide says so), so the step cannot be done in Studio. A second role came from the CLI and Edit user shows only the first. Not a bug; the checklist step is wrong (code review 2026-12-06) |
 | C5 | Disable `tech1`; try to sign in as `tech1`. | Sign-in is refused. | C1 | PASS | PASS |
 | C6 | Restore `tech1`; sign in again. | Sign-in works. | C5 | PASS | PASS |
 | C7 | Reset `tech1`'s password. | A new temporary password is shown once; it works and forces a change. | C1 | PASS | PASS |
 | C8 | End `tech1`'s sessions while `tech1` is signed in (second browser). | `tech1`'s open session stops working. | C1 | PASS | PASS |
 | C9 | Make an access key for a user; revoke it. | The key shows once; after revoke, the check the guide gives refuses it. | C1, A9 | PASS | PASS |
-| C11 | Inspect a role before changing it. | Its permissions and members show. | A5 | PASS | PASS |
+| C11 | Inspect a role before changing it. | Its permissions and members show. | A5 | PASS (permissions show in the role sheet; members show as a count in the list) | PASS |
 | C12 | Create a role with chosen permissions; give it to a user. | The user sees only what the role allows. | C1 | PASS | PASS |
 | C13 | Change the role's description and permissions. | The change takes effect for its user. | C12 | PASS | PASS |
 | C16 | Create a sidebar layout for a team; give it to a role. | Users with that role see that sidebar. | C12 | PASS | PASS |
 | C17 | Change the layout; choose a layout for yourself; return to the role default. | Each change shows in the sidebar. | C16 | PASS | PASS |
 | C18 | Remove the unused layout. | It is gone from the list. | C16 | PASS | PASS |
-| C19 | Create a throwaway role `temp-role`, give it to a user, then delete the role. | It is gone; its user falls back as the guide says. | C1 | PASS | PASS |
+| C19 | Create a throwaway role `temp-role`, give it to a user, then delete the role. | It is gone; its user falls back as the guide says. | C1 | PASS (after deletion tech1 loses its permissions and sees only Docs, as the Roles guide says) | PASS |
 
 ## D. Laboratory, settings and data exposure
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | D1 | Save the laboratory details (name, address, contact, country, timezone). | They save and show again after reload. | A5 | PASS | PASS |
-| D2 | Upload a laboratory logo; remove it; upload again. | The logo shows and is removed as asked. | D1 | PASS | PASS |
+| D2 | Upload a laboratory logo; remove it; upload again. | The logo shows and is removed as asked. | D1 | BUG: Settings > Laboratory > Logo: after Clear, choosing the same file again does nothing. The file input is never reset, so the browser sends no change event (Laboratory.tsx:235). Found by Codex; my first PASS missed it | BUG: Laboratory > Logo accepted the file and cleared it. Choosing the same file again showed no preview or message until I reloaded Laboratory. D2-logo-reupload.png. |
 | D3 | Read the running version and update state. | Version and update state show. | A5 | PASS | PASS |
 | D4 | Turn automatic update checks off and on. | The setting changes and stays. | A5 | PASS | PASS |
 | D5 | Change a runtime limit. | The new value saves and shows. | A5 | PASS | PASS |
 | D6 | Change incoming-data validation level. | The level saves; it is shown as set. | A5 | PASS | PASS |
 | D7 | Hide an extra dashboard column in Data exposure; discard an unsaved change. | The hide saves; the discarded change does not. | A5 | PASS | PASS |
 | D8 | Show a personally identifying column (with the PII approval), then hide it again. | The warning appears; both changes save. | A5 | PASS | PASS |
-| D9 | Read the Environment page. | The install's values show; secrets are not shown. | A5 | PASS (no separate Environment page: Settings > General > About shows version, environment and license, no secrets) | PASS |
+| D9 | Read the Environment page. | The install's values show; secrets are not shown. | A5 | PASS (no separate Environment page; Settings > General > About shows version, environment and license, no secrets) | PASS |
 | D10 | Feature flags: turn "Dashboard raw SQL" on, check the save message; turn it off; turn it on again for L3. | Each change saves and takes effect. | A5 | PASS | PASS |
 
 ## E. Terminology
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| E1 | Open the ontology browser and search for a term. | Results show. | A7 | BLOCKED by E9 (the ontology browser needs a loaded distribution; none could be imported) | FAIL: Studio requires an imported ontology. The checklist puts the distribution imports after this row. |
-| E2 | Browse a hierarchy; read and copy a concept. | The concept's details show; copy works. | E1 | BLOCKED by E9 (the ontology browser needs a loaded distribution; none could be imported) | BLOCKED by E1 (no imported ontology to browse) |
+| E1 | Open the ontology browser and search for a term. | Results show. | A7, E9, E10 | PASS (ran after E9/E10, which load the ontology) | FAIL: The guide requires an imported ontology. LOINC and SNOMED CT had no code systems before the E9 and E10 imports. |
+| E2 | Browse a hierarchy; read and copy a concept. | The concept's details show; copy works. | E1 | PASS | BLOCKED by E1 (no imported ontology to browse) |
 | E3 | Find a code and read its details. | Code details show. | A7 | PASS | PASS |
 | E4 | Create a code system for your own list. | It is listed. | A5 | PASS | PASS |
-| E5 | Add a term; change its display name. | The term shows with the new name. | E4 | BUG: in a new code system made as E4 says (no Canonical URL), New term > Create stores nothing and the term list says "Could not load this list. Reload the page to try again." (GET /api/terminology/systems/cs-.../terms 404), also after reload (E5-list-error.png) | BUG: New term in CODEX-PRACTICE failed with "create term failed: coding system has no url". The system saved with its optional URL blank. See E5-term-list.png. |
-| E6 | Import several terms from a file. | The terms are added; the count matches the file. | E4 | BUG: Term actions > Import terms with examples/terminology/terms.csv into the E4 code system: POST .../terms/import answers 404, no message on screen, 0 terms (E5-list-error.png) | BUG: Import terms in CODEX-PRACTICE rejected terms.csv with "import terms failed: coding system has no url". See E6-import-terms.png. |
+| E5 | Add a term; change its display name. | The term shows with the new name. | E4 | BUG: in a new code system made as E4 says (Canonical URL left blank, which the Terminology guide allows), the term list says "Could not load this list" with toast "search terms failed: coding system has no url: cs-...", and New term > Create fails with "create term failed: coding system has no url"; nothing is stored (E5-list-error.png) | BUG: CODEX-LOCAL > New term > Create showed "create term failed: coding system has no url". The form allows a blank Canonical URL for custom systems. E5-create-term.png, E5-term-list.png. |
+| E6 | Import several terms from a file. | The terms are added; the count matches the file. | E4 | BUG: Term actions > Import terms with examples/terminology/terms.csv into the E4 code system fails with "import terms failed: coding system has no url: cs-..."; 0 terms (E6-import-terms.png) | BUG: CODEX-LOCAL > Import terms rejected terms.csv with "import terms failed: coding system has no url". The list stayed at 0 terms. E6-import-terms.png. |
 | E7 | See which codes a value set allows. | The codes show. | A7 | PASS | PASS |
-| E8 | Create an allowed-code list (value set). | It is listed with the chosen codes. | E5 | BLOCKED by E5 (new code system cannot take terms) | BLOCKED by E5 (the new code system rejected its terms) |
-| E9 | Import LOINC 2.82 with Studio's "Import distribution" (in-app guide "Terminology"), from the LOINC zip in the fixtures; accept the licence as the importer asks. | The import finishes; a LOINC code (for example 718-7) can be found with its name. | A5 | FAIL: cu-browser denied the upload (zip is outside its allowed roots; fixtures may not be copied), so the import could not be started in Studio | FAIL: The browser refused the fixture because it is outside the allowed upload roots. |
-| E10 | Import SNOMED CT (international, June 2026) the same way, from its zip in the fixtures. | The import finishes; the ontology browser finds a SNOMED concept (for example 119297000, Blood specimen) and shows its hierarchy. | A5 | FAIL: cu-browser denied the upload (zip is outside its allowed roots; fixtures may not be copied), so the import could not be started in Studio | FAIL: The browser refused the fixture because it is outside the allowed upload roots. |
+| E8 | Create an allowed-code list (value set). | It is listed with the chosen codes. | E5 | BLOCKED by E5 (the new code system cannot take terms) | BLOCKED by E5 (the new code system rejected terms) |
+| E9 | Import LOINC 2.82 with Studio's "Import distribution" (in-app guide "Terminology"), from the LOINC zip in the fixtures; accept the licence as the importer asks. | The import finishes; a LOINC code (for example 718-7) can be found with its name. | A5 | PASS (imported by 15:01; 718-7 found as Hemoglobin [Mass/volume] in Blood) | PASS |
+| E10 | Import SNOMED CT (international, June 2026) the same way, from its zip in the fixtures. | The import finishes; the ontology browser finds a SNOMED concept (for example 119297000, Blood specimen) and shows its hierarchy. | A5 | PASS (imported 532824 concepts by 15:01; 119297000 Blood specimen found and shown in the hierarchy) | PASS |
 
 ## F. Test catalog
 
@@ -200,11 +200,11 @@ everything.
 | F7 | Set a reference band; limit a range by country, dates or pregnancy. | The ranges save and show. | F6 | PASS | PASS |
 | F8 | Add critical limits to a reference band. | They save and show. | F7 | PASS | PASS |
 | F9 | Set the turnaround time; review. | It saves. | F1 | PASS | PASS |
-| F10 | Add a new test and fill it from LOINC 2093-3 (Cholesterol), as "Fill a test from LOINC" says; then add a result field from the test and link a result field to LOINC. | Name and short name fill from LOINC; a category is chosen or shown as suggested; the matching specimen types (Serum, Plasma) are ticked or shown as suggested; the Cholesterol result field is added with LOINC's unit; all of it saves. | F1, E9 | BLOCKED by E9 (upload outside the browser tool's roots) | BLOCKED by E9 (LOINC archive upload denied by the browser) |
-| F11 | Add another code for the test. | The code shows on the test. | F1 | PASS | PASS |
+| F10 | Add a new test and fill it from LOINC 2093-3 (Cholesterol), as "Fill a test from LOINC" says; then add a result field from the test and link a result field to LOINC. | Name and short name fill from LOINC; a category is chosen or shown as suggested; the matching specimen types (Serum, Plasma) are ticked or shown as suggested; the Cholesterol result field is added with LOINC's unit; all of it saves. | F1, E9 | BUG: LOINC 2093-3 filled name, short name, category and the Cholesterol result field (mg/dL), and it all saved and linked, but neither Serum nor Plasma was ticked or shown as suggested: only "Serum or plasma" showed suggested, with "LOINC suggests Plasma (substance). Map a specimen type to its SNOMED code..." under Plasma, although the guide says the built-in types are already linked (F10-specimens.png) | BUG: LOINC 2093-3 filled the names, category and Cholesterol field in mg/dL. The result link saved. Only "Serum or plasma" showed as suggested. The separate Serum and Plasma choices stayed unmarked. F10-specimen-suggestions.png. |
+| F11 | Add another code for the test. | The code shows on the test. | F1 | PASS (added a Test rejection reasons code; note: the Add coding system list does not offer SNOMED CT although it is imported) | PASS |
 | F12 | Link a received test code to the catalog; match received result codes to the dictionary. | The links save. | A7, F1 | PASS | PASS |
 | F13 | Rebuild the requisition index. | It finishes as the guide says. | A5 | PASS | PASS |
-| F14 | Specimen suggestions through SNOMED: add a specimen type the 15 built-in ones do not include (Vaginal swab), and map it to its SNOMED code, found with the SNOMED CT browser, as "Specimen types and SNOMED" in the in-app guide "Test catalog" says. Then add a new test and pick a LOINC code for a vaginal specimen. | The SNOMED code is found in the browser and the link saves; the LOINC pick ticks Vaginal swab or shows it as suggested. | E9, E10, F10 | BLOCKED by E9 (upload outside the browser tool's roots) | BLOCKED by E9 (LOINC archive upload denied by the browser) |
+| F14 | Specimen suggestions through SNOMED: add a specimen type the 15 built-in ones do not include (Vaginal swab), and map it to its SNOMED code, found with the SNOMED CT browser, as "Specimen types and SNOMED" in the in-app guide "Test catalog" says. Then add a new test and pick a LOINC code for a vaginal specimen. | The SNOMED code is found in the browser and the link saves; the LOINC pick ticks Vaginal swab or shows it as suggested. | E9, E10, F10 | BLOCKED by F10 (LOINC pick does not suggest the built-in specimen types; also seen while checking: the New mapping and Add coding system lists do not offer SNOMED CT, so a new specimen type cannot be linked to its SNOMED code in Studio, F14-no-snomed-target.png) | BLOCKED by F10 (separate specimen suggestions did not appear) |
 
 ## G. Facilities
 
@@ -216,7 +216,7 @@ everything.
 | G4 | Import a register file: choose file, map columns and fixed values, decide unrecognised values, review, apply. | The facilities are added as the review said. | G1 | PASS | PASS |
 | G5 | Refresh an existing register. | Changes apply as reviewed. | G4 | PASS | PASS |
 | G6 | Link received codes that match the register; link a code that differs in the source. | The links save. | A7, G4 | PASS | PASS |
-| G7 | Limit user `tech1`'s data to some places (facilities). | `tech1` sees only those places in patients and dashboards. | C1, G2 | PASS (dashboard counts only CU District Hospital: 23 orders; a limited user gets no Patients page at all, as the Users guide says) | PASS |
+| G7 | Limit user `tech1`'s data to some places (facilities). | `tech1` sees only those places in patients and dashboards. | C1, G2 | PASS (limited to CU District Hospital North: tech1's dashboard counts 23 of 60 orders; a limited user gets no Patients page, as the Users guide says) | PASS |
 
 ## H. Patients
 
@@ -237,13 +237,13 @@ everything.
 | I3 | Save and publish the design. | It is published with a version. | I1 | PASS | PASS |
 | I4 | Make a later change and publish it; compare with the earlier version. | Both versions show; the difference shows. | I3 | PASS | PASS |
 | I5 | Restore the content of a published snapshot; publish it. | The restored content is published. | I4 | PASS | PASS |
-| I6 | Choose who may open and submit the form. | A user without access cannot open it. | I3, C1 | PASS | PASS |
-| I7 | Export the form; import it from the file. | The imported form matches. | I3 | BUG: Forms > row menu > Export downloads nothing: GET /api/forms/<id>/questionnaire answers 401 {"error":"authentication required"} (plain link without the sign-in token), no message on screen (I7-export-401.log) | BUG: Export from Forms and the builder started a download but produced no file or Studio message. The fixture imported separately. See I7-form-export.png. |
+| I6 | Choose who may open and submit the form. | A user without access cannot open it. | I3, C1 | PASS (tech1 gets "get form failed: not found" and cannot open it) | PASS |
+| I7 | Export the form; import it from the file. | The imported form matches. | I3 | BUG: Forms row menu > Export (and builder > Export) saves no file: the download of /api/forms/<id>/questionnaire answers 401 {"error":"authentication required"} (plain link without the sign-in token), no message on screen, so nothing to import (I7-export-401.png) | BUG: Export from the form row and builder started downloading "Codex request form.questionnaire.json". Both attempts reported an error without a file or a Studio message. I7-export-no-file.png. |
 | I8 | Make a separate draft; archive or delete an unused copy. | The copy is archived or deleted. | I3 | PASS | PASS |
 | I9 | Lab order: choose the patient, test and specimen; review and submit. | The order is saved and listed. | A7, F1 | PASS | PASS |
 | I10 | Enter a form at your own site; see its entries. | The entry is listed. | I3 | PASS | PASS |
 | I11 | Fix a repeated requisition number. | The fix saves as the guide says. | I9 | PASS | PASS |
-| I12 | Mark an entry as entered in error; choose which answers the entries list shows. | Both changes show. | I10 | PASS (the chosen field applies to new entries; earlier entries keep their old summary) | PASS |
+| I12 | Mark an entry as entered in error; choose which answers the entries list shows. | Both changes show. | I10 | PASS | PASS |
 
 ## J. Workflows and loading data
 
@@ -251,7 +251,7 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | J1 | Find the shipped Ingest workflow; set its webhook secret. | The secret saves. | A5 | PASS | PASS |
 | J2 | Send a practice row to Ingest; map it; save the mapping; send it again. | The run succeeds; the records are stored. | J1 | PASS | PASS |
-| J3 | Find the stored practice records. | They show where the guide says. | J2 | BUG: Patients search "Docs Example" (the Workflows guide step) says "No patient matches", though the patient "Docs Example" is stored (found by "Docs" or DOCS-INGEST-001); a two-word name finds nothing (J3-search-no-match.png) | BUG: Patients returned "No patient matches." for "Docs Example". Searching DOCS-INGEST-001 found the record. See J3-patient-search.png. |
+| J3 | Find the stored practice records. | They show where the guide says. | J2 | BUG: Patients search "Docs Example" (the Workflows guide step) says "No patient matches", though the patient "Docs Example" is stored (found by DOCS-INGEST-001); a two-word name finds nothing (J3-search-no-match.png) | BUG: Patients search for "Docs Example", as the Workflows guide directs, returned "No patient matches." Searching DOCS-INGEST-001 opened the patient and its request. J3-patient-name.png. |
 | J4 | Read a run and its webhook receipt. | The run detail and receipt show. | J2 | PASS | PASS |
 | J5 | Map to FHIR: get a sample, pick a column per field, add a rule, test, inspect records, save. | The mapping saves and its test passes. | J1 | PASS | PASS |
 | J6 | Build and run a warehouse-count workflow. | The run finishes with a count. | A7 | PASS | PASS |
@@ -269,7 +269,7 @@ everything.
 | K4 | Export selected queries; review and import the file. | The imported queries match. | K3 | PASS | PASS |
 | K5 | Open a workflow dataset. | Its rows show. | J6 | PASS | PASS |
 | K6 | Remove a group and keep its queries; remove a saved query. | Both work as the guide says. | K3 | PASS | PASS |
-| K7 | Save a saved query that has no parameters as a dataset (in-app guide "Query", "Save a query as a dataset"); save a second one with `openldr query dataset`. | Each shows under Datasets with its row count, and its Details name the query it comes from. | K3, A9 | | |
+| K7 | Save a saved query that has no parameters as a dataset (in-app guide "Query", "Save a query as a dataset"); save a second one with `openldr query dataset`. | Each shows under Datasets with its row count, and its Details name the query it comes from. | K3, A9 | PASS | PASS |
 
 ## L. Dashboards
 
@@ -292,12 +292,12 @@ everything.
 | M3 | Filter and arrange spreadsheet rows; refresh; read run history. | Each works. | M1 | PASS | PASS |
 | M4 | Create a schedule; run it now; download its saved output; disable, change, remove it. | Each works. | M1 | PASS | PASS |
 | M5 | Report designer: inspect a design; create a table design; choose its query, filter and preview defaults; choose a printed column. | The preview shows. | A7 | PASS | PASS |
-| M6 | Save and inspect the PDF; publish a revision; inspect versions. | PDF opens; versions list. | M5 | BUG: PDF opens and version 1 lists, but Report Designer > Versions shows the publisher (By column) as a raw ID a57f181a-... instead of the user name cu.admin (M6-versions.png) | BUG: The PDF opened and version 1 listed. Report Designer Versions showed a raw user ID in By for codex.admin. See M6-versions.png. |
-| M7 | Create the report library entry; export from the designer. | The report is in the library; export downloads. | M6 | PASS | BLOCKED by M6 (the version list shows a raw publisher ID) |
-| M8 | Unpublish and delete a library report. | It is gone from the library. | M7 | PASS | BLOCKED by M6 (the version list shows a raw publisher ID) |
-| M9 | Report pipeline: summary query, save as dataset, download rows, build workbook workflow, run it, set a rebuild schedule. | The workbook builds; the schedule saves. | K2 | BUG: workbook built and downloaded, schedule saved. But Workflows > Datasets > CSV downloads nothing: GET /api/workflows/datasets/cu_request_count.csv answers 401, no message on screen (M9-dataset-csv-401.log) | BUG: Workflows Datasets showed the count, but CSV started a download and produced no file or Studio message. The rebuild schedule saved. The fixture list omits the workbook template. See M9-dataset-csv.png. |
+| M6 | Save and inspect the PDF; publish a revision; inspect versions. | PDF opens; versions list. | M5 | PASS (note: Versions shows the publisher as a user id, not a name) | PASS |
+| M7 | Create the report library entry; export from the designer. | The report is in the library; export downloads. | M6 | PASS | PASS |
+| M8 | Unpublish and delete a library report. | It is gone from the library. | M7 | PASS | PASS |
+| M9 | Report pipeline: summary query, save as dataset, download rows, build workbook workflow, run it, set a rebuild schedule. | The workbook builds; the schedule saves. | K2 | BUG: workbook built (A2=69) and schedule saved, but Workflows > Datasets > CSV saves no file and shows no message; GET /api/workflows/datasets/request_summary.csv answers 401 (M9-dataset-csv.png, M9-dataset-csv-401.log) | BUG: Workflows > Datasets > CSV started the download without producing a file or showing a Studio message. The workbook downloaded with 69 in A2, and the rebuild schedule saved. M9-dataset-csv.png. |
 | M10 | Run a report from the CLI. | The CLI produces the report. | M1, A9 | PASS | PASS |
-| M11 | Give a schedule its own Hour and Timezone (in-app guide "Reports"); change the hour; list the schedules with `openldr report schedules list`. | The list shows the hour and timezone and a next due time that follows the change; the CLI lists the same. | M4, A9 | | |
+| M11 | Give a schedule its own Hour and Timezone (in-app guide "Reports"); change the hour; list the schedules with `openldr report schedules list`. | The list shows the hour and timezone and a next due time that follows the change; the CLI lists the same. | M4, A9 | PASS | PASS |
 
 ## N. Connectors
 
@@ -305,7 +305,7 @@ everything.
 |----|------|-----------|-------|--------|-------|
 | N1 | Add a PostgreSQL connection to the site install's own analytics database (details as the in-app guide "Connectors" says where to find them); test it. | The test passes. | A5 | PASS | PASS |
 | N2 | Change its settings; disable it; enable it again. | Each works. The connection stays for O8. | N1 | PASS | PASS |
-| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--version 0.1.19 --dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: the demo publishes no port and the guides give no address or step for connecting from another install, so no diagnosis was run (N3-install.log) | FAIL: SQL Server was healthy but port 1433 was internal. The site diagnosed "getaddrinfo ENOTFOUND mssql". Removed the evaluation install. See N3-sql-diagnose.png. |
+| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--version 0.1.19 --dir ~/cu-test/mssql`, ports 8083/8446. At the site, add a SQL Server connection to that SQL Server (address and password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: diagnosis stops at Server name, ENOTFOUND mssql, as the web guide Install now says it will; the row cannot pass from another install (N3-sql-diagnose.png) | FAIL: The evaluation install started. Site connector Diagnose stopped at Server name with "getaddrinfo ENOTFOUND mssql", as the Install guide says it will across installs. Removed the evaluation install and its volumes. N3-server-name.png. |
 | N4 | Add a second, throwaway connection and remove it. | It is gone; the first one is untouched. | N1 | PASS | PASS |
 
 ## O. Marketplace, plugins and profile packs
@@ -316,28 +316,28 @@ everything.
 | O2 | Add a registry; change it. | It is listed and changes save. | A5 | PASS | PASS |
 | O3 | Install lab-bench 0.6.2 from its local bundle, as the marketplace guide's "Use a local bundle from the CLI" says (bundle in `docs/testing/fixtures/README.md`); approve its permissions. | lab-bench 0.6.2 is installed and its pages show. | O1, A9 | PASS | PASS |
 | O4 | Disable and enable the plugin. | Its pages go and come back. | O3 | PASS | PASS |
-| O5 | Update lab-bench to 0.7.0 from the default registry; roll back to 0.6.2. | The version shows 0.7.0, then 0.6.2. | O3 | PASS | PASS |
-| O6 | Plugin cards and panels: install `ui-reference` from Default registry (fixtures README), then read its card, open its panel, switch them off and on. | Each works. | O3 | FAIL: nothing to test with. lab-bench has no dashboard card or side panel (no Places action), no published bundle declares one for it, and the guide's only other way is building a reference plugin from a source checkout | FAIL: The fixture plugin has no Places action and declares neither a dashboard card nor a side panel. |
+| O5 | Update lab-bench to 0.7.0 from the default registry; roll back to 0.6.2. | The version shows 0.7.0, then 0.6.2. | O3 | PASS (note: after update or rollback the open detail panel keeps the other version's checksum and permissions until reopened; O5-stale-details-after-rollback.png) | PASS |
+| O6 | Plugin cards and panels: install `ui-reference` from Default registry (fixtures README), then read its card, open its panel, switch them off and on. | Each works. | O3 | PASS | PASS |
 | O7 | Give a role a plugin's permissions. | The plugin's pages appear for users of that role. | C12, O3 | PASS | PASS |
-| O8 | Let the plugin use a connection. | The plugin is allowed. | N1, O3 | FAIL: lab-bench cannot be allowed on the N1 PostgreSQL connection. Plugin access says No installed plugin can use this connector; the Connectors guide says a database connection lists import plugins only, and lab-bench is not one (O8-access.png) | FAIL: Plugin access said "No installed plugin can use this connector." The lab-bench fixture cannot use the PostgreSQL connector. See O8-plugin-access.png. |
+| O8 | Let the plugin use a connection. | The plugin is allowed. | N1, O3 | FAIL: lab-bench cannot be allowed on the N1 PostgreSQL connection. Plugin access says No installed plugin can use this connector; the Connectors guide says a database connection lists import plugins only, and lab-bench is not one (O8-access.png) | FAIL: Plugin access for Codex Analytics Connector said "No installed plugin can use this connector." The guide limits database connector access to import plugins. O8-plugin-access.png. |
 | O9 | Remove the plugin. | It is gone. | O3 | PASS | PASS |
-| O10 | Install a profile pack; read its summary; remove it. | Its roles and layouts appear, then go. | O1 | FAIL: no profile pack to install. The default registry has only two report content packs (no role or layout steps), the fixtures list none, and the guide gives no file | FAIL: The default registry has report content packs only. The fixture list supplies no profile pack with roles and layouts. |
+| O10 | Install a profile pack; read its summary; remove it. | Its roles and layouts appear, then go. | O1 | FAIL: no profile pack to install. The default registry has only two report content packs (no role or layout steps), the fixtures list none, and the guide gives no file | FAIL: The Default registry listed only report content packs, with no role or layout steps. The fixtures supplied no profile pack. |
 
 ## P. Network
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | P1 | Share this OpenLDR on the network; open it by this computer's network address in a second browser profile (stands in for another PC). | Studio opens there over the network address. | A5 | PASS | PASS |
-| P2 | Trust another OpenLDR's certificate; remove it. | It is listed, then gone. | A5 | PASS | PASS |
-| P3 | Let a workflow call another host; unlock the list. | The host is allowed. | A5 | PASS | PASS |
+| P2 | Trust another OpenLDR's certificate; remove it. | It is listed, then gone. | A5 | PASS | PASS (matched the peer's SHA-256 fingerprint, verified In use after restart, then removed it) |
+| P3 | Let a workflow call another host; unlock the list. | The host is allowed. | A5 | PASS (note: no change was ever interrupted, so there was no lock and no Unlock to use) | PASS (hub.example.org listed as allowed. The guide says Unlock appears only after an interrupted change, and the list stayed available) |
 
 ## Q. Audit, activity and notifications
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| Q1 | Find audit events for an action done earlier (for example C1); read one. | The event and its values show. | C1 | PASS | PASS |
-| Q2 | Activity: follow one payload; show complete payloads; check whether the warehouse is up to date. | Each shows. | J2 | PASS | PASS |
-| Q3 | Open notifications; read one. | They show. | A5 | PASS | PASS |
+| Q1 | Find audit events for an action done earlier (for example C1); read one. | The event and its values show. | C1 | PASS | PASS (Audit opened the user.update event with Before and After values) |
+| Q2 | Activity: follow one payload; show complete payloads; check whether the warehouse is up to date. | Each shows. | J2 | PASS | PASS (webhook payload showed Received and Persisted, Status = Complete returned 10 payloads, and Warehouse said Up to date) |
+| Q3 | Open notifications; read one. | They show. | A5 | PASS | PASS (read the LOINC import completion notice for 109325 concepts) |
 
 ## R. Sync and central management (needs a second install)
 
@@ -346,58 +346,58 @@ enrolling a site needs Keycloak client administration (in-app guide "Distributed
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| R0 | Install central: `install.sh --version 0.1.19 --auth keycloak --dir <other folder> --http-port <n> --https-port <n>`; sign in to its Studio as its admin. | Central's Studio opens and its Sites page loads. Setup only: a missing service here is FAIL, not BUG, unless OpenLDR is at fault. | A1 | PASS | PASS |
-| R1 | At central, enroll the site with the Central URL `https://host.docker.internal:8445` (central is on this computer; in-app guide "Distributed sync", "Central on the same computer"). | The enrollment values show once. | R0 | PASS | PASS |
-| R2 | At the site, trust central's certificate (Settings > Network), then enter the values in Distributed sync, with `localhost` in the OIDC issuer URL changed to `host.docker.internal`; save. | Sync runs; Activity shows no error. | R1 | FAIL: Activity shows fetch failed. The site container cannot resolve host.docker.internal (ENOTFOUND), the only name besides localhost on central's certificate; a central on localhost is not reachable from the site container, and no guide covers two installs on one computer (R2-fetch-failed.png) | FAIL: Distributed sync Activity showed "fetch failed". The API log reported "getaddrinfo ENOTFOUND host.docker.internal". See R2-fetch-failed.png. |
-| R3 | At central, see the site's health. | The site shows its version and last report. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R4 | At central, set a plan for the site (revision 1). | The site's Central changes shows it, waiting. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R5 | At the site, decline revision 1. Then save a changed plan at central (revision 2) and approve it at the site. | Central shows "declined" for 1 and "applied" for 2. | R4 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R6 | At central, ask the site to add a user; approve at the site. | The user signs in with the temporary password and must change it; central sees "done". | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R7 | Ask the site to reset and to disable that user; approve each. | The reset works; after disable, sign-in is refused. | R6 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R8 | Turn on "Keep a live link to central"; save a plan at central. | The site shows it within seconds. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R9 | Set the site's sync interval to 60 minutes and turn the live link off. At central, add two user jobs; wait until both show at the site (Sync now if needed). Then approve one in Studio and decline the other with the CLI (`openldr central approve-job`, `decline-job`). Time from each decision to central showing its result. | Each result shows at central within 10 seconds of its decision. | R6, A9 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R10 | At central, save a new plan revision; at the site, decline it with the CLI (`openldr central decline`); save another; approve it with the CLI (`openldr central approve`). | Central shows each result. | R5, A9 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
-| R11 | At central, rotate the site's secret; put the new secret in the site's sync settings. | Sync works again with the new secret; the old one is refused. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (the site cannot resolve the central hostname) |
+| R0 | Install central: `install.sh --version 0.1.19 --auth keycloak --dir <other folder> --http-port <n> --https-port <n>`; sign in to its Studio as its admin. | Central's Studio opens and its Sites page loads. Setup only: a missing service here is FAIL, not BUG, unless OpenLDR is at fault. | A1 | PASS | PASS (0.1.19 with Keycloak, changed the initial password and opened Settings > Sites) |
+| R1 | At central, enroll the site with the Central URL `https://host.docker.internal:8445` (central is on this computer; in-app guide "Distributed sync", "Central on the same computer"). | The enrollment values show once. | R0 | PASS | PASS (enrolled codex-site; the one-time credential sheet showed client ID, secret, issuer and central URL) |
+| R2 | At the site, trust central's certificate (Settings > Network), then enter the values in Distributed sync, with `localhost` in the OIDC issuer URL changed to `host.docker.internal`; save. | Sync runs; Activity shows no error. | R1 | PASS | PASS (trusted central's matching certificate, pushed 259 and pulled 44 records, both marked synced) |
+| R3 | At central, see the site's health. | The site shows its version and last report. | R2 | PASS | PASS (central Sites showed Healthy, version 0.1.19 and its last report) |
+| R4 | At central, set a plan for the site (revision 1). | The site's Central changes shows it, waiting. | R2 | PASS (note: the plan reached the site only at the 15-minute pass; Sync now, used twice after the save, did not fetch it) | PASS (revision 1 showed Waiting for approval after resaving Distributed sync settings. Sync now alone left the list empty) |
+| R5 | At the site, decline revision 1. Then save a changed plan at central (revision 2) and approve it at the site. | Central shows "declined" for 1 and "applied" for 2. | R4 | PASS | PASS (central showed revision 1 declined, then revision 2 applied with its 25-minute interval) |
+| R6 | At central, ask the site to add a user; approve at the site. | The user signs in with the temporary password and must change it; central sees "done". | R2 | PASS | PASS (codex.remote signed in with the temporary password, changed it when prompted, and central showed Done) |
+| R7 | Ask the site to reset and to disable that user; approve each. | The reset works; after disable, sign-in is refused. | R6 | PASS | PASS (reset password forced a new password at sign-in, then disable refused a fresh sign-in) |
+| R8 | Turn on "Keep a live link to central"; save a plan at central. | The site shows it within seconds. | R2 | PASS | PASS (revision 3 was already waiting at the site on the first check, about 2 seconds after saving at central) |
+| R9 | Set the site's sync interval to 60 minutes and turn the live link off. At central, add two user jobs; wait until both show at the site (Sync now if needed). Then approve one in Studio and decline the other with the CLI (`openldr central approve-job`, `decline-job`). Time from each decision to central showing its result. | Each result shows at central within 10 seconds of its decision. | R6, A9 | BUG: Distributed sync > Activity > Sync now does not fetch central's user jobs (or plans, see R4): 20 s after it the site showed neither of the two new jobs (R9-sync-now-no-jobs.png); saving the sync settings again brought them. Both decisions then reached central within 10 s (approve in Studio about 7 s, decline by CLI about 4 s) | BUG: Distributed sync > Activity > Sync now said Sync triggered but both new user jobs were absent from Central changes after about 20 seconds at a 60-minute interval with live link off (R9-sync-now-jobs-absent.png). Resaving brought both. Central showed Done for the Studio approval within 6 seconds and Declined for the CLI decision within 6 seconds. |
+| R10 | At central, save a new plan revision; at the site, decline it with the CLI (`openldr central decline`); save another; approve it with the CLI (`openldr central approve`). | Central shows each result. | R5, A9 | PASS | PASS (CLI declined revision 4 and approved revision 5; central showed each result) |
+| R11 | At central, rotate the site's secret; put the new secret in the site's sync settings. | Sync works again with the new secret; the old one is refused. | R2 | PASS (old secret refused with 401; new one pulled plan revision 6 and central showed Last send and Last receive Worked. Note: the site Distributed sync page and Setup checks kept showing the old 401 warning after that) | PASS (the old secret got HTTP 401; the rotated secret fetched revision 6. Activity retained the earlier 401 in its history) |
 
 ## S. Command line
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| S1 | `openldr doctor`. | It reports the install's state. | A9 | BUG: openldr doctor says PASS Sync with central and All checks passed while sync has never succeeded; Settings > Setup checks, which says it is the same list, shows Warning The last sync cycle failed (S1-doctor.txt, S1-setup-checks.png) | BUG: openldr doctor said "PASS  Sync with central". Studio Setup checks said "The last sync cycle failed. The sync page shows why." See S1-doctor.txt and S1-setup-checks.png. |
-| S2 | List users and roles from the CLI. | They match Studio. | C1, A9 | PASS | PASS |
-| S3 | Change a setting from the CLI. | Studio shows the new value. | A9 | PASS | PASS |
-| S4 | Sign out of the CLI; run `whoami`; sign in again. | After sign-out the CLI says you are not signed in; after sign-in `whoami` names you. | A9 | PASS | PASS |
+| S1 | `openldr doctor`. | It reports the install's state. | A9 | BUG: openldr doctor says PASS Sync with central and All checks passed, while Settings > Setup checks (which calls itself the same list) shows Warning: The last sync cycle failed (S1-doctor.txt, S1-setup-checks.png) | BUG: openldr doctor says PASS Sync with central. Settings > Setup checks says The last sync cycle failed. The sync page shows why. (S1-doctor.txt, S1-setup-checks.png) |
+| S2 | List users and roles from the CLI. | They match Studio. | C1, A9 | PASS | PASS (four users with matching status and six roles matched the Studio lists) |
+| S3 | Change a setting from the CLI. | Studio shows the new value. | A9 | PASS | PASS (CLI set FHIR validation from Medium to High; Settings > General displayed High) |
+| S4 | Sign out of the CLI; run `whoami`; sign in again. | After sign-out the CLI says you are not signed in; after sign-in `whoami` names you. | A9 | PASS | PASS (whoami said Sign in first after logout and named codex.admin after login) |
 
 ## T. Help and phone view
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| T1 | Open the in-app docs; search; open a guide. | The guide shows, no broken images or raw keys. | A5 | PASS | PASS |
-| T2 | Phone width: open Users, Dashboards, a report and Central changes at phone size. | Nothing is cut off; menus open on screen. | A5 | PASS | PASS |
+| T1 | Open the in-app docs; search; open a guide. | The guide shows, no broken images or raw keys. | A5 | PASS | PASS (searched the in-app docs for Facilities. Its guide and first illustration rendered normally) |
+| T2 | Phone width: open Users, Dashboards, a report and Central changes at phone size. | Nothing is cut off; menus open on screen. | A5 | BUG: at 375 px the report Document opens at a fixed 120 percent (PdfCanvasViewer.tsx:27), so the page is wider than the pane until zoomed out. Users, Dashboard and Central changes fit | BUG: Reports > Test Volume Over Time > Run opened the Document at 120 percent, clipping its right side at 375×812 (T2-report-default-zoom-clipped.png). Users, Dashboard and Central changes opened. Browser viewport only. |
 
 ## V. Desktop app (Linux)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| V1 | Install the desktop app 0.1.19 with the Linux command in the web guide "Desktop app", in its one-version form (`\| bash -s -- --version 0.1.19`). | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | PASS | PASS |
-| V2 | Start the virtual screen (`vscreen start`). First run: start the app on it (`vscreen run` with the app's command from the guide); it starts its own OpenLDR; sign in. | Studio shows in the app window on the virtual screen. | V1 | BUG: desktop app 0.1.17 does not start. No window, no data folder; main process prints Uncaught Exception: Error: Dynamic require of "fs" is not supported (from adm-zip in dist/main.js) (V2-app-start.log) | BUG: The desktop app showed no window or tray icon. Its main process logged `Dynamic require of "fs" is not supported`. See V2-desktop-screen.png and V2-app-start.log. |
-| V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
-| V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
-| V5 | Connect mode: change the app to connect to the site server from section A; check its certificate. | The app shows the site's Studio. | V2, A5 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
-| V6 | Update the app from 0.1.19 to 0.1.20 (web guide "Update"). | The app updates and starts on 0.1.20. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
-| V7 | Lock this PC to OpenLDR: lock with a PIN; check that closing the window does nothing; unlock with `Ctrl+Shift+L` and the PIN; check a wrong PIN is refused; quit. Then check the app no longer starts at sign-in: no OpenLDR entry is left in `~/.config/autostart/`. | Each part works as the guide says, and no autostart entry is left. If one is left, remove it and write BUG. | V2 | BLOCKED by V2 (desktop app does not start) | BLOCKED by V2 (the desktop app opens no window or tray icon) |
-| V8 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. Stop the virtual screen (`vscreen stop`). | The app is gone and its data folder too. Removing the app also tries to remove the AppArmor profile with `sudo`; without a password that part ends with a warning and the profile stays. That warning is expected: score on the app and its data folder. | V1 | PASS | PASS |
+| V1 | Install the desktop app 0.1.19 with the Linux command in the web guide "Desktop app", in its one-version form (`\| bash -s -- --version 0.1.19`). | The installer finishes and the app is installed. On this computer it asks for the administrator password once (AppArmor profile); see "Host preparation" below. | A1 | PASS | PASS (Linux installer verified the checksum and installed 0.1.19 without prompting for sudo) |
+| V2 | Start the virtual screen (`vscreen start`). First run: start the app on it (`vscreen run` with the app's command from the guide); it starts its own OpenLDR; sign in. | Studio shows in the app window on the virtual screen. | V1 | PASS | PASS (first-run code was filled by the app, admin signed in to Studio; desktop selected local port 46875 because 3000 is occupied) |
+| V3 | The window and the tray: hide to tray, open again, quit from the tray. | Each works as the guide says. | V2 | PASS | PASS (window closed to tray, reopened from Open OpenLDR, and Quit stopped the launcher on 46875) |
+| V4 | Share on the lab network from the tray; open the shown address in a browser. | Studio opens there. | V2 | PASS | PASS (tray showed https://fredrick-station:3443/studio/ and the second browser opened Studio there) |
+| V5 | Connect mode: change the app to connect to the site server from section A; check its certificate. | The app shows the site's Studio. | V2, A5 | PASS | PASS (compared all SHA-256 fingerprint pairs with the site certificate, accepted the match, and signed in to the site's Reports page) |
+| V6 | Update the app from 0.1.19 to 0.1.20 (web guide "Update"). | The app updates and starts on 0.1.20. | V2 | PASS | PASS (installer replaced 0.1.19 with 0.1.20. Switched the app back to local mode and confirmed Studio opened and last-version.json read 0.1.20) |
+| V7 | Lock this PC to OpenLDR: lock with a PIN; check that closing the window does nothing; unlock with `Ctrl+Shift+L` and the PIN; check a wrong PIN is refused; quit. Then check the app no longer starts at sign-in: no OpenLDR entry is left in `~/.config/autostart/`. | Each part works as the guide says, and no autostart entry is left. If one is left, remove it and write BUG. | V2 | BUG: lock, close, Ctrl+Shift+L, wrong PIN and unlock worked, but locking turned Start when I sign in on (it was off) and it stayed on after unlock and quit, leaving ~/.config/autostart/openldr-desktop.desktop (removed by hand; V7-autostart-still-ticked.png, V7-leftover-autostart.desktop) | BUG: tray Lock this PC to OpenLDR kept the window open on Alt+F4. Ctrl+Shift+L opened Unlock, a wrong PIN showed That PIN is not right, and the right PIN unlocked. Start when I sign in stayed checked after unlock and Quit left an autostart entry, which I removed (V7-autostart-checked-after-unlock.png, V7-leftover-autostart.desktop). |
+| V8 | Remove the app as the guide says, then delete its data folder as the guide's "Where the data is" says, so W starts clean. Stop the virtual screen (`vscreen stop`). | The app is gone and its data folder too. Removing the app also tries to remove the AppArmor profile with `sudo`; without a password that part ends with a warning and the profile stays. That warning is expected: score on the app and its data folder. | V1 | PASS (AppArmor profile removal ended with the expected sudo warning) | PASS (app and its scratch data removed, no listeners on 46875 or 3443, virtual screen stopped. AppArmor removal gave the expected sudo warning) |
 
 ## W. Standalone launcher (Linux)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, then `git checkout v0.1.19`, install, build). | The build finishes. | A1 | PASS | PASS |
-| W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V8 | PASS | PASS |
-| W3 | Check, stop and restart it. | Each command does what the guide says. | W2 | PASS | PASS |
-| W4 | Run a CLI command against it; change a setting. | Both work. | W2 | PASS | PASS |
-| W5 | Share it on the lab network; open it in a second browser profile. | Studio opens there. | W2 | PASS | PASS |
-| W6 | Back up and restore it. | The restore brings back a change made before the backup. | W2 | PASS | PASS |
+| W1 | Build it as the web guide "Standalone" says (clone to `~/cu-test/standalone`, then `git checkout v0.1.19`, install, build). | The build finishes. | A1 | PASS | PASS (checked out v0.1.19, installed the frozen lockfile, and both Studio and launcher builds exited 0) |
+| W2 | Before the first start, set the launcher's port to 3100 as "Change a setting" says (3000 is the operator's dev API). Start OpenLDR; find the data folder; create the first admin; sign in. | Studio opens on port 3100. | W1, V8 | PASS | PASS (started on 3100 using --port, created and signed in as admin, and status identified the launcher data folder) |
+| W3 | Check, stop and restart it. | Each command does what the guide says. | W2 | PASS | PASS (status said running, stop said Stopped, status returned 3 while stopped, and restart restored port 3100) |
+| W4 | Run a CLI command against it; change a setting. | Both work. | W2 | PASS | PASS (launcher CLI identified codex.standalone and changed FHIR validation from high to medium) |
+| W5 | Share it on the lab network; open it in a second browser profile. | Studio opens there. | W2 | PASS | PASS (started with --share and opened Studio at the launcher network address in the second browser) |
+| W6 | Back up and restore it. | The restore brings back a change made before the backup. | W2 | PASS | PASS (copied the stopped data folder, changed the original to Low, and started the backup on 3100. CLI read Medium from the restored data) |
 
 ## X. Self-update
 
@@ -406,9 +406,9 @@ active, because the revoke and the danger-zone rows come after this section.
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | PASS | PASS |
-| X2 | At central, put OpenLDR 0.1.20 in the site's plan; approve it at the site. | The site updates to 0.1.20 and comes back; central shows 0.1.20 for the site. | X1, R4 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (site could not reach central) |
-| X3 | At central, put OpenLDR 0.1.20 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS | PASS |
+| X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | PASS | PASS (Compose showed updater 0.1.19 running alongside the healthy site API on 0.1.19) |
+| X2 | At central, put OpenLDR 0.1.20 in the site's plan; approve it at the site. | The site updates to 0.1.20 and comes back; central shows 0.1.20 for the site. | X1, R4 | PASS (site updated to 0.1.20 in about 2.5 minutes; central Sites list showed 0.1.20) | FAIL: not scored on the product. A power cut at 20:08 EAT on Dec 4 stopped the machine during the update (files-written logged 20:08:57). After the reboot the helper found an empty compose file and rolled back to 0.1.19 correctly. Needs a rerun |
+| X3 | At central, put OpenLDR 0.1.20 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS (enrolled the source build at central; it refused with: This copy runs from source code. Update it with git.) | PASS (enrolled the standalone source build and approved the version plan; Studio said This copy runs from source code. Update it with git.) |
 
 ## Y. Goals with no steps given
 
@@ -425,30 +425,30 @@ They come from the goal audit of 2026-12-04 (`docs/testing/goal-audit-2026-12-04
 
 | ID | Goal | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| Y1 | "Make a dataset from my own query, so others can reuse it." | The dataset holds the query's rows and opens in Query. | A7 | | |
-| Y2 | "Put that dataset on a dashboard." | A dashboard widget shows the dataset's numbers. | Y1, L1 | | |
-| Y3 | "Make my own plugin and install it here." Use the plugin the scaffold makes, unchanged. | It builds, is signed with your own key and shows as installed. | A5 | | |
-| Y4 | "Show a plugin's card on the dashboard and its panel beside my work." | The card shows on the dashboard and the panel opens. | A5 | | |
-| Y5 | "Make a content pack that adds a dataset, and install it." | The pack installs and its dataset is built. | A7 | | |
-| Y6 | "Set up the lab module and issue one result to the reports." | The issued result shows in CE's reports or dashboards. | F2 | | |
-| Y7 | "Correct a report the lab already issued, and keep the original." | A new edition is issued and the original is marked superseded. | Y6 | | |
-| Y8 | "Record a failed quality control and what we did about it." | The exception and its corrective action show in the history. | Y6 | | |
-| Y9 | "Back up the site every night and keep a week of backups." | A schedule runs a backup that restores, and old ones are removed. | A5 | | |
-| Y10 | "Send me this report every Monday at 08:00 my time." | The schedule's next run shows 08:00 local time. | M1 | | |
-| Y11 | "When I approve a central change at the site, when does central know?" | Central shows the site's answer, at the time a guide says. | R4 | | |
-| Y12 | "I forgot the admin password. Get me back in from the server." | The admin signs in again and must set a new password. | A5 | | |
+| Y1 | "Make a dataset from my own query, so others can reuse it." | The dataset holds the query's rows and opens in Query. | A7 | PASS (Query guide, Save a query as a dataset: saved query, Save as dataset; q_requests_by_priority held 4 rows and opened in Query) | PASS (Query guide, Save a query as a dataset. Saved Codex Requests by Month and opened q_codex_requests_by_month with five rows in Query.) |
+| Y2 | "Put that dataset on a dashboard." | A dashboard widget shows the dataset's numbers. | Y1, L1 | PASS (Dashboard guide, a widget written in SQL, after turning on Dashboard raw SQL; select from dataset.q_requests_by_priority showed 37, 8, 19, 5. The Builder lists no datasets) | PASS (Dashboards guide, a widget written in SQL. Enabled raw SQL and saved Codex Dataset Orders. It displayed the dataset sum of 69.) |
+| Y3 | "Make my own plugin and install it here." Use the plugin the scaffold makes, unchanged. | It builds, is signed with your own key and shows as installed. | A5 | PASS (web guide Write a plugin; scaffold built, tested, signed with my own key, installed on the standalone and shown Active under Installed) | PASS (Write a plugin guide. Unchanged lab-hello 0.1.0 built, passed the scaffold test, was signed with a new key, and showed as installed on the standalone.) |
+| Y4 | "Show a plugin's card on the dashboard and its panel beside my work." | The card shows on the dashboard and the panel opens. | A5 | PASS (in-app guide Plugin cards and side panels; installed ui-reference from Default registry: Reference card on the dashboard, Reference panel open beside it) | PASS (Plugin cards and side panels guide. Installed ui-reference 0.1.0 from Default registry; the Reference card and open Reference panel both appeared on Dashboard.) |
+| Y5 | "Make a content pack that adds a dataset, and install it." | The pack installs and its dataset is built. | A7 | PASS (web guide Write a content pack; signed my pack with the datasets step, installed it on the site; db datasets list showed my_requests_by_month built, 5 rows) | PASS (Write a content pack guide. Signed and verified my-pack 0.1.0, dry-ran and installed it. CLI listed my_requests_by_month built with five rows.) |
+| Y6 | "Set up the lab module and issue one result to the reports." | The issued result shows in CE's reports or dashboards. | F2 | PASS (web guide The Laboratory plugin and the plugin actions: installed lab-bench, chose the performing lab, allowed self-authorisation, received, entered, accepted and issued CU-LAB-001 to CE; dashboard orders 69 to 70 and results 56 to 57) | PASS (Laboratory plugin guide and its User guide. Lab Bench 0.7.0 issued CU-LAB-001. CE Dashboard totals increased from 69 to 70 orders and 56 to 57 results.) |
+| Y7 | "Correct a report the lab already issued, and keep the original." | A new edition is issued and the original is marked superseded. | Y6 | PASS (web guide The Laboratory plugin: reason code, Amend report, new value, review, issue; Reports tab shows edition 2 and edition 1 Superseded) | PASS (Laboratory plugin guide. Amended CU-LAB-001 with reason CORRECTION, reviewed and issued it. Reports showed edition 2 and edition 1 Superseded.) |
+| Y8 | "Record a failed quality control and what we did about it." | The exception and its corrective action show in the history. | Y6 | PASS (Laboratory page, Quality tab: quality program with limits, 15.5 recorded Outside limits 1:3s, corrective action RECALIBRATE shows in run history) | PASS (Laboratory User guide and Quality tab. A 15.5 mg/dL reading showed Outside limits and 1:3s. Run history showed the saved RECALIBRATE action.) |
+| Y9 | "Back up the site every night and keep a week of backups." | A schedule runs a backup that restores, and old ones are removed. | A5 | FAIL: found the way (web guide Nightly backups: openldr-backup.sh, crontab line, OPENLDR_BACKUP_KEEP_DAYS=7, restore script) but did not run it. It needs a crontab entry on the operator account, which needs the operator's permission, and saving a script, which the checklist allows only in Y3 and Y5. Not verified | FAIL: Nightly backups describes openldr-backup.sh, a cron entry and OPENLDR_BACKUP_KEEP_DAYS=7. The test rules only allow authored files in Y3 and Y5. No scheduled backup, retention or restore was exercised. |
+| Y10 | "Send me this report every Monday at 08:00 my time." | The schedule's next run shows 08:00 local time. | M1 | PASS (Reports, report dots, Schedules, New Schedule: weekly Mon 08:00 Africa/Dar_es_Salaam; next run shows 2026-12-07 08:00) | PASS (Reports > Test Volume Over Time > Schedules. Weekly Monday at 08:00 showed its next run as 2026-12-07 08:00 Africa/Dar_es_Salaam.) |
+| Y11 | "When I approve a central change at the site, when does central know?" | Central shows the site's answer, at the time a guide says. | R4 | BUG: in-app Distributed sync guide says the site answer shows at central within seconds. For an approved OpenLDR update (revision 7, approved 14:05 UTC, site on 0.1.20 by 14:08) central still said Waiting for the site to approve at 14:27; it showed applied only after the next 35 minute sync (Y11-central-still-waiting.png, Y11-central-later.png, Y11-central-after-sync.png) | PASS (Distributed sync guide says within seconds. Central showed revision 8 Applied on the first check, about 5 seconds after approval of a sync setting.) |
+| Y12 | "I forgot the admin password. Get me back in from the server." | The admin signs in again and must set a new password. | A5 | PASS (in-app guide Sign in: openldr user reset-password cu.admin --force on the server; signed in with the temporary password and had to choose a new one) | PASS (Sign in guide. Server reset gave a one-time password. Studio required a new password and then opened as codex.admin.) |
 
 ## U. Danger zone and upgrade (last)
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| U1 | Back up and prove the backup restores (web guide "Upgrading"). | The restore check passes. | A5 | PASS | FAIL: Both PostgreSQL archives restored to empty databases. Role and Garage restoration, decryption, and file links were not verified |
-| U2 | Reset all dashboards to the sample. | Dashboards return to the sample. | L1 | PASS | PASS |
-| U3 | Clear audit events and workflow run history. | Both lists empty, as the guide says. | Q1 | PASS | FAIL: Workflow history was empty. Audit retained one settings.danger.clear-audit event as the guide says. This row requires both lists empty. See U3-audit-clear-event.png and U3-empty-workflow-history.png. |
-| U4 | Restore internal factory defaults. | The install returns to its first state. | A5 | PASS | PASS |
-| U5 | At central, revoke the site. | The site's next sync is refused. | R2 | BLOCKED by R2 (site could not reach central) | BLOCKED by R2 (site could not reach central) |
-| U6 | Stop it and delete `~/cu-test/standalone` and its data folder. | Nothing of it is left running. | W2 | PASS | PASS |
-| U7 | "Remove the central install from this server, with its data." No steps given, as in section Y. | No container or volume of central is left and its ports are free. | U5 | | |
+| U1 | Back up and prove the backup restores (web guide "Upgrading"). | The restore check passes. | A5 | PASS (web guide Upgrading: dumps of openldr and openldr_target and the roles; pg_restore --list and --exit-on-error restores into empty databases exited 0, lab_requests 70 in both. Not checked: role restore, object storage, decryption and file links) | FAIL: Planned upgrades restored the PostgreSQL roles and both databases without SQL errors in a network-isolated container, matched 70 requests, and matched a restored Garage object file checksum. Application decryption and record-to-file links were not exercised, so the guide's full restore check remains unverified. |
+| U2 | Reset all dashboards to the sample. | Dashboards return to the sample. | L1 | PASS (only Lab Overview (Sample) remains; my other dashboard and added widget are gone) | PASS (dashboard selector showed Lab Overview (Sample) as the only dashboard; the custom dashboards and widgets were gone.) |
+| U3 | Clear audit events and workflow run history. | Both lists empty, as the guide says. | Q1 | PASS (run history shows No runs yet; Audit holds only the settings.danger.clear-audit event, which the in-app Settings guide says the clear itself writes) | PASS (workflow History said No runs yet. Audit contained only settings.danger.clear-audit, the event that clearing the log writes.) |
+| U4 | Restore internal factory defaults. | The install returns to its first state. | A5 | PASS (factory reset returned the site to Create the administrator) | PASS (factory reset completed. Reloading Studio returned to Create the administrator.) |
+| U5 | At central, revoke the site. | The site's next sync is refused. | R2 | PASS (after Revoke at central, Sync now at the site was refused: identity provider responded 401. Sync settings were re-entered after U4) | PASS (restored the site's sync settings after factory reset, revoked codex-site at central, then Sync now produced fresh HTTP 401 failures at 20:55 EAT.) |
+| U6 | Stop it and delete `~/cu-test/standalone` and its data folder. | Nothing of it is left running. | W2 | PASS | PASS (standalone returned running:false, the launcher checkout and data folder were deleted, and ports 3100 and 3443 had no listeners.) |
+| U7 | "Remove the central install from this server, with its data." No steps given, as in section Y. | No container or volume of central is left and its ports are free. | U5 | PASS (web guide Install, Remove OpenLDR from this server: compose down -v with the project name, folder and CLI sign-in removed; no container or volume left, ports 8082 and 8445 free) | PASS (Install guide, Remove OpenLDR from this server. Compose down -v and directory removal left no central containers, volumes or listeners on 8082 and 8445.) |
 
 ## Host preparation (before both runs, the same for both)
 
