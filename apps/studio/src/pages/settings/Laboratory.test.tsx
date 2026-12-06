@@ -63,6 +63,20 @@ describe('Settings → Laboratory', () => {
     expect(screen.getByRole('img')).toHaveAttribute('src', LOGO);
   });
 
+  it('lets the same logo file be chosen again after Clear', async () => {
+    render(<MemoryRouter><Laboratory /></MemoryRouter>);
+    expect(await screen.findByDisplayValue('OpenLDR')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /clear|effacer|limpar|remover/i }));
+    await waitFor(() => expect(screen.queryByRole('img')).not.toBeInTheDocument());
+    const input = screen.getByTestId('logo-file') as HTMLInputElement;
+    const file = new File([new Uint8Array([137, 80, 78, 71])], 'logo.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole('img')).toBeInTheDocument());
+    // The input is emptied after each choice. A browser fires no change for a file it already holds,
+    // so a kept value made the second choice of the same file do nothing.
+    expect(input.value).toBe('');
+  });
+
   // ⛔ THE reported defect, 2026-08-21: saving threw "Cannot read properties of undefined (reading
   // 'lab.logo')" into the error boundary while the save itself SUCCEEDED, so the operator saw a
   // crash page over a write that had already landed.

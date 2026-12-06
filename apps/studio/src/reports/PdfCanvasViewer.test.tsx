@@ -3,13 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import '@/i18n'; // side-effect: initialise i18next so useTranslation() resolves
 
 const getDocumentSpy = vi.fn();
+let pageWidth = 10;
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: (opts: unknown) => (getDocumentSpy(opts), {
     promise: Promise.resolve({
       numPages: 1,
       getPage: async () => ({
-        getViewport: () => ({ width: 10, height: 10 }),
+        getViewport: () => ({ width: pageWidth, height: 10 }),
         render: () => ({ promise: Promise.resolve() }),
       }),
     }),
@@ -50,5 +51,23 @@ describe('PdfCanvasViewer standard fonts', () => {
     expect(getDocumentSpy).toHaveBeenCalledWith(
       expect.objectContaining({ standardFontDataUrl: expect.stringMatching(/standard_fonts\/$/) }),
     );
+  });
+});
+
+describe('PdfCanvasViewer first zoom', () => {
+  it('opens at 120 percent when the page fits the pane', async () => {
+    pageWidth = 10;
+    render(<PdfCanvasViewer blob={new Blob(['%PDF'])} fileName="r.pdf" />);
+    expect(await screen.findByText('120%')).toBeInTheDocument();
+  });
+
+  it('fits the page to a narrow pane instead of running off its edge', async () => {
+    pageWidth = 612;
+    const spy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    render(<PdfCanvasViewer blob={new Blob(['%PDF'])} fileName="r.pdf" />);
+    // (300 - 40 padding) / 612 = 0.42, rounded down to 40 percent.
+    expect(await screen.findByText('40%')).toBeInTheDocument();
+    spy.mockRestore();
+    pageWidth = 10;
   });
 });
