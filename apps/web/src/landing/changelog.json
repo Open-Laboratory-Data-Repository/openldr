@@ -1,6 +1,54 @@
 {
-  "generatedAt": "2026-12-04",
+  "generatedAt": "2026-12-06",
   "days": [
+    {
+      "date": "2026-12-06",
+      "version": null,
+      "entries": [
+        {
+          "hash": "afd7cbc90",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Doctor no longer passes a failing sync it cannot see"
+        },
+        {
+          "hash": "6cd0c35b5",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Sync now fetches plans; an update's result goes to central at once"
+        },
+        {
+          "hash": "35de6c050",
+          "type": "fix",
+          "scope": "patients",
+          "title": "Search a first and last name typed together"
+        },
+        {
+          "hash": "a946c1ed1",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate the Dashboard title, filter labels and date presets"
+        },
+        {
+          "hash": "bb4e58efc",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Re-choose the same logo file; fit the report page to a narrow pane"
+        },
+        {
+          "hash": "1f3bbf0a4",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Download files with the sign-in token"
+        },
+        {
+          "hash": "1038f8d58",
+          "type": "fix",
+          "scope": "terminology",
+          "title": "Fill in a URL for a code system saved with a blank one"
+        }
+      ]
+    },
     {
       "date": "2026-12-04",
       "version": "v0.1.19",
