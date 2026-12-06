@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "0f6b84ab3",
+          "type": "fix",
+          "scope": "studio",
+          "title": "The specimen map hint no longer asks to map a substance"
+        },
+        {
           "hash": "74a521d60",
           "type": "fix",
           "scope": "updater",
