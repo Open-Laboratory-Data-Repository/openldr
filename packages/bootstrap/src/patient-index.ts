@@ -308,9 +308,16 @@ export function createPatientIndex(deps: {
       const exact = await exactMatches(q.q);
       if (opts.unmask) {
         // lower(col) LIKE lower(?) holds on Postgres, MySQL and MSSQL, as reference-search.ts notes.
-        const needle = `%${q.q.toLowerCase()}%`;
+        // A name is two columns (firstname, surname), so "Docs Example" matches no single column as one
+        // phrase. Split on spaces: every word has to appear in at least one column. A one-word search
+        // is the same as before, and a phrase that sits inside one column still matches.
+        const words = q.q.toLowerCase().split(/\s+/).filter(Boolean);
+        const columns = ['surname', 'firstname', 'patient_guid'] as const;
         base = base.where((eb) => eb.or([
-          ...(['surname', 'firstname', 'patient_guid'] as const).map((c) => sql<boolean>`lower(${sql.ref(c)}) like ${needle}`),
+          eb.and(words.map((word) => {
+            const needle = `%${word}%`;
+            return eb.or(columns.map((c) => sql<boolean>`lower(${sql.ref(c)}) like ${needle}`));
+          })),
           ...(exact.length ? [eb('id', 'in', exact)] : []),
         ]));
       } else {
