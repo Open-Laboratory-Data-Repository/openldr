@@ -174,8 +174,12 @@ everything.
 
 ## E. Terminology
 
+E9 and E10 come first. E1 and E2 browse the ontology, and only these imports load it.
+
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
+| E9 | Import LOINC 2.82 with Studio's "Import distribution" (in-app guide "Terminology"), from the LOINC zip in the fixtures; accept the licence as the importer asks. | The import finishes; a LOINC code (for example 718-7) can be found with its name. | A5 | PASS (imported by 15:01; 718-7 found as Hemoglobin [Mass/volume] in Blood) | PASS |
+| E10 | Import SNOMED CT (international, June 2026) the same way, from its zip in the fixtures. | The import finishes; the ontology browser finds a SNOMED concept (for example 119297000, Blood specimen) and shows its hierarchy. | A5 | PASS (imported 532824 concepts by 15:01; 119297000 Blood specimen found and shown in the hierarchy) | PASS |
 | E1 | Open the ontology browser and search for a term. | Results show. | A7, E9, E10 | PASS (ran after E9/E10, which load the ontology) | FAIL: The guide requires an imported ontology. LOINC and SNOMED CT had no code systems before the E9 and E10 imports. |
 | E2 | Browse a hierarchy; read and copy a concept. | The concept's details show; copy works. | E1 | PASS | BLOCKED by E1 (no imported ontology to browse) |
 | E3 | Find a code and read its details. | Code details show. | A7 | PASS | PASS |
@@ -184,8 +188,6 @@ everything.
 | E6 | Import several terms from a file. | The terms are added; the count matches the file. | E4 | BUG: Term actions > Import terms with examples/terminology/terms.csv into the E4 code system fails with "import terms failed: coding system has no url: cs-..."; 0 terms (E6-import-terms.png) | BUG: CODEX-LOCAL > Import terms rejected terms.csv with "import terms failed: coding system has no url". The list stayed at 0 terms. E6-import-terms.png. |
 | E7 | See which codes a value set allows. | The codes show. | A7 | PASS | PASS |
 | E8 | Create an allowed-code list (value set). | It is listed with the chosen codes. | E5 | BLOCKED by E5 (the new code system cannot take terms) | BLOCKED by E5 (the new code system rejected terms) |
-| E9 | Import LOINC 2.82 with Studio's "Import distribution" (in-app guide "Terminology"), from the LOINC zip in the fixtures; accept the licence as the importer asks. | The import finishes; a LOINC code (for example 718-7) can be found with its name. | A5 | PASS (imported by 15:01; 718-7 found as Hemoglobin [Mass/volume] in Blood) | PASS |
-| E10 | Import SNOMED CT (international, June 2026) the same way, from its zip in the fixtures. | The import finishes; the ontology browser finds a SNOMED concept (for example 119297000, Blood specimen) and shows its hierarchy. | A5 | PASS (imported 532824 concepts by 15:01; 119297000 Blood specimen found and shown in the hierarchy) | PASS |
 
 ## F. Test catalog
 
