@@ -1,5 +1,5 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
 import { readUpdateRequestFile, readUpdateResult } from '@openldr/bootstrap/update-files';
 import { writeHelperResult, type FileOwner } from '@openldr/self-update';
@@ -46,6 +46,9 @@ export interface DockerUpdateDeps {
   now(): Date;
   sleep(ms: number): Promise<void>;
   log(line: string): void;
+  /** Writes a file's or a folder's contents through to the disk. The default is fsync; tests record
+   *  the order instead. */
+  flush?(path: string): void;
 }
 
 export type DockerUpdateOutcome = 'none' | 'applied' | 'rolled_back' | 'failed';
@@ -145,10 +148,34 @@ export function pendingHandOff(stateDir: string, ownVersion: string): { version:
 const finishedPath = (d: DockerUpdateDeps) => join(d.stateDir, 'finished.json');
 const backupDir = (d: DockerUpdateDeps, attempt: string) => join(d.stateDir, `backup-${attempt}`);
 
+/** fsync on a file or a folder. Without it a power cut can undo a write that already returned: an
+ *  install file overwritten in place came back empty while the checkpoint said the files were
+ *  written, on the 0.1.19 rerun (X2). */
+export function fsyncPath(path: string): void {
+  const fd = openSync(path, 'r');
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+const flush = (d: DockerUpdateDeps, path: string) => (d.flush ?? fsyncPath)(path);
+
+/** Flushes each file, then each folder that holds one, so the bytes and the names both survive. */
+function flushAll(d: DockerUpdateDeps, files: string[]): void {
+  for (const f of files) flush(d, f);
+  for (const dir of new Set(files.map((f) => dirname(f)))) flush(d, dir);
+}
+
+/** Written to a temporary name, flushed, then renamed and the folder flushed, so after a power cut
+ *  the file holds either the old value or the new one, never nothing. */
 function writeJson(path: string, value: unknown): void {
   const tmp = `${path}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(value)}\n`);
+  fsyncPath(tmp);
   renameSync(tmp, path);
+  fsyncPath(dirname(path));
 }
 
 function readCheckpoint(d: DockerUpdateDeps): Attempt | null {
@@ -197,14 +224,20 @@ function saveOldState(d: DockerUpdateDeps, attempt: string, images: Record<strin
   const old = join(backupDir(d, attempt), 'old');
   mkdirSync(old, { recursive: true });
   const absent: string[] = [];
+  const copied: string[] = [];
   for (const f of INSTALL_FILES) {
     const from = join(d.installDir, f.installed);
-    if (existsSync(from)) copyFileSync(from, join(old, f.asset));
-    else absent.push(f.asset);
+    if (existsSync(from)) {
+      copyFileSync(from, join(old, f.asset));
+      copied.push(join(old, f.asset));
+    } else absent.push(f.asset);
   }
   copyFileSync(envPath(d), join(old, '.env'));
+  copied.push(join(old, '.env'));
   writeJson(join(old, 'absent.json'), absent);
   writeJson(join(old, 'images.json'), images);
+  // The backup is on the disk before any install file is overwritten.
+  flushAll(d, copied);
 }
 
 function readOldJson<T>(d: DockerUpdateDeps, attempt: string, name: string, fallback: T): T {
@@ -243,34 +276,50 @@ function leftStopped(d: DockerUpdateDeps, a: Attempt, why: string): DockerUpdate
 /** Puts the saved install files and .env back. The same bytes each time, so it can run again. */
 function restoreOldFiles(d: DockerUpdateDeps, attempt: string): void {
   const old = join(backupDir(d, attempt), 'old');
+  const written: string[] = [];
   for (const f of INSTALL_FILES) {
     const from = join(old, f.asset);
     if (!existsSync(from)) continue;
     const to = join(d.installDir, f.installed);
     copyFileSync(from, to);
     chmodSync(to, f.mode);
+    written.push(to);
   }
-  if (existsSync(join(old, '.env'))) copyFileSync(join(old, '.env'), envPath(d));
+  if (existsSync(join(old, '.env'))) {
+    copyFileSync(join(old, '.env'), envPath(d));
+    written.push(envPath(d));
+  }
   // A file the old install did not have goes again, such as the Keycloak realm on a local sign-in
   // install (Codex #780).
   for (const asset of readOldJson<string[]>(d, attempt, 'absent.json', [])) {
     const f = INSTALL_FILES.find((x) => x.asset === asset);
     if (f) rmSync(join(d.installDir, f.installed), { force: true });
   }
+  flushAll(d, written);
+  // The folders a removed file was in, so the removal holds too.
+  for (const dir of new Set(INSTALL_FILES.map((f) => dirname(join(d.installDir, f.installed))))) {
+    if (existsSync(dir)) flush(d, dir);
+  }
 }
 
+/** Overwrites the install files in place, so each keeps its owner on the host, then flushes them.
+ *  The caller records `files-written` only after this returns. */
 function writeNewFiles(d: DockerUpdateDeps, filesDir: string, version: string, updaterDigest?: string): void {
+  const written: string[] = [];
   for (const f of INSTALL_FILES) {
     const to = join(d.installDir, f.installed);
     mkdirSync(join(to, '..'), { recursive: true });
     copyFileSync(join(filesDir, f.asset), to);
     chmodSync(to, f.mode);
+    written.push(to);
   }
   let env = withVersion(readEnv(d), version);
   // The helper's own image, pinned to the digest IMAGES verified (Codex #790). A rollback puts the
   // old .env back, and with it the old pin.
   if (updaterDigest) env = withLine(env, 'OPENLDR_UPDATER_IMAGE', `${d.registry}/openldr-updater@${updaterDigest}`);
   writeFileSync(envPath(d), env);
+  written.push(envPath(d));
+  flushAll(d, written);
 }
 
 // ---- the update --------------------------------------------------------------------------------
@@ -359,6 +408,8 @@ export async function runDockerUpdate(d: DockerUpdateDeps): Promise<DockerUpdate
     const dbs = databases(env);
     for (const db of dbs) await d.pg('pg_dump', ['-Fc', '-f', join(dbDir, `${db}.dump`), db]);
     for (const db of dbs) await d.pg('pg_restore', ['--list', join(dbDir, `${db}.dump`)]);
+    // pg_dump syncs its own file; this makes sure, and keeps the names in the folder too.
+    flushAll(d, dbs.map((db) => join(dbDir, `${db}.dump`)));
   } catch (e) {
     // Nothing was swapped yet: the old version starts again. Older backups stay (Codex #755 E).
     restoreOldFiles(d, at.attempt);

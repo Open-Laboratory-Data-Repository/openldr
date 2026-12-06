@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { INSTALL_FILES, type ImagesList } from '@openldr/release/images-list';
 import { IMAGE_NAMES } from '@openldr/release';
 import { writeUpdateRequest, type UpdateRequest } from '@openldr/bootstrap/update-files';
-import { pendingHandOff, resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
+import { fsyncPath, pendingHandOff, resumeDockerUpdate, runDockerUpdate, type DockerUpdateDeps } from './docker-update';
 
 // Central management slice 5: the Docker helper's update, with fake docker, compose and Postgres
 // tools on a real temporary install folder, state volume and shared update folder.
@@ -78,6 +78,12 @@ function setup(o: Options = {}) {
     now: () => new Date(clock),
     sleep: async (ms) => { clock += ms; },
     log: () => {},
+    // Each flush, with the checkpoint step it happened under, so a test can see a file reached the
+    // disk before the next step was recorded.
+    flush: (path) => {
+      const at = existsSync(join(stateDir, 'attempt.json')) ? (JSON.parse(readFileSync(join(stateDir, 'attempt.json'), 'utf8')) as { step: string }).step : 'none';
+      log.push(`flush ${relative(top, path) || '.'} @${at}`);
+    },
   };
   const env = () => readFileSync(join(installDir, '.env'), 'utf8');
   const result = () => existsSync(join(dataDir, 'update', 'result.json')) ? JSON.parse(readFileSync(join(dataDir, 'update', 'result.json'), 'utf8')) as Record<string, string> : null;
@@ -109,7 +115,7 @@ describe('runDockerUpdate', () => {
     expect(s.log.filter((l) => l.startsWith('pg_dump'))).toHaveLength(3);
     expect(s.log.filter((l) => l.startsWith('pg_restore --list'))).toHaveLength(3);
     expect(s.log).toContain('compose up -d --pull never api studio web gateway keycloak');
-    expect(s.log.join('\n')).not.toMatch(/compose.*updater/);
+    expect(s.log.join('\n')).not.toMatch(/^compose.*updater/m);
     expect(first(s.log, 'docker pull')).toBeLessThan(first(s.log, 'compose stop'));
     expect(first(s.log, 'compose stop')).toBeLessThan(first(s.log, 'pg_dump'));
     expect(last(s.log, 'pg_restore --list')).toBeLessThan(first(s.log, 'compose up'));
@@ -364,6 +370,45 @@ describe('runDockerUpdate, Codex #782', () => {
 
 // Codex #788: the helper hands over only to the updater image of an update that applied, by the
 // digest it verified, never because .env names a newer version.
+describe('flushing to disk (X2, 0.1.19 rerun)', () => {
+  // A power cut after `files-written` left docker-compose.yml empty: it was overwritten in place
+  // and never flushed. Layer proven: the order of flushes against the checkpoints, with fsync
+  // faked. Not proven: that the disk keeps what fsync was told to keep; only a real power cut shows that.
+  const flushed = (log: string[], path: string) => log.filter((l) => l.startsWith(`flush ${path} @`));
+
+  it('flushes the backup before anything stops, and the new files before files-written is recorded', async () => {
+    const s = setup();
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('applied');
+    const backup = `state/backup-${ATTEMPT}/old`;
+    expect(flushed(s.log, `${backup}/docker-compose.yml`)).toHaveLength(1);
+    expect(flushed(s.log, `${backup}/.env`)).toHaveLength(1);
+    expect(last(s.log, `flush ${backup}/`)).toBeLessThan(first(s.log, 'compose stop'));
+    // Written while the checkpoint still said `dumped`: a resume from there puts the backup back.
+    expect(flushed(s.log, 'install/docker-compose.yml')).toEqual(['flush install/docker-compose.yml @dumped']);
+    expect(flushed(s.log, 'install/.env')).toEqual(['flush install/.env @dumped']);
+    expect(flushed(s.log, 'install')).toEqual(['flush install @dumped']);
+    expect(flushed(s.log, 'install/config/keycloak')).toEqual(['flush install/config/keycloak @dumped']);
+    expect(s.log.some((l) => l.startsWith(`flush state/backup-${ATTEMPT}/db/openldr.dump @`))).toBe(true);
+  });
+
+  it('flushes the restored files before rb-files-restored is recorded', async () => {
+    const s = setup({ startsNew: false });
+    writeUpdateRequest(s.dataDir, request());
+    expect(await runDockerUpdate(s.deps)).toBe('rolled_back');
+    expect(flushed(s.log, 'install/docker-compose.yml').at(-1)).toBe('flush install/docker-compose.yml @rb-stopped');
+    expect(flushed(s.log, 'install/.env').at(-1)).toBe('flush install/.env @rb-stopped');
+    expect(s.installed('docker-compose.yml')).toBe('old docker-compose.yml\n');
+  });
+
+  it('the real flush works on a file and on a folder', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'openldr-fsync-'));
+    writeFileSync(join(dir, 'f'), 'x');
+    expect(() => { fsyncPath(join(dir, 'f')); fsyncPath(dir); }).not.toThrow();
+    rmSync(dir, { recursive: true, force: true });
+  });
+});
+
 describe('pendingHandOff', () => {
   it('after an update applied, names the new version and the verified updater digest, until the new helper runs', async () => {
     const s = setup();
