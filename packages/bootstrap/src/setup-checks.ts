@@ -17,7 +17,7 @@ export type SetupStatus = 'pass' | 'warn' | 'fail' | 'skip';
 export type SetupHint =
   | 'adapterDown' | 'adapterDegraded' | 'signInOff' | 'signInSetup' | 'secretsKeyMissing'
   | 'labNameDefault' | 'timeZoneEmpty' | 'timeZoneSqlServer'
-  | 'connectorFailed' | 'syncIncomplete' | 'syncFailing' | 'facilitiesUnmatched' | 'checkError';
+  | 'connectorFailed' | 'syncIncomplete' | 'syncFailing' | 'syncHistoryElsewhere' | 'facilitiesUnmatched' | 'checkError';
 
 export interface SetupCheck {
   id: SetupCheckId;
@@ -46,6 +46,9 @@ export interface SetupCheckDeps {
   /** Resolves when the connector answers, rejects when it does not. */
   testConnector(type: string, config: Record<string, string>): Promise<void>;
   syncStatus(): Promise<SyncStatus>;
+  /** False when this process is not the server, so it holds no record of how the last sync cycles went.
+   *  `openldr doctor` is such a process: its sync check cannot pass or warn on history it never saw. */
+  syncHistoryHere?: boolean;
   /** Facilities seen in the data (the Facilities page, Observed tab), and how many of them match
    *  no facility in the register. */
   observedFacilities(): Promise<{ total: number; unmatched: number }>;
@@ -76,6 +79,7 @@ export const SETUP_HINT_TEXT: Record<SetupHint, string> = {
   connectorFailed: 'A connector does not answer. Open Settings, Connectors and run Test or Diagnose on it.',
   syncIncomplete: 'Sync is on but has no central URL or no site id. Finish it in Settings, Distributed sync, or turn sync off.',
   syncFailing: 'The last sync cycle failed. Open Settings, Distributed sync to see why.',
+  syncHistoryElsewhere: 'The sync history lives in the running server, and this command starts a fresh process that has none. Open Settings, Setup checks to see whether the last sync cycle failed.',
   facilitiesUnmatched: 'Some facilities in the incoming data match no facility in the register, so reports cannot place their results. Open Facilities, Observed, and map each one to a register facility.',
   checkError: 'This check could not run. The server log has the reason.',
 };
@@ -137,6 +141,7 @@ async function sync(deps: SetupCheckDeps): Promise<SetupCheck> {
   const status = await deps.syncStatus();
   if (!status.enabled) return { id: 'sync', status: 'skip' };
   if (!status.centralUrl.trim() || !status.siteId.trim()) return { id: 'sync', status: 'fail', hint: 'syncIncomplete', fix: '/settings/sync' };
+  if (deps.syncHistoryHere === false) return { id: 'sync', status: 'skip', hint: 'syncHistoryElsewhere', fix: '/settings/setup' };
   // ISO strings compare in time order. A failure counts only if no success came after it.
   const failing = [status.push, status.pull].some((d) => d !== null && d.lastErrorAt !== null && (d.lastSuccessAt === null || d.lastErrorAt > d.lastSuccessAt));
   if (failing) return { id: 'sync', status: 'warn', hint: 'syncFailing', fix: '/settings/sync' };
@@ -186,9 +191,10 @@ export function setupCheckDeps(ctx: {
   store: { db: unknown };
   terminology: { admin: TerminologyAdminStore };
   localSignIn?: { setupRequired(): Promise<boolean> };
-}): SetupCheckDeps {
+}, opts: { syncHistoryHere?: boolean } = {}): SetupCheckDeps {
   const local = ctx.localSignIn;
   return {
+    syncHistoryHere: opts.syncHistoryHere,
     cfg: ctx.cfg,
     targetEngine: ctx.targetEngine,
     health: () => ctx.health.runAll(),

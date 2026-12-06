@@ -26,7 +26,7 @@ export function formatSetupReport(report: SetupReport): string {
 export async function runDoctor(opts: { json: boolean }): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
-    const report = await runSetupChecks(setupCheckDeps(ctx));
+    const report = await runSetupChecks(setupCheckDeps(ctx, { syncHistoryHere: false }));
     const ids = (status: string) => report.checks.filter((c) => c.status === status).map((c) => c.id);
     await recordAuditEvent(ctx, { actorType: 'cli', actorId: null, actorName: 'cli' }, {
       action: 'setup.check', entityType: 'system', entityId: 'setup',

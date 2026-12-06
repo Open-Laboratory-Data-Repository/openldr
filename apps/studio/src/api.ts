@@ -4079,7 +4079,7 @@ export const diagnoseConnector = (id: string): Promise<DiagnoseResult> =>
 export const SETUP_CHECK_IDS = ['adapters', 'signIn', 'secretsKey', 'labName', 'timeZone', 'connectors', 'sync', 'facilities'] as const;
 export const SETUP_HINTS = [
   'adapterDown', 'adapterDegraded', 'signInOff', 'signInSetup', 'secretsKeyMissing', 'labNameDefault', 'timeZoneEmpty',
-  'timeZoneSqlServer', 'connectorFailed', 'syncIncomplete', 'syncFailing', 'facilitiesUnmatched', 'checkError',
+  'timeZoneSqlServer', 'connectorFailed', 'syncIncomplete', 'syncFailing', 'syncHistoryElsewhere', 'facilitiesUnmatched', 'checkError',
 ] as const;
 export type SetupStatus = 'pass' | 'warn' | 'fail' | 'skip';
 export interface SetupCheck { id: (typeof SETUP_CHECK_IDS)[number]; status: SetupStatus; detail?: string; hint?: (typeof SETUP_HINTS)[number]; fix?: string }

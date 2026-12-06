@@ -5,7 +5,7 @@ vi.mock('@openldr/bootstrap', async (original) => ({
   ...await original<typeof import('@openldr/bootstrap')>(),
   createAppContext: vi.fn(), runSetupChecks: vi.fn(), setupCheckDeps: vi.fn(() => ({})),
 }));
-import { createAppContext, runSetupChecks, type SetupReport } from '@openldr/bootstrap';
+import { createAppContext, runSetupChecks, setupCheckDeps, type SetupReport } from '@openldr/bootstrap';
 import { formatSetupReport, runDoctor } from './doctor';
 import { buildProgram } from './program';
 
@@ -71,6 +71,14 @@ it('exits 0 with warnings only, and prints the report as JSON on request', async
   const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   expect(await runDoctor({ json: true })).toBe(0);
   expect(JSON.parse(String(out.mock.calls[0][0]))).toEqual(warned);
+});
+
+it('tells the checks it is not the server, so the sync check does not judge history it never saw', async () => {
+  const ctx = context();
+  vi.mocked(runSetupChecks).mockResolvedValue({ ok: true, checks: [] });
+  vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  await runDoctor({ json: false });
+  expect(vi.mocked(setupCheckDeps)).toHaveBeenCalledWith(ctx, { syncHistoryHere: false });
 });
 
 it('is registered as a top-level command with --json', () => {

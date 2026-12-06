@@ -1059,6 +1059,7 @@ export const en = {
         connectorFailed: "A connector does not answer. Run Test or Diagnose on it.",
         syncIncomplete: "Sync is on but has no central URL or no site id. Finish the settings, or turn sync off.",
         syncFailing: "The last sync cycle failed. The sync page shows why.",
+        syncHistoryElsewhere: "The sync history lives in the running server, and the command line has none. Open Settings, Setup checks to see whether the last sync cycle failed.",
         facilitiesUnmatched: "Some facilities in the incoming data match no facility in the register, so reports cannot place their results. Open Facilities, Observed, and map each one to a register facility.",
         checkError: "This check could not run. The server log has the reason.",
       },

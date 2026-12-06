@@ -2,7 +2,7 @@
 
 Setup checks verifica os serviços e definições necessários nesta instalação. Use a página após instalar ou alterar a configuração e siga as indicações de cada aviso ou falha.
 
-Precisa de View settings. Alterar uma definição ligada pode exigir outra permissão. Estas verificações usam a mesma lista que `openldr doctor`. Leia [Começar aqui](/docs/start-here) para configurar a linha de comandos.
+Precisa de View settings. Alterar uma definição ligada pode exigir outra permissão. Estas verificações usam a mesma lista que `openldr doctor`, com uma diferença. O comando não vê se o último ciclo de sincronização falhou, porque esse histórico está no servidor em execução. Mostra a verificação de sincronização como SKIP com uma nota, e esta página mostra o resultado. Leia [Começar aqui](/docs/start-here) para configurar a linha de comandos.
 
 Consulte os resultados da sua instalação. As capturas mostram uma instalação de desenvolvimento isolada com configuração em falta intencional. Não são necessários dados de exemplo.
 

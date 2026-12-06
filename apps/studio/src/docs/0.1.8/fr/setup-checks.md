@@ -2,7 +2,7 @@
 
 Setup checks vérifie les services et les paramètres nécessaires à cette installation. Utilisez cette page après l'installation ou une modification, puis suivez les conseils de chaque avertissement ou échec.
 
-Vous avez besoin de View settings. Modifier un paramètre lié peut exiger une autre permission. Ces vérifications utilisent la même liste que `openldr doctor`. Consultez [Commencer ici](/docs/start-here) pour configurer la ligne de commande.
+Vous avez besoin de View settings. Modifier un paramètre lié peut exiger une autre permission. Ces vérifications utilisent la même liste que `openldr doctor`, avec une différence. La commande ne voit pas si le dernier cycle de synchronisation a échoué, car cet historique est dans le serveur en marche. Elle affiche la vérification de synchronisation en SKIP avec une note, et cette page affiche le résultat. Consultez [Commencer ici](/docs/start-here) pour configurer la ligne de commande.
 
 Consultez les résultats de votre installation. Les captures montrent une installation de développement isolée avec des omissions volontaires. Aucune donnée d'exemple n'est nécessaire.
 
