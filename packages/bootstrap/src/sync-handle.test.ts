@@ -242,6 +242,18 @@ describe('createSyncHandle.triggerNow', () => {
     expect(pull.trigger).toHaveBeenCalledTimes(1);
   });
 
+  it('also wakes the plan worker, so Sync now fetches central plans and user requests', async () => {
+    const db = await makeMigratedDb();
+    const plan = runningWorker();
+    const handle = createSyncHandle({
+      db,
+      runtime: { ...fakeRuntime({ mode: 'bidirectional', pushWorker: runningWorker(), pullWorker: runningWorker() }), planWorker: () => plan },
+    });
+
+    handle.triggerNow();
+    expect(plan.trigger).toHaveBeenCalledTimes(1);
+  });
+
   it('triggers only the push worker when it is the only one present', async () => {
     const db = await makeMigratedDb();
     const push = runningWorker();

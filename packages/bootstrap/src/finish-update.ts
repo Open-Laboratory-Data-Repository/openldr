@@ -3,6 +3,7 @@ import type { PlanResult, PlanStepResult } from '@openldr/sync';
 import { applyDeps, continueAfterUpdate, planApplyLock, type ApplyLock, type Approver, type Decliner, type ReviewedCapabilities } from './apply-site-plan';
 import { CE_VERSION } from './plugin-registry';
 import { recordAuditEvent } from './record-audit';
+import { announceSiteDecision } from './site-change';
 import {
   clearStartedExcept, clearUpdateRequest, readUpdateRequest, readUpdateResult, readUpdaterHeartbeat, writeStarted, type UpdateApprover,
 } from './update-files';
@@ -35,6 +36,8 @@ export interface FinishUpdateDeps {
   audit(action: string, metadata: Record<string, unknown>, approver: Decliner): Promise<void>;
   exclusive: ApplyLock;
   now(): Date;
+  /** Wakes the plan worker so central hears how the update ended now, not at the next interval. */
+  decided?(): Promise<void>;
 }
 
 /** pending: boot found the running version requested; the listening phase ends it. */
@@ -112,6 +115,12 @@ async function endRevision(deps: FinishUpdateDeps, revision: number, outcome: 'a
   const stored = await deps.store.finish(revision, outcome, result, at);
   clearUpdateRequest(deps.dataDir);
   await deps.audit('central.plan.apply', { revision, outcome, steps, ...extra, ...(stored ? {} : { stored: false }) }, { id: null, name: by });
+  // A normal approval wakes the plan worker (apply-site-plan.ts announce). An update ends here, after the
+  // restart, and the worker's one start-up send had already run by then, so central kept saying
+  // "waiting for the site to approve" until the next interval.
+  if (stored) {
+    try { await deps.decided?.(); } catch { /* the result goes at the next cycle instead */ }
+  }
   return outcome;
 }
 
@@ -229,6 +238,7 @@ export function finishUpdateDeps(ctx: AppContext): FinishUpdateDeps | null {
     audit: (action, metadata, approver) => recordAuditEvent(ctx, { actorType: 'user', actorId: approver.id, actorName: approver.name }, { action, entityType: 'central_plan', entityId: String(metadata.revision ?? ''), metadata }),
     exclusive: planApplyLock(ctx.internalDb),
     now: () => new Date(),
+    decided: () => announceSiteDecision(ctx),
   };
 }
 
