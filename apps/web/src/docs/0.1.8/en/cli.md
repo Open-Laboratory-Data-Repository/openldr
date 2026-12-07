@@ -130,7 +130,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. `mapping add` maps a term to a code in another system. `term add`, `term set` and `term import` add, change and import terms. `valueset import` loads a FHIR value set the Terminology page lists. |
 | `fhir` | Validate FHIR R4 resources. |
 | `dashboards` | `list` the dashboards you may see with their ids, `export` one to a JSON file, `import` one from a file, and `share` to show or set which roles may see a dashboard and its data. |
-| `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form. |
+| `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form; submit an entry. |
 | `ingest` | Ingest a file through the pipeline (optionally via a plugin). |
 | `facilities` | Add or change one facility: `add`, `set`. Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping; see **Facilities** in the studio's Docs). |
 | `test-catalog` | The national test catalog: `list` the tests, `import` a list from CSV or Excel, `export` it as CSV, `enable` or `disable` one at this lab, and `retire` or `restore` one where this install owns the catalog, `set` a test's Test code (`--test-code`), turnaround times, review and additional codings (`--codings`), `params` to read or replace its result parameters, `loinc-hints` for a LOINC code, and `result-fields` to link, add or make result fields from LOINC. `add` adds one test, and `lab` sets this lab's local name and specimens for a test. |
@@ -737,6 +737,22 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Submit a form entry
+
+```text
+Usage: openldr forms submit [options] <id> <answersFile>
+```
+
+```
+openldr forms submit form-sample-order answers.json
+```
+
+- `forms submit` saves one entry to a form, as the form page does when you submit it. `<id>` is the form id that `forms list` shows. `<answersFile>` is a JSON file with one object of answers keyed by field id, for example `{"f-requisition": "REQ-001"}`. On an installed server, copy the file into the data folder first, as in [Pass a file to the installed CLI](#pass-a-file-to-the-installed-cli).
+- The answers are checked as in Studio: required fields, options, codes and reference ranges. A refused answer prints each field and its reason, and nothing is saved.
+- A requisition number that was already entered is refused. The message says who entered it and when.
+- If the save fails part way, the message says how many records were stored and gives the run id. When it says not to submit again, do not: a second submit stores a second copy.
+- You need the `forms.submit` permission, and the form must take one of your roles (see [Who may open and submit a form](#who-may-open-and-submit-a-form)). Signed in, the entry is yours and your data limit applies. Run locally on the server, the entry is recorded as `<OS user> (CLI)` and every form takes it. Each saved entry is audited as `form.response.submit`. `--json` prints the result as JSON.
 
 ## List, export and import dashboards
 

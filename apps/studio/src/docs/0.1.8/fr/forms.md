@@ -714,6 +714,8 @@ Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et 
 
 Lisez [Patients](/docs/patients) pour les dossiers reçus et [Catalogue des tests](/docs/test-catalog) pour les tests activés. Lisez [Workflows](/docs/workflows) pour le workflow de saisie et [Commencer ici](/docs/start-here) pour l'installation et la CLI. Lisez [Utilisateurs](/docs/users) pour limiter une personne à un site, et [Rôles](/docs/roles) pour donner à un rôle **Marquer des saisies comme erronées**.
 
+La page CLI du site web décrit `openldr forms submit`, qui enregistre une saisie depuis un fichier JSON de réponses, avec les mêmes contrôles et messages que cette page.
+
 ## Exercice facultatif
 
 Utilisez une installation de test avec des patients fictifs et des tests activés au laboratoire. Les tâches de saisie utilisent vos dossiers reçus. Aucun fichier d'exemple n'est requis.

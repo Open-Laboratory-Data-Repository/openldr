@@ -714,6 +714,8 @@ The **Users** and **Facility** forms fill in the Users and Facilities pages. The
 
 Read [Patients](/docs/patients) for received patient records and [Test catalog](/docs/test-catalog) for lab-enabled tests. Read [Workflows](/docs/workflows) for the capture workflow and [Start here](/docs/start-here) for installation and command-line setup. Read [Users](/docs/users) to limit a person to a site, and [Roles](/docs/roles) to give a role **Mark entries as entered in error**.
 
+The website's CLI page covers `openldr forms submit`, which saves one entry from a JSON file of answers, with the same checks and messages as this page.
+
 ## Optional practice
 
 Use a test installation with fictional patients and lab-enabled test definitions. The capture tasks work with your own received records; no documentation sample file is required.
