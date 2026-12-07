@@ -845,6 +845,9 @@ importers:
       '@openldr/workflows':
         specifier: workspace:*
         version: link:../workflows
+      adm-zip:
+        specifier: ^0.5.16
+        version: 0.5.17
       csv-parse:
         specifier: ^5.6.0
         version: 5.6.0
@@ -897,9 +900,6 @@ importers:
       '@types/unzipper':
         specifier: ^0.10.10
         version: 0.10.11
-      adm-zip:
-        specifier: ^0.5.16
-        version: 0.5.17
       pg-mem:
         specifier: ^3.0.14
         version: 3.0.14(kysely@0.28.17)

@@ -24,3 +24,33 @@ export const FormCreateInputSchema = z.object({
   schema: formSchemaInput,
   targetPages: z.array(z.string()).nullish(),
 });
+
+/** The create body built from an imported form file. */
+export interface FormImportInput {
+  name: string;
+  versionLabel: string | null;
+  fhirResourceType: string | null;
+  targetPages: string[];
+  schema: unknown;
+}
+
+function isImportableSchema(value: unknown): value is { name: string; fhirResourceType?: string | null; versionLabel?: string | null; targetPages?: string[] | null } {
+  if (!value || typeof value !== 'object') return false;
+  return typeof (value as { name?: unknown }).name === 'string';
+}
+
+/**
+ * Reshape a parsed form file into the create body, or null when the file has no name. The whole
+ * file becomes the schema. A file without a `targetPages` list targets the Forms page. Studio's
+ * Import and `openldr forms import` both use it, so a file imports the same way in each.
+ */
+export function formCreateFromImport(raw: unknown): FormImportInput | null {
+  if (!isImportableSchema(raw)) return null;
+  return {
+    name: raw.name,
+    versionLabel: raw.versionLabel ?? null,
+    fhirResourceType: raw.fhirResourceType ?? null,
+    targetPages: Array.isArray(raw.targetPages) ? raw.targetPages : ['forms'],
+    schema: raw,
+  };
+}

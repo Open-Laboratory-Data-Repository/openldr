@@ -1,22 +1,13 @@
-import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import AdmZip from 'adm-zip';
-import { FormAccessError, drivesAppPage, formOpenRule, setFormAccess, submitFormEntry, type AppContext } from '@openldr/bootstrap';
+import {
+  FormAccessError, createFormDefinition, deleteFormDefinition, drivesAppPage, duplicateFormDefinition, formBundle, formOpenRule,
+  formQuestionnaire, publishFormDefinition, setFormAccess, setFormDefinitionStatus, submitFormEntry, type AppContext,
+} from '@openldr/bootstrap';
 import { EVERYTHING } from '@openldr/rbac';
-import { redact } from '@openldr/core';
 import { FormCreateInputSchema } from '@openldr/forms/pure';
-import { toQuestionnaire } from '@openldr/forms';
 import { z } from 'zod';
 import { recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
-
-function slug(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'form';
-}
-
-const publishInput = z.object({
-  versionLabel: z.string().nullish(),
-});
 
 // These routes were previously UNGATED (no requireRole at all — any authenticated user could hit
 // them). Task 8 adds capability gates per the mapping table: read/fill routes require forms.view
@@ -142,20 +133,10 @@ export function registerFormsRoutes(app: FastifyInstance<any, any, any, any>, ct
   });
 
   app.post('/api/forms', EDIT, async (req, reply) => {
-    const p = FormCreateInputSchema.safeParse(req.body);
-    if (!p.success) {
-      reply.code(400);
-      return { error: p.error.message };
-    }
-    try {
-      const f = await ctx.forms.create(p.data as never);
-      await recordAudit(ctx, req, { action: 'form.create', entityType: 'form', entityId: f.id, before: null, after: f });
-      reply.code(201);
-      return f;
-    } catch (e) {
-      reply.code(409);
-      return { error: redact(e instanceof Error ? e.message : String(e)) };
-    }
+    const r = await createFormDefinition(ctx, req.body);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.put('/api/forms/:id', EDIT, async (req, reply) => {
@@ -176,49 +157,24 @@ export function registerFormsRoutes(app: FastifyInstance<any, any, any, any>, ct
   });
 
   app.post('/api/forms/:id/status', PUBLISH, async (req, reply) => {
-    const status = (req.body as { status?: string }).status;
-    if (status !== 'draft' && status !== 'published' && status !== 'archived') {
-      reply.code(400);
-      return { error: 'status must be draft|published|archived' };
-    }
-    const id = (req.params as { id: string }).id;
-    const before = await ctx.forms.get(id);
-    if (!before) {
-      reply.code(404);
-      return { error: 'not found' };
-    }
-    const after = await ctx.forms.setStatus(id, status);
-    await recordAudit(ctx, req, { action: status === 'published' ? 'form.publish' : 'form.status', entityType: 'form', entityId: id, before, after });
-    return after;
+    const r = await setFormDefinitionStatus(ctx, (req.params as { id: string }).id, req.body);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.post('/api/forms/:id/publish', PUBLISH, async (req, reply) => {
-    const p = publishInput.safeParse(req.body ?? {});
-    if (!p.success) {
-      reply.code(400);
-      return { error: p.error.message };
-    }
-    const id = (req.params as { id: string }).id;
-    const before = await ctx.forms.get(id);
-    if (!before) {
-      reply.code(404);
-      return { error: 'not found' };
-    }
-    const after = await ctx.forms.publish(id, { versionLabel: p.data.versionLabel ?? null, actorId: req.user?.id ?? null });
-    await recordAudit(ctx, req, { action: 'form.publish', entityType: 'form', entityId: id, before, after });
-    return after;
+    const r = await publishFormDefinition(ctx, (req.params as { id: string }).id, req.body, req.user?.id ?? null);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.post('/api/forms/:id/duplicate', EDIT, async (req, reply) => {
-    const id = (req.params as { id: string }).id;
-    if (!(await ctx.forms.get(id))) {
-      reply.code(404);
-      return { error: 'not found' };
-    }
-    const copy = await ctx.forms.duplicate(id);
-    await recordAudit(ctx, req, { action: 'form.duplicate', entityType: 'form', entityId: copy.id, before: null, after: copy, metadata: { sourceFormId: id } });
-    reply.code(201);
-    return copy;
+    const r = await duplicateFormDefinition(ctx, (req.params as { id: string }).id);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.get('/api/forms/:id/versions', VIEW, async (req, reply) => {
@@ -276,77 +232,27 @@ export function registerFormsRoutes(app: FastifyInstance<any, any, any, any>, ct
   });
 
   app.delete('/api/forms/:id', EDIT, async (req, reply) => {
-    const id = (req.params as { id: string }).id;
-    const before = await ctx.forms.get(id);
-    if (!before) {
-      reply.code(404);
-      return { error: 'not found' };
-    }
-    await ctx.forms.delete(id);
-    await recordAudit(ctx, req, { action: 'form.delete', entityType: 'form', entityId: id, before, after: null });
-    reply.code(204);
-    return null;
+    const r = await deleteFormDefinition(ctx, (req.params as { id: string }).id);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.get('/api/forms/:id/questionnaire', VIEW, async (req, reply) => {
-    const f = await ctx.forms.get((req.params as { id: string }).id);
-    if (!f || !(await mayOpen(req, f.id))) {
-      reply.code(404);
-      return { error: 'not found' };
-    }
-    try {
-      return toQuestionnaire(f.schema);
-    } catch (e) {
-      reply.code(500);
-      return { error: redact(e instanceof Error ? e.message : String(e)) };
-    }
+    const r = await formQuestionnaire(ctx, (req.params as { id: string }).id, (id) => mayOpen(req, id));
+    reply.code(r.status);
+    return r.body;
   });
 
   app.get('/api/forms/:id/export-bundle', EDIT, async (req, reply) => {
-    const { id } = req.params as { id: string };
-    const form = await ctx.forms.get(id);
-    if (!form) {
-      reply.code(404);
-      return { error: 'form not found' };
+    const r = await formBundle(ctx, (req.params as { id: string }).id);
+    if (r.status !== 200) {
+      reply.code(r.status);
+      return r.body;
     }
-    const versions = await ctx.forms.listVersions(id);
-    if (!versions.length) {
-      reply.code(404);
-      return { error: 'form has no published version to export' };
-    }
-    const latest = await ctx.forms.getVersion(id, versions[0].version);
-    if (!latest) {
-      reply.code(404);
-      return { error: 'published version not found' };
-    }
-
-    const questionnaireBytes = Buffer.from(JSON.stringify(latest.questionnaire, null, 2), 'utf8');
-    const questionnaireSha256 = createHash('sha256').update(questionnaireBytes).digest('hex');
-    const artifactId = slug(form.name);
-    // The artifact manifest requires strict semver; form versionLabel is free-form
-    // (e.g. 'v1'), so fall back to '1.0.0' when it isn't already valid semver.
-    const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-    const version = form.versionLabel && SEMVER.test(form.versionLabel) ? form.versionLabel : '1.0.0';
-    const manifest = {
-      schemaVersion: 1,
-      type: 'form-template',
-      id: artifactId,
-      version,
-      description: form.name,
-      license: 'UNLICENSED',
-      compatibility: { ceVersion: '*' },
-      capabilities: [],
-      payload: { kind: 'form-template', questionnaireSha256 },
-    };
-
-    const zip = new AdmZip();
-    zip.addFile('manifest.json', Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'));
-    zip.addFile('questionnaire.json', questionnaireBytes);
-    const buf = zip.toBuffer();
-
     reply.header('Content-Type', 'application/zip');
-    reply.header('Content-Disposition', `attachment; filename="${artifactId}-${version}.zip"`);
-    return reply.send(buf);
+    reply.header('Content-Disposition', `attachment; filename="${r.fileName}"`);
+    return reply.send(r.bytes);
   });
 
   app.post('/api/forms/:id/responses', SUBMIT, async (req, reply) => {

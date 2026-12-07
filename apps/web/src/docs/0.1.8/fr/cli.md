@@ -130,7 +130,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. `mapping add` relie un terme à un code d'un autre système. `term add`, `term set` et `term import` ajoutent, modifient et importent des termes. `valueset import` charge un value set FHIR que la page Terminologie liste. |
 | `fhir` | Valide des ressources FHIR R4. |
 | `dashboards` | `list` liste les tableaux de bord que vous pouvez voir avec leurs ids, `export` en écrit un dans un fichier JSON, `import` en ajoute un depuis un fichier, et `share` affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
-| `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire ; soumet une saisie. |
+| `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire ; soumet une saisie ; importe, publie, archive, copie, supprime et exporte un formulaire. |
 | `ingest` | Ingère un fichier par le pipeline (en option via un plugin). |
 | `facilities` | Ajoute ou modifie un établissement : `add`, `set`. Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
 | `test-catalog` | Le catalogue national des examens : `list` liste les examens, `import` importe une liste depuis un fichier CSV ou Excel, `export` l'exporte en CSV, `enable` ou `disable` active ou désactive un examen dans ce laboratoire, et `retire` ou `restore` retire ou rétablit un examen là où cette installation possède le catalogue, `set` règle le code du test (`--test-code`), les délais, la vérification et les codages supplémentaires (`--codings`) d'un examen, `params` lit ou remplace ses paramètres de résultat, `loinc-hints` lit les suggestions d'un code LOINC, et `result-fields` relie, ajoute ou crée depuis LOINC des champs de résultat. `add` ajoute un examen, et `lab` règle le nom local et les échantillons de ce laboratoire pour un examen. |
@@ -719,6 +719,40 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Ajouter, publier et retirer des formulaires
+
+Ces commandes font ce que font les actions de la page Formulaires, avec le même code, et chaque modification est auditée comme dans Studio.
+
+```text
+Usage: openldr forms import [options] <file>
+Usage: openldr forms publish [options] <id>
+Usage: openldr forms set-status [options] <id> <state>
+Usage: openldr forms copy [options] <id>
+Usage: openldr forms delete [options] <id>
+Usage: openldr forms export [options] <id>
+Usage: openldr forms export-bundle [options] <id>
+```
+
+```
+openldr forms import lab-order.form.json
+openldr forms publish form-sample-order --label v2
+openldr forms set-status form-sample-order archived --force
+openldr forms copy form-sample-order
+openldr forms delete <form id> --force
+openldr forms export form-sample-order --out lab-order.questionnaire.json
+openldr forms export-bundle form-sample-order --out lab-order.zip
+```
+
+- `forms import <file>` ajoute un formulaire depuis un fichier de définition, comme **Importer**. Le fichier doit avoir un `name` texte et les listes `fields` et `sections`, comme dans [examples/forms](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/forms). Le formulaire arrive en brouillon. Il faut `forms.edit`.
+- `forms publish <id>` publie le brouillon actuel comme nouvelle version. `--label` donne le libellé de version. Il faut `forms.publish`.
+- `forms set-status <id> <state>` remet un formulaire en `draft`, ou le passe en `archived`. Archiver retire le formulaire de tous les laboratoires qui synchronisent les formulaires depuis ce serveur, donc il faut `--force` ; sans lui, rien ne change. Utilisez `forms publish` pour publier. Il faut `forms.publish`.
+- `forms copy <id>` copie un formulaire dans un nouveau brouillon. Il faut `forms.edit`.
+- `forms delete <id>` supprime un formulaire. Sans `--force`, rien ne change. Il faut `forms.edit`.
+- `forms export <id> --out <file>` écrit le formulaire comme Questionnaire FHIR. Un formulaire que vous ne pouvez pas ouvrir est refusé comme absent. Il faut `forms.view`.
+- `forms export-bundle <id> --out <file>` écrit la dernière version publiée en zip de modèle de formulaire, comme **Exporter en paquet marketplace**. Un formulaire jamais publié est refusé. Il faut `forms.edit`.
+
+`--json` affiche le formulaire en JSON. Pour les deux exports, il affiche où le fichier a été écrit.
 
 ## Soumettre une saisie de formulaire
 

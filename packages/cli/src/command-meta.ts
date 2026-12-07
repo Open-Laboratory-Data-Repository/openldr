@@ -283,6 +283,15 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'forms restore': { kind: 'app', capability: 'forms.edit', destructive: true }, // :331
   // forms-routes.ts POST /api/forms/:id/responses (forms.submit), through the same submitFormEntry.
   'forms submit': { kind: 'app', capability: 'forms.submit', paths: [inFile('answersFile')] },
+  // forms-routes.ts, through the same form-admin.ts functions as the Forms page.
+  'forms import': { kind: 'app', capability: 'forms.edit', paths: [inFile('file')] }, // POST /api/forms
+  'forms publish': { kind: 'app', capability: 'forms.publish' }, // POST /api/forms/:id/publish
+  // Archiving deletes the form on synced labs (forms store setStatus), so it needs --force.
+  'forms set-status': { kind: 'app', capability: 'forms.publish', destructive: true }, // POST /api/forms/:id/status
+  'forms copy': { kind: 'app', capability: 'forms.edit' }, // POST /api/forms/:id/duplicate
+  'forms delete': { kind: 'app', capability: 'forms.edit', destructive: true }, // DELETE /api/forms/:id
+  'forms export': { kind: 'app', capability: 'forms.view', paths: [outFile('--out')] }, // GET /api/forms/:id/questionnaire
+  'forms export-bundle': { kind: 'app', capability: 'forms.edit', paths: [outFile('--out')] }, // GET /api/forms/:id/export-bundle
   'forms versions': { kind: 'app', capability: 'forms.view' }, // :301
   'forms void-entry': { kind: 'app', capability: 'forms.void_entries', destructive: true },
 

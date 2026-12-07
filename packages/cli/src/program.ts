@@ -16,6 +16,7 @@ import { runUsersScope, type UsersScopeOpts } from './users-scope';
 import { runFormsExtract, runFormsList, runFormsLint, runFormsVersions, runFormsRestore, runFormsAccess } from './forms';
 import { runFormsEntries, runFormsVoidEntry } from './form-entries';
 import { runFormsSubmit } from './forms-submit';
+import { runFormsCopy, runFormsDelete, runFormsExport, runFormsExportBundle, runFormsImport, runFormsPublish, runFormsStatus } from './forms-admin';
 import { runList as runReportDesignList, runDelete as runReportDesignDelete, runPublish as runReportDesignPublish, runVersions as runReportDesignVersions } from './report-design';
 import { runList as runReportDefList, runDelete as runReportDefDelete } from './report-def';
 import { runIngest, runPipelineStatus, runPipelineRetry, runPipelineLogs, runQueueStatus, runProvenanceAudit } from './ingest';
@@ -1744,6 +1745,67 @@ export function buildProgram(): Command {
     .action(async (formId: string, answersFile: string, opts: { json: boolean }) => {
       try { process.exitCode = await runFormsSubmit(formId, answersFile, opts); }
       catch (err) { process.stderr.write(`forms submit failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('import <file>')
+    .description('Add a form from a form definition file, as Import on the Forms page does. It lands as a draft')
+    .option('--json', 'emit JSON', false)
+    .action(async (file: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runFormsImport(file, opts); }
+      catch (err) { process.stderr.write(`forms import failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('publish <id>')
+    .description("Publish a form's current draft as a new version")
+    .option('--label <label>', 'the version label, for example v2')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { json: boolean; label?: string }) => {
+      try { process.exitCode = await runFormsPublish(id, opts); }
+      catch (err) { process.stderr.write(`forms publish failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('set-status <id> <state>')
+    .description('Set a form back to draft, or archive it: <state> is draft or archived')
+    .option('--force', 'confirm archiving, which takes the form off labs that sync forms from here', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, state: string, opts: { json: boolean; force: boolean }) => {
+      try { process.exitCode = await runFormsStatus(id, state, opts); }
+      catch (err) { process.stderr.write(`forms set-status failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('copy <id>')
+    .description('Copy a form to a new draft')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runFormsCopy(id, opts); }
+      catch (err) { process.stderr.write(`forms copy failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('delete <id>')
+    .description('Delete a form')
+    .option('--force', 'confirm the delete; without it nothing changes', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { json: boolean; force: boolean }) => {
+      try { process.exitCode = await runFormsDelete(id, opts); }
+      catch (err) { process.stderr.write(`forms delete failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('export <id>')
+    .description('Write a form as a FHIR Questionnaire JSON file')
+    .requiredOption('--out <file>', 'the file to write')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { json: boolean; out: string }) => {
+      try { process.exitCode = await runFormsExport(id, opts); }
+      catch (err) { process.stderr.write(`forms export failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('export-bundle <id>')
+    .description("Write a form's latest published version as a form-template zip")
+    .requiredOption('--out <file>', 'the zip file to write')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { json: boolean; out: string }) => {
+      try { process.exitCode = await runFormsExportBundle(id, opts); }
+      catch (err) { process.stderr.write(`forms export-bundle failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
 
   const reportDesign = program.command('report-design').description('Report Designer page designs');
