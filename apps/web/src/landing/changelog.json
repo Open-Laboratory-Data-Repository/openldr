@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "afcebc950",
+          "type": "fix",
+          "scope": "terminology",
+          "title": "Link five built-in specimen types to the right SNOMED code"
+        },
+        {
           "hash": "f5b032d86",
           "type": "fix",
           "scope": "terminology",
