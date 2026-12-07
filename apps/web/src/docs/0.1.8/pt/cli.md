@@ -591,7 +591,7 @@ Usage: openldr terminology mapping add [options] <system> <code>
 
 - `<system>` e `<code>` indicam o termo de origem. `--to-system` e `--to-code` indicam o destino. `--to-display`, `--relationship` e `--owner` são opcionais.
 - `--map-type` é `SAME-AS` quando omitido. Também aceita `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` e `UNMAPPED-FROM`. `--inactive` guarda o mapeamento desligado.
-- Um mapeamento para o registo de unidades tem de ser `SAME-AS`, porque o reconhecimento de unidades só lê `SAME-AS`. Qualquer outro tipo é recusado com `FAC0010`. Quando o código já tem um mapeamento de unidade ativo, o novo substitui-o ou altera-o, por isso o comando recusa sem `--force` e indica o mapeamento ativo. Com `--force` indica qual substituiu.
+- Um mapeamento para o registo de unidades tem de ser `SAME-AS`, porque o reconhecimento de unidades só lê `SAME-AS`. Qualquer outro tipo é recusado com `FAC0010`. Um mapeamento de unidade substitui ou altera o mapeamento de unidade ativo do código, se existir, por isso o comando recusa qualquer mapeamento de unidade sem `--force`. Depois indica qual substituiu.
 - Guarda o mapeamento como a página Terminologia, e regista a mesma entrada de auditoria com a conta com sessão iniciada.
 
 ## Registos do Marketplace

@@ -566,7 +566,7 @@ Usage: openldr terminology mapping add [options] <system> <code>
 
 - `<system>` et `<code>` désignent le terme source. `--to-system` et `--to-code` désignent la cible. `--to-display`, `--relationship` et `--owner` sont facultatifs.
 - `--map-type` vaut `SAME-AS` par défaut. Il accepte aussi `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` et `UNMAPPED-FROM`. `--inactive` enregistre la correspondance désactivée.
-- Une correspondance vers le registre des établissements doit être `SAME-AS`, car la reconnaissance des établissements ne lit que `SAME-AS`. Tout autre type est refusé avec `FAC0010`. Si le code a déjà une correspondance d'établissement active, la nouvelle la remplace ou la modifie : la commande refuse sans `--force` et nomme la correspondance active. Avec `--force`, elle nomme celle qu'elle a remplacée.
+- Une correspondance vers le registre des établissements doit être `SAME-AS`, car la reconnaissance des établissements ne lit que `SAME-AS`. Tout autre type est refusé avec `FAC0010`. Une correspondance d'établissement remplace ou modifie celle qui est active pour ce code, s'il en a une : la commande refuse donc toute correspondance d'établissement sans `--force`. Elle nomme ensuite celle qu'elle a remplacée.
 - Elle enregistre la correspondance comme la page Terminologie, et inscrit la même entrée d'audit sous le compte connecté.
 
 ## Registres de la marketplace
