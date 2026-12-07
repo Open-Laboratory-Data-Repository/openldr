@@ -77,6 +77,7 @@ import {
   type IdentifierSystemsSetOpts, type PatientsListOpts,
 } from './patients';
 import { runQueryDataset } from './query-dataset';
+import { runQueryRun } from './query-run';
 import { runQueryExport, runQueryImport, runQueryGroupsList, runQueryGroupsCreate, runQueryGroupsRename, runQueryGroupsDelete, runQueryGroupsMove } from './query';
 import { setActorOverride } from './cli-actor';
 import { guardServed, NAME_OPTIONS, nameRefusalText } from './served';
@@ -1213,6 +1214,17 @@ export function buildProgram(): Command {
     });
 
   const queryGroup = program.command('query').description('Custom queries (the SQL behind reports)');
+  queryGroup
+    .command('run <query>')
+    .description('Run a saved query, by name or id, as the Query page runs it: read-only, up to 1000 rows a page.')
+    .option('--param <id=value...>', 'a query parameter; a date range is <id>=<from>..<to> (repeatable)')
+    .option('--limit <n>', 'rows to show, 1 to 1000 (default 1000)')
+    .option('--offset <n>', 'rows to skip, for the next page')
+    .option('--json', 'emit JSON', false)
+    .option('--csv', 'emit CSV', false)
+    .action(async (query: string, opts: { param?: string[]; limit?: string; offset?: string; json: boolean; csv: boolean }) => {
+      process.exitCode = await runQueryRun(query, opts);
+    });
   queryGroup
     .command('export')
     .description('Write custom queries to a JSON file. Exports every query unless --name is given.')

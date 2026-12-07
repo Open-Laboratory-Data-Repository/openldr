@@ -135,7 +135,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `facilities` | Ajoute ou modifie un établissement : `add`, `set`. Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
 | `test-catalog` | Le catalogue national des examens : `list` liste les examens, `import` importe une liste depuis un fichier CSV ou Excel, `export` l'exporte en CSV, `enable` ou `disable` active ou désactive un examen dans ce laboratoire, et `retire` ou `restore` retire ou rétablit un examen là où cette installation possède le catalogue, `set` règle le code du test (`--test-code`), les délais, la vérification et les codages supplémentaires (`--codings`) d'un examen, `params` lit ou remplace ses paramètres de résultat, `loinc-hints` lit les suggestions d'un code LOINC, et `result-fields` relie, ajoute ou crée depuis LOINC des champs de résultat. `add` ajoute un examen, et `lab` règle le nom local et les échantillons de ce laboratoire pour un examen. |
 | `lab` | `requisitions rebuild --force` reconstruit l'index qui trouve une demande par son numéro de demande. Exige **Zone de danger**. |
-| `query` | Requêtes personnalisées : `export` les exporte dans un fichier JSON, `import` les importe depuis un fichier (`--force` remplace les noms existants et exige **Gérer les requêtes enregistrées** ; sans cette permission, un import ajoute les nouvelles requêtes sans groupe). `dataset "<nom de la requête>" --name <nom>` enregistre une requête comme table d’entrepôt `dataset.q_<nom>`, comme Enregistrer comme jeu de données sur la page Query. |
+| `query` | Requêtes personnalisées : `export` les exporte dans un fichier JSON, `import` les importe depuis un fichier (`--force` remplace les noms existants et exige **Gérer les requêtes enregistrées** ; sans cette permission, un import ajoute les nouvelles requêtes sans groupe). `dataset "<nom de la requête>" --name <nom>` enregistre une requête comme table d’entrepôt `dataset.q_<nom>`, comme Enregistrer comme jeu de données sur la page Query. `run "<nom de la requête>"` exécute une requête enregistrée et affiche ses lignes. |
 | `pipeline` | Examine les lots d'ingestion : `status`, `retry`, `logs`. |
 | `queue` | Examine la file d'événements. |
 | `provenance` | Outils d'audit de provenance. |
@@ -571,6 +571,25 @@ Usage: openldr facilities set [options] <id>
 - `facilities add` demande tous les champs obligatoires du formulaire. Un établissement avec un registre et un code reçoit le même id qu'un import lui donnerait. La commande ne remplace jamais un établissement déjà présent : si le registre contient déjà ce code, elle refuse.
 - `facilities set` ne modifie que les champs nommés. `--clear <champ>` vide un champ. Les autres champs, et les changements faits entre-temps par quelqu'un d'autre, restent tels quels. Le nom, le code de l'établissement et les champs obligatoires ne peuvent pas être vidés. La commande modifie un établissement enregistré : elle refuse donc sans `--force`.
 - Chaque commande est enregistrée dans le journal d'audit au nom du compte connecté, avec la même entrée que la même modification dans le studio.
+
+## Exécuter une requête enregistrée
+
+```text
+Usage: openldr query run [options] <query>
+```
+
+```
+./openldr query run "<nom de la requête>" --param "<id>=<valeur>"
+./openldr query run "<nom de la requête>" --param when=2026-01-01..2026-06-30 --limit 100 --offset 100 --csv > page.csv
+```
+
+- `<query>` est le nom ou l'id d'une requête enregistrée sur la page Query. Elle s'exécute sur son propre connecteur, comme Exécuter sur la page Query. Seul un SELECT s'exécute, et 1000 lignes au plus reviennent à la fois.
+- `--param <id>=<valeur>` remplit un paramètre. Répétez-le pour chacun. Une plage de dates prend `<id>=<début>..<fin>`, et l'un des deux côtés peut rester vide. Un id que la requête ne déclare pas est refusé, et le message liste ses ids. Un paramètre obligatoire absent est refusé.
+- `--limit` fixe la taille de la page, de 1 à 1000. La valeur par défaut est 1000. `--offset` saute ce nombre de lignes.
+- La pagination avec `--offset` n'est stable que si la requête enregistrée a un `ORDER BY` qui finit par une colonne unique, comme un id. Sans cela, la base peut renvoyer les lignes dans un autre ordre à chaque exécution, et une page peut répéter ou sauter des lignes.
+- Le tableau se termine par une ligne qui dit combien de lignes sont revenues. S'il en existe d'autres, elle le dit et donne le `--offset` de la page suivante. Sur SQL Server, le total n'est pas compté, donc la ligne dit seulement que d'autres lignes suivent.
+- `--json` affiche les colonnes, les lignes et les comptes. `--csv` affiche les lignes en CSV. Donnez l'un ou l'autre, pas les deux.
+- Elle exige la permission `query.run`, comme la page Query. Elle ne fait que lire, donc elle n'écrit rien dans le journal d'audit.
 
 ## Termes et value sets
 

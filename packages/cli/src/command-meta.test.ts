@@ -248,7 +248,7 @@ const REASON: Record<string, string> = {
   key: SETTING, keyId: ID, kind: CHOICE, level: CHOICE, loinc: ID, name: ID, plugin: ID, requestId: ID,
   resourceId: ID, resourceType: CHOICE, roles: ID, run: ID, site: CHOICE, siteId: ID, slug: ID, state: CHOICE,
   subject: ID, system: URI, systemId: ID, systemUrl: URI, table: 'a warehouse table name', 'target-code': ID,
-  username: ID, value: SETTING, valueSetUrl: URI, nodeId: ID, version: 'a version number', workflowId: ID,
+  username: ID, value: SETTING, valueSetUrl: URI, nodeId: ID, version: 'a version number', workflowId: ID, query: ID,
   // options
   '--action': FILTER, '--activity': CHOICE, '--actor': 'audit list: a filter on the actor id, not the root --actor',
   '--address': TEXT, '--agent': PERSON, '--approved-by': PERSON, '--caps': 'capability keys', '--category': FILTER,
@@ -279,6 +279,7 @@ const REASON: Record<string, string> = {
 // Per command, so a new option is reviewed for that command and not let through by its name alone.
 const NOT_A_PATH: Record<string, string[]> = {
   'workflows receipts list': ['workflowId', '--limit', '--offset'],
+  'query run': ['query', '--param', '--limit', '--offset'],
   'workflows receipts show': ['requestId'],
   'workflows enable': ['workflowId'],
   'workflows run-continue': ['workflowId', 'requestId'],

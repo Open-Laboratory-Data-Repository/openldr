@@ -580,4 +580,4 @@ Para um conjunto de dados de prática, siga o workflow opcional de contagem em [
 
 ## Guias relacionados
 
-[Editor de relatórios](/docs/report-designer) associa resultados de consultas a uma página. [Relatórios](/docs/reports) executa entradas da biblioteca. [Conectores](/docs/connectors) configura as origens de dados.
+[Editor de relatórios](/docs/report-designer) associa resultados de consultas a uma página. [Relatórios](/docs/reports) executa entradas da biblioteca. [Conectores](/docs/connectors) configura as origens de dados. Uma consulta guardada também pode ser executada na linha de comandos com `openldr query run`. A página CLI do site descreve-o.

@@ -580,4 +580,4 @@ Pour un jeu de données d'exercice, suivez le workflow facultatif de comptage da
 
 ## Guides associés
 
-[Créateur de rapports](/docs/report-designer) lie les résultats de requêtes à une page. [Rapports](/docs/reports) exécute les entrées de la bibliothèque. [Connecteurs](/docs/connectors) configure les sources.
+[Créateur de rapports](/docs/report-designer) lie les résultats de requêtes à une page. [Rapports](/docs/reports) exécute les entrées de la bibliothèque. [Connecteurs](/docs/connectors) configure les sources. Une requête enregistrée peut aussi s'exécuter en ligne de commande avec `openldr query run`. La page CLI du site web la décrit.
