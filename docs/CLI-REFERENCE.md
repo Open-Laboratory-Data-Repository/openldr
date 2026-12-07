@@ -64,6 +64,7 @@ Most commands return `0` on success and `1` on validation/runtime failure. Comma
 | `openldr terminology ...` | Import, query, translate, and administer terminology assets. |
 | `openldr forms list/extract` | List forms or extract QuestionnaireResponse data. |
 | `openldr forms entries/void-entry` | List a form's saved entries, or mark one as entered in error. See [Form entries](#form-entries). |
+| `openldr forms submit <id> <answersFile>` | Save one entry to a form from a JSON file of answers keyed by field id, with the same checks as Studio. Needs `forms.submit` and the form's submit roles. |
 | `openldr patients ...` | List and show patients, and label identifier systems. Masked unless `--identifiers`. |
 | `openldr ingest <file>` | **Ingest a data file through the pipeline** (accept + drain), optionally via a converter plugin. The primary "push data into CE" CLI. |
 | `openldr pipeline ...` | Inspect/retry ingest pipeline batches. |
@@ -263,6 +264,7 @@ entered in error. Both go through the app.
 
     openldr forms entries <form> [--status active|incomplete|entered-in-error] [--entered-by <user id>] [--search <requisition prefix>] [--limit <n>] [--offset <n>] [--json]
     openldr forms void-entry <id> --reason <text> [--force] [--json]
+    openldr forms submit <id> <answersFile> [--json]
 
 `<form>` is a form id or the form's exact name. A name that two forms share is refused, and
 the message names both ids. `entries` prints the requisition number, status, time entered,
@@ -278,6 +280,13 @@ in error, which frees its requisition number, then saves every record the entry 
 that status. It prints how many records it saved again and how many it skipped. If the records
 could not be saved again, the entry stays marked and a warning says so. An entry already marked
 is refused. The change is audited against the signed-in account, or the OS user on a local run.
+
+`submit` saves one entry to a form, through the same code as the form page. The file holds one JSON
+object of answers keyed by field id. It needs `forms.submit`, and a signed-in caller must also be in
+the form's submit roles. A refused answer prints each field and its reason. A key that is not a
+field id on the form is refused. A repeated requisition
+number, and a save that failed part way, print the same advice Studio shows. Each saved entry is
+audited as `form.response.submit`.
 
 A signed-in caller sees only the entries inside their data limit, plus the entries they made,
 and only for forms open to them. Any other entry answers `entry not found`. A local run has no

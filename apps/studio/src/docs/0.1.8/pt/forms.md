@@ -714,6 +714,8 @@ Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Un
 
 Leia [Pacientes](/docs/patients) para registos recebidos e [Catálogo de testes](/docs/test-catalog) para testes ativos. Leia [Workflows](/docs/workflows) para o workflow de recolha e [Começar aqui](/docs/start-here) para instalação e CLI. Leia [Utilizadores](/docs/users) para limitar uma pessoa a um local, e [Funções](/docs/roles) para dar a uma função **Marcar registos como introduzidos por erro**.
 
+A página CLI do site descreve `openldr forms submit`, que guarda uma entrada a partir de um ficheiro JSON de respostas, com as mesmas verificações e mensagens desta página.
+
 ## Prática opcional
 
 Use uma instalação de teste com pacientes fictícios e testes ativos no laboratório. As tarefas de recolha usam os seus registos recebidos. Não precisa de ficheiros de exemplo.

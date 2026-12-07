@@ -15,6 +15,7 @@ import { runDashboardsExport, runDashboardsImport, runDashboardsList } from './d
 import { runUsersScope, type UsersScopeOpts } from './users-scope';
 import { runFormsExtract, runFormsList, runFormsLint, runFormsVersions, runFormsRestore, runFormsAccess } from './forms';
 import { runFormsEntries, runFormsVoidEntry } from './form-entries';
+import { runFormsSubmit } from './forms-submit';
 import { runList as runReportDesignList, runDelete as runReportDesignDelete, runPublish as runReportDesignPublish, runVersions as runReportDesignVersions } from './report-design';
 import { runList as runReportDefList, runDelete as runReportDefDelete } from './report-def';
 import { runIngest, runPipelineStatus, runPipelineRetry, runPipelineLogs, runQueueStatus, runProvenanceAudit } from './ingest';
@@ -1735,6 +1736,14 @@ export function buildProgram(): Command {
     .action(async (id: string, opts: { json: boolean; force: boolean; reason: string }) => {
       try { process.exitCode = await runFormsVoidEntry(id, opts); }
       catch (err) { process.stderr.write(`forms void-entry failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  forms
+    .command('submit <id> <answersFile>')
+    .description('Save one entry to a form, as Studio does. <id> is the form id. <answersFile> is a JSON object of answers keyed by field id')
+    .option('--json', 'emit JSON', false)
+    .action(async (formId: string, answersFile: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runFormsSubmit(formId, answersFile, opts); }
+      catch (err) { process.stderr.write(`forms submit failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
 
   const reportDesign = program.command('report-design').description('Report Designer page designs');

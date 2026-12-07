@@ -130,7 +130,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. `mapping add` relie un terme à un code d'un autre système. `term add`, `term set` et `term import` ajoutent, modifient et importent des termes. `valueset import` charge un value set FHIR que la page Terminologie liste. |
 | `fhir` | Valide des ressources FHIR R4. |
 | `dashboards` | `list` liste les tableaux de bord que vous pouvez voir avec leurs ids, `export` en écrit un dans un fichier JSON, `import` en ajoute un depuis un fichier, et `share` affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
-| `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire. |
+| `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire ; soumet une saisie. |
 | `ingest` | Ingère un fichier par le pipeline (en option via un plugin). |
 | `facilities` | Ajoute ou modifie un établissement : `add`, `set`. Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
 | `test-catalog` | Le catalogue national des examens : `list` liste les examens, `import` importe une liste depuis un fichier CSV ou Excel, `export` l'exporte en CSV, `enable` ou `disable` active ou désactive un examen dans ce laboratoire, et `retire` ou `restore` retire ou rétablit un examen là où cette installation possède le catalogue, `set` règle le code du test (`--test-code`), les délais, la vérification et les codages supplémentaires (`--codings`) d'un examen, `params` lit ou remplace ses paramètres de résultat, `loinc-hints` lit les suggestions d'un code LOINC, et `result-fields` relie, ajoute ou crée depuis LOINC des champs de résultat. `add` ajoute un examen, et `lab` règle le nom local et les échantillons de ce laboratoire pour un examen. |
@@ -719,6 +719,22 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Soumettre une saisie de formulaire
+
+```text
+Usage: openldr forms submit [options] <id> <answersFile>
+```
+
+```
+openldr forms submit form-sample-order answers.json
+```
+
+- `forms submit` enregistre une saisie dans un formulaire, comme la page du formulaire quand vous le soumettez. `<id>` est l'identifiant du formulaire affiché par `forms list`. `<answersFile>` est un fichier JSON avec un objet de réponses indexé par identifiant de champ, par exemple `{"fld-ord-priority": "routine", "fld-ord-notes": "Repeat sample"}` pour une partie du formulaire Lab order fourni, `form-sample-order`. Les identifiants de champ sont les `id` de la liste `fields` de la définition du formulaire. Les formulaires fournis sont dans [packages/forms/src/samples/forms.ts](https://github.com/Open-Laboratory-Data-Repository/openldr/blob/v{{version}}/packages/forms/src/samples/forms.ts). Sur un serveur installé, copiez d'abord le fichier dans le dossier data, comme indiqué plus haut pour passer un fichier à la CLI installée.
+- Les réponses sont vérifiées comme dans Studio : champs obligatoires, options, codes et plages de référence. Une réponse refusée affiche chaque champ et sa raison, et rien n'est enregistré. Une clé qui n'est pas un identifiant de champ du formulaire est aussi refusée, pour qu'une faute de frappe ne soit pas ignorée en silence.
+- Un numéro de demande déjà saisi est refusé. Le message dit qui l'a saisi et quand.
+- Si l'enregistrement échoue en cours de route, le message dit combien d'enregistrements ont été stockés et donne l'identifiant de l'exécution. Quand il dit de ne pas soumettre à nouveau, ne le faites pas : une deuxième soumission stocke une deuxième copie.
+- Il faut la permission `forms.submit`, et le formulaire doit accepter un de vos rôles (voir la section sur qui peut ouvrir et soumettre un formulaire). Connecté, la saisie est à vous et votre limite de données s'applique. En local sur le serveur, la saisie est enregistrée comme `<utilisateur OS> (CLI)` et tous les formulaires l'acceptent. Chaque saisie enregistrée est auditée comme `form.response.submit`. `--json` affiche le résultat en JSON.
 
 ## Lister, exporter et importer des tableaux de bord
 

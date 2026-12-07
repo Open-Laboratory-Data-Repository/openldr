@@ -130,7 +130,7 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `terminology` | Importa e consulta CodeSystems, ValueSets, ConceptMaps e ontologias. `mapping add` liga um termo a um código de outro sistema. `term add`, `term set` e `term import` adicionam, alteram e importam termos. `valueset import` carrega um value set FHIR que a página Terminologia lista. |
 | `fhir` | Valida recursos FHIR R4. |
 | `dashboards` | `list` lista os painéis que pode ver com os seus ids, `export` escreve um num ficheiro JSON, `import` acrescenta um a partir de um ficheiro, e `share` mostra ou escolhe as funções que podem ver um painel e os seus dados. |
-| `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário. |
+| `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário; submete uma entrada. |
 | `ingest` | Carrega um ficheiro através do pipeline (opcionalmente com um plugin). |
 | `facilities` | Adiciona ou altera uma unidade: `add`, `set`. Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
 | `test-catalog` | O catálogo nacional de exames: `list` dos testes, `import` de uma lista a partir de CSV ou Excel, `export` em CSV, `enable` ou `disable` de um teste neste laboratório, e `retire` ou `restore` de um teste quando esta instalação é dona do catálogo, `set` do código do teste (`--test-code`), dos tempos de resposta, da verificação e das codificações adicionais (`--codings`) de um teste, `params` para ler ou substituir os seus parâmetros de resultado, `loinc-hints` de um código LOINC, e `result-fields` para ligar, adicionar ou criar a partir do LOINC campos de resultado. `add` adiciona um teste, e `lab` define o nome local e as amostras deste laboratório para um teste. |
@@ -744,6 +744,22 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Submeter uma entrada de formulário
+
+```text
+Usage: openldr forms submit [options] <id> <answersFile>
+```
+
+```
+openldr forms submit form-sample-order answers.json
+```
+
+- `forms submit` guarda uma entrada num formulário, como a página do formulário faz quando o submete. `<id>` é o identificador do formulário que `forms list` mostra. `<answersFile>` é um ficheiro JSON com um objeto de respostas indexado pelo identificador do campo, por exemplo `{"fld-ord-priority": "routine", "fld-ord-notes": "Repeat sample"}` para parte do formulário Lab order fornecido, `form-sample-order`. Os identificadores dos campos são os `id` da lista `fields` da definição do formulário. Os formulários fornecidos estão em [packages/forms/src/samples/forms.ts](https://github.com/Open-Laboratory-Data-Repository/openldr/blob/v{{version}}/packages/forms/src/samples/forms.ts). Num servidor instalado, copie primeiro o ficheiro para a pasta data, como descrito acima para passar um ficheiro à CLI instalada.
+- As respostas são verificadas como no Studio: campos obrigatórios, opções, códigos e intervalos de referência. Uma resposta recusada mostra cada campo e o motivo, e nada é guardado. Uma chave que não é identificador de um campo do formulário também é recusada, para que um erro de escrita não seja ignorado em silêncio.
+- Um número de requisição já introduzido é recusado. A mensagem diz quem o introduziu e quando.
+- Se a gravação falhar a meio, a mensagem diz quantos registos foram guardados e dá o identificador da execução. Quando disser para não submeter de novo, não o faça: uma segunda submissão guarda uma segunda cópia.
+- Precisa da permissão `forms.submit`, e o formulário tem de aceitar uma das suas funções (veja a secção sobre quem pode abrir e submeter um formulário). Com sessão iniciada, a entrada é sua e o seu limite de dados aplica-se. Em modo local no servidor, a entrada é registada como `<utilizador do SO> (CLI)` e todos os formulários a aceitam. Cada entrada guardada é auditada como `form.response.submit`. `--json` mostra o resultado em JSON.
 
 ## Listar, exportar e importar painéis
 

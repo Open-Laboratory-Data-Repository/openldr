@@ -1,17 +1,14 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import AdmZip from 'adm-zip';
-import { EntrySiteError, FormAccessError, OrderExists, TEST_CATALOG_SYSTEM, drivesAppPage, findCatalogBand, labTimeZone, formOpenRule, repeatMessage, setFormAccess, type AppContext, type ResultBand } from '@openldr/bootstrap';
-import { FormEntryRepeat, type FormEntry, type FormEntrySaved } from '@openldr/db';
+import { FormAccessError, drivesAppPage, formOpenRule, setFormAccess, submitFormEntry, type AppContext } from '@openldr/bootstrap';
 import { EVERYTHING } from '@openldr/rbac';
 import { redact } from '@openldr/core';
-import type { ExtractionContext, FormSchema } from '@openldr/forms';
 import { FormCreateInputSchema } from '@openldr/forms/pure';
-import { entryFacilitiesOf, entryKeyOf, extractorsForForm, isEntityAnswer, labOrderId, linkToOrder, isCodingAnswer, parseTestDetails, toQuestionnaire, toQuestionnaireResponse, toTransactionBundle, validateAnswers, validateReferences } from '@openldr/forms';
+import { toQuestionnaire } from '@openldr/forms';
 import { z } from 'zod';
 import { recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
-import { makeCodingSystemResolver } from './coding-system-url';
 
 function slug(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'form';
@@ -20,128 +17,6 @@ function slug(s: string): string {
 const publishInput = z.object({
   versionLabel: z.string().nullish(),
 });
-
-const responseInput = z.object({
-  answers: z.record(z.unknown()),
-});
-
-/** The Corlix fhir-path a capture form binds its patient/subject field to. */
-const SUBJECT_FHIR_PATH = 'ServiceRequest.subject';
-
-/**
- * Build the ExtractionContext the extractors need but a QuestionnaireResponse can't carry.
- *
- * ServiceRequestExtractor reads the subject ONLY from this context — it never looks at the
- * response's `ServiceRequest.subject`-bound answer. Passing `{}` (as this route first did) meant
- * every hand-captured order was extracted with `subject: { display: 'Unknown subject' }` and no
- * `authoredOn`, so `lab_requests.patient_id` projected NULL for capture while every CDR-ingested
- * order carried a real patient. The extractor is shared with the ingest path and the CLI, so the
- * lookup lives here rather than widening it.
- */
-function extractionContextFor(schema: FormSchema, answers: Record<string, unknown>, authored: string): ExtractionContext {
-  const context: ExtractionContext = { authored };
-  const subjectField = schema.fields.find((field) => field.fhirPath === SUBJECT_FHIR_PATH);
-  const answer = subjectField ? answers[subjectField.id] : undefined;
-  // No such field, unanswered, or a non-entity answer (e.g. free text): leave subject undefined
-  // so the extractor's own 'Unknown subject' fallback applies rather than emitting a broken ref.
-  if (isEntityAnswer(answer)) {
-    context.subject = { reference: answer.reference, ...(answer.display ? { display: answer.display } : {}) };
-  }
-  return context;
-}
-
-/** The Corlix fhir-path a Lab order binds its tests to. */
-const ORDER_CODE_FHIR_PATH = 'ServiceRequest.code';
-
-/**
- * For each catalog test on the order, the codings the extractor writes in front of it: the LOINC link
- * when there is one (test catalog S4, spec 4.5), then the Test code (test identity spec, call 7). The
- * warehouse keeps an order's first coding (packages/db/src/relational/extract.ts), so a test lands as
- * LOINC, or as its Test code, never as the internal id. The catalog is asked only when an answer is a
- * catalog test.
- */
-async function catalogCodingsBefore(
-  ctx: AppContext, schema: FormSchema, answers: Record<string, unknown>,
-): Promise<ExtractionContext['codingsBefore']> {
-  const tests: Array<{ system: string; code: string }> = [];
-  for (const field of schema.fields) {
-    if (field.fhirPath !== ORDER_CODE_FHIR_PATH) continue;
-    const value = answers[field.id];
-    for (const v of Array.isArray(value) ? value : [value]) {
-      if (isCodingAnswer(v) && v.system === TEST_CATALOG_SYSTEM) tests.push({ system: v.system, code: v.code });
-    }
-  }
-  if (tests.length === 0) return undefined;
-  return ctx.testCatalog.orderCodingsFor(tests);
-}
-
-/**
- * Each typed result's band, checked against the ranges the catalog holds for that test and parameter
- * (named reference ranges spec, 5), and the matched catalog range for each one that checks out.
- *
- * The sheet sends the range the bench picked, so without the check an edited request could store a
- * range the catalog never had. The extractor must then be handed the CATALOG's copy of that range,
- * never the submitted one field for field: `findCatalogBand` refuses a wrong-typed field rather than
- * coercing it, so a malformed submitted band cannot pass a check that then writes its own values.
- * Skips a rejected test's results, since a rejected test's results are never extracted (its
- * Observation carries the rejection reason instead), so a stale band there must not block the submit.
- * Asks the catalog only when a result carries a band.
- */
-async function checkTestBands(
-  ctx: AppContext, schema: FormSchema, answers: Record<string, unknown>,
-): Promise<{ errors: Array<{ fieldId: string; label: string; reason: string }>; matched: Map<string, ResultBand> }> {
-  const checks: Array<{ fieldId: string; label: string; testKey: string; param: { system: string; code: string }; band: unknown }> = [];
-  for (const field of schema.fields) {
-    if (field.fieldType !== 'testDetails') continue;
-    for (const [testKey, detail] of Object.entries(parseTestDetails(answers[field.id]))) {
-      if (detail.rejection) continue;
-      for (const result of detail.results) {
-        if (result.band) checks.push({ fieldId: field.id, label: field.displayLabel, testKey, param: result.param, band: result.band });
-      }
-    }
-  }
-  if (checks.length === 0) return { errors: [], matched: new Map() };
-  const tests = [...new Set(checks.map((c) => c.testKey))].map((key) => {
-    const cut = key.lastIndexOf('|');
-    return { system: key.slice(0, cut), code: key.slice(cut + 1) };
-  });
-  const held = await ctx.testCatalog.resultParamsFor(tests, {});
-  const errors: Array<{ fieldId: string; label: string; reason: string }> = [];
-  const matched = new Map<string, ResultBand>();
-  for (const c of checks) {
-    const bands = held.find((t) => `${t.test.system}|${t.test.code}` === c.testKey)
-      ?.params.find((p) => p.system === c.param.system && p.code === c.param.code)?.bands ?? [];
-    const found = findCatalogBand(c.band, bands);
-    if (found) {
-      matched.set(`${c.testKey}#${c.param.system}|${c.param.code}`, found);
-    } else {
-      errors.push({
-        fieldId: c.fieldId,
-        label: c.label,
-        reason: `The reference ranges for ${c.param.code} on ${c.testKey.slice(c.testKey.lastIndexOf('|') + 1)} changed. Reopen the test and pick a range again.`,
-      });
-    }
-  }
-  return { errors, matched };
-}
-
-/** Id of the seeded ingest graph's Persist Store node — the one that reports what it wrote. */
-const PERSIST_NODE_ID = 'persist-1';
-
-/**
- * How many resources this run actually stored, per the Persist Store node's own metadata.
- *
- * Read defensively: the graph is operator-editable, so the node may be renamed, removed, or never
- * reached. Every one of those means "we cannot prove anything was stored", which must read as 0 —
- * the conservative answer, since the advice keyed off this number is whether a clerk may safely
- * resubmit. This runs on the ALREADY-FAILING path, so it must not add a failure of its own.
- */
-function persistedCount(nodeMeta: Record<string, unknown> | undefined): number {
-  const meta = nodeMeta?.[PERSIST_NODE_ID];
-  if (typeof meta !== 'object' || meta === null) return 0;
-  const n = (meta as { persisted?: unknown }).persisted;
-  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0;
-}
 
 // These routes were previously UNGATED (no requireRole at all — any authenticated user could hit
 // them). Task 8 adds capability gates per the mapping table: read/fill routes require forms.view
@@ -474,271 +349,29 @@ export function registerFormsRoutes(app: FastifyInstance<any, any, any, any>, ct
     return reply.send(buf);
   });
 
-  /** The lab's time zone for the repeat message, or undefined when none is set or it cannot be read. */
-  const labZone = (): Promise<string | undefined> => labTimeZone(ctx.labIdentity);
-
   app.post('/api/forms/:id/responses', SUBMIT, async (req, reply) => {
     const formId = (req.params as { id: string }).id;
-    // No editor bypass here: seeing every form in the builder does not mean submitting to it (Codex FR1).
-    if (!(await ctx.formAccess.maySubmit(formUser(req), formId))) {
-      reply.code(403);
-      return { error: 'you may not submit this form' };
-    }
-    const p = responseInput.safeParse(req.body);
-    if (!p.success) {
-      reply.code(400);
-      return { error: p.error.message };
-    }
-    const f = await ctx.forms.get((req.params as { id: string }).id);
-    if (!f) {
-      reply.code(404);
-      return { error: 'not found' };
-    }
-
-    // Validation runs here and nowhere else on this path: `validateAnswers` is pure and
-    // catches shape/required/options; `validateReferences` does the I/O-bound existence
-    // checks. Before this, the route validated nothing at all.
-    const shapeErrors = validateAnswers(f.schema as never, p.data.answers as never);
-    if (shapeErrors.length > 0) {
-      reply.code(400);
-      return { error: 'invalid answers', errors: shapeErrors };
-    }
-
-    const referenceErrors = await validateReferences(f.schema as never, p.data.answers as never, {
-      validateCode: (input) => ctx.terminology.ops.validateCode(input),
-      exists: (resourceType, id) => ctx.fhirStore.exists(resourceType, id),
-      // A field bound to `cs-url-LOINC` must accept an answer carrying `http://loinc.org`.
-      resolveSystem: makeCodingSystemResolver(ctx),
-    });
-    if (referenceErrors.length > 0) {
-      reply.code(400);
-      return { error: 'invalid answers', errors: referenceErrors };
-    }
-
-    const { errors: bandErrors, matched: matchedBands } = await checkTestBands(ctx, f.schema, p.data.answers);
-    if (bandErrors.length > 0) {
-      reply.code(400);
-      return { error: 'invalid answers', errors: bandErrors };
-    }
-
-    // Manual capture goes through the SAME pipeline as automated ingest, down the FHIR
-    // branch: the form branch is hardcoded to one formId and cannot serve multiple
-    // capture forms. toTransactionBundle puts the QuestionnaireResponse at entry[0], so
-    // the verbatim record of what was typed is persisted alongside what was derived.
     const actor = req.user?.username ?? 'unknown';
-    const submittedAt = new Date().toISOString();
-    const response = toQuestionnaireResponse(f.schema, p.data.answers as never) as unknown as Record<string, unknown>;
-    response.author = { display: actor };
-
-    const questionnaire = toQuestionnaire(f.schema);
-    const extractionContext = extractionContextFor(f.schema, p.data.answers, submittedAt);
-    const codingsBefore = await catalogCodingsBefore(ctx, f.schema, p.data.answers);
-    if (codingsBefore) extractionContext.codingsBefore = codingsBefore;
-    if (matchedBands.size > 0) extractionContext.testBands = matchedBands;
-    // Each test's order gets its fixed id from the picked facility's code (null when none was
-    // picked), the requisition number and the test (lab slices 1b and 2, ruling 1), and each test's
-    // results point at it. With no number there is no fixed id and linkToOrder mints one.
-    const requisition = entryKeyOf(f.schema, p.data.answers);
-    if (requisition) {
-      const facilityCode = entryFacilitiesOf(f.schema, p.data.answers).order?.facility?.code ?? null;
-      extractionContext.orderIdFor = (test) => labOrderId(facilityCode, requisition, test);
-    }
-    const extracted = extractorsForForm(f.schema as never).flatMap((ex) => ex.extract(response as never, questionnaire as never, extractionContext));
-    const orderIds = requisition
-      ? extracted.flatMap((r) => (r.resourceType === 'ServiceRequest' && r.id ? [r.id] : []))
-      : [];
-    // Point every other Observation and Specimen at the orders (2026-10-11 spec, part 1), so
-    // lab_results.request_id fills and reports can join a result to its order.
-    const resources = linkToOrder(extracted, randomUUID);
-    if (resources.length === 0) {
-      // A form that produces nothing is a form-configuration bug, so 400 is correct — but the
-      // operator has to be able to read a diagnosis out of it. The commonest cause by far is a
-      // form bound to a resource type no extractor covers: only Observation (fields flagged
-      // observationExtract with a code) and ServiceRequest (the requisition domain) extract
-      // today, so the seeded Patient- and Location-bound capture forms land here. Naming the
-      // resource type says which extractor is missing instead of posing a riddle.
-      const boundType = f.schema.fhirResourceType ?? f.fhirResourceType;
-      reply.code(400);
-      return {
-        error: boundType
-          ? boundType === 'Observation'
-            ? `form produced no resources: no field on the form is flagged for Observation extraction. ` +
-              'Flag at least one field with observationExtract: true and a LOINC code so ObservationExtractor can produce resources.'
-            : `form produced no resources: no extractor exists for fhirResourceType '${boundType}'. ` +
-              'Only Observation (fields flagged observationExtract with a code) and ServiceRequest ' +
-              'are extractable; bind the form to one of those or flag its fields for Observation extraction.'
-          : 'form produced no resources: the form declares no fhirResourceType and no field is flagged ' +
-            'observationExtract with a code, so no extractor applies.',
-        errors: [],
-      };
-    }
-
-    // Every record gets its id here, so the entry can name what this save stored. Unwrap Bundle
-    // keeps an id that is set and mints one only where there is none, so the ids are the same ones
-    // it would have stored.
-    if (typeof response.id !== 'string' || !response.id) response.id = randomUUID();
-    const withIds = resources.map((r) => (typeof r.id === 'string' && r.id ? r : { ...r, id: randomUUID() }));
-    const responseId = response.id as string;
-    const records = withIds.map((r) => ({ resourceType: r.resourceType, id: r.id as string }));
-
-    // The entry row is written before the save, outside any transaction, so a repeated requisition
-    // number is refused before anything is stored (design 2026-11-22-form-entries, 5.1).
-    let entry: FormEntry;
-    try {
-      entry = await ctx.formEntries.begin({
-        form: { id: f.id, schema: f.schema },
-        answers: p.data.answers,
-        user: {
-          id: req.user?.id ?? actor,
-          name: req.user?.displayName || actor,
-          // The dev-bypass and admin users carry EVERYTHING; a missing limit is no limit, as on dashboards.
-          dataScope: req.user?.dataScope ?? EVERYTHING,
-        },
-        orderIds,
-      });
-    } catch (err) {
-      if (err instanceof EntrySiteError) {
-        reply.code(403);
-        return { error: err.message };
-      }
-      if (err instanceof OrderExists) {
-        reply.code(409);
-        return { error: err.message };
-      }
-      if (err instanceof FormEntryRepeat) {
-        const held = err.existing;
-        reply.code(409);
-        return {
-          error: 'entry-repeat',
-          message: repeatMessage(held, await labZone()),
-          entry: { id: held.id, entryKey: held.entryKey, enteredAt: held.enteredAt, enteredByName: held.enteredByName },
-        };
-      }
-      throw err;
-    }
-
-    // Settle the entry once the save is done. A completed save stored every record. A failed one
-    // stored only those the FHIR store now holds; `persisted` is the run's own count, which says
-    // something was stored even if none of these ids is found. A failure here never changes the
-    // answer: the row stays active with no saved records, and the log says so.
-    const savedOf = (found: { resourceType: string; id: string }[], qr: boolean): FormEntrySaved =>
-      ({ responseId: qr ? responseId : null, resources: found });
-    const settle = async (ok: boolean, persisted: number): Promise<void> => {
-      try {
-        if (ok) {
-          await ctx.formEntries.finish(entry.id, { ok: true, stored: savedOf(records, true) });
-          return;
-        }
-        let qr = false;
-        const found: { resourceType: string; id: string }[] = [];
-        try {
-          qr = await ctx.fhirStore.exists('QuestionnaireResponse', responseId);
-          for (const r of records) if (await ctx.fhirStore.exists(r.resourceType, r.id)) found.push(r);
-        } catch (err) {
-          // The store is often down for the same reason the save failed. Not knowing what landed,
-          // keep the number held: the row becomes incomplete with no records named.
-          req.log.error({ err, entryId: entry.id }, 'could not look up what a failed save stored');
-          await ctx.formEntries.finish(entry.id, { ok: false, stored: savedOf([], false), somethingStored: true });
-          return;
-        }
-        await ctx.formEntries.finish(entry.id, {
-          ok: false, stored: savedOf(found, qr), somethingStored: persisted > 0 || qr || found.length > 0,
-        });
-      } catch (err) {
-        req.log.error({ err, entryId: entry.id }, 'form entry could not be settled after the save');
-      }
-    };
-
-    const bundle = toTransactionBundle(response as never, withIds);
-    let outcome: Awaited<ReturnType<typeof ctx.workflows.runner.runAndRecord>>;
-    try {
-      outcome = await ctx.workflows.runner.runAndRecord(
-        'wf-ingest',
-        'form',
-        { method: 'POST', body: bundle, headers: {}, query: {}, __provenance: { sourceSystem: 'form-capture' } },
-      );
-    } catch (err) {
-      // A run-store insert failure throws after the run, so records may exist. Look before freeing the number.
-      await settle(false, 0);
-      throw err;
-    }
-
-    if (!outcome) {
-      // runAndRecord returns null when the workflow is missing or disabled: nothing ran.
-      await settle(false, 0);
-      reply.code(409);
-      return { ok: false, error: "capture pipeline unavailable: the 'wf-ingest' workflow is missing or disabled" };
-    }
-    if (outcome.status !== 'completed') {
-      // A failed run does NOT mean nothing was stored. `persist-1` runs before `log-1`, so a
-      // failure in the Log node or in the `data.persisted` publish lands here with the resources
-      // already written. Telling the clerk only "failed" makes them resubmit. An order with a
-      // requisition number has fixed ServiceRequest ids (`order-ids.ts`), so a retry updates those,
-      // but the form copy, the results and the Specimen get fresh ids each time (`linkToOrder`,
-      // `unwrapBundle`), so the retry writes a SECOND copy of each for the same clinical event.
-      // The run's own metadata already knows; say what actually landed.
-      //
-      // NOT covered here: a run-store insert failure. `deps.runs.record(run)` throws INSIDE
-      // runAndRecord, before it builds and returns the outcome object, so `runAndRecord` itself
-      // throws, the catch around that call only settles the form entry and rethrows, and the request falls through to
-      // the generic error handler — a plain 500 with the raw error, no clerk-facing advice.
-      const persisted = persistedCount(outcome.nodeMeta);
-      await settle(false, persisted);
-      // The clerk-facing sentence. The "already stored" case has real evidence and tells the
-      // clerk not to resubmit. The zero case is absence of evidence, not evidence of absence —
-      // persist-1 may never have been reached, may have been renamed/removed from the graph, or
-      // may have persisted moments after this metadata was captured — so it must not assert the
-      // retry is safe. It tells the clerk to check the run instead.
-      const message = persisted > 0
-        ? `${persisted} resource(s) were stored before this submission failed. Do NOT resubmit. The orders keep their ids, but resubmitting would store a second copy of the form and its results. Quote run ${outcome.runId} when reporting this.`
-        : `No stored records were reported for this run. Check run ${outcome.runId} before resubmitting.`;
-      // redact, never verbatim: a Persist Store or DB-node failure can carry a connection
-      // string, and `redact` masks DSN userinfo, `password=` and Authorization tokens.
-      const detail = redact(outcome.error ?? '');
-      reply.code(500);
-      return {
-        ok: false,
-        runId: outcome.runId,
-        correlationId: outcome.correlationId,
-        status: outcome.status,
-        persisted,
-        message,
-        // `message` LEADS `error`, deliberately. The studio's shared error handler surfaces
-        // `body.error` (see errorDetail in apps/studio/src/api.ts) and never reads `message`, so
-        // a clerk-facing sentence that lived only in `message` would never reach the clerk. The
-        // technical detail still follows, for the operator reading the response or the log.
-        error: detail ? `${message} (${detail})` : message,
-      };
-    }
-
-    if (outcome.held) {
-      // The run completed, but Map to FHIR held the submission back (the default Ingest sends held
-      // items to a Log since 2026-11-20). Not submitted: say so, with the reasons.
-      const persisted = persistedCount(outcome.nodeMeta);
-      await settle(false, persisted);
-      const stored = persisted > 0
-        ? ` ${persisted} resource(s) were stored. Do NOT resubmit the whole form; quote run ${outcome.runId}.`
-        : ` Fix it and submit again.`;
-      reply.code(422);
-      return {
-        ok: false, runId: outcome.runId, correlationId: outcome.correlationId, status: outcome.status,
-        held: outcome.held.count, heldReasons: outcome.held.reasons, persisted,
-        error: `This submission was held back and not stored: ${outcome.held.reasons.join('; ')}.${stored}`,
-      };
-    }
-
-    await settle(true, 0);
-    await recordAudit(ctx, req, {
-      action: 'form.response.submit', entityType: 'form', entityId: f.id,
-      before: null, after: response, metadata: { formId: f.id, runId: outcome.runId },
+    const result = await submitFormEntry(ctx, {
+      formId,
+      body: req.body,
+      submitter: {
+        id: req.user?.id ?? actor,
+        name: req.user?.displayName || actor,
+        authorDisplay: actor,
+        // The dev-bypass and admin users carry EVERYTHING; a missing limit is no limit, as on dashboards.
+        dataScope: req.user?.dataScope ?? EVERYTHING,
+        access: formUser(req),
+      },
+      log: req.log,
     });
-    reply.code(201);
-    return {
-      ok: true,
-      runId: outcome.runId,
-      correlationId: outcome.correlationId,
-      resourceTypes: resources.map((r) => (r as { resourceType: string }).resourceType),
-      entryId: entry.id,
-    };
+    if (result.audit) {
+      await recordAudit(ctx, req, {
+        action: 'form.response.submit', entityType: 'form', entityId: result.audit.formId,
+        before: null, after: result.audit.response, metadata: { formId: result.audit.formId, runId: result.audit.runId },
+      });
+    }
+    reply.code(result.status);
+    return result.body;
   });
 }

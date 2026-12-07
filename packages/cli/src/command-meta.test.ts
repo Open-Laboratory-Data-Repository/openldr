@@ -436,6 +436,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'forms restore': ['id', 'version'],
   'forms entries': ['form', '--status', '--entered-by', '--search', '--limit', '--offset'],
   'forms void-entry': ['id', '--reason'],
+  'forms submit': ['id'],
   'report-design delete': ['id'],
   'report-design publish': ['id'],
   'report-design versions': ['id'],
