@@ -597,13 +597,14 @@ Usage: openldr query run [options] <query>
 ```
 
 ```
-./openldr query run "<query name>" --param <id>=<value>
+./openldr query run "<query name>" --param "<id>=<value>"
 ./openldr query run "<query name>" --param when=2026-01-01..2026-06-30 --limit 100 --offset 100 --csv > page.csv
 ```
 
 - `<query>` is the name or id of a query saved on the Query page. It runs on the query's own connector, as Run does on the Query page. Only a SELECT runs, and at most 1000 rows come back at a time.
 - `--param <id>=<value>` fills one parameter. Repeat it for each. A date range takes `<id>=<from>..<to>`, and either side may be left blank. An id the query does not declare is refused, and the message lists the ids it has. A required parameter left out is refused.
 - `--limit` sets the page size, from 1 to 1000. The default is 1000. `--offset` skips that many rows.
+- Paging with `--offset` is steady only when the saved query has an `ORDER BY` that ends in a unique column, such as an id. Without one, the database may return rows in a different order on each run, and a page can repeat or skip rows.
 - The table ends with a line saying how many rows came back. When more exist, it says so and gives the `--offset` for the next page. On SQL Server the total is not counted, so the line says only that more rows follow.
 - `--json` prints the columns, the rows and the counts. `--csv` prints the rows as CSV. Give one, not both.
 - It needs the `query.run` permission, as the Query page does. It reads only, so it writes no audit entry.

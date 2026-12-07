@@ -604,13 +604,14 @@ Usage: openldr query run [options] <query>
 ```
 
 ```
-./openldr query run "<nome da consulta>" --param <id>=<valor>
+./openldr query run "<nome da consulta>" --param "<id>=<valor>"
 ./openldr query run "<nome da consulta>" --param when=2026-01-01..2026-06-30 --limit 100 --offset 100 --csv > page.csv
 ```
 
 - `<query>` é o nome ou o id de uma consulta guardada na página Query. Corre no conector da própria consulta, como Executar na página Query. Só corre um SELECT, e voltam no máximo 1000 linhas de cada vez.
 - `--param <id>=<valor>` preenche um parâmetro. Repita-o para cada um. Um intervalo de datas recebe `<id>=<início>..<fim>`, e qualquer dos lados pode ficar vazio. Um id que a consulta não declara é recusado, e a mensagem lista os ids que ela tem. Um parâmetro obrigatório em falta é recusado.
 - `--limit` define o tamanho da página, de 1 a 1000. O valor por omissão é 1000. `--offset` salta esse número de linhas.
+- A paginação com `--offset` só é estável quando a consulta guardada tem um `ORDER BY` que termina numa coluna única, como um id. Sem isso, a base de dados pode devolver as linhas por outra ordem em cada execução, e uma página pode repetir ou saltar linhas.
 - A tabela termina com uma linha que diz quantas linhas voltaram. Quando existem mais, diz isso e dá o `--offset` da página seguinte. No SQL Server o total não é contado, por isso a linha diz apenas que há mais linhas.
 - `--json` mostra as colunas, as linhas e as contagens. `--csv` mostra as linhas em CSV. Indique um, não os dois.
 - Exige a permissão `query.run`, como a página Query. Só lê, por isso não escreve nada no registo de auditoria.

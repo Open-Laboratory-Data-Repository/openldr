@@ -579,13 +579,14 @@ Usage: openldr query run [options] <query>
 ```
 
 ```
-./openldr query run "<nom de la requête>" --param <id>=<valeur>
+./openldr query run "<nom de la requête>" --param "<id>=<valeur>"
 ./openldr query run "<nom de la requête>" --param when=2026-01-01..2026-06-30 --limit 100 --offset 100 --csv > page.csv
 ```
 
 - `<query>` est le nom ou l'id d'une requête enregistrée sur la page Query. Elle s'exécute sur son propre connecteur, comme Exécuter sur la page Query. Seul un SELECT s'exécute, et 1000 lignes au plus reviennent à la fois.
 - `--param <id>=<valeur>` remplit un paramètre. Répétez-le pour chacun. Une plage de dates prend `<id>=<début>..<fin>`, et l'un des deux côtés peut rester vide. Un id que la requête ne déclare pas est refusé, et le message liste ses ids. Un paramètre obligatoire absent est refusé.
 - `--limit` fixe la taille de la page, de 1 à 1000. La valeur par défaut est 1000. `--offset` saute ce nombre de lignes.
+- La pagination avec `--offset` n'est stable que si la requête enregistrée a un `ORDER BY` qui finit par une colonne unique, comme un id. Sans cela, la base peut renvoyer les lignes dans un autre ordre à chaque exécution, et une page peut répéter ou sauter des lignes.
 - Le tableau se termine par une ligne qui dit combien de lignes sont revenues. S'il en existe d'autres, elle le dit et donne le `--offset` de la page suivante. Sur SQL Server, le total n'est pas compté, donc la ligne dit seulement que d'autres lignes suivent.
 - `--json` affiche les colonnes, les lignes et les comptes. `--csv` affiche les lignes en CSV. Donnez l'un ou l'autre, pas les deux.
 - Elle exige la permission `query.run`, comme la page Query. Elle ne fait que lire, donc elle n'écrit rien dans le journal d'audit.

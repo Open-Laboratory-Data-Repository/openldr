@@ -23,7 +23,9 @@ type Values = Record<string, unknown>;
  *  `<id>=<from>..<to>`, and either side may be left blank. Every id must be one the query
  *  declares, and each may be given once. */
 export function paramValues(params: CustomQueryParam[], pairs: string[]): { ok: true; values: Values } | { ok: false; error: string } {
-  const values: Values = {};
+  // No prototype, so a parameter named like an Object property (constructor, toString) is not
+  // read as given when it was left out.
+  const values: Values = Object.create(null) as Values;
   for (const pair of pairs) {
     const at = pair.indexOf('=');
     if (at <= 0) return { ok: false, error: `--param needs <id>=<value>, not "${pair}"` };
@@ -93,7 +95,7 @@ export async function runQueryRun(nameOrId: string, opts: QueryRunOpts): Promise
       },
     }, { connectorId: query.connectorId, sql: query.sql, params: query.params as CustomQueryParam[], values: values.values, limit: limit.n, offset: offset.n });
     if (!out.ok) {
-      process.stderr.write(`query run failed: ${out.error}\n`);
+      process.stderr.write(`query run failed: ${redactError(out.error)}\n`);
       return 1;
     }
     const { ok: _ok, ...result } = out;

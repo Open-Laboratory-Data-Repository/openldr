@@ -110,6 +110,22 @@ describe('query run', () => {
     expect(await runQueryRun('tb by site', { json: false, csv: false })).toBe(1);
     expect(err).toBe('query run failed: required parameter: site\n');
   });
+
+  it('still refuses a missing required parameter named like an Object property', async () => {
+    mocks.getByName.mockResolvedValueOnce({ ...QUERY, sql: 'select {{param.constructor}} as c', params: [{ id: 'constructor', label: 'C', type: 'text', required: true }] });
+    expect(await runQueryRun('tb by site', { json: false, csv: false })).toBe(1);
+    expect(err).toBe('query run failed: required parameter: constructor\n');
+    expect(sqls).toHaveLength(0);
+  });
+
+  it('hides a password the driver echoes in its error', async () => {
+    const ctx = await mocks.createAppContext();
+    ctx.workflows.services.runConnectorSql = async () => { throw new Error('connect failed: postgres://reader:s3cret@db:5432/lab'); };
+    mocks.createAppContext.mockResolvedValueOnce(ctx);
+    expect(await runQueryRun('tb by site', { param: ['site=Ilala'], json: false, csv: false })).toBe(1);
+    expect(err).toContain('query run failed: connect failed');
+    expect(err).not.toContain('s3cret');
+  });
 });
 
 describe('query run helpers', () => {
