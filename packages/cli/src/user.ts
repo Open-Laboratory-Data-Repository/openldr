@@ -3,9 +3,10 @@ import {
   getUserPreferences, saveUserPreferences, userPreferencesPatchSchema, type UserPreferencesPatch,
   createLocalAccount, resetLocalPassword, endLocalSessions, LocalSignInNotEnabledError, UnknownUserError,
   UnknownRoleError, createAccessKey, listAccessKeys, revokeAccessKey, looksLikeAccessKey, AccessKeyInputError,
-  UnknownAccessKeyError, createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError, AccountStateUnknownError,
+  UnknownAccessKeyError, replaceUserRoles, createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError, AccountStateUnknownError,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
+import { OpenLdrError } from '@openldr/core';
 import { cliActor, cliNamedActor } from './cli-actor';
 import { redactError } from './redact-error';
 
@@ -21,10 +22,29 @@ export async function runUserList(opts: JsonOpt): Promise<number> {
   return runUsersList(opts);
 }
 
+type AppCtx = Awaited<ReturnType<typeof createAppContext>>;
+type UserRow = NonNullable<Awaited<ReturnType<AppCtx['users']['get']>>>;
+
+/** A user by OpenLDR's row id or by the identity provider's id (the token subject, which is what
+ *  user create prints under Keycloak). An account that has never signed in has no row yet. */
+async function findUser(ctx: AppCtx, id: string): Promise<UserRow | undefined> {
+  return (await ctx.users.get(id)) ?? (await ctx.users.getBySubject(id));
+}
+
+/** The roles that grant permissions: user_roles under the subject. The users.roles column is not
+ *  read for permissions, so it is not shown. A row with no subject has none yet. */
+async function roleSlugs(ctx: AppCtx, u: UserRow): Promise<string[]> {
+  return u.subject ? (await ctx.roles.rolesForUser(u.subject)).map((r) => r.slug) : [];
+}
+
+function userNotFound(id: string): string {
+  return `user ${id} not found. An account made in the identity provider is listed here after its first sign-in.`;
+}
+
 export async function runUsersList(opts: JsonOpt): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
-    const users = await ctx.users.list();
+    const users = await Promise.all((await ctx.users.list()).map(async (u) => ({ ...u, roles: await roleSlugs(ctx, u) })));
     emit(
       opts.json,
       users,
@@ -39,11 +59,12 @@ export async function runUsersList(opts: JsonOpt): Promise<number> {
 export async function runUserShow(id: string, opts: JsonOpt): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
-    const u = await ctx.users.get(id);
-    if (!u) {
-      emit(opts.json, { error: 'user not found' }, `user ${id} not found`);
+    const found = await findUser(ctx, id);
+    if (!found) {
+      emit(opts.json, { error: 'user not found' }, userNotFound(id));
       return 1;
     }
+    const u = { ...found, roles: await roleSlugs(ctx, found) };
     emit(opts.json, u, `${u.username} (${u.id}) status=${u.status} roles=[${u.roles.join(', ')}] sub=${u.subject ?? '-'}`);
     return 0;
   } finally {
@@ -319,21 +340,45 @@ export async function runUserKeyRevoke(username: string, keyId: string, opts: { 
   }
 }
 
-export async function runUserSetRole(id: string, roles: string[], opts: JsonOpt): Promise<number> {
+/** Replaces the user's roles in user_roles, as Studio's PUT /api/users/:id/roles does. Refuses
+ *  without --force before opening the database, since it can take access away. */
+export async function runUserSetRole(id: string, roles: string[], opts: JsonOpt & { force: boolean }): Promise<number> {
+  if (!opts.force) {
+    process.stderr.write(`user set-role refused: this replaces every role ${id} has, which can take access away.\nRe-run with --force to go ahead.\n`);
+    return 1;
+  }
   const ctx = await createAppContext(loadConfig());
   try {
-    if (!(await ctx.users.get(id))) {
-      emit(opts.json, { error: 'user not found' }, `user ${id} not found`);
+    const u = await findUser(ctx, id);
+    if (!u) {
+      emit(opts.json, { error: 'user not found' }, userNotFound(id));
       return 1;
     }
-    await ctx.users.setRoles(id, roles);
-    await recordAuditEvent(ctx, cliActor(), {
-      action: 'user.update',
-      entityType: 'user',
-      entityId: id,
-      metadata: { roles, backend: 'local' },
-    });
-    emit(opts.json, { id, roles }, `set roles for ${id}: [${roles.join(', ')}]`);
+    // Before the first sign-in a row may have no subject, and the sign-in backfill adds realm
+    // roles once, so roles set now would not be the roles the user ends up with.
+    if (!u.subject || !u.rbacInitialized) {
+      process.stderr.write(`user ${id} has not signed in yet. Roles set now would change at first sign-in, so set them after it.\n`);
+      return 1;
+    }
+    const roleIds: string[] = [];
+    for (const slug of roles) {
+      const role = await ctx.roles.getBySlug(slug);
+      if (!role) {
+        process.stderr.write(`no role named ${slug}\n`);
+        return 1;
+      }
+      roleIds.push(role.id);
+    }
+    let after: Awaited<ReturnType<typeof replaceUserRoles>>;
+    try {
+      after = await replaceUserRoles(ctx, cliActor(), u.subject, roleIds);
+    } catch (err) {
+      if (!(err instanceof OpenLdrError)) throw err;
+      process.stderr.write(`${err.message}\n`);
+      return 1;
+    }
+    const slugs = after.map((r) => r.slug);
+    emit(opts.json, { id: u.id, subject: u.subject, roles: slugs }, `set roles for ${u.username} (${u.subject}): [${slugs.join(', ')}]`);
     return 0;
   } finally {
     await ctx.close();

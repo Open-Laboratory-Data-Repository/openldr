@@ -39,6 +39,7 @@ vi.mock('@openldr/bootstrap', async () => {
     ...await import('../../bootstrap/src/access-keys'),
     ...local,
     ...await import('../../bootstrap/src/directory-accounts'),
+    ...await import('../../bootstrap/src/user-roles'),
     createLocalAccount: vi.fn(local.createLocalAccount),
     resetLocalPassword: vi.fn(local.resetLocalPassword),
     endLocalSessions: vi.fn(local.endLocalSessions),
@@ -55,8 +56,10 @@ import { makeMigratedDb } from '../../db/src/migrations/internal/test-helpers';
 
 import {
   runUserDirectoryList, runUserCreate, runUserSetRole, runUserSetStatus, runUserResetPassword, runUserEndSessions,
-  runUserKeyList, runUserKeyCreate, runUserKeyRevoke,
+  runUserKeyList, runUserKeyCreate, runUserKeyRevoke, runUserShow, runUsersList,
 } from './user';
+import { createRoleStore } from '@openldr/db';
+import { createUserStore } from '../../users/src/store';
 
 function localCtx() {
   return {
@@ -412,6 +415,140 @@ describe('user commands under local sign-in', () => {
   });
 });
 
+describe('user roles against the role store (pg-mem)', () => {
+  // Permissions come from user_roles keyed by the token subject (auth-plugin.ts resolveCapabilities).
+  // These tests run the CLI against the real role and user stores, with a fake Keycloak directory.
+  let db: Awaited<ReturnType<typeof makeMigratedDb>>;
+  let ctx: Record<string, unknown> & {
+    roles: ReturnType<typeof createRoleStore>; users: ReturnType<typeof createUserStore>;
+  };
+  let out: string;
+  let err: string;
+
+  /** What auth-plugin does at a first sign-in: link the row, backfill realm roles once, mark it. */
+  async function signIn(sub: string, username: string, realmRoles: string[] = []) {
+    const u = await ctx.users.syncFromClaims({ sub, preferred_username: username } as never);
+    if (!u.rbacInitialized) {
+      await ctx.roles.backfillUserFromRoleNames(sub, realmRoles);
+      await ctx.users.markRbacInitialized(u.id);
+    }
+    return u;
+  }
+  const slugs = async (subject: string) => (await ctx.roles.rolesForUser(subject)).map((r) => r.slug).sort();
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    db = await makeMigratedDb();
+    const roles = createRoleStore(db);
+    await roles.seedSystemRoles();
+    await roles.assignRole('root', (await roles.getBySlug('lab_admin'))!.id);
+    ctx = {
+      roles,
+      users: createUserStore(db, { withSubjectLock: (_subject: string, work: (d: typeof db) => unknown) => work(db) } as never),
+      auth: {
+        directory: {
+          create: vi.fn(async (input: { username: string }) => ({ id: 'kc-1', username: input.username })),
+          update: vi.fn(async () => {}),
+          get: vi.fn(async () => null),
+        },
+      },
+      audit: {},
+      logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
+      close: vi.fn(),
+    };
+    mocks.createAppContext.mockResolvedValue(ctx);
+    out = '';
+    err = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => { out += String(chunk); return true; });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => { err += String(chunk); return true; });
+  });
+  afterEach(async () => { vi.restoreAllMocks(); await db.destroy(); });
+
+  it('create, show by the returned id, sign in, set-role: every step reads the roles that grant access', async () => {
+    expect(await runUserCreate({ username: 'bob', role: ['lab_technician'], json: true })).toBe(0);
+    const created = JSON.parse(out) as { user: { id: string } };
+    expect(created.user.id).toBe('kc-1');
+    expect(await slugs('kc-1')).toEqual(['lab_technician']);
+
+    out = '';
+    expect(await runUserShow('kc-1', { json: false })).toBe(1);
+    expect(out).toBe('user kc-1 not found. An account made in the identity provider is listed here after its first sign-in.\n');
+
+    const row = await signIn('kc-1', 'bob', ['lab_technician']);
+
+    out = '';
+    expect(await runUserShow('kc-1', { json: false })).toBe(0);
+    expect(out).toBe(`bob (${row.id}) status=active roles=[lab_technician] sub=kc-1\n`);
+    out = '';
+    expect(await runUserShow(row.id, { json: true })).toBe(0);
+    expect(JSON.parse(out)).toMatchObject({ id: row.id, subject: 'kc-1', roles: ['lab_technician'] });
+
+    out = '';
+    expect(await runUserSetRole('kc-1', ['lab_admin', 'lab_technician'], { json: false, force: true })).toBe(0);
+    expect(out).toBe('set roles for bob (kc-1): [lab_admin, lab_technician]\n');
+    expect(await slugs('kc-1')).toEqual(['lab_admin', 'lab_technician']);
+    expect(await ctx.roles.resolveCapabilities('kc-1')).toContain('roles.manage');
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ actorType: 'cli' }),
+      expect.objectContaining({ action: 'user.assign_role', entityId: 'kc-1' }),
+    );
+  });
+
+  it('set-role refuses without --force, before opening the database', async () => {
+    expect(await runUserSetRole('kc-1', ['lab_admin'], { json: false, force: false })).toBe(1);
+    expect(err).toBe('user set-role refused: this replaces every role kc-1 has, which can take access away.\nRe-run with --force to go ahead.\n');
+    expect(mocks.createAppContext).not.toHaveBeenCalled();
+  });
+
+  it('set-role refuses an account that has not signed in, since its roles would change at first sign-in', async () => {
+    const row = await ctx.users.create({ username: 'carol', roles: [] });
+    expect(await runUserSetRole(row.id, ['lab_admin'], { json: false, force: true })).toBe(1);
+    expect(err).toBe(`user ${row.id} has not signed in yet. Roles set now would change at first sign-in, so set them after it.\n`);
+    expect(await slugs(row.id)).toEqual([]);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('set-role refuses an unknown role and changes nothing', async () => {
+    await signIn('kc-1', 'bob', ['lab_technician']);
+    expect(await runUserSetRole('kc-1', ['nope'], { json: false, force: true })).toBe(1);
+    expect(err).toBe('no role named nope\n');
+    expect(await slugs('kc-1')).toEqual(['lab_technician']);
+  });
+
+  it('set-role prints the role store refusal when nobody would be left to manage roles', async () => {
+    await signIn('root', 'root', ['lab_admin']);
+    expect(await runUserSetRole('root', ['lab_technician'], { json: false, force: true })).toBe(1);
+    expect(err).toBe('this change would leave no user able to manage roles\n');
+    expect(await slugs('root')).toEqual(['lab_admin']);
+  });
+
+  it('show and list stop listing a role once it is deleted', async () => {
+    const reviewer = await ctx.roles.create({ name: 'Reviewer', slug: 'lab_reviewer', capabilities: [] });
+    const row = await signIn('kc-1', 'bob');
+    await ctx.roles.assignRole('kc-1', reviewer.id);
+
+    expect(await runUserShow('kc-1', { json: false })).toBe(0);
+    expect(out).toContain(`roles=[${reviewer.slug}]`);
+
+    await ctx.roles.remove(reviewer.id);
+    out = '';
+    expect(await runUserShow('kc-1', { json: false })).toBe(0);
+    expect(out).toContain('roles=[]');
+    out = '';
+    expect(await runUsersList({ json: true })).toBe(0);
+    expect((JSON.parse(out) as Array<{ id: string; roles: string[] }>).find((u) => u.id === row.id)!.roles).toEqual([]);
+  });
+
+  it('list shows the roles that grant access, not the old roles column', async () => {
+    await db.insertInto('users').values({ id: 'u-old', subject: 'sub-old', username: 'old', roles: JSON.stringify(['lab_admin']) as never }).execute();
+    await ctx.roles.assignRole('sub-old', (await ctx.roles.getBySlug('lab_technician'))!.id);
+
+    expect(await runUsersList({ json: false })).toBe(0);
+    expect(out).toContain('u-old\told\t\t\tactive\tlab_technician\tsub-old');
+  });
+});
+
 describe('user key commands (pg-mem)', () => {
   let db: Awaited<ReturnType<typeof makeMigratedDb>>;
   let keyCtx: {
@@ -698,25 +835,6 @@ describe('user CLI audit', () => {
     );
   });
 
-  it('user set-role audits user.update (cli, local backend)', async () => {
-    mocks.appCtx.users.get.mockResolvedValue({ id: 'u1', username: 'bob', roles: [] });
-    mocks.appCtx.users.setRoles.mockResolvedValue(undefined);
-
-    const code = await runUserSetRole('u1', ['lab_admin'], { json: true });
-
-    expect(code).toBe(0);
-    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ actorType: 'cli' }),
-      expect.objectContaining({
-        action: 'user.update',
-        entityType: 'user',
-        entityId: 'u1',
-        metadata: expect.objectContaining({ roles: ['lab_admin'], backend: 'local' }),
-      }),
-    );
-  });
-
   it('user activate audits user.status with enabled:true (cli, local backend)', async () => {
     mocks.appCtx.users.get.mockResolvedValue({ id: 'u1', username: 'bob', roles: [] });
     mocks.appCtx.users.setStatus.mockResolvedValue(undefined);
@@ -753,16 +871,6 @@ describe('user CLI audit', () => {
         metadata: expect.objectContaining({ enabled: false, backend: 'local' }),
       }),
     );
-  });
-
-  it('does not audit when the target user is not found (set-role)', async () => {
-    mocks.appCtx.users.get.mockResolvedValue(undefined);
-
-    const code = await runUserSetRole('missing', ['lab_admin'], { json: true });
-
-    expect(code).toBe(1);
-    expect(mocks.appCtx.users.setRoles).not.toHaveBeenCalled();
-    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
   it('does not audit when the target user is not found (set-status)', async () => {

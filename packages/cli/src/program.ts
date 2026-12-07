@@ -1852,7 +1852,11 @@ export function buildProgram(): Command {
     .action(async (username: string, opts: { json: boolean }) => {
       try { process.exitCode = await runUserEndSessions(username, opts); } catch (err) { process.stderr.write(`user end-sessions failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  user.command('set-role <id> <roles...>').option('--json', 'emit JSON', false).action(async (id: string, roles: string[], opts: { json: boolean }) => {
+  user.command('set-role <id> <roles...>')
+    .description('Replace every role the user has (refuses without --force). <id> is the user ID or the identity provider ID')
+    .option('--force', 'confirm the user\'s current roles are replaced', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, roles: string[], opts: { json: boolean; force: boolean }) => {
     try { process.exitCode = await runUserSetRole(id, roles, opts); } catch (err) { process.stderr.write(`user set-role failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   user.command('activate <id>').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {

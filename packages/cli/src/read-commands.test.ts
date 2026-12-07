@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockCtx = vi.hoisted(() => ({
   close: vi.fn(),
   users: { list: vi.fn() },
+  roles: { rolesForUser: vi.fn() },
   audit: { list: vi.fn() },
   forms: { list: vi.fn() },
 }));
@@ -38,17 +39,20 @@ describe('read-only list commands', () => {
         username: 'alice',
         displayName: 'Alice Example',
         email: 'alice@example.test',
+        // The old column. It grants nothing, so the list shows the role store instead.
         roles: ['lab_admin'],
         status: 'active',
-        subject: null,
+        subject: 'sub-alice',
       },
     ];
     mockCtx.users.list.mockResolvedValueOnce(users);
+    mockCtx.roles.rolesForUser.mockResolvedValueOnce([{ slug: 'lab_technician' }]);
 
     await expect(runUsersList({ json: true })).resolves.toBe(0);
 
     expect(mockCtx.users.list).toHaveBeenCalledTimes(1);
-    expect(writeSpy).toHaveBeenCalledWith(JSON.stringify(users, null, 2) + '\n');
+    expect(mockCtx.roles.rolesForUser).toHaveBeenCalledWith('sub-alice');
+    expect(writeSpy).toHaveBeenCalledWith(JSON.stringify([{ ...users[0], roles: ['lab_technician'] }], null, 2) + '\n');
     expect(mockCtx.close).toHaveBeenCalledTimes(1);
   });
 
