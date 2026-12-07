@@ -6,6 +6,48 @@
       "version": null,
       "entries": [
         {
+          "hash": "e86689582",
+          "type": "fix",
+          "scope": "cli",
+          "title": "User show reads a key-only user's roles, and set-role takes a repeated role once"
+        },
+        {
+          "hash": "611d18ad4",
+          "type": "fix",
+          "scope": "cli",
+          "title": "User set-role, show and list use the roles that grant access"
+        },
+        {
+          "hash": "8e7cdff9c",
+          "type": "fix",
+          "scope": "cli",
+          "title": "A half-made account's audit row lists requested and bound roles apart"
+        },
+        {
+          "hash": "ebd2b532a",
+          "type": "fix",
+          "scope": "cli",
+          "title": "User create reads a Keycloak account back before calling it disabled"
+        },
+        {
+          "hash": "3091c56e0",
+          "type": "fix",
+          "scope": "cli",
+          "title": "User create without identity admin access prints the user row as before"
+        },
+        {
+          "hash": "e5de56484",
+          "type": "fix",
+          "scope": "cli",
+          "title": "User create keeps a Keycloak account disabled until its roles are bound"
+        },
+        {
+          "hash": "0e87d100b",
+          "type": "fix",
+          "scope": "cli",
+          "title": "User create makes the Keycloak account and binds its roles"
+        },
+        {
           "hash": "3e996803b",
           "type": "fix",
           "scope": "desktop",
