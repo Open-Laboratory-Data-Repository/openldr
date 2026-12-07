@@ -105,3 +105,67 @@ export async function runStoredQuery(
   if (result.rows.length > ROW_CAP) throw new StoredQueryRowLimitError(queryId);
   return result;
 }
+
+export interface QueryPageDeps {
+  /** The connector, or null when there is none with this id. */
+  connector(connectorId: string): Promise<{ type: string | null; enabled: boolean } | null>;
+  /** The SQL dialect of a connector type, or null when it has none. */
+  dialectFor(type: string): SqlDialect | null;
+  runConnectorSql: RunStoredQueryDeps['runConnectorSql'];
+}
+
+export interface QueryPageInput {
+  connectorId: string;
+  sql: string;
+  params?: DashboardCustomQueryParam[];
+  values?: Record<string, unknown>;
+  /** Rows to return, at most 1000. Given, the result is a page: it carries a total, or on SQL
+   *  Server whether more rows follow. Left out, the first 1000 rows come back with neither. */
+  limit?: number;
+  offset?: number;
+}
+
+export type QueryPageResult =
+  | {
+    ok: true; columns: { key: string; label: string }[]; rows: Record<string, unknown>[]; rowCount: number; ms: number;
+    total?: number; hasMore?: boolean;
+  }
+  | { ok: false; status: 400 | 404; error: string };
+
+/** One read-only page of a query on its connector: the Query page's run (POST /api/query/run) and
+ *  `openldr query run`. The values are filled for the connector's dialect and the SQL is checked as
+ *  SELECT-only. The page is clamped to 1000 rows. */
+export async function runQueryPage(deps: QueryPageDeps, input: QueryPageInput): Promise<QueryPageResult> {
+  const c = await deps.connector(input.connectorId);
+  if (!c || !c.enabled) return { ok: false, status: 404, error: 'connector not found or disabled' };
+  let inner: string;
+  try {
+    // Filled for the connector's engine. A type with no dialect is filled with none, and the
+    // connector runner then refuses it.
+    const dialect = (c.type ? deps.dialectFor(c.type) : null) ?? undefined;
+    inner = prepareSelect(input.sql, (input.params ?? []) as never, input.values ?? {}, dialect);
+  } catch (e) { return { ok: false, status: 400, error: (e as Error).message }; }
+  // Always wrapped with a limit, so an unbounded select never streams every row into memory. The
+  // connector runner adds the engine's own limit and offset clause.
+  inner = inner.replace(/;\s*$/, '');
+  const cap = Math.min(input.limit ?? ROW_CAP, ROW_CAP);
+  // One extra row when a SQL Server page cannot carry a count. It only says whether more follow.
+  const probeNext = input.limit !== undefined && c.type === 'microsoft-sql';
+  try {
+    const started = Date.now();
+    const { columns, rows } = await deps.runConnectorSql({ connectorId: input.connectorId, sql: inner, rowCap: cap + (probeNext ? 1 : 0), offset: input.offset ?? 0 });
+    const capped = rows.slice(0, cap);
+    // The total costs a second query, so only a paged run asks for it. SQL Server is skipped: the
+    // count wraps the SQL in a derived table, which T-SQL refuses when it ends in ORDER BY.
+    let total: number | undefined;
+    if (input.limit !== undefined && c.type !== 'microsoft-sql') {
+      // The line feed ends a trailing `-- comment` in the SQL before the wrapper's end.
+      const cnt = await deps.runConnectorSql({ connectorId: input.connectorId, sql: `select count(*) as _n from (${inner}\n) as _q` });
+      total = Number(Object.values(cnt.rows[0] ?? {})[0] ?? capped.length);
+    }
+    return {
+      ok: true, columns, rows: capped, rowCount: capped.length, ms: Date.now() - started,
+      ...(total !== undefined ? { total } : {}), ...(probeNext ? { hasMore: rows.length > cap } : {}),
+    };
+  } catch (e) { return { ok: false, status: 400, error: (e as Error).message }; }
+}

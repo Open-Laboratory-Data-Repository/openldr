@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runStoredQuery, substituteParams } from './custom-query-run';
+import { runQueryPage, runStoredQuery, substituteParams } from './custom-query-run';
 it('runs a stored query through substitute→validate→connector', async () => {
   const deps = {
     customQueries: { get: async () => ({ id: 'q', name: 'q', connectorId: 'c', sql: 'select 1 as a', params: [] }) },
@@ -217,5 +217,62 @@ describe('runStoredQuery: the fill uses the connector dialect', () => {
       runConnectorSql: async () => { ran = true; return { columns: [], rows: [] }; },
     }, 'q', { a: 'x', b: 'y' })).rejects.toThrow(/^unsupported connector type$/);
     expect(ran).toBe(false);
+  });
+});
+
+describe('runQueryPage', () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ a: i }));
+  function deps(type: string | null, enabled = true, found = 3) {
+    const calls: { sql: string; rowCap?: number; offset?: number }[] = [];
+    return {
+      calls,
+      d: {
+        connector: async (id: string) => (id === 'c' ? { type, enabled } : null),
+        dialectFor: (t: string) => (t === 'postgres' || t === 'microsoft-sql' ? (t as never) : null),
+        runConnectorSql: async (input: { sql: string; rowCap?: number; offset?: number }) => {
+          calls.push(input);
+          if (input.sql.startsWith('select count(*)')) return { columns: [], rows: [{ _n: 42 }] };
+          return { columns: [{ key: 'a', label: 'a' }], rows: rows(Math.min(found, input.rowCap ?? found)) };
+        },
+      },
+    };
+  }
+
+  it('refuses a missing or disabled connector', async () => {
+    expect(await runQueryPage(deps('postgres').d, { connectorId: 'x', sql: 'select 1' })).toEqual({ ok: false, status: 404, error: 'connector not found or disabled' });
+    expect(await runQueryPage(deps('postgres', false).d, { connectorId: 'c', sql: 'select 1' })).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it('refuses SQL that is not one SELECT, before it reaches the connector', async () => {
+    const { d, calls } = deps('postgres');
+    const notSelect = ['up', 'date t set a = 1'].join('');
+    expect(await runQueryPage(d, { connectorId: 'c', sql: notSelect })).toMatchObject({ ok: false, status: 400 });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('pages with a total, passing the offset and clamping the limit to 1000', async () => {
+    const { d, calls } = deps('postgres');
+    const out = await runQueryPage(d, { connectorId: 'c', sql: 'select a from t;', limit: 5000, offset: 20 });
+    expect(out).toMatchObject({ ok: true, rowCount: 3, total: 42 });
+    expect(calls[0]).toEqual({ connectorId: 'c', sql: 'select a from t', rowCap: 1000, offset: 20 });
+    expect(out).not.toHaveProperty('hasMore');
+  });
+
+  it('on SQL Server reads one extra row to say whether more follow, and gives no total', async () => {
+    const more = deps('microsoft-sql', true, 10);
+    const out = await runQueryPage(more.d, { connectorId: 'c', sql: 'select a from t', limit: 2 });
+    expect(out).toMatchObject({ ok: true, rowCount: 2, hasMore: true });
+    expect(out).not.toHaveProperty('total');
+    expect(more.calls).toHaveLength(1);
+    expect(more.calls[0].rowCap).toBe(3);
+    const last = deps('microsoft-sql', true, 2);
+    expect(await runQueryPage(last.d, { connectorId: 'c', sql: 'select a from t', limit: 2 })).toMatchObject({ hasMore: false });
+  });
+
+  it('without a limit returns up to 1000 rows with neither a total nor hasMore', async () => {
+    const out = await runQueryPage(deps('postgres').d, { connectorId: 'c', sql: 'select a from t' });
+    expect(out).toMatchObject({ ok: true, rowCount: 3 });
+    expect(out).not.toHaveProperty('total');
+    expect(out).not.toHaveProperty('hasMore');
   });
 });

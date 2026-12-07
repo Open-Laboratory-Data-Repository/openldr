@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { dialectFor, exportCustomQueries, importCustomQueries, CustomQueryTransferError, explorerGroupName, QueryDatasetRuleError, type AppContext, type DatasetBuildResult, type DatasetListItem, type QueryDatasetRefusal } from '@openldr/bootstrap';
-import { CustomQueryInputSchema, validateSelectSqlForSave } from '@openldr/dashboards';
+import { CustomQueryInputSchema, runQueryPage, validateSelectSqlForSave } from '@openldr/dashboards';
 import type { CustomQuery, CustomQueryGroupStore, CustomQueryStore, ExplorerGroupStore } from '@openldr/db';
 import { holdsCapability, requireCapability } from './rbac';
 import { recordAudit } from './audit-helper';
-import { prepareSelect } from './run-stored-query';
 
 const ROW_CAP = 1000;
 
@@ -315,39 +314,15 @@ export function registerQueryRoutes(app: FastifyInstance<any, any, any, any>, ct
   app.post('/api/query/run', GUARD, async (req, reply) => {
     const parsed = RunBody.safeParse(req.body);
     if (!parsed.success) { reply.code(400); return { error: parsed.error.message }; }
-    const c = await deps.connectors.get(parsed.data.connectorId);
-    if (!c || !c.enabled) { reply.code(404); return { error: 'connector not found or disabled' }; }
-    let inner: string;
-    try {
-      // Filled for the connector's engine. A type with no dialect is filled with none, and the
-      // connector runner then refuses it.
-      const dialect = (c.type ? dialectFor(c.type) : null) ?? undefined;
-      inner = prepareSelect(parsed.data.sql, (parsed.data.params ?? []) as never, parsed.data.values ?? {}, dialect);
-    } catch (e) { reply.code(400); return { error: (e as Error).message }; }
-    // Always wrap with a LIMIT so an unbounded `select * from big_table` never streams every row
-    // into memory; the requested limit is clamped to ROW_CAP. Pagination is delegated to
-    // runConnectorSql, which wraps the inner SQL with a dialect-appropriate limit/offset clause.
-    inner = inner.replace(/;\s*$/, '');
-    const cap = Math.min(parsed.data.limit ?? ROW_CAP, ROW_CAP);
-    // Read one extra row when a SQL Server page cannot carry a derived-table count.
-    // The extra row is only a continuation probe, never part of the returned page.
-    const probeNext = parsed.data.limit !== undefined && c.type === 'microsoft-sql';
-    try {
-      const started = Date.now();
-      const { columns, rows } = await deps.runConnectorSql({ connectorId: parsed.data.connectorId, sql: inner, rowCap: cap + (probeNext ? 1 : 0), offset: parsed.data.offset ?? 0 });
-      const capped = rows.slice(0, cap);
-      // Total row count for the pagination control — only when the caller paginates (passes a
-      // limit), since it costs a second aggregate query over the same statement. Skipped for
-      // SQL Server: the count wraps the user SQL in a derived table (`… from (inner) as _q`), which
-      // T-SQL rejects when the inner query ends in ORDER BY — so MSSQL results page without a total.
-      let total: number | undefined;
-      if (parsed.data.limit !== undefined && c.type !== 'microsoft-sql') {
-        // The line feed ends a trailing `-- comment` in the person's SQL before the wrapper's end.
-        const cnt = await deps.runConnectorSql({ connectorId: parsed.data.connectorId, sql: `select count(*) as _n from (${inner}\n) as _q` });
-        total = Number(Object.values(cnt.rows[0] ?? {})[0] ?? capped.length);
-      }
-      return { columns, rows: capped, rowCount: capped.length, ms: Date.now() - started, ...(total !== undefined ? { total } : {}), ...(probeNext ? { hasMore: rows.length > cap } : {}) };
-    } catch (e) { reply.code(400); return { error: (e as Error).message }; }
+    // The same run `openldr query run` calls (@openldr/dashboards runQueryPage).
+    const out = await runQueryPage({
+      connector: async (id) => { const c = await deps.connectors.get(id); return c ? { type: c.type ?? null, enabled: c.enabled } : null; },
+      dialectFor: (type) => dialectFor(type) ?? null,
+      runConnectorSql: deps.runConnectorSql,
+    }, parsed.data as never);
+    if (!out.ok) { reply.code(out.status); return { error: out.error }; }
+    const { ok: _ok, ...body } = out;
+    return body;
   });
 
   // ---- Connector introspection ----
