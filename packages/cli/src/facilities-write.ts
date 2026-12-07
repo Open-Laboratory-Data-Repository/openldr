@@ -113,8 +113,9 @@ export function answersFrom(fields: FacilityFormField[], set: string[], clear: s
 }
 
 /** A typed code for a picker field becomes the coding the sheet's picker sends: looked up in the
- *  field's value set or code system, and refused when it is not there. A field that points at a
- *  record takes the record's reference. Other answers pass through. */
+ *  field's value set or code system, and refused when it is not there. A list that holds the code
+ *  under more than one system needs `<system>|<code>`. A field that points at a record needs the
+ *  sheet's record lookup, so it is refused here. Other answers pass through. */
 export async function resolvePickedAnswers(
   admin: Ctx['terminology']['admin'], fields: FormField[], answers: Record<string, unknown>,
 ): Promise<{ ok: true; answers: Record<string, unknown> } | { ok: false; error: string }> {
@@ -127,15 +128,21 @@ export async function resolvePickedAnswers(
     const values = (Array.isArray(raw) ? raw : [raw]).map((v) => String(v));
     const picked: unknown[] = [];
     if (src.source.kind === 'entity') {
-      for (const v of values) picked.push({ reference: v });
+      return { ok: false, error: `${field.displayLabel} points at a record, which the CLI cannot look up. Set it on the Facilities page in Studio` };
     } else if (src.source.mode === 'valueset') {
       const vs = await admin.valueSets.getByUrl(src.source.url);
       if (!vs) return { ok: false, error: `the list for ${field.displayLabel} (${src.source.url}) is not on this install` };
       const { codes } = await admin.valueSets.expand(vs.id);
       for (const v of values) {
-        const hit = codes.find((c) => c.code === v);
-        if (!hit) return { ok: false, error: `'${v}' is not in the ${field.displayLabel} list` };
-        picked.push({ system: hit.system, code: hit.code, display: hit.display });
+        const bar = v.lastIndexOf('|');
+        const hits = bar > 0
+          ? codes.filter((c) => c.system === v.slice(0, bar) && c.code === v.slice(bar + 1))
+          : codes.filter((c) => c.code === v);
+        if (hits.length === 0) return { ok: false, error: `'${v}' is not in the ${field.displayLabel} list` };
+        if (hits.length > 1) {
+          return { ok: false, error: `'${v}' is in the ${field.displayLabel} list under more than one system (${hits.map((c) => c.system).join(', ')}); give <system>|<code>` };
+        }
+        picked.push({ system: hits[0].system, code: hits[0].code, display: hits[0].display });
       }
     } else {
       const { url } = await resolveCodingSystem(admin, src.source.system);

@@ -135,6 +135,22 @@ describe('facilities add and set', () => {
     expect(registry.insert).not.toHaveBeenCalled();
   });
 
+  it('needs <system>|<code> when the list holds the code under two systems, and refuses a record field', async () => {
+    LISTS['urn:openldr:valueset:country'].push({ system: 'urn:other', code: 'TZ', display: 'Other TZ' });
+    try {
+      expect(await runFacilitySet('fac-1', { set: ['country=TZ'], force: true, json: false })).toBe(1);
+      expect(await runFacilitySet('fac-1', { set: ['country=urn:other|TZ'], force: true, json: false })).toBe(0);
+    } finally {
+      LISTS['urn:openldr:valueset:country'].pop();
+    }
+    expect(err).toBe("facilities set refused: 'TZ' is in the Country list under more than one system (urn:iso:std:iso:3166, urn:other); give <system>|<code>\n");
+    expect(registry.patch).toHaveBeenCalledWith('fac-1', { set: { country: 'TZ' }, extrasSet: {}, extrasUnset: [] });
+
+    form = { ...FORM, fields: [...FORM.fields, { ...FORM.fields[2], id: 'fld-lab', displayLabel: 'Parent lab', apiProperty: 'parentLab', fieldType: 'reference', referenceTarget: 'Organization', required: false, order: 30 }] };
+    expect(await runFacilitySet('fac-1', { set: ['parentLab=Organization/1'], force: true, json: false })).toBe(1);
+    expect(err).toContain('facilities set refused: Parent lab points at a record, which the CLI cannot look up. Set it on the Facilities page in Studio\n');
+  });
+
   it('refuses a value the form does not allow on a custom field, and only checks the fields it touches', async () => {
     form = {
       ...FORM,
