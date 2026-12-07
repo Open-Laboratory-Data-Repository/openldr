@@ -243,6 +243,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // facilities-routes.ts:41 (view) and :42 (manage). IMPORT (:61) and UPLOAD (:149) are manage.
   // Adds to a register's own facility-type list. The route (:2077-2078) needs facilities.manage AND
   // terminology.manage.
+  'facilities add': { kind: 'app', capability: 'facilities.manage' }, // POST /api/facilities
   'facilities add-type': { kind: 'app', capability: 'terminology.manage', alsoRequires: ['facilities.manage'] },
   'facilities conflicts': { kind: 'app', capability: 'facilities.manage' }, // :1144
   'facilities delete': { kind: 'app', capability: 'facilities.manage', destructive: true }, // :1769
@@ -260,6 +261,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'facilities list': { kind: 'app', capability: 'facilities.view' }, // :907
   'facilities publish': { kind: 'app', capability: 'facilities.manage' }, // :1063
   'facilities register-source': { kind: 'app', capability: 'facilities.manage' }, // :1935
+  'facilities set': { kind: 'app', capability: 'facilities.manage', destructive: true }, // PUT /api/facilities/:id
   'facilities scan-observed': { kind: 'app', capability: 'facilities.manage' }, // :1026
   'facilities suggest-values': { kind: 'app', capability: 'facilities.manage', paths: [inFile('path'), inFile('--column-map')] }, // :1982
 

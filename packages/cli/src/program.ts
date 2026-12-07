@@ -56,6 +56,7 @@ import {
   runFacilitiesSuggestMap, runFacilitiesSuggestValues, runFacilitiesList,
   runFacilitiesDelete, runFacilitiesAddType, runFacilitiesLinkMatching,
 } from './facilities';
+import { runFacilityAdd, runFacilitySet } from './facilities-write';
 import {
   runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet, runTestCatalogAdd, runTestCatalogLab, type TestCatalogAddOpts, type TestCatalogLabOpts,
   type TestCatalogListOpts, type TestCatalogImportOpts, type TestCatalogSetOpts,
@@ -1169,6 +1170,27 @@ export function buildProgram(): Command {
     .option('--json', 'emit machine-readable JSON', false)
     .action(async (opts: { where?: string[]; all: boolean; force: boolean; json: boolean }) => {
       process.exitCode = await runFacilitiesDelete(opts);
+    });
+  // CLI parity for POST and PUT /api/facilities: the Facilities page's Add and Edit sheets. Values
+  // are keyed by the facility form's field id or apiProperty (facilities-write.ts).
+  const collectValues = (v: string, prev: string[]) => [...prev, v];
+  facilities
+    .command('add')
+    .description('Add one facility. Give every required field of the published facility form with --set. Never replaces a facility already here.')
+    .option('--set <field=value>', 'a field and its value, by field id or apiProperty (repeat for each field)', collectValues, [])
+    .option('--json', 'emit machine-readable JSON', false)
+    .action(async (opts: { set: string[]; json: boolean }) => {
+      process.exitCode = await runFacilityAdd(opts);
+    });
+  facilities
+    .command('set <id>')
+    .description('Change only the named fields of one facility. Other fields stay as stored. Refuses without --force.')
+    .option('--set <field=value>', 'a field and its new value, by field id or apiProperty (repeat for each field)', collectValues, [])
+    .option('--clear <field>', 'a field to empty (repeat for each field)', collectValues, [])
+    .option('--force', 'write the change', false)
+    .option('--json', 'emit machine-readable JSON', false)
+    .action(async (id: string, opts: { set: string[]; clear: string[]; force: boolean; json: boolean }) => {
+      process.exitCode = await runFacilitySet(id, opts);
     });
   // Task 13: CLI parity for `GET /api/facilities/mapping-conflicts`. Read-only, so no --apply.
   facilities
