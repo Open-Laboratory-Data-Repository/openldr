@@ -130,7 +130,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. `mapping add` maps a term to a code in another system. `term add`, `term set` and `term import` add, change and import terms. `valueset import` loads a FHIR value set the Terminology page lists. |
 | `fhir` | Validate FHIR R4 resources. |
 | `dashboards` | `list` the dashboards you may see with their ids, `export` one to a JSON file, `import` one from a file, and `share` to show or set which roles may see a dashboard and its data. |
-| `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form; submit an entry. |
+| `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form; submit an entry; import, publish, archive, copy, delete and export a form. |
 | `ingest` | Ingest a file through the pipeline (optionally via a plugin). |
 | `facilities` | Add or change one facility: `add`, `set`. Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping; see **Facilities** in the studio's Docs). |
 | `test-catalog` | The national test catalog: `list` the tests, `import` a list from CSV or Excel, `export` it as CSV, `enable` or `disable` one at this lab, and `retire` or `restore` one where this install owns the catalog, `set` a test's Test code (`--test-code`), turnaround times, review and additional codings (`--codings`), `params` to read or replace its result parameters, `loinc-hints` for a LOINC code, and `result-fields` to link, add or make result fields from LOINC. `add` adds one test, and `lab` sets this lab's local name and specimens for a test. |
@@ -737,6 +737,40 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Add, publish and remove forms
+
+These do what the actions on the Forms page do, through the same code, and each change is audited as it is in Studio.
+
+```text
+Usage: openldr forms import [options] <file>
+Usage: openldr forms publish [options] <id>
+Usage: openldr forms set-status [options] <id> <state>
+Usage: openldr forms copy [options] <id>
+Usage: openldr forms delete [options] <id>
+Usage: openldr forms export [options] <id>
+Usage: openldr forms export-bundle [options] <id>
+```
+
+```
+openldr forms import lab-order.form.json
+openldr forms publish form-sample-order --label v2
+openldr forms set-status form-sample-order archived
+openldr forms copy form-sample-order
+openldr forms delete <form id> --force
+openldr forms export form-sample-order --out lab-order.questionnaire.json
+openldr forms export-bundle form-sample-order --out lab-order.zip
+```
+
+- `forms import <file>` adds a form from a form definition file, as **Import** does. The file needs a text `name` and the `fields` and `sections` lists, as in [examples/forms](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/forms). The form lands as a draft. Needs `forms.edit`.
+- `forms publish <id>` publishes the current draft as a new version. `--label` sets the version label. Needs `forms.publish`.
+- `forms set-status <id> <state>` sets a form back to `draft`, or `archived`. Archiving takes the form off every lab that syncs forms from this server. Use `forms publish` to publish. Needs `forms.publish`.
+- `forms copy <id>` copies a form to a new draft. Needs `forms.edit`.
+- `forms delete <id>` deletes a form. Without `--force` it changes nothing. Needs `forms.edit`.
+- `forms export <id> --out <file>` writes the form as a FHIR Questionnaire. A form you may not open is refused as missing. Needs `forms.view`.
+- `forms export-bundle <id> --out <file>` writes the latest published version as a form-template zip, as **Export as marketplace bundle** does. A form never published is refused. Needs `forms.edit`.
+
+`--json` prints the form as JSON. For the two exports it prints where the file went.
 
 ## Submit a form entry
 

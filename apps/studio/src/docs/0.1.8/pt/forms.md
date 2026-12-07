@@ -714,7 +714,7 @@ Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Un
 
 Leia [Pacientes](/docs/patients) para registos recebidos e [Catálogo de testes](/docs/test-catalog) para testes ativos. Leia [Workflows](/docs/workflows) para o workflow de recolha e [Começar aqui](/docs/start-here) para instalação e CLI. Leia [Utilizadores](/docs/users) para limitar uma pessoa a um local, e [Funções](/docs/roles) para dar a uma função **Marcar registos como introduzidos por erro**.
 
-A página CLI do site descreve `openldr forms submit`, que guarda uma entrada a partir de um ficheiro JSON de respostas, com as mesmas verificações e mensagens desta página.
+A página CLI do site descreve `openldr forms submit`, que guarda uma entrada a partir de um ficheiro JSON de respostas, com as mesmas verificações e mensagens desta página. Descreve também `forms import`, `publish`, `set-status`, `copy`, `delete`, `export` e `export-bundle`, que fazem as ações da página Formulários.
 
 ## Prática opcional
 

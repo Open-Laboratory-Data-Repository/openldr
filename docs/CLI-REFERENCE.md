@@ -63,6 +63,7 @@ Most commands return `0` on success and `1` on validation/runtime failure. Comma
 | `openldr target-store test` | Probe the analytics warehouse adapter. |
 | `openldr terminology ...` | Import, query, translate, and administer terminology assets. |
 | `openldr forms list/extract` | List forms or extract QuestionnaireResponse data. |
+| `openldr forms import/publish/set-status/copy/delete/export/export-bundle` | The Forms page's actions: add a form from a definition file, publish a draft, set it to draft or archived, copy, delete (with `--force`), and export it as a Questionnaire or a form-template zip. Each needs the capability of its route. |
 | `openldr forms entries/void-entry` | List a form's saved entries, or mark one as entered in error. See [Form entries](#form-entries). |
 | `openldr forms submit <id> <answersFile>` | Save one entry to a form from a JSON file of answers keyed by field id, with the same checks as Studio. Needs `forms.submit` and the form's submit roles. |
 | `openldr patients ...` | List and show patients, and label identifier systems. Masked unless `--identifiers`. |

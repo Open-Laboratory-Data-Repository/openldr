@@ -130,7 +130,7 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `terminology` | Importa e consulta CodeSystems, ValueSets, ConceptMaps e ontologias. `mapping add` liga um termo a um código de outro sistema. `term add`, `term set` e `term import` adicionam, alteram e importam termos. `valueset import` carrega um value set FHIR que a página Terminologia lista. |
 | `fhir` | Valida recursos FHIR R4. |
 | `dashboards` | `list` lista os painéis que pode ver com os seus ids, `export` escreve um num ficheiro JSON, `import` acrescenta um a partir de um ficheiro, e `share` mostra ou escolhe as funções que podem ver um painel e os seus dados. |
-| `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário; submete uma entrada. |
+| `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário; submete uma entrada; importa, publica, arquiva, copia, apaga e exporta um formulário. |
 | `ingest` | Carrega um ficheiro através do pipeline (opcionalmente com um plugin). |
 | `facilities` | Adiciona ou altera uma unidade: `add`, `set`. Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
 | `test-catalog` | O catálogo nacional de exames: `list` dos testes, `import` de uma lista a partir de CSV ou Excel, `export` em CSV, `enable` ou `disable` de um teste neste laboratório, e `retire` ou `restore` de um teste quando esta instalação é dona do catálogo, `set` do código do teste (`--test-code`), dos tempos de resposta, da verificação e das codificações adicionais (`--codings`) de um teste, `params` para ler ou substituir os seus parâmetros de resultado, `loinc-hints` de um código LOINC, e `result-fields` para ligar, adicionar ou criar a partir do LOINC campos de resultado. `add` adiciona um teste, e `lab` define o nome local e as amostras deste laboratório para um teste. |
@@ -744,6 +744,40 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Adicionar, publicar e remover formulários
+
+Estes comandos fazem o que fazem as ações da página Formulários, com o mesmo código, e cada alteração é auditada como no Studio.
+
+```text
+Usage: openldr forms import [options] <file>
+Usage: openldr forms publish [options] <id>
+Usage: openldr forms set-status [options] <id> <state>
+Usage: openldr forms copy [options] <id>
+Usage: openldr forms delete [options] <id>
+Usage: openldr forms export [options] <id>
+Usage: openldr forms export-bundle [options] <id>
+```
+
+```
+openldr forms import lab-order.form.json
+openldr forms publish form-sample-order --label v2
+openldr forms set-status form-sample-order archived
+openldr forms copy form-sample-order
+openldr forms delete <form id> --force
+openldr forms export form-sample-order --out lab-order.questionnaire.json
+openldr forms export-bundle form-sample-order --out lab-order.zip
+```
+
+- `forms import <file>` adiciona um formulário a partir de um ficheiro de definição, como **Importar**. O ficheiro precisa de um `name` em texto e das listas `fields` e `sections`, como em [examples/forms](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/forms). O formulário fica como rascunho. Precisa de `forms.edit`.
+- `forms publish <id>` publica o rascunho atual como nova versão. `--label` define o rótulo da versão. Precisa de `forms.publish`.
+- `forms set-status <id> <state>` volta a pôr um formulário em `draft`, ou passa-o a `archived`. Arquivar retira o formulário de todos os laboratórios que sincronizam formulários deste servidor. Use `forms publish` para publicar. Precisa de `forms.publish`.
+- `forms copy <id>` copia um formulário para um novo rascunho. Precisa de `forms.edit`.
+- `forms delete <id>` apaga um formulário. Sem `--force`, nada muda. Precisa de `forms.edit`.
+- `forms export <id> --out <file>` escreve o formulário como Questionnaire FHIR. Um formulário que não pode abrir é recusado como inexistente. Precisa de `forms.view`.
+- `forms export-bundle <id> --out <file>` escreve a última versão publicada como zip de modelo de formulário, como **Exportar como pacote do marketplace**. Um formulário nunca publicado é recusado. Precisa de `forms.edit`.
+
+`--json` mostra o formulário em JSON. Nas duas exportações, mostra onde o ficheiro foi escrito.
 
 ## Submeter uma entrada de formulário
 

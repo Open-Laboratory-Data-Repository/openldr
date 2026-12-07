@@ -714,7 +714,7 @@ Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et 
 
 Lisez [Patients](/docs/patients) pour les dossiers reçus et [Catalogue des tests](/docs/test-catalog) pour les tests activés. Lisez [Workflows](/docs/workflows) pour le workflow de saisie et [Commencer ici](/docs/start-here) pour l'installation et la CLI. Lisez [Utilisateurs](/docs/users) pour limiter une personne à un site, et [Rôles](/docs/roles) pour donner à un rôle **Marquer des saisies comme erronées**.
 
-La page CLI du site web décrit `openldr forms submit`, qui enregistre une saisie depuis un fichier JSON de réponses, avec les mêmes contrôles et messages que cette page.
+La page CLI du site web décrit `openldr forms submit`, qui enregistre une saisie depuis un fichier JSON de réponses, avec les mêmes contrôles et messages que cette page. Elle décrit aussi `forms import`, `publish`, `set-status`, `copy`, `delete`, `export` et `export-bundle`, qui font les actions de la page Formulaires.
 
 ## Exercice facultatif
 
