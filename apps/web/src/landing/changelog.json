@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "3e996803b",
+          "type": "fix",
+          "scope": "desktop",
+          "title": "Unlocking turns start at sign-in off again when the lock turned it on"
+        },
+        {
           "hash": "afcebc950",
           "type": "fix",
           "scope": "terminology",
