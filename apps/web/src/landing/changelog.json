@@ -2,6 +2,24 @@
   "generatedAt": "2026-12-08",
   "days": [
     {
+      "date": "2026-12-08",
+      "version": null,
+      "entries": [
+        {
+          "hash": "e4657bfb7",
+          "type": "fix",
+          "scope": "forms",
+          "title": "Archiving from the CLI needs --force, and bootstrap ships adm-zip at runtime"
+        },
+        {
+          "hash": "b7dcaa48d",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Openldr forms import, publish, set-status, copy, delete, export and export-bundle"
+        }
+      ]
+    },
+    {
       "date": "2026-12-07",
       "version": null,
       "entries": [
