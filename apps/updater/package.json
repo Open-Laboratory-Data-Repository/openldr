@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=25% --minWorkers=1",
     "lint": "echo \"no lint\""
   },
   "dependencies": {

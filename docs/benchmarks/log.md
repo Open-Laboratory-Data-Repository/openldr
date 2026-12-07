@@ -281,3 +281,21 @@ facilities) written straight into the FHIR tables of a clean standalone install 
 At that rate the Tanzania full store (2,326,075 requests, one request per test there) would take
 about 4 minutes, once, on the boot that runs 139. Not proved: 139 itself inside the migrator's single
 transaction, and real DISA request shapes. Evidence: the session scratchpad `lab-proof/r2/rebuild-time.txt`.
+
+## Test gate (`pnpm turbo run test --force --concurrency=2 --continue`)
+
+Linux box, 32 cores, 90 GB. Branch `feat/openldr-mcp`. The 3220 test install was running each time.
+
+| Date | Commit | Vitest workers per package | Result | Time |
+|---|---|---|---|---|
+| 2026-12-07 | 93e2562b4 | default (about 31) | 38/40, db and bootstrap timeouts | 6 min 20 s |
+| 2026-12-07 | 93e2562b4 | default (about 31) | 40/40 | 14 min 20 s |
+| 2026-12-07 | fc4aaf694 | default (about 31) | 39/40, db timeout | 6 min 25 s |
+| 2026-12-07 | fc4aaf694 | 8 (`VITEST_MAX_FORKS=8`, `--env-mode=loose`) | 40/40 | 5 min 55 s |
+| 2026-12-07 | fc4aaf694 plus the script cap | `--maxWorkers=25%` in each `test` script | 40/40 | 6 min 13 s |
+
+The db test `ownedBy locks the records in resource type and id order` alone: 7.1 s. Inside the db
+package run: 40.3 s at the default, 24.2 s at 16 workers, 11.3 s at 8. Its limit is 60 s. The
+bootstrap `register-fhir-catalog` setup alone: about 34 s, against a 120 s limit. One gate run per
+row, so the times carry the box's other load. Not proved: a slower machine, and the Windows laptop.
+Evidence: the session scratchpad `gate-test*.txt` and `gate-forks8.txt`.

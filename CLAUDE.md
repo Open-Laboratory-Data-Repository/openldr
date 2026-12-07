@@ -73,6 +73,11 @@ Ask before fanning out on anything already going badly.
   `tail`'s status, and `tail` always exits 0. Redirect first, then read the code:
   `tsc --noEmit > /tmp/tc.txt 2>&1; echo "exit=$?"`. This reported a clean typecheck over a
   failing one for a whole session.
+- **Every package's `test` script caps vitest at `--maxWorkers=25% --minWorkers=1`.** Vitest's
+  default is one worker per core in each package, so two packages at once put about 62 busy
+  workers on 32 cores. On 2026-12-07 that made the pg-mem tests run 6 to 8 times slower, and
+  `fhir-store-save-many` and `register-fhir-catalog` timed out in most gate runs. With the cap the
+  gate passed 40/40 and ran faster (5m55s against 6m20s). Keep the flag on any new package.
 - A gate failure is usually a **timeout, not a regression.** Grep the output for
   `Test timed out` and re-run that package alone before blaming a change.
 - `apps/server` is the only package with real lint. It enforces the return/await

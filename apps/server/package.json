@@ -13,7 +13,7 @@
     "dev": "nodemon",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --testTimeout 30000 --hookTimeout 30000",
+    "test": "vitest run --maxWorkers=25% --minWorkers=1 --testTimeout 30000 --hookTimeout 30000",
     "lint": "eslint ."
   },
   "dependencies": {
