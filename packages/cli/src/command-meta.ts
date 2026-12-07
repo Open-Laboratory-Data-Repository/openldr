@@ -286,7 +286,8 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // forms-routes.ts, through the same form-admin.ts functions as the Forms page.
   'forms import': { kind: 'app', capability: 'forms.edit', paths: [inFile('file')] }, // POST /api/forms
   'forms publish': { kind: 'app', capability: 'forms.publish' }, // POST /api/forms/:id/publish
-  'forms set-status': { kind: 'app', capability: 'forms.publish' }, // POST /api/forms/:id/status
+  // Archiving deletes the form on synced labs (forms store setStatus), so it needs --force.
+  'forms set-status': { kind: 'app', capability: 'forms.publish', destructive: true }, // POST /api/forms/:id/status
   'forms copy': { kind: 'app', capability: 'forms.edit' }, // POST /api/forms/:id/duplicate
   'forms delete': { kind: 'app', capability: 'forms.edit', destructive: true }, // DELETE /api/forms/:id
   'forms export': { kind: 'app', capability: 'forms.view', paths: [outFile('--out')] }, // GET /api/forms/:id/questionnaire

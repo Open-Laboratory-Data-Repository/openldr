@@ -1766,8 +1766,9 @@ export function buildProgram(): Command {
   forms
     .command('set-status <id> <state>')
     .description('Set a form back to draft, or archive it: <state> is draft or archived')
+    .option('--force', 'confirm archiving, which takes the form off labs that sync forms from here', false)
     .option('--json', 'emit JSON', false)
-    .action(async (id: string, state: string, opts: { json: boolean }) => {
+    .action(async (id: string, state: string, opts: { json: boolean; force: boolean }) => {
       try { process.exitCode = await runFormsStatus(id, state, opts); }
       catch (err) { process.stderr.write(`forms set-status failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });

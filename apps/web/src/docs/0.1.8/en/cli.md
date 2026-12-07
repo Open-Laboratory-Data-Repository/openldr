@@ -755,7 +755,7 @@ Usage: openldr forms export-bundle [options] <id>
 ```
 openldr forms import lab-order.form.json
 openldr forms publish form-sample-order --label v2
-openldr forms set-status form-sample-order archived
+openldr forms set-status form-sample-order archived --force
 openldr forms copy form-sample-order
 openldr forms delete <form id> --force
 openldr forms export form-sample-order --out lab-order.questionnaire.json
@@ -764,7 +764,7 @@ openldr forms export-bundle form-sample-order --out lab-order.zip
 
 - `forms import <file>` adds a form from a form definition file, as **Import** does. The file needs a text `name` and the `fields` and `sections` lists, as in [examples/forms](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/forms). The form lands as a draft. Needs `forms.edit`.
 - `forms publish <id>` publishes the current draft as a new version. `--label` sets the version label. Needs `forms.publish`.
-- `forms set-status <id> <state>` sets a form back to `draft`, or `archived`. Archiving takes the form off every lab that syncs forms from this server. Use `forms publish` to publish. Needs `forms.publish`.
+- `forms set-status <id> <state>` sets a form back to `draft`, or `archived`. Archiving takes the form off every lab that syncs forms from this server, so it needs `--force`; without it nothing changes. Use `forms publish` to publish. Needs `forms.publish`.
 - `forms copy <id>` copies a form to a new draft. Needs `forms.edit`.
 - `forms delete <id>` deletes a form. Without `--force` it changes nothing. Needs `forms.edit`.
 - `forms export <id> --out <file>` writes the form as a FHIR Questionnaire. A form you may not open is refused as missing. Needs `forms.view`.

@@ -762,7 +762,7 @@ Usage: openldr forms export-bundle [options] <id>
 ```
 openldr forms import lab-order.form.json
 openldr forms publish form-sample-order --label v2
-openldr forms set-status form-sample-order archived
+openldr forms set-status form-sample-order archived --force
 openldr forms copy form-sample-order
 openldr forms delete <form id> --force
 openldr forms export form-sample-order --out lab-order.questionnaire.json
@@ -771,7 +771,7 @@ openldr forms export-bundle form-sample-order --out lab-order.zip
 
 - `forms import <file>` adiciona um formulário a partir de um ficheiro de definição, como **Importar**. O ficheiro precisa de um `name` em texto e das listas `fields` e `sections`, como em [examples/forms](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/forms). O formulário fica como rascunho. Precisa de `forms.edit`.
 - `forms publish <id>` publica o rascunho atual como nova versão. `--label` define o rótulo da versão. Precisa de `forms.publish`.
-- `forms set-status <id> <state>` volta a pôr um formulário em `draft`, ou passa-o a `archived`. Arquivar retira o formulário de todos os laboratórios que sincronizam formulários deste servidor. Use `forms publish` para publicar. Precisa de `forms.publish`.
+- `forms set-status <id> <state>` volta a pôr um formulário em `draft`, ou passa-o a `archived`. Arquivar retira o formulário de todos os laboratórios que sincronizam formulários deste servidor, por isso precisa de `--force`; sem ele, nada muda. Use `forms publish` para publicar. Precisa de `forms.publish`.
 - `forms copy <id>` copia um formulário para um novo rascunho. Precisa de `forms.edit`.
 - `forms delete <id>` apaga um formulário. Sem `--force`, nada muda. Precisa de `forms.edit`.
 - `forms export <id> --out <file>` escreve o formulário como Questionnaire FHIR. Um formulário que não pode abrir é recusado como inexistente. Precisa de `forms.view`.

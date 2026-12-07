@@ -737,7 +737,7 @@ Usage: openldr forms export-bundle [options] <id>
 ```
 openldr forms import lab-order.form.json
 openldr forms publish form-sample-order --label v2
-openldr forms set-status form-sample-order archived
+openldr forms set-status form-sample-order archived --force
 openldr forms copy form-sample-order
 openldr forms delete <form id> --force
 openldr forms export form-sample-order --out lab-order.questionnaire.json
@@ -746,7 +746,7 @@ openldr forms export-bundle form-sample-order --out lab-order.zip
 
 - `forms import <file>` ajoute un formulaire depuis un fichier de définition, comme **Importer**. Le fichier doit avoir un `name` texte et les listes `fields` et `sections`, comme dans [examples/forms](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/forms). Le formulaire arrive en brouillon. Il faut `forms.edit`.
 - `forms publish <id>` publie le brouillon actuel comme nouvelle version. `--label` donne le libellé de version. Il faut `forms.publish`.
-- `forms set-status <id> <state>` remet un formulaire en `draft`, ou le passe en `archived`. Archiver retire le formulaire de tous les laboratoires qui synchronisent les formulaires depuis ce serveur. Utilisez `forms publish` pour publier. Il faut `forms.publish`.
+- `forms set-status <id> <state>` remet un formulaire en `draft`, ou le passe en `archived`. Archiver retire le formulaire de tous les laboratoires qui synchronisent les formulaires depuis ce serveur, donc il faut `--force` ; sans lui, rien ne change. Utilisez `forms publish` pour publier. Il faut `forms.publish`.
 - `forms copy <id>` copie un formulaire dans un nouveau brouillon. Il faut `forms.edit`.
 - `forms delete <id>` supprime un formulaire. Sans `--force`, rien ne change. Il faut `forms.edit`.
 - `forms export <id> --out <file>` écrit le formulaire comme Questionnaire FHIR. Un formulaire que vous ne pouvez pas ouvrir est refusé comme absent. Il faut `forms.view`.

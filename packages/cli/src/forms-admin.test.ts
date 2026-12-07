@@ -156,7 +156,11 @@ describe('forms admin commands', () => {
     expect(await runFormsStatus('f1', 'published', OPTS)).toBe(1);
     expect(err()).toContain('use forms publish to publish');
     expect(mocks.opened).toBe(0);
-    expect(await runFormsStatus('f1', 'archived', OPTS)).toBe(0);
+    expect(await runFormsStatus('f1', 'archived', OPTS)).toBe(1);
+    expect(err()).toContain('re-run with --force');
+    expect(mocks.opened).toBe(0);
+    expect(mocks.store.forms.get('f1')).toMatchObject({ status: 'published' });
+    expect(await runFormsStatus('f1', 'archived', { json: false, force: true })).toBe(0);
     expect(mocks.store.forms.get('f1')).toMatchObject({ status: 'archived' });
     expect(out()).toContain('labs that sync forms from here stop offering it');
     expect(mocks.audit).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ action: 'form.status', entityId: 'f1' }));

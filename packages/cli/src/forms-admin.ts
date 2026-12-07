@@ -72,9 +72,15 @@ export async function runFormsPublish(id: string, opts: { json: boolean; label?:
 const STATUSES = ['draft', 'archived'] as const;
 
 /** Set a form back to draft, or archive it. Publishing has its own command. */
-export async function runFormsStatus(id: string, status: string, opts: { json: boolean }): Promise<number> {
+export async function runFormsStatus(id: string, status: string, opts: { json: boolean; force?: boolean }): Promise<number> {
   if (!(STATUSES as readonly string[]).includes(status)) {
     process.stderr.write(`forms set-status refused: status must be ${STATUSES.join(' or ')}; use forms publish to publish\n`);
+    return 1;
+  }
+  // Archiving deletes the form on every lab that syncs forms from here (store.ts setStatus emits a
+  // deletion), so it needs --force. Back to draft changes nothing on the labs and needs none.
+  if (status === 'archived' && !opts.force) {
+    process.stderr.write(`refusing to archive form ${id}: labs that sync forms from here would lose it; re-run with --force\n`);
     return 1;
   }
   return runAdmin('set-status', opts, (ctx) => setFormDefinitionStatus(ctx, id, { status }), (b) => {
