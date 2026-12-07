@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ConfigError } from '@openldr/core';
+import { ConfigError, redact } from '@openldr/core';
 import {
   WorkflowSchema, WorkflowDefinitionSchema, runWorkflow, mapSecretFields, isSecretRef, isWebhookTrigger,
   findWebhookPathClaims, WebhookPathClaimedError, WorkflowChangedError, type RunEvent, type BinaryRef,
@@ -300,6 +300,7 @@ export async function runSavedWorkflow(
     await ctx.workflows.runs.record(row);
     return { ...outcome, historyError: null };
   } catch (err) {
-    return { ...outcome, historyError: err instanceof Error ? err.message : String(err) };
+    // Redacted here, once: a driver error can echo a connection string, and the route logs this text.
+    return { ...outcome, historyError: redact(err instanceof Error ? err.message : String(err)) };
   }
 }

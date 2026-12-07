@@ -230,6 +230,7 @@ describe('workflows admin commands', () => {
     expect(err()).toContain('the run finished but was not saved to run history');
     expect(err()).toContain('Do not run it again');
     expect(err()).not.toContain('hist-pw-9');
+    expect(err()).not.toContain('runs show');
   });
 
   it('runs list and runs show redact a driver error saved with a run', async () => {

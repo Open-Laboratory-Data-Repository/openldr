@@ -168,7 +168,7 @@ export async function runWorkflowsRun(id: string, opts: { json: boolean; input?:
     else {
       process.stdout.write(`run ${outcome.runId} ${outcome.status}\n`);
       if (outcome.error) process.stderr.write(`workflows run failed: ${outcome.error as string}\n`);
-      else if (outcome.status !== 'completed') process.stderr.write(`a step failed; see workflows runs show ${outcome.runId}\n`);
+      else if (outcome.status !== 'completed' && historyError === null) process.stderr.write(`a step failed; see workflows runs show ${outcome.runId}\n`);
     }
     // The steps' outcome decides the exit code. A missing history row does not undo saved work, so
     // the run must not be repeated for it.
