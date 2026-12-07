@@ -2991,6 +2991,10 @@ export {
   LocalSignInNotEnabledError, SetupAlreadyDoneError, UnknownUserError, UnknownRoleError,
 } from './local-accounts';
 export {
+  createDirectoryAccount, RolesNeedIdentityAdminError,
+  type CreateDirectoryAccountInput, type CreatedDirectoryAccount,
+} from './directory-accounts';
+export {
   ACCESS_KEY_PREFIX, generateAccessKey, hashAccessKey, looksLikeAccessKey,
   createAccessKey, listAccessKeys, revokeAccessKey, resolveAccessKey, checkAccessKeyInput,
   UnknownAccessKeyError, AccessKeyInputError, type KeyContext,

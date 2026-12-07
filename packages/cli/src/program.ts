@@ -1816,7 +1816,7 @@ export function buildProgram(): Command {
     .option('--name <n>', 'display name')
     .option('--email <e>', 'email')
     .option('--role <r...>', 'role (repeatable)')
-    .option('--no-password', 'make the account with no password, so it cannot sign in to Studio (for an account that uses access keys; local sign-in only)')
+    .option('--no-password', 'make the account with no password, so it cannot sign in to Studio (for an account that uses access keys)')
     .option('--json', 'emit JSON', false)
     .action(async (opts: { username: string; name?: string; email?: string; role?: string[]; password: boolean; json: boolean }) => {
       try { process.exitCode = await runUserCreate(opts); } catch (err) { process.stderr.write(`user create failed: ${redactError(err)}\n`); process.exitCode = 1; }

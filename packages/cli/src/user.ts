@@ -3,7 +3,7 @@ import {
   getUserPreferences, saveUserPreferences, userPreferencesPatchSchema, type UserPreferencesPatch,
   createLocalAccount, resetLocalPassword, endLocalSessions, LocalSignInNotEnabledError, UnknownUserError,
   UnknownRoleError, createAccessKey, listAccessKeys, revokeAccessKey, looksLikeAccessKey, AccessKeyInputError,
-  UnknownAccessKeyError,
+  UnknownAccessKeyError, createDirectoryAccount, RolesNeedIdentityAdminError,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { cliActor, cliNamedActor } from './cli-actor';
@@ -106,15 +106,40 @@ export async function runUserCreate(
         return 1;
       }
     }
-    // Without local sign-in the identity provider holds every password, so --no-password changes nothing here.
-    const u = await ctx.users.create({ username: opts.username, displayName: opts.name, email: opts.email, roles: opts.role });
-    await recordAuditEvent(ctx, cliActor(), {
-      action: 'user.create',
-      entityType: 'user',
-      entityId: u.id,
-      metadata: { username: opts.username, roles: opts.role, backend: 'local' },
-    });
-    emit(opts.json, u, `created ${u.username} (${u.id})`);
+    // Without local sign-in the identity provider (Keycloak) holds the account, as for Studio's
+    // POST /api/users, and OpenLDR holds its roles under the provider's id.
+    const input = { username: opts.username, name: opts.name, email: opts.email, roles: opts.role };
+    let created: Awaited<ReturnType<typeof createDirectoryAccount>>;
+    try {
+      created = await createDirectoryAccount(ctx, cliActor(), { ...input, password: opts.password === false ? 'none' : 'temporary' });
+    } catch (err) {
+      if (err instanceof UnknownRoleError) {
+        process.stderr.write(`no role named ${err.slug}\n`);
+        return 1;
+      }
+      if (err instanceof RolesNeedIdentityAdminError) {
+        process.stderr.write(
+          'user create refused: the identity provider has no admin access, so roles set now would be lost at first sign-in. '
+          + `Create ${opts.username} without --role, and give roles with "openldr user assign-role" after ${opts.username} signs in.\n`,
+        );
+        return 1;
+      }
+      throw err;
+    }
+    const { user, temporaryPassword } = created;
+    if (created.backend === 'user-row') {
+      emit(opts.json, { user }, `created ${user.username} (${user.id})\n${user.username} has no identity provider account from here. Sign-in links it to the account with the same username.`);
+      return 0;
+    }
+    if (temporaryPassword === undefined) {
+      emit(opts.json, { user }, `created ${user.username} (${user.id})\n${user.username} has no password and cannot sign in to Studio.`);
+      return 0;
+    }
+    emit(
+      opts.json,
+      { user, temporaryPassword },
+      `created ${user.username} (${user.id})\ntemporary password: ${temporaryPassword}\n${user.username} must change it at first sign-in.`,
+    );
     return 0;
   } finally {
     await ctx.close();

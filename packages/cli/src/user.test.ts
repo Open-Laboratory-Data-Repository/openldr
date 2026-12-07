@@ -9,6 +9,13 @@ const mocks = vi.hoisted(() => ({
       setRoles: vi.fn(),
       setStatus: vi.fn(),
     },
+    auth: { directory: { create: vi.fn(), get: vi.fn() } },
+    roles: {
+      getBySlug: vi.fn(),
+      assignRole: vi.fn(),
+      rolesForUser: vi.fn(),
+      setUserRoles: vi.fn(),
+    },
     close: vi.fn(),
   },
   createAppContext: vi.fn(),
@@ -31,6 +38,7 @@ vi.mock('@openldr/bootstrap', async () => {
     ...await import('../../bootstrap/src/account-status'),
     ...await import('../../bootstrap/src/access-keys'),
     ...local,
+    ...await import('../../bootstrap/src/directory-accounts'),
     createLocalAccount: vi.fn(local.createLocalAccount),
     resetLocalPassword: vi.fn(local.resetLocalPassword),
     endLocalSessions: vi.fn(local.endLocalSessions),
@@ -73,6 +81,13 @@ function localCtx() {
     logger: {},
     close: vi.fn(),
   };
+}
+
+/** The error the identity adapter throws when it has no admin access (OIDC, or Keycloak with no admin client). */
+function identityAdminMissing(): Error {
+  const e = new Error('identity provider admin client is not configured');
+  e.name = 'IdentityAdminNotConfiguredError';
+  return e;
 }
 
 function occurrences(haystack: string, needle: string): number {
@@ -246,16 +261,67 @@ describe('user commands under local sign-in', () => {
     expect(ctx.users.create).not.toHaveBeenCalled();
   });
 
-  it('user create under keycloak still writes the local row', async () => {
+  it('user create under keycloak makes the account in Keycloak with a temporary password', async () => {
     mocks.createAppContext.mockResolvedValue(mocks.appCtx);
-    mocks.appCtx.users.create.mockResolvedValue({ id: 'u1', username: 'bob', roles: [] });
+    mocks.appCtx.auth.directory.create.mockImplementation(async (input: { username: string }) => ({ id: 'kc-1', username: input.username }));
 
     const code = await runUserCreate({ username: 'bob', json: true });
 
     expect(code).toBe(0);
-    expect(mocks.appCtx.users.create).toHaveBeenCalledWith({ username: 'bob', displayName: undefined, email: undefined, roles: undefined });
+    const input = mocks.appCtx.auth.directory.create.mock.calls[0][0];
+    expect(input).toMatchObject({ username: 'bob', temporaryPassword: true });
+    expect(mocks.appCtx.users.create).not.toHaveBeenCalled();
     expect(createLocalAccount).not.toHaveBeenCalled();
-    expect(JSON.parse(out)).toEqual({ id: 'u1', username: 'bob', roles: [] });
+    const body = JSON.parse(out);
+    expect(body).toEqual({ user: { id: 'kc-1', username: 'bob' }, temporaryPassword: input.password });
+  });
+
+  it('user create under keycloak binds the roles in OpenLDR under the Keycloak id', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.auth.directory.create.mockResolvedValue({ id: 'kc-1', username: 'bob' });
+    mocks.appCtx.roles.getBySlug.mockImplementation(async (slug: string) => (slug === 'lab_reviewer' ? { id: 'role-rev', slug } : null));
+
+    const code = await runUserCreate({ username: 'bob', role: ['lab_reviewer'], json: false });
+
+    expect(code).toBe(0);
+    expect(mocks.appCtx.roles.assignRole).toHaveBeenCalledWith('kc-1', 'role-rev');
+    expect(out).toMatch(/^created bob \(kc-1\)\ntemporary password: [A-Za-z2-9]{16}\nbob must change it at first sign-in\.\n$/);
+  });
+
+  it('user create under keycloak refuses an unknown role and creates nothing', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.roles.getBySlug.mockResolvedValue(null);
+
+    const code = await runUserCreate({ username: 'bob', role: ['nope'], json: false });
+
+    expect(code).toBe(1);
+    expect(err).toBe('no role named nope\n');
+    expect(mocks.appCtx.auth.directory.create).not.toHaveBeenCalled();
+  });
+
+  it('user create with no identity admin access and no roles writes the OpenLDR row', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.auth.directory.create.mockRejectedValue(identityAdminMissing());
+    mocks.appCtx.users.create.mockResolvedValue({ id: 'u1', username: 'bob', roles: [] });
+
+    const code = await runUserCreate({ username: 'bob', json: false });
+
+    expect(code).toBe(0);
+    expect(mocks.appCtx.users.create).toHaveBeenCalledWith({ username: 'bob', displayName: undefined, email: undefined, roles: [] });
+    expect(out).toBe('created bob (u1)\nbob has no identity provider account from here. Sign-in links it to the account with the same username.\n');
+  });
+
+  it('user create with no identity admin access refuses roles and creates nothing', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.auth.directory.create.mockRejectedValue(identityAdminMissing());
+    mocks.appCtx.roles.getBySlug.mockResolvedValue({ id: 'role-admin', slug: 'lab_admin' });
+
+    const code = await runUserCreate({ username: 'bob', role: ['lab_admin'], json: false });
+
+    expect(code).toBe(1);
+    expect(err).toBe('user create refused: the identity provider has no admin access, so roles set now would be lost at first sign-in. Create bob without --role, and give roles with "openldr user assign-role" after bob signs in.\n');
+    expect(mocks.appCtx.users.create).not.toHaveBeenCalled();
+    expect(mocks.appCtx.roles.assignRole).not.toHaveBeenCalled();
   });
 
   it('creates an account with no password and prints no password', async () => {
@@ -289,16 +355,16 @@ describe('user commands under local sign-in', () => {
     expect(body.user).toMatchObject({ id: 'u-new', username: 'bot' });
   });
 
-  it('user create --no-password under keycloak writes the local row as before', async () => {
+  it('user create --no-password under keycloak makes the account with no password', async () => {
     mocks.createAppContext.mockResolvedValue(mocks.appCtx);
-    mocks.appCtx.users.create.mockResolvedValue({ id: 'u1', username: 'bob', roles: [] });
+    mocks.appCtx.auth.directory.create.mockResolvedValue({ id: 'kc-1', username: 'bob' });
 
     const code = await runUserCreate({ username: 'bob', password: false, json: true });
 
     expect(code).toBe(0);
-    expect(mocks.appCtx.users.create).toHaveBeenCalledWith({ username: 'bob', displayName: undefined, email: undefined, roles: undefined });
-    expect(createLocalAccount).not.toHaveBeenCalled();
-    expect(JSON.parse(out)).toEqual({ id: 'u1', username: 'bob', roles: [] });
+    expect(mocks.appCtx.auth.directory.create.mock.calls[0][0]).not.toHaveProperty('password');
+    expect(mocks.appCtx.users.create).not.toHaveBeenCalled();
+    expect(JSON.parse(out)).toEqual({ user: { id: 'kc-1', username: 'bob' } });
   });
 });
 
@@ -569,8 +635,9 @@ describe('user CLI audit', () => {
     vi.restoreAllMocks();
   });
 
-  it('user create audits user.create (cli, local backend)', async () => {
-    mocks.appCtx.users.create.mockResolvedValue({ id: 'u1', username: 'bob', roles: ['lab_tech'] });
+  it('user create audits user.create (cli, directory backend)', async () => {
+    mocks.appCtx.auth.directory.create.mockResolvedValue({ id: 'u1', username: 'bob' });
+    mocks.appCtx.roles.getBySlug.mockResolvedValue({ id: 'role-tech', slug: 'lab_tech' });
 
     const code = await runUserCreate({ username: 'bob', role: ['lab_tech'], json: true });
 
@@ -582,7 +649,7 @@ describe('user CLI audit', () => {
         action: 'user.create',
         entityType: 'user',
         entityId: 'u1',
-        metadata: expect.objectContaining({ username: 'bob', roles: ['lab_tech'], backend: 'local' }),
+        metadata: expect.objectContaining({ username: 'bob', roles: ['lab_tech'], backend: 'directory' }),
       }),
     );
   });
