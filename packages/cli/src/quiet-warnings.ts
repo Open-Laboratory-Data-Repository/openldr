@@ -10,19 +10,9 @@
 // bundle's dist/cli.js, or dev.mjs). dev.mjs cannot pass itself a flag, so it imports QUIET_IMPORT
 // before it imports src/index.ts.
 
-const FILTER_SOURCE = `const emit = process.emitWarning;
-process.emitWarning = function (warning, ...rest) {
-  const t = rest[0];
-  const kind = typeof t === 'string' ? t
-    : t && typeof t === 'object' && typeof t.type === 'string' ? t.type
-    : typeof warning === 'string' ? undefined : warning && warning.name;
-  const message = typeof warning === 'string' ? warning : warning && warning.message;
-  if (kind === 'ExperimentalWarning' && typeof message === 'string' && message.startsWith('WASI is an experimental feature')) return;
-  return emit.call(process, warning, ...rest);
-};`;
+import { QUIET_IMPORT } from '@openldr/plugins/quiet-wasi';
 
-/** The filter as a module URL, for `--import` or a dynamic import(). */
-export const QUIET_IMPORT = `data:text/javascript,${encodeURIComponent(FILTER_SOURCE)}`;
+export { QUIET_IMPORT };
 
 /** The Node arguments that start a CLI process without the WASI notice. */
 export function quietNodeArgs(): string[] {
