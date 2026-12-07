@@ -38,6 +38,13 @@ function listDir(dir, prefix = '') {
   return out;
 }
 
+// Not served: `commands --json` is how /api/mcp reads the command list (mcp-routes.ts). A short list.
+if (process.env.OPENLDR_SERVED_FD === undefined && process.argv[2] === 'commands') {
+  const row = (path, kind, capability) => ({ path, description: path, arguments: [], options: [], kind, capability, alsoRequires: [], destructive: false });
+  process.stdout.write(JSON.stringify([row('user directory-list', 'app', 'users.view'), row('commands', 'local', null)]));
+  process.exit(0);
+}
+
 const handoff = readHandoff();
 const [mode, ...rest] = handoff.argv;
 
@@ -239,6 +246,19 @@ switch (mode) {
       if (rest[1]) writeFileSync(rest[1], 'done');
     };
     next();
+    break;
+  }
+  case 'user':
+    // For the /api/mcp test behind the real sign-in: who the server says the caller is.
+    process.stdout.write(JSON.stringify(handoff.caller));
+    break;
+  case 'audit': {
+    // For the /api/mcp tests: the words after `audit list`, then the caller. --big prints 300,000
+    // characters; --fail exits 4.
+    if (rest.includes('--big')) process.stdout.write('x'.repeat(300_000));
+    else process.stdout.write(`${JSON.stringify(rest)}\n`);
+    process.stderr.write(`${handoff.caller.username}\n`);
+    if (rest.includes('--fail')) process.exitCode = 4;
     break;
   }
   default:

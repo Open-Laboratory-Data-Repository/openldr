@@ -150,6 +150,13 @@ describe('registerOpenldrTools', () => {
     expect(ran).toBe(false);
   });
 
+  it('returns a server refusal as an error, not an exit code', async () => {
+    const client = await connect(async () => ({ exitCode: 1, stdout: '', stderr: '', truncated: false, refused: 'This account lacks the capability users.manage.' }));
+    const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: [] } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toBe('This account lacks the capability users.manage.');
+  });
+
   it('returns a non-zero exit as a result, not an error', async () => {
     const client = await connect(async () => ({ exitCode: 1, stdout: '', stderr: 'insufficient capability: users.manage', truncated: false }));
     const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: [] } });

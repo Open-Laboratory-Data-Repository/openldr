@@ -14,9 +14,13 @@ import { z } from 'zod';
 import { COMMAND_META } from '../command-meta';
 import type { CommandEntry } from '../command-list';
 
+export type { CommandEntry };
+
 export type McpMode = 'laptop' | 'server';
 
-export interface RunResult { exitCode: number; stdout: string; stderr: string; truncated: boolean }
+/** `refused` is set when the command never started: the server refused it, with the text the CLI
+ *  would print. It is not a run that failed, so it reaches the AI as an error, not as an exit code. */
+export interface RunResult { exitCode: number; stdout: string; stderr: string; truncated: boolean; refused?: string }
 
 /** The most characters of one stream a tool result carries. */
 export const OUTPUT_LIMIT = 200_000;
@@ -103,6 +107,7 @@ export function registerOpenldrTools(
     const why = refuseRun(await deps.list(), { path, args, confirm }, deps.mode);
     if (why) return refused(why);
     const result = await deps.run(path, args);
+    if (result.refused !== undefined) return refused(result.refused);
     const out = capOutput(result.stdout);
     const err = capOutput(result.stderr);
     return asText({ exitCode: result.exitCode, stdout: out.text, stderr: err.text, truncated: result.truncated || out.cut || err.cut });
