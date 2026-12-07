@@ -53,6 +53,11 @@ switch (mode) {
     process.stdout.write(`${JSON.stringify(handoff.argv)}\n`);
     process.stderr.write(`${handoff.caller.username}\n`);
     break;
+  case 'wasi':
+    // Loads node:wasi as @extism/extism does in the real CLI; Node then prints its experimental notice.
+    await import('node:wasi');
+    process.stdout.write('loaded\n');
+    break;
   case 'self':
     process.stdout.write(JSON.stringify({ argv: process.argv, env: process.env, cwd: process.cwd(), pid: process.pid, handoff }));
     break;

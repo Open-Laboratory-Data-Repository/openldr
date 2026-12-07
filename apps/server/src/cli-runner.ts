@@ -279,7 +279,10 @@ export function createCliRunner(opts: CliRunnerOptions): CliRunner {
 
     start(_slot, input) {
       if (closing) throw new ClosingError();
-      const child = spawn(process.execPath, [input.entry], {
+      // Without the flag every run printed Node's WASI notice (@extism/extism loads node:wasi), and
+      // through MCP that notice reached the AI in each result.
+      const quiet = process.allowedNodeEnvironmentFlags.has('--disable-warning') ? ['--disable-warning=ExperimentalWarning'] : [];
+      const child = spawn(process.execPath, [...quiet, input.entry], {
         cwd: input.handoff.runDir,
         env: childEnv(opts.env ?? process.env, opts.settings, opts.cwd),
         stdio: ['ignore', 'pipe', 'pipe', 'pipe'],

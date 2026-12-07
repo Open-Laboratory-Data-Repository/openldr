@@ -9,4 +9,7 @@
 import { register } from 'tsx/esm/api';
 
 register();
+// Before the CLI's import graph: node:wasi is loaded while that graph links, so a filter inside it
+// would come too late.
+await import('./src/quiet-warnings.ts');
 await import('./src/index.ts');
