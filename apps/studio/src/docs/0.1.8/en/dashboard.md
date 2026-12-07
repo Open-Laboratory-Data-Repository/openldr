@@ -516,7 +516,7 @@ A red variable chip above the SQL means that variable cannot resolve. Either its
 The **Dashboard menu** has **Export** and **Import** in view mode and in edit mode.
 
 - **Export** downloads the dashboard as a JSON file named after it, for example `New_dashboard.json`.
-- **Import** reads such a file and adds it as a new dashboard. It never replaces one. If the name is taken, it adds a number.
+- **Import** reads such a file and adds it as a new dashboard. It never replaces one. If the name is taken, it adds a number. A file without a text `name` and a `widgets` list is refused with `Import failed: not a dashboard export`, so another JSON file never becomes an empty dashboard.
 
 Use them to:
 

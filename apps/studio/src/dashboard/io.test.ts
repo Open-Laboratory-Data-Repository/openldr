@@ -36,6 +36,13 @@ describe('importDashboard', () => {
     filters: [{ id: 'ward', label: 'Ward', type: 'text', optionsSql: 'SELECT DISTINCT ward FROM orders' }],
   };
 
+  it('refuses JSON that is not a dashboard export, as the CLI import does', () => {
+    expect(() => importDashboard({ queries: [] }, [])).toThrow('not a dashboard export: name: a dashboard export has a text name');
+    expect(() => importDashboard({ name: 'N' }, [])).toThrow('not a dashboard export: widgets: a dashboard export has a list of widgets');
+    expect(() => importDashboard([], [])).toThrow('not a dashboard export: it does not hold one dashboard');
+    expect(importDashboard({ name: 'Empty', widgets: [] }, []).name).toBe('Empty');
+  });
+
   it('transforms corlix dataSourceId/params into a sql query', () => {
     const d = importDashboard(corlix, []);
     const w = d.widgets[0];
