@@ -66,6 +66,7 @@ Most commands return `0` on success and `1` on validation/runtime failure. Comma
 | `openldr forms import/publish/set-status/copy/delete/export/export-bundle` | The Forms page's actions: add a form from a definition file, publish a draft, set it to draft or archived (archiving needs `--force`), copy, delete (with `--force`), and export it as a Questionnaire or a form-template zip. Each needs the capability of its route. |
 | `openldr forms entries/void-entry` | List a form's saved entries, or mark one as entered in error. See [Form entries](#form-entries). |
 | `openldr forms submit <id> <answersFile>` | Save one entry to a form from a JSON file of answers keyed by field id, with the same checks as Studio. Needs `forms.submit` and the form's submit roles. |
+| `openldr workflows list/export/import/copy/delete/reset/run/runs/set-secret` | The Workflows page's actions: list, export without secrets, import, copy (disabled), delete and reset (each with `--force`), run now with `--input`, read recorded runs, and set a webhook secret from a file (with `--force`, because old senders are cut off). Each needs the capability of its route. |
 | `openldr patients ...` | List and show patients, and label identifier systems. Masked unless `--identifiers`. |
 | `openldr ingest <file>` | **Ingest a data file through the pipeline** (accept + drain), optionally via a converter plugin. The primary "push data into CE" CLI. |
 | `openldr pipeline ...` | Inspect/retry ingest pipeline batches. |

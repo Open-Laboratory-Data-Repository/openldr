@@ -454,6 +454,14 @@ To turn a workflow on or off from the command line, run `workflows enable` or `w
 ./openldr workflows enable WORKFLOW_ID
 ```
 
+To list, export, import, copy, delete, reset or run workflows from the command line, and to set a webhook secret from a file, see **Manage workflows** on the website's CLI page. Export leaves secrets out. `set-secret` cuts off senders that still use the old secret, so it needs `--force`.
+
+```shell
+./openldr workflows list
+./openldr workflows run WORKFLOW_ID --input data/input.json
+./openldr workflows set-secret wf-ingest data/secret.txt --force
+```
+
 ## Restore a shipped workflow
 
 System workflows offer **Reset to default** instead of Delete. Reset discards the customised graph and requires confirmation. Export the current definition first if you need to keep it.

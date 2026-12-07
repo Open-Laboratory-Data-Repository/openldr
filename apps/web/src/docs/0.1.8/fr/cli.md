@@ -259,6 +259,48 @@ openldr workflows disable wf_example
 openldr workflows enable wf_example
 ```
 
+## Gérer les flux de travail
+
+Ces commandes font ce que font les actions de la page Workflows, par le même code, et chaque changement est audité comme dans le Studio.
+
+```text
+Usage: openldr workflows list [options]
+Usage: openldr workflows export [options] <workflowId>
+Usage: openldr workflows import [options] <file>
+Usage: openldr workflows copy [options] <workflowId>
+Usage: openldr workflows delete [options] <workflowId>
+Usage: openldr workflows reset [options] <workflowId>
+Usage: openldr workflows run [options] <workflowId>
+Usage: openldr workflows runs list [options] <workflowId>
+Usage: openldr workflows runs show [options] <runId>
+Usage: openldr workflows set-secret [options] <workflowId> <secretFile>
+```
+
+```
+openldr workflows list
+openldr workflows export wf_example --out example.workflow.json
+openldr workflows import example.workflow.json
+openldr workflows copy wf_example
+openldr workflows delete wf_example --force
+openldr workflows reset wf-ingest --force
+openldr workflows run wf_example --input input.json
+openldr workflows runs list wf_example --limit 25
+openldr workflows runs show <run id>
+openldr workflows set-secret wf-ingest secret.txt --force
+```
+
+- `workflows list` liste chaque flux avec son id, s'il est activé, et `system` pour un flux livré. Les secrets sont cachés. Demande `workflows.view`.
+- `workflows export <id> --out <fichier>` écrit le flux dans un fichier `.workflow.json`, comme **Export**. Chaque secret est laissé de côté, et la commande nomme les champs retirés. Demande `workflows.view`.
+- `workflows import <fichier>` ajoute un flux depuis un tel fichier, comme **Import**. Un secret écrit dans le fichier est enregistré scellé. Un secret scellé venu d'une autre installation est retiré, car il ne marche que là où il a été créé. Un webhook sans secret refuse toute requête jusqu'à ce que vous en définissiez un. Demande `workflows.edit`.
+- `workflows copy <id>` fait une copie, comme **Duplicate**. La copie démarre désactivée, avec un nouveau secret de webhook. Changez son chemin de webhook, puis lancez `workflows enable`. Demande `workflows.edit`.
+- `workflows delete <id>` supprime un flux avec ses secrets et ses planifications. Sans `--force`, rien ne change. Un flux livré est refusé ; réinitialisez-le plutôt. Demande `workflows.edit`.
+- `workflows reset <id>` remet un flux livré à son état par défaut, comme **Reset to default**. Sans `--force`, rien ne change. Il garde le secret du webhook quand il y en a un. Sinon il affiche un avertissement : un nouveau secret est en vigueur, définissez-en un que vous pouvez donner aux expéditeurs. Demande `workflows.edit`.
+- `workflows run <id>` lance un flux enregistré tout de suite, comme **Run**, avec les mêmes limites. `--input <fichier>` passe un fichier JSON comme entrée du déclencheur. Ses étapes font ce qu'elles font toujours : une étape qui enregistre des données ou appelle un autre système le fait. Il affiche l'id de l'exécution et sort avec 1 quand l'exécution a échoué. Demande `workflows.run`.
+- `workflows runs list <id>` liste les exécutions d'un flux, la plus récente d'abord, 1 à 100 à la fois avec `--limit` et `--offset`. `workflows runs show <id d'exécution>` affiche une exécution avec le résultat de chaque étape. Les deux demandent `workflows.view`.
+- `workflows set-secret <id> <fichier>` donne au déclencheur webhook un nouveau secret, lu dans le fichier. Un saut de ligne final est ignoré. Un expéditeur qui utilise encore l'ancien secret est refusé dès la requête suivante, d'où `--force`. Quand un flux a plus d'un déclencheur webhook, nommez-le avec `--node`. Le secret n'est jamais affiché ni écrit dans le journal d'audit. Demande `workflows.edit`.
+
+Après import, copie, suppression et réinitialisation, les webhooks et les planifications suivent tout de suite. Redémarrez le serveur pour que les écouteurs, l'ingestion et les déclencheurs d'événements suivent. `--json` affiche le résultat en JSON.
+
 ## Planifications de rapports
 
 `openldr report schedules` fait ce que fait le volet Planifications de la page Rapports. `add` et `change` vérifient l'heure et le fuseau comme Studio. `add`, `change`, `remove` et `run` écrivent chacune une entrée d'audit ; `list` ne fait que lire. En local, la CLI enregistre l'acteur `cli`. Connectée, elle enregistre votre compte.

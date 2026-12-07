@@ -454,6 +454,14 @@ Para ativar ou desativar um workflow pela linha de comandos, execute `workflows 
 ./openldr workflows enable WORKFLOW_ID
 ```
 
+Para listar, exportar, importar, copiar, apagar, repor ou executar workflows a partir da linha de comandos, e para definir um segredo de webhook a partir de um ficheiro, veja **Gerir workflows** na página CLI do site. A exportação deixa os segredos de fora. `set-secret` corta os remetentes que ainda usam o segredo antigo, por isso requer `--force`.
+
+```shell
+./openldr workflows list
+./openldr workflows run WORKFLOW_ID --input data/input.json
+./openldr workflows set-secret wf-ingest data/secret.txt --force
+```
+
 ## Restaurar um workflow fornecido
 
 Os workflows de sistema oferecem **Reset to default** em vez de Delete. Repor descarta o grafo personalizado e exige confirmação. Exporte primeiro a definição atual se precisar de a guardar.

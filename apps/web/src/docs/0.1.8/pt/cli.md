@@ -284,6 +284,48 @@ openldr workflows disable wf_example
 openldr workflows enable wf_example
 ```
 
+## Gerir workflows
+
+Estes comandos fazem o que fazem as ações da página Workflows, pelo mesmo código, e cada alteração é auditada como no Studio.
+
+```text
+Usage: openldr workflows list [options]
+Usage: openldr workflows export [options] <workflowId>
+Usage: openldr workflows import [options] <file>
+Usage: openldr workflows copy [options] <workflowId>
+Usage: openldr workflows delete [options] <workflowId>
+Usage: openldr workflows reset [options] <workflowId>
+Usage: openldr workflows run [options] <workflowId>
+Usage: openldr workflows runs list [options] <workflowId>
+Usage: openldr workflows runs show [options] <runId>
+Usage: openldr workflows set-secret [options] <workflowId> <secretFile>
+```
+
+```
+openldr workflows list
+openldr workflows export wf_example --out example.workflow.json
+openldr workflows import example.workflow.json
+openldr workflows copy wf_example
+openldr workflows delete wf_example --force
+openldr workflows reset wf-ingest --force
+openldr workflows run wf_example --input input.json
+openldr workflows runs list wf_example --limit 25
+openldr workflows runs show <run id>
+openldr workflows set-secret wf-ingest secret.txt --force
+```
+
+- `workflows list` lista cada workflow com o seu id, se está ativo, e `system` para um workflow fornecido. Os segredos ficam ocultos. Requer `workflows.view`.
+- `workflows export <id> --out <ficheiro>` escreve o workflow num ficheiro `.workflow.json`, como **Export**. Todos os segredos ficam de fora, e o comando nomeia os campos retirados. Requer `workflows.view`.
+- `workflows import <ficheiro>` adiciona um workflow a partir desse ficheiro, como **Import**. Um segredo escrito no ficheiro é guardado selado. Um segredo selado vindo de outra instalação é retirado, porque só funciona onde foi criado. Um webhook sem segredo recusa todos os pedidos até definir um. Requer `workflows.edit`.
+- `workflows copy <id>` faz uma cópia, como **Duplicate**. A cópia começa desativada, com um novo segredo de webhook. Mude o caminho do webhook e depois execute `workflows enable`. Requer `workflows.edit`.
+- `workflows delete <id>` apaga um workflow com os seus segredos e agendamentos. Sem `--force`, nada muda. Um workflow fornecido é recusado; reponha-o em vez disso. Requer `workflows.edit`.
+- `workflows reset <id>` repõe um workflow fornecido no seu estado predefinido, como **Reset to default**. Sem `--force`, nada muda. Mantém o segredo do webhook quando existe um. Quando não existe, mostra um aviso: está em vigor um novo segredo, por isso defina um que possa dar aos remetentes. Requer `workflows.edit`.
+- `workflows run <id>` executa já um workflow guardado, como **Run**, com os mesmos limites. `--input <ficheiro>` passa um ficheiro JSON como entrada do gatilho. Os passos fazem o que sempre fazem: um passo que guarda registos ou chama outro sistema fá-lo. Mostra o id da execução e sai com 1 quando a execução falhou. Requer `workflows.run`.
+- `workflows runs list <id>` lista as execuções de um workflow, a mais recente primeiro, de 1 a 100 de cada vez com `--limit` e `--offset`. `workflows runs show <id da execução>` mostra uma execução com o resultado de cada passo. Ambos requerem `workflows.view`.
+- `workflows set-secret <id> <ficheiro>` dá ao gatilho webhook um novo segredo, lido do ficheiro. Uma quebra de linha final é ignorada. Um remetente que ainda use o segredo antigo é recusado a partir do pedido seguinte, por isso requer `--force`. Quando um workflow tem mais de um gatilho webhook, indique-o com `--node`. O segredo nunca é mostrado nem escrito no registo de auditoria. Requer `workflows.edit`.
+
+Depois de importar, copiar, apagar e repor, os webhooks e os agendamentos seguem de imediato. Reinicie o servidor para que os ouvintes, a ingestão e os gatilhos de eventos sigam. `--json` mostra o resultado em JSON.
+
 ## Agendamentos de relatórios
 
 `openldr report schedules` faz o mesmo que o painel Agendamentos da página Relatórios. `add` e `change` verificam a hora e o fuso como o Studio. `add`, `change`, `remove` e `run` escrevem cada um uma entrada de auditoria; `list` só lê. Em local, a CLI regista o ator `cli`. Com sessão iniciada, regista a sua conta.
