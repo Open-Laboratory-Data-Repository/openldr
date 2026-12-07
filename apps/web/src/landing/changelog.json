@@ -12,16 +12,70 @@
           "title": "Unlocking turns start at sign-in off again when the lock turned it on"
         },
         {
+          "hash": "fc4aaf694",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Drop only the WASI notice, with a preload, wherever the CLI is started"
+        },
+        {
+          "hash": "7118cf048",
+          "type": "fix",
+          "scope": "cli",
+          "title": "No WASI experimental notice in command output"
+        },
+        {
           "hash": "afcebc950",
           "type": "fix",
           "scope": "terminology",
           "title": "Link five built-in specimen types to the right SNOMED code"
         },
         {
+          "hash": "decac0842",
+          "type": "fix",
+          "scope": "cli,server",
+          "title": "MCP output cut never splits a surrogate pair"
+        },
+        {
+          "hash": "8641f7278",
+          "type": "fix",
+          "scope": "server",
+          "title": "/api/mcp caps output in characters and sends no-store"
+        },
+        {
           "hash": "f5b032d86",
           "type": "fix",
           "scope": "terminology",
           "title": "Switch a code system on when its distribution import finishes"
+        },
+        {
+          "hash": "acf6b2dd7",
+          "type": "feat",
+          "scope": "server",
+          "title": "/api/mcp runs CLI commands for a signed-in key"
+        },
+        {
+          "hash": "7f26f573d",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Openldr mcp keeps UTF-8 characters split across output chunks"
+        },
+        {
+          "hash": "0e2b3b06c",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Openldr mcp runs an MCP server over stdio"
+        },
+        {
+          "hash": "1dc86c7a1",
+          "type": "fix",
+          "scope": "cli",
+          "title": "MCP tool descriptions ask confirm only for destructive commands"
+        },
+        {
+          "hash": "4f19af18f",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Shared MCP tools over the command list"
         }
       ]
     },
