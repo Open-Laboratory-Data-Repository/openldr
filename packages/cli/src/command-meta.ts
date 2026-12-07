@@ -401,6 +401,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'query import': { kind: 'app', capability: 'query.run', destructive: true, paths: [inFile('file')] },
   // Save a query as a dataset: POST /api/custom-queries/:id/dataset needs query.run and query.manage
   // (query-routes.ts, MANAGE), and the server checks both before it starts the command.
+  'query run': { kind: 'app', capability: 'query.run' }, // POST /api/query/run
   'query dataset': { kind: 'app', capability: 'query.manage', alsoRequires: ['query.run'] },
 
   // Counts of the event queue, as the activity feed shows (activity-routes.ts:6).
