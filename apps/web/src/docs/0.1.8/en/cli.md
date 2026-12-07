@@ -367,7 +367,7 @@ Usage: openldr user end-sessions [options] <username>
 
 ## Keycloak accounts and roles
 
-With Keycloak, `openldr user create --username <u>` makes the account in Keycloak, as Studio's Users page does. It prints the account's Keycloak ID and a temporary password, once. Each `--role` is set in OpenLDR under that ID. The account is created disabled, and is enabled only once its roles are set. If a later step fails after Keycloak has made the account, the command prints the ID and says whether the account is still disabled. If Keycloak fails before that, there is no account and no ID. Then check the account and its roles on Studio's Users page.
+With Keycloak, `openldr user create --username <u>` makes the account in Keycloak, as Studio's Users page does. It prints the account's Keycloak ID and a temporary password, once. Each `--role` is set in OpenLDR under that ID. The account is created disabled, and is enabled only once its roles are set. If a later step fails after Keycloak has made the account, the command prints the ID and says whether the account is still disabled. If Keycloak fails, or its answer is lost, there may be no ID to print. Check Studio's Users page before you try again. Then check the account and its roles on Studio's Users page.
 
 If OpenLDR has no admin access to the identity provider (OIDC, or Keycloak without an admin client), `user create` makes only OpenLDR's own user row. That row links to the account with the same username at first sign-in. The command refuses `--role` there, because those roles would be lost at first sign-in.
 
