@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { loadConfig } from '@openldr/config';
 import {
-  ALL_TYPE_SETTINGS, catalogChangeAction, catalogColumnMapSchema, catalogImportAudit, catalogUpdateAudit, catalogValueMapSchema, createAppContext,
+  ALL_TYPE_SETTINGS, catalogChangeAction, catalogCreateAudit, catalogColumnMapSchema, catalogImportAudit, catalogUpdateAudit, catalogValueMapSchema, createAppContext,
   parseCatalogListQuery, parseResultParams, readCatalogImportFile, readHoursCell, recordAuditEvent, type CatalogTestInput,
   type CatalogColumnMap, type CatalogImportFile, type CatalogImportReport, type CatalogValueMap,
   type TestResultParam,
@@ -205,6 +205,67 @@ export async function runTestCatalogSet(code: string, opts: TestCatalogSetOpts):
         `requires verification\t${after.requiresVerification ? 'yes' : 'no'}`,
         `codings\t${after.codings.length === 0 ? 'none' : after.codings.map((c) => `${c.system} ${c.code} (${c.purpose})`).join(', ')}`,
       ].join('\n') + '\n');
+    return 0;
+  } catch (err) {
+    return fail(redactError(err));
+  } finally {
+    await ctx.close();
+  }
+}
+
+export interface TestCatalogAddOpts {
+  testCode: string;
+  display: string;
+  shortName?: string;
+  category?: string;
+  loinc?: string;
+  expectedTat?: string;
+  criticalTat?: string;
+  requiresVerification?: string;
+  json: boolean;
+}
+
+/** `openldr test-catalog add`: the CLI door to POST /api/test-catalog. It sends only the fields given to
+ *  the same create the route calls, so both doors refuse a central catalog, a Test code already used, an
+ *  unknown category and a bad LOINC code in the same words. Specimens, result parameters and codings are
+ *  set afterwards with `test-catalog lab`, `params --set` and `set --codings`. */
+export async function runTestCatalogAdd(opts: TestCatalogAddOpts): Promise<number> {
+  const fail = (msg: string): number => {
+    if (opts.json) process.stdout.write(JSON.stringify({ error: msg }) + '\n');
+    else process.stderr.write(`test-catalog add failed: ${msg}\n`);
+    return 1;
+  };
+  const testCode = opts.testCode.trim();
+  if (!testCode) return fail('--test-code needs a code');
+  const display = opts.display.trim();
+  if (!display) return fail('--display needs a name');
+  const input: CatalogTestInput = { testCode, display };
+  if (opts.shortName !== undefined) input.shortName = opts.shortName;
+  if (opts.category !== undefined) input.category = opts.category;
+  if (opts.loinc !== undefined) input.loinc = opts.loinc;
+  if (opts.expectedTat !== undefined) {
+    const read = readTatFlag('--expected-tat', opts.expectedTat);
+    if (!read.ok) return fail(read.error);
+    input.expectedTatHours = read.value;
+  }
+  if (opts.criticalTat !== undefined) {
+    const read = readTatFlag('--critical-tat', opts.criticalTat);
+    if (!read.ok) return fail(read.error);
+    input.criticalTatHours = read.value;
+  }
+  if (opts.requiresVerification !== undefined) {
+    const key = opts.requiresVerification.trim().toLowerCase();
+    if (key !== 'true' && key !== 'false') return fail(`--requires-verification must be true or false, not "${opts.requiresVerification}"`);
+    input.requiresVerification = key === 'true';
+  }
+
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const created = await ctx.testCatalog.create(input);
+    await recordAuditEvent(ctx, cliActor(), catalogCreateAudit(created));
+    process.stdout.write(opts.json
+      ? JSON.stringify(created, null, 2) + '\n'
+      : `id\t${created.code}\nTest code\t${created.testCode}\nname\t${created.display}\n`);
     return 0;
   } catch (err) {
     return fail(redactError(err));

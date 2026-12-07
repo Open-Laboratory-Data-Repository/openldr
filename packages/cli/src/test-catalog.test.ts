@@ -19,6 +19,7 @@ vi.mock('@openldr/bootstrap', async () => {
     ALL_TYPE_SETTINGS: actual.ALL_TYPE_SETTINGS,
     readHoursCell: actual.readHoursCell,
     catalogUpdateAudit: actual.catalogUpdateAudit,
+    catalogCreateAudit: actual.catalogCreateAudit,
     recordAuditEvent: mocks.recordAuditEvent,
   };
 });
@@ -26,7 +27,7 @@ vi.mock('@openldr/bootstrap', async () => {
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { formatResultParams, readResultParamsFile, runTestCatalogList, runTestCatalogParams, runTestCatalogSet } from './test-catalog';
+import { formatResultParams, readResultParamsFile, runTestCatalogAdd, runTestCatalogList, runTestCatalogParams, runTestCatalogSet } from './test-catalog';
 
 const TEST = {
   code: 'HIVVL', testCode: 'HIVVL', display: 'HIV viral load', shortName: 'VL', category: 'MOL',
@@ -339,5 +340,67 @@ describe('openldr test-catalog set', () => {
     expect(update.mock.calls[0][1].expectedTatHours).toBe(-2);
     expect(err.join('')).toContain('must be a positive number of hours');
     expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('openldr test-catalog add', () => {
+  let out: string[];
+  let err: string[];
+
+  beforeEach(() => {
+    out = [];
+    err = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation((s) => { out.push(String(s)); return true; });
+    vi.spyOn(process.stderr, 'write').mockImplementation((s) => { err.push(String(s)); return true; });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    mocks.createAppContext.mockReset();
+    mocks.recordAuditEvent.mockReset();
+  });
+
+  function withCatalog() {
+    const create = vi.fn(async (input: Record<string, unknown>) => ({
+      code: 'tst-0123456789abcdef', shortName: null, category: null, loinc: null, specimenTypes: [], resultParams: [], codings: [],
+      active: true, expectedTatHours: null, criticalTatHours: null, requiresVerification: false, ...input,
+    }));
+    const close = vi.fn().mockResolvedValue(undefined);
+    mocks.createAppContext.mockResolvedValue({ testCatalog: { create }, close });
+    return { create, close };
+  }
+
+  it('sends only the fields given to the same create the route calls, prints the id, and audits the create', async () => {
+    const { create, close } = withCatalog();
+    expect(await runTestCatalogAdd({ testCode: ' HGB ', display: ' Haemoglobin ', category: 'HAEM', expectedTat: '4', json: false })).toBe(0);
+    expect(create).toHaveBeenCalledWith({ testCode: 'HGB', display: 'Haemoglobin', category: 'HAEM', expectedTatHours: 4 });
+    expect(out.join('')).toBe('id\ttst-0123456789abcdef\nTest code\tHGB\nname\tHaemoglobin\n');
+    expect(mocks.recordAuditEvent.mock.calls[0][1]).toMatchObject({ actorType: 'cli' });
+    expect(mocks.recordAuditEvent.mock.calls[0][2]).toMatchObject({
+      action: 'test_catalog.create', entityType: 'test_catalog', entityId: 'tst-0123456789abcdef', before: null, metadata: { testCode: 'HGB' },
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a blank code or name, and a bad flag value, before opening a context', async () => {
+    expect(await runTestCatalogAdd({ testCode: ' ', display: 'X', json: false })).toBe(1);
+    expect(await runTestCatalogAdd({ testCode: 'X', display: ' ', json: false })).toBe(1);
+    expect(await runTestCatalogAdd({ testCode: 'X', display: 'X', criticalTat: 'soon', json: false })).toBe(1);
+    expect(await runTestCatalogAdd({ testCode: 'X', display: 'X', requiresVerification: 'maybe', json: false })).toBe(1);
+    expect(err.join('')).toBe([
+      'test-catalog add failed: --test-code needs a code\n',
+      'test-catalog add failed: --display needs a name\n',
+      'test-catalog add failed: --critical-tat must be a number of hours, or none to clear it, not "soon"\n',
+      'test-catalog add failed: --requires-verification must be true or false, not "maybe"\n',
+    ].join(''));
+    expect(mocks.createAppContext).not.toHaveBeenCalled();
+  });
+
+  it("reports the service's refusal and records nothing", async () => {
+    const { create } = withCatalog();
+    create.mockRejectedValue(new Error('Test code HGB is already in the catalog.'));
+    expect(await runTestCatalogAdd({ testCode: 'HGB', display: 'Haemoglobin', json: true })).toBe(1);
+    expect(JSON.parse(out.join(''))).toEqual({ error: 'Test code HGB is already in the catalog.' });
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 });

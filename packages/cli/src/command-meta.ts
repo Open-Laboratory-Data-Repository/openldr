@@ -532,6 +532,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // test-catalog-routes.ts:12-15, test-mapping-routes.ts:10-12 and result-fields-routes.ts:10-12:
   // reads are terminology.view, writes terminology.manage. A dry run by default with --apply to
   // write takes the write key.
+  'test-catalog add': { kind: 'app', capability: 'terminology.manage' }, // catalog :211
   'test-catalog disable': { kind: 'app', capability: 'terminology.manage' }, // catalog :185
   'test-catalog enable': { kind: 'app', capability: 'terminology.manage' }, // catalog :185
   'test-catalog export': { kind: 'app', capability: 'terminology.view', paths: [outFile('--out')] }, // catalog :256

@@ -353,6 +353,14 @@ export function newTestId(): string {
   return `tst-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
 }
 
+/** The audit entry for a new test. POST /api/test-catalog and `openldr test-catalog add` both record it. */
+export function catalogCreateAudit(created: CatalogTest): AuditDetails {
+  return {
+    action: 'test_catalog.create', entityType: 'test_catalog', entityId: created.code, before: null, after: created,
+    metadata: { testCode: created.testCode },
+  };
+}
+
 /** The audit entry for an edit to a test. The route and the CLI both record it, so they must agree.
  *  The entity is the id. A changed Test code is named, old and new. */
 export function catalogUpdateAudit(id: string, before: CatalogTest | null, after: CatalogTest): AuditDetails {

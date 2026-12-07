@@ -55,7 +55,7 @@ import {
   runFacilitiesDelete, runFacilitiesAddType, runFacilitiesLinkMatching,
 } from './facilities';
 import {
-  runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet,
+  runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet, runTestCatalogAdd, type TestCatalogAddOpts,
   type TestCatalogListOpts, type TestCatalogImportOpts, type TestCatalogSetOpts,
 } from './test-catalog';
 import { runLabRequisitionsRebuild } from './requisitions';
@@ -781,6 +781,21 @@ export function buildProgram(): Command {
     .option('--json', 'emit JSON', false)
     .action(async (code: string, opts: { json: boolean }) => {
       process.exitCode = await runLoincHints(code, opts);
+    });
+  testCatalog
+    .command('add')
+    .description('Add a test to the catalog (only where this install owns the catalog). Prints the new id')
+    .requiredOption('--test-code <code>', 'the Test code, the national code')
+    .requiredOption('--display <name>', "the test's name")
+    .option('--short-name <text>', 'a short name for lists and labels')
+    .option('--category <code>', 'a code from the test category list')
+    .option('--loinc <code>', 'the LOINC code, where LOINC is loaded')
+    .option('--expected-tat <hours>', 'hours from receipt to release the lab aims for')
+    .option('--critical-tat <hours>', 'hours after which the test is overdue')
+    .option('--requires-verification <true|false>', 'whether a result needs a second person to verify it')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: TestCatalogAddOpts) => {
+      process.exitCode = await runTestCatalogAdd(opts);
     });
   testCatalog
     .command('set <code>')

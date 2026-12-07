@@ -272,7 +272,7 @@ const REASON: Record<string, string> = {
   '--version': 'a version number', '--where': FILTER, '--year': WHEN,
   '--field': 'a correctable field name, not a file',
   '--finding': FILTER,
-  '--display': TEXT, '--unit': 'a UCUM unit code, stored as text',
+  '--display': TEXT, '--short-name': TEXT, '--unit': 'a UCUM unit code, stored as text',
   '--facility': 'register facility ids, comma separated', '--district': 'Region/District names, comma separated', '--region': 'region names, comma separated',
 };
 // Per command, so a new option is reviewed for that command and not let through by its name alone.
@@ -332,6 +332,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'data-exposure hide': ['table', 'columns'],
   'data-exposure show': ['table', 'columns'],
   'test-catalog list': ['--search', '--category', '--loinc', '--enabled', '--status', '--limit', '--offset'],
+  'test-catalog add': ['--test-code', '--display', '--short-name', '--category', '--loinc', '--expected-tat', '--critical-tat', '--requires-verification'],
   'test-catalog enable': ['code'],
   'test-catalog disable': ['code'],
   'test-catalog retire': ['code'],

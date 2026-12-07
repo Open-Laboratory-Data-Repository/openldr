@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import {
-  catalogChangeAction, catalogImportAudit, catalogImportInputSchema, catalogUpdateAudit, parseCatalogListQuery, readCatalogImportFile,
+  catalogChangeAction, catalogCreateAudit, catalogImportAudit, catalogImportInputSchema, catalogUpdateAudit, parseCatalogListQuery, readCatalogImportFile,
   CATALOG_IMPORT_MAX_BYTES, TEST_CATALOG_SYSTEM, TestCatalogError, SEX_OPTIONS, labTimeZone, patientBandKey, type AppContext, type BandPatient,
   ALL_TYPE_SETTINGS, BAND_PREGNANCIES, BAND_SCOPES, BAND_SOURCES, DATE_LIMITS, RESULT_TYPES, isIsoDate, settingsOf,
 } from '@openldr/bootstrap';
@@ -213,10 +213,8 @@ export function registerTestCatalogRoutes(app: FastifyInstance<any, any, any, an
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.message });
     try {
       const created = await ctx.testCatalog.create(parsed.data);
-      await recordAudit(ctx, req, {
-        action: 'test_catalog.create', entityType: 'test_catalog', entityId: created.code, before: null, after: created,
-        metadata: { testCode: created.testCode },
-      });
+      // `openldr test-catalog add` records the same entry.
+      await recordAudit(ctx, req, catalogCreateAudit(created));
       return reply.code(201).send(created);
     } catch (err) {
       return replyCatalogError(err, reply);
