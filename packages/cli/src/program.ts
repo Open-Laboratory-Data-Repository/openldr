@@ -39,6 +39,7 @@ import { runMarketSites } from './market-sites';
 import { runLayoutsList, runLayoutsSet, runLayoutsDelete } from './layouts';
 import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, runArtifactSign, runArtifactTest, runArtifactPublish } from './artifact';
 import { runMarketRegistryList, runMarketRegistryAdd, runMarketRegistrySet } from './market-registry';
+import { runTermMappingAdd, type TermMappingAddOpts } from './terminology-mapping';
 import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet, runSettingsUpdateCheck } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
@@ -1471,6 +1472,21 @@ export function buildProgram(): Command {
   tterm.command('list <systemUrl>').description('List terms in a coding system').option('--q <query>', 'filter by code/display text').option('--json', 'output JSON', false)
     .action(async (systemUrl: string, opts: { q?: string; json: boolean }) => {
       try { process.exitCode = await runTermList(systemUrl, opts); } catch (err) { process.stderr.write(`terminology term list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+
+  const tmap = term.command('mapping').description('Manage term mappings');
+  tmap.command('add <system> <code>')
+    .description('Map a term to a code in another system. <system> is the source system url, <code> the source code')
+    .requiredOption('--to-system <url>', 'the target system url')
+    .requiredOption('--to-code <code>', 'the target code')
+    .option('--to-display <text>', 'the target display')
+    .option('--map-type <type>', 'SAME-AS, NARROWER-THAN, BROADER-THAN, RELATED-TO or UNMAPPED-FROM (default: SAME-AS). A facility mapping must be SAME-AS')
+    .option('--relationship <text>', 'a note on how the two relate')
+    .option('--owner <text>', 'who owns the mapping')
+    .option('--inactive', 'save it switched off', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (system: string, code: string, opts: TermMappingAddOpts) => {
+      process.exitCode = await runTermMappingAdd(system, code, opts);
     });
 
   const tvs = term.command('valueset').description('Manage value sets');

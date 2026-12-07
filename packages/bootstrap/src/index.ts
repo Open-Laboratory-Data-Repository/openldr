@@ -2737,6 +2737,7 @@ export * from './test-mapping';
 export * from './result-fields';
 export * from './loinc-hints';
 export * from './marketplace-registries';
+export * from './term-mappings';
 export * from './job-continue';
 export * from './form-access';
 export * from './form-entries';
