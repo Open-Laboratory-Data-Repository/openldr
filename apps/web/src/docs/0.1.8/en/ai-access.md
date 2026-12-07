@@ -46,6 +46,12 @@ Output longer than 200,000 characters is cut, and the result says so.
    openldr login
    ```
 
+   For a server on another machine, give its address when you sign in:
+
+   ```sh
+   openldr login --server-url https://lab.example.org
+   ```
+
 2. Add the server to your AI app.
 
    Claude Code (Not run):
@@ -72,7 +78,7 @@ Output longer than 200,000 characters is cut, and the result says so.
    }
    ```
 
-   To reach a server that is not on the same machine, add `OPENLDR_URL` to the app's environment for this server, for example `"env": { "OPENLDR_URL": "https://lab.example.org" }`.
+   For a server on another machine, also add the same address as `OPENLDR_URL` to the app's environment for this server, for example `"env": { "OPENLDR_URL": "https://lab.example.org" }`.
 
 3. Ask the AI to list what it can do, for example "search the openldr commands for roles".
 
@@ -90,7 +96,7 @@ Output longer than 200,000 characters is cut, and the result says so.
 
 The server keeps no session. Each request is signed in on its own.
 
-Claude.ai's own connector page cannot add OpenLDR yet. That page needs a sign-in flow (OAuth) that OpenLDR does not offer. Use Claude Code, Codex or Claude Desktop with `openldr mcp` instead.
+Claude.ai's custom connectors can also send a key. Anthropic's help page lists an **API key** sign-in, sent as `Authorization: Bearer`. This was not run against OpenLDR. Claude connects from Anthropic's cloud, so the server must be reachable from the public internet on port 443. A lab server on a private network or over Tailscale cannot use it. On a Team or Enterprise plan, every member uses the same key, so they all act as the AI's account. For a private server, use `openldr mcp` on your own computer instead.
 
 ## Show Studio too
 

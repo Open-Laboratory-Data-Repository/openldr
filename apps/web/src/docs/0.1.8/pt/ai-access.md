@@ -46,6 +46,12 @@ Uma saída com mais de 200 000 caracteres é cortada, e o resultado diz isso.
    openldr login
    ```
 
+   Para um servidor noutra máquina, indique o endereço ao iniciar sessão:
+
+   ```sh
+   openldr login --server-url https://lab.example.org
+   ```
+
 2. Adicione o servidor à sua aplicação de IA.
 
    Claude Code (Não corrido):
@@ -72,7 +78,7 @@ Uma saída com mais de 200 000 caracteres é cortada, e o resultado diz isso.
    }
    ```
 
-   Para chegar a um servidor que não está na mesma máquina, adicione `OPENLDR_URL` ao ambiente deste servidor na aplicação, por exemplo `"env": { "OPENLDR_URL": "https://lab.example.org" }`.
+   Para um servidor noutra máquina, adicione também o mesmo endereço como `OPENLDR_URL` ao ambiente deste servidor na aplicação, por exemplo `"env": { "OPENLDR_URL": "https://lab.example.org" }`.
 
 3. Peça à IA para mostrar o que pode fazer, por exemplo "procura os comandos openldr para funções".
 
@@ -90,7 +96,7 @@ Uma saída com mais de 200 000 caracteres é cortada, e o resultado diz isso.
 
 O servidor não guarda sessão. Cada pedido inicia sessão por si.
 
-A página de conectores do Claude.ai ainda não consegue adicionar o OpenLDR. Essa página precisa de um fluxo de início de sessão (OAuth) que o OpenLDR não oferece. Use antes o Claude Code, o Codex ou o Claude Desktop com `openldr mcp`.
+Os conectores personalizados do Claude.ai também podem enviar uma chave. A página de ajuda da Anthropic descreve um início de sessão por **chave API**, enviada como `Authorization: Bearer`. Isto não foi corrido com o OpenLDR. O Claude liga-se a partir da nuvem da Anthropic, por isso o servidor tem de ser alcançável a partir da internet pública na porta 443. Um servidor de laboratório numa rede privada ou através do Tailscale não o pode usar. Num plano Team ou Enterprise, todos os membros usam a mesma chave, por isso todos agem como a conta da IA. Para um servidor privado, use antes o `openldr mcp` no seu computador.
 
 ## Mostrar também o Studio
 
