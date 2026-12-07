@@ -161,6 +161,10 @@ export interface TerminologyAdminStore {
     list(publisherId?: string): Promise<CodingSystem[]>;
     create(input: CodingSystemInput): Promise<CodingSystem>;
     update(id: string, input: CodingSystemInput): Promise<CodingSystem>;
+    /** Switches a code system on and changes nothing else. A distribution import calls it when it
+     *  finishes, because the FHIR catalog seeds systems such as SNOMED CT switched off, and a
+     *  mapping only offers active systems (F14, 0.1.19 rerun). */
+    activate(id: string): Promise<void>;
     delete(id: string, opts?: { cascade?: boolean }): Promise<void>;
     /** `facilityCount` is the `facility_registry` rows filed under this system's url, and is non-zero
      *  ONLY for a facility register. It is what makes the preview honest for one: a register normally
@@ -674,6 +678,16 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
           const row = await trx.selectFrom('coding_systems').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
           if (capture) await capture.record(trx, 'coding_system', id, 'upsert', csContentHash(row));
           return csRow(row);
+        });
+      },
+      async activate(id) {
+        const existing = await db.selectFrom('coding_systems').select(['id', 'active']).where('id', '=', id).executeTakeFirst();
+        if (!existing) throw new TerminologyAdminError(`coding system not found: ${id}`, 'not-found');
+        if (existing.active) return;
+        await db.transaction().execute(async (trx) => {
+          await trx.updateTable('coding_systems').set({ active: true }).where('id', '=', id).execute();
+          const row = await trx.selectFrom('coding_systems').selectAll().where('id', '=', id).executeTakeFirstOrThrow();
+          if (capture) await capture.record(trx, 'coding_system', id, 'upsert', csContentHash(row));
         });
       },
       async delete(id, opts) {

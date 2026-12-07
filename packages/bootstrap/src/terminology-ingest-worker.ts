@@ -1,5 +1,5 @@
 import type { BlobStoragePort } from '@openldr/ports';
-import type { TerminologyIngestJob, TerminologyIngestJobStore } from '@openldr/db';
+import type { TerminologyAdminStore, TerminologyIngestJob, TerminologyIngestJobStore } from '@openldr/db';
 import type { AuditStore } from '@openldr/audit';
 import type { IngestProgress } from '@openldr/terminology';
 import { runIngestJob } from './terminology-ingest-shared';
@@ -10,6 +10,8 @@ export interface TerminologyIngestWorkerDeps {
   blob: Pick<BlobStoragePort, 'getStream' | 'delete'>;
   runIngest(job: TerminologyIngestJob, onProgress: (p: IngestProgress) => void): Promise<{ conceptsLoaded: number }>;
   audit: Pick<AuditStore, 'record'>;
+  /** Switches the imported code system on when an import is ready. */
+  codingSystems: Pick<TerminologyAdminStore['codingSystems'], 'activate'>;
   workDirBase: string;
   /** Where the worker records the jobs it takes back after an interruption. Absent (some unit
    *  tests), the worker takes nothing back. */
@@ -34,7 +36,7 @@ export function createTerminologyIngestWorker(deps: TerminologyIngestWorkerDeps)
   async function processJob(job: TerminologyIngestJob): Promise<void> {
     await runIngestJob({
       job, jobs: deps.jobs, blob: deps.blob, runIngest: deps.runIngest,
-      audit: deps.audit, logger: deps.logger,
+      audit: deps.audit, codingSystems: deps.codingSystems, logger: deps.logger,
     });
   }
 

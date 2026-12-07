@@ -1360,6 +1360,7 @@ const reporting: ReportingApi = {
     processStartedAt,
     blob,
     audit,
+    codingSystems: terminology.admin.codingSystems,
     workDirBase: terminologyWorkDirBase,
     logger,
     runIngest: createRunIngest({ blob, terminology, workDirBase: terminologyWorkDirBase }),

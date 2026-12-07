@@ -16,12 +16,34 @@ function deps(over: Partial<Parameters<typeof runIngestJob>[0]> = {}) {
     blob: { delete: vi.fn(async () => {}) },
     runIngest: vi.fn(async () => ({ conceptsLoaded: 42 })),
     audit: { record: vi.fn(async () => {}) },
+    codingSystems: { activate: vi.fn(async () => {}) },
     logger,
     ...over,
   } as Parameters<typeof runIngestJob>[0];
 }
 
 describe('runIngestJob', () => {
+  it('switches the code system on once the import is ready, so a mapping can offer it (F14)', async () => {
+    const d = deps();
+    await runIngestJob(d);
+    expect(d.codingSystems.activate).toHaveBeenCalledWith('cs_1');
+  });
+
+  it('leaves the code system as it was when the import fails', async () => {
+    const d = deps({ runIngest: vi.fn(async () => { throw new Error('boom'); }) });
+    await runIngestJob(d);
+    expect(d.codingSystems.activate).not.toHaveBeenCalled();
+  });
+
+  it('still reports ready when switching the system on fails, and logs it', async () => {
+    const error = vi.fn();
+    const d = deps({ logger: { info: vi.fn(), error }, codingSystems: { activate: vi.fn(async () => { throw new Error('db gone'); }) } });
+    const r = await runIngestJob(d);
+    expect(r.status).toBe('ready');
+    expect(d.jobs.finish).toHaveBeenCalledWith('tij_1', 'ready', null);
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ codingSystemId: 'cs_1' }), expect.stringContaining('could not be switched on'));
+  });
+
   it('finishes ready, audits completed, deletes the prior ready blob, returns conceptsLoaded', async () => {
     const d = deps({ jobs: {
       latestReadyForSystem: vi.fn(async () => ({ status: 'ready', blobKey: 'k/old.zip' } as never)),

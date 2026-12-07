@@ -397,6 +397,8 @@ Select **Import distribution...**.
 
 ![The importer accepts a distribution ZIP, an optional version and your license confirmation.](terminology-guide-distribution-importer.png)
 
+When the import finishes, OpenLDR switches the code system on, so mappings can offer it. A system imported before this release may still be off. If SNOMED CT is missing from a mapping's System list, open the dots on the SNOMED CT row, choose **Edit coding system**, tick **Active** and save.
+
 You supply the distribution package and handle its license.
 
 ## Choose a publisher on a phone
