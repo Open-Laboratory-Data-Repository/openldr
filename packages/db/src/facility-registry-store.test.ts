@@ -106,6 +106,58 @@ describe('createFacilityRegistryStore', () => {
     });
   });
 
+  describe('insert never overwrites', () => {
+    it('adds a new facility', async () => {
+      const { s } = await store();
+      expect(await s.insert(manual)).toMatchObject({ id: 'f1', name: 'Dodoma Regional Referral', source: 'manual' });
+    });
+
+    it('returns null and keeps the stored row when the id is taken', async () => {
+      const { s } = await store();
+      await s.insert(manual);
+      expect(await s.insert({ ...manual, name: 'Someone else' })).toBeNull();
+      expect((await s.get('f1'))?.name).toBe('Dodoma Regional Referral');
+    });
+
+    it('returns null when the register and code are taken under another id', async () => {
+      const { s } = await store();
+      await s.insert({ id: 'a', facilitySystem: 'urn:tz:hfr', facilityCode: 'X1', name: 'A', source: 'manual' });
+      expect(await s.insert({ id: 'b', facilitySystem: 'urn:tz:hfr', facilityCode: 'X1', name: 'B', source: 'manual' })).toBeNull();
+      expect(await s.get('b')).toBeUndefined();
+    });
+  });
+
+  describe('patch changes only what it names', () => {
+    const full = {
+      id: 'p1', facilitySystem: 'urn:tz:hfr', facilityCode: 'P1', name: 'Pemba', source: 'import' as const,
+      managedOrigin: 'central', district: 'Chake', phone: '123', latitude: -5.2, extras: { owner: 'MoH', note: 'old' },
+    };
+
+    it('sets and clears named columns and extras, and keeps the rest', async () => {
+      const { s } = await store();
+      await s.upsert(full);
+      const out = await s.patch('p1', { set: { name: 'Pemba Hospital', phone: null }, extrasSet: { beds: 40 }, extrasUnset: ['note'] });
+      expect(out?.before.name).toBe('Pemba');
+      expect(out?.after).toMatchObject({
+        name: 'Pemba Hospital', phone: null, district: 'Chake', latitude: -5.2, facilityCode: 'P1',
+        source: 'import', managedOrigin: 'central', extras: { owner: 'MoH', beds: 40 },
+      });
+      expect(out?.after.extras).not.toHaveProperty('note');
+    });
+
+    it('ignores an undefined value rather than clearing the column', async () => {
+      const { s } = await store();
+      await s.upsert(full);
+      const out = await s.patch('p1', { set: { district: undefined, ward: 'Wete' } });
+      expect(out?.after).toMatchObject({ district: 'Chake', ward: 'Wete' });
+    });
+
+    it('returns undefined for a facility that is not there', async () => {
+      const { s } = await store();
+      expect(await s.patch('nope', { set: { name: 'x' } })).toBeUndefined();
+    });
+  });
+
   it('round-trips a hand-entered facility', async () => {
     const { s } = await store();
     await s.upsert(manual);

@@ -588,7 +588,7 @@ Um ficheiro parcial não avalia as unidades ausentes. Marque uma versão complet
 
 ## Guias relacionados
 
-[Terminology](/docs/terminology) explica as listas e os códigos. [Start here](/docs/start-here) explica a CLI. [Dashboards](/docs/dashboard) trata de gráficos e prática opcional. [Your preferences](/docs/user-preferences) trata das definições pessoais.
+[Terminology](/docs/terminology) explica as listas e os códigos. [Start here](/docs/start-here) explica a CLI. Uma unidade também pode ser adicionada ou alterada na linha de comandos com `openldr facilities add` e `facilities set`. A página da CLI no site descreve-os. [Dashboards](/docs/dashboard) trata de gráficos e prática opcional. [Your preferences](/docs/user-preferences) trata das definições pessoais.
 
 ## Quando uma importação de registo é interrompida
 

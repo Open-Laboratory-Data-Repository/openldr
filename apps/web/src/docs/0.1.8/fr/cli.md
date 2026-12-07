@@ -132,7 +132,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `dashboards` | Affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
 | `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire. |
 | `ingest` | Ingère un fichier par le pipeline (en option via un plugin). |
-| `facilities` | Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
+| `facilities` | Ajoute ou modifie un établissement : `add`, `set`. Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
 | `test-catalog` | Le catalogue national des examens : `list` liste les examens, `import` importe une liste depuis un fichier CSV ou Excel, `export` l'exporte en CSV, `enable` ou `disable` active ou désactive un examen dans ce laboratoire, et `retire` ou `restore` retire ou rétablit un examen là où cette installation possède le catalogue, `set` règle le code du test (`--test-code`), les délais, la vérification et les codages supplémentaires (`--codings`) d'un examen, `params` lit ou remplace ses paramètres de résultat, `loinc-hints` lit les suggestions d'un code LOINC, et `result-fields` relie, ajoute ou crée depuis LOINC des champs de résultat. `add` ajoute un examen, et `lab` règle le nom local et les échantillons de ce laboratoire pour un examen. |
 | `lab` | `requisitions rebuild --force` reconstruit l'index qui trouve une demande par son numéro de demande. Exige **Zone de danger**. |
 | `query` | Requêtes personnalisées : `export` les exporte dans un fichier JSON, `import` les importe depuis un fichier (`--force` remplace les noms existants et exige **Gérer les requêtes enregistrées** ; sans cette permission, un import ajoute les nouvelles requêtes sans groupe). `dataset "<nom de la requête>" --name <nom>` enregistre une requête comme table d’entrepôt `dataset.q_<nom>`, comme Enregistrer comme jeu de données sur la page Query. |
@@ -553,6 +553,24 @@ Usage: openldr test-catalog lab [options] <code>
 - `test-catalog lab <code>` ne change que les options données. `--local-display` règle le nom affiché par ce laboratoire, et `none` l'efface. `--specimens` prend des codes de la liste du catalogue pour cet examen. Un laboratoire peut réduire cette liste, mais pas y ajouter. `catalog` revient à toute la liste du catalogue. `none` enregistre une liste vide : le laboratoire n'en prend aucun.
 - `lab` fonctionne sur toute installation, y compris un laboratoire qui reçoit son catalogue du central. Activez ou coupez l'examen avec `test-catalog enable` ou `disable`.
 - Chaque commande est inscrite au journal d'audit sous le compte connecté, avec la même entrée que le même changement dans Studio.
+
+## Ajouter ou modifier un établissement
+
+```text
+Usage: openldr facilities add [options]
+Usage: openldr facilities set [options] <id>
+```
+
+```
+./openldr facilities add --set facilitySystem=<register url> --set facilityCode=<code> --set name="<name>" --set district=<district>
+./openldr facilities set <facility id> --set name="<new name>" --clear council --force
+```
+
+- Les deux commandes lisent l'unique formulaire publié qui cible la page Établissements, comme les volets Ajouter et Modifier. Si aucun formulaire ne cible la page, ou s'il y en a plusieurs, elles refusent et nomment les formulaires.
+- `--set <champ>=<valeur>` désigne un champ par son id dans le formulaire ou par son `apiProperty` (par exemple `name`, `facilityCode` ou `district`). Répétez-le pour chaque champ. Une clé qui correspond à deux champs est refusée : utilisez l'id du champ. Un champ numérique prend un nombre, un champ oui/non prend `true` ou `false`, et un champ à choix multiples prend des valeurs séparées par des virgules. Une latitude ou une longitude qui n'est pas un nombre est refusée. Un champ à sélection, comme le pays, le statut ou le niveau, prend un code de sa liste. Si la liste contient ce code sous plusieurs systèmes, donnez `<système>|<code>`. Un champ qui pointe vers un autre enregistrement ne peut pas être rempli depuis la CLI : remplissez-le sur la page Établissements. Les contrôles du formulaire (options permises, limites des nombres, longueur du texte) s'appliquent aux champs donnés, comme dans le volet. Deux options qui modifient le même champ enregistré sont refusées.
+- `facilities add` demande tous les champs obligatoires du formulaire. Un établissement avec un registre et un code reçoit le même id qu'un import lui donnerait. La commande ne remplace jamais un établissement déjà présent : si le registre contient déjà ce code, elle refuse.
+- `facilities set` ne modifie que les champs nommés. `--clear <champ>` vide un champ. Les autres champs, et les changements faits entre-temps par quelqu'un d'autre, restent tels quels. Le nom, le code de l'établissement et les champs obligatoires ne peuvent pas être vidés. La commande modifie un établissement enregistré : elle refuse donc sans `--force`.
+- Chaque commande est enregistrée dans le journal d'audit au nom du compte connecté, avec la même entrée que la même modification dans le studio.
 
 ## Termes et value sets
 

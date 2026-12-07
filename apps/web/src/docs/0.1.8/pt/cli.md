@@ -132,7 +132,7 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `dashboards` | Mostra ou escolhe as funções que podem ver um painel e os seus dados. |
 | `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário. |
 | `ingest` | Carrega um ficheiro através do pipeline (opcionalmente com um plugin). |
-| `facilities` | Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
+| `facilities` | Adiciona ou altera uma unidade: `add`, `set`. Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
 | `test-catalog` | O catálogo nacional de exames: `list` dos testes, `import` de uma lista a partir de CSV ou Excel, `export` em CSV, `enable` ou `disable` de um teste neste laboratório, e `retire` ou `restore` de um teste quando esta instalação é dona do catálogo, `set` do código do teste (`--test-code`), dos tempos de resposta, da verificação e das codificações adicionais (`--codings`) de um teste, `params` para ler ou substituir os seus parâmetros de resultado, `loinc-hints` de um código LOINC, e `result-fields` para ligar, adicionar ou criar a partir do LOINC campos de resultado. `add` adiciona um teste, e `lab` define o nome local e as amostras deste laboratório para um teste. |
 | `lab` | `requisitions rebuild --force` reconstrói o índice que encontra um pedido pelo seu número de requisição. Exige **Zona de perigo**. |
 | `query` | Consultas personalizadas: `export` para um ficheiro JSON, `import` a partir de um (`--force` substitui os nomes existentes e exige **Gerir consultas guardadas**; sem essa permissão, uma importação acrescenta as novas consultas sem grupo). `dataset "<nome da consulta>" --name <nome>` guarda uma consulta como tabela do armazém `dataset.q_<nome>`, como Guardar como conjunto de dados na página Query. |
@@ -578,6 +578,24 @@ Usage: openldr test-catalog lab [options] <code>
 - `test-catalog lab <code>` só muda as opções que der. `--local-display` define o nome que este laboratório mostra, e `none` apaga-o. `--specimens` aceita códigos da lista do catálogo para o teste. Um laboratório pode reduzir essa lista, mas não acrescentar. `catalog` volta a seguir toda a lista do catálogo. `none` guarda uma lista vazia, e o laboratório não aceita nenhuma.
 - `lab` funciona em qualquer instalação, incluindo um laboratório que recebe o catálogo do central. Ligue ou desligue o teste com `test-catalog enable` ou `disable`.
 - Cada comando fica no registo de auditoria com a conta com sessão iniciada, com a mesma entrada que a mesma alteração no Studio.
+
+## Adicionar ou alterar uma unidade
+
+```text
+Usage: openldr facilities add [options]
+Usage: openldr facilities set [options] <id>
+```
+
+```
+./openldr facilities add --set facilitySystem=<register url> --set facilityCode=<code> --set name="<name>" --set district=<district>
+./openldr facilities set <facility id> --set name="<new name>" --clear council --force
+```
+
+- Os dois comandos leem o único formulário publicado que tem como alvo a página Unidades, tal como os painéis Adicionar e Editar. Se nenhum formulário tiver a página como alvo, ou se houver mais de um, recusam e indicam os formulários.
+- `--set <campo>=<valor>` indica um campo pelo id no formulário ou pelo `apiProperty` (por exemplo `name`, `facilityCode` ou `district`). Repita-o para cada campo. Uma chave que corresponda a dois campos é recusada: use o id do campo. Um campo numérico aceita um número, um campo sim/não aceita `true` ou `false`, e um campo de escolha múltipla aceita valores separados por vírgulas. Uma latitude ou longitude que não seja um número é recusada. Um campo de seleção, como o país, o estado ou o nível, aceita um código da sua lista. Se a lista tiver esse código em mais de um sistema, indique `<sistema>|<código>`. Um campo que aponta para outro registo não pode ser preenchido a partir da CLI: preencha-o na página Unidades. As verificações do formulário (opções permitidas, limites dos números, comprimento do texto) aplicam-se aos campos indicados, tal como no painel. Duas opções que alteram o mesmo campo guardado são recusadas.
+- `facilities add` exige todos os campos obrigatórios do formulário. Uma unidade com um registo e um código recebe o mesmo id que uma importação lhe daria. Nunca substitui uma unidade que já existe: se o registo já tiver esse código, recusa.
+- `facilities set` altera apenas os campos indicados. `--clear <campo>` esvazia um campo. Os outros campos, e as alterações feitas entretanto por outra pessoa, ficam como estão. O nome, o código da unidade e os campos obrigatórios não podem ser esvaziados. Altera uma unidade guardada, por isso recusa sem `--force`.
+- Cada comando fica registado no registo de auditoria com a conta com sessão iniciada, com a mesma entrada que a mesma alteração no estúdio.
 
 ## Termos e value sets
 

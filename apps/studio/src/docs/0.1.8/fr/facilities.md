@@ -588,7 +588,7 @@ Un fichier partiel n'évalue pas les établissements absents du fichier. Indique
 
 ## Guides associés
 
-[Terminology](/docs/terminology) explique les listes et les codes. [Start here](/docs/start-here) explique la CLI. [Dashboards](/docs/dashboard) traite des graphiques et de la pratique facultative. [Your preferences](/docs/user-preferences) traite des réglages personnels.
+[Terminology](/docs/terminology) explique les listes et les codes. [Start here](/docs/start-here) explique la CLI. Un établissement peut aussi être ajouté ou modifié en ligne de commande avec `openldr facilities add` et `facilities set`. La page CLI du site les décrit. [Dashboards](/docs/dashboard) traite des graphiques et de la pratique facultative. [Your preferences](/docs/user-preferences) traite des réglages personnels.
 
 ## Quand un import de registre est interrompu
 
