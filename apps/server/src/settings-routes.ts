@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import type { AppContext } from '@openldr/bootstrap';
-import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth, getSitePlan, saveSitePlan, copySitePlan, addSiteJob, listSiteJobs, revealJobPassword, type JobRequester } from '@openldr/bootstrap';
+import { dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, enrollSite, listSites, rotateSite, revokeSite, mergePatients, listSiteHealth, getSiteHealth, getSitePlan, saveSitePlan, copySitePlan, addSiteJob, listSiteJobs, revealJobPassword, type JobRequester, setUpdateCheckEnabled, UpdateCheckInputError } from '@openldr/bootstrap';
 import { LAB_IDENTITY_FIELDS, LAB_LOGO_MAX_BYTES, LAB_LOGO_MIME } from '@openldr/config';
 import { requireCapability } from './rbac';
 import { recordAudit, actorFromRequest } from './audit-helper';
@@ -563,19 +563,17 @@ export function registerSettingsRoutes(app: FastifyInstance<any, any, any, any>,
   // The SWITCH is admin-only and audited, same shape as the validation/number settings above.
   app.put('/api/settings/update', EDIT_GENERAL, async (req, reply) => {
     const body = (req.body ?? {}) as { enabled?: unknown };
-    // Strict boolean: a string 'false' would otherwise be truthy and turn the check ON while the
-    // operator believed they had turned it off.
-    if (typeof body.enabled !== 'boolean') {
-      return reply.code(400).send({ error: 'enabled must be a boolean' });
+    // `openldr settings update-check` calls the same function. It refuses a non-boolean, so the
+    // string 'false' never turns the check on.
+    let saved: { enabled: boolean };
+    try {
+      saved = await setUpdateCheckEnabled(ctx, actorFromRequest(req), body.enabled, readAppVersion());
+    } catch (err) {
+      if (err instanceof UpdateCheckInputError) return reply.code(400).send({ error: err.message });
+      throw err;
     }
-    const before = (await ctx.updateCheck.read(readAppVersion())).enabled;
-    await ctx.updateCheck.setEnabled(body.enabled, req.user?.id ?? null);
-    await recordAudit(ctx, req, {
-      action: 'settings.update_check', entityType: 'app_setting', entityId: 'update.enabled',
-      before: { enabled: before }, after: { enabled: body.enabled },
-    });
     // The `return` on the send is load-bearing, not style — see the comment block in sync-routes.ts.
-    return reply.send({ enabled: body.enabled });
+    return reply.send(saved);
   });
 
   const DANGER: Record<string, keyof DangerDeps> = {

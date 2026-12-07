@@ -320,6 +320,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'settings lab set': ['--name', '--address', '--contact', '--timezone', '--country'],
   'settings sync set': ['field', 'value'],
   'settings validation set': ['level'],
+  'settings update-check': ['state'],
   'settings danger': ['action'],
   'roles show': ['slug'],
   'roles create': ['name', '--slug', '--desc', '--caps'],
@@ -642,7 +643,7 @@ const EXTRA_CARE = [
   'terminology ontology unlink', 'test-catalog map clear', 'test-catalog result-fields unlink', 'sync divergence clear',
   'sync import', 'sync merge-patient', 'import copy delete',
   // sign-in or the install
-  'settings flags set', 'settings numbers set', 'settings lab set', 'settings sync set', 'settings validation set',
+  'settings flags set', 'settings numbers set', 'settings lab set', 'settings sync set', 'settings validation set', 'settings update-check',
   'sync enroll', 'sync rotate', 'sync revoke',
   // which servers this install trusts, and where a workflow may send data
   'trust add', 'trust remove', 'trust unlock', 'workflows hosts add', 'workflows hosts remove', 'workflows hosts self',

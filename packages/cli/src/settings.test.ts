@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   dangerResetDashboards: vi.fn(),
   dangerFactoryReset: vi.fn(),
   dangerClearAudit: vi.fn(),
+  setUpdateCheckEnabled: vi.fn(),
 }));
 
 vi.mock('@openldr/config', () => ({
@@ -32,6 +33,8 @@ vi.mock('@openldr/bootstrap', () => ({
   dangerClearAudit: mocks.dangerClearAudit,
   getSyncConfig: mocks.getSyncConfig,
   setSyncConfig: mocks.setSyncConfig,
+  setUpdateCheckEnabled: mocks.setUpdateCheckEnabled,
+  CE_VERSION: '9.9.9',
 }));
 
 import {
@@ -43,6 +46,7 @@ import {
   runSettingsSyncShow,
   runSettingsDanger,
   runSettingsLabSet,
+  runSettingsUpdateCheck,
 } from './settings';
 
 describe('settings validation — show', () => {
@@ -362,5 +366,52 @@ describe('settings danger — audit parity', () => {
         metadata: { action: 'clear-audit', ok: true },
       }),
     );
+  });
+});
+
+describe('settings update-check', () => {
+  let out: string;
+  let err: string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    out = '';
+    err = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => { out += String(chunk); return true; });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => { err += String(chunk); return true; });
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('turns the check off through the same function as Studio, as the CLI actor', async () => {
+    mocks.setUpdateCheckEnabled.mockResolvedValue({ enabled: false });
+
+    const code = await runSettingsUpdateCheck('off', { json: false });
+
+    expect(code).toBe(0);
+    expect(mocks.setUpdateCheckEnabled).toHaveBeenCalledWith(mocks.appCtx, expect.objectContaining({ actorType: 'cli' }), false, '9.9.9');
+    expect(out).toBe('automatic update check is off\n');
+    expect(mocks.appCtx.close).toHaveBeenCalled();
+  });
+
+  it('turns the check on, and prints JSON', async () => {
+    mocks.setUpdateCheckEnabled.mockResolvedValue({ enabled: true });
+
+    const code = await runSettingsUpdateCheck('on', { json: true });
+
+    expect(code).toBe(0);
+    expect(mocks.setUpdateCheckEnabled).toHaveBeenCalledWith(mocks.appCtx, expect.anything(), true, '9.9.9');
+    expect(JSON.parse(out)).toEqual({ enabled: true });
+  });
+
+  it('refuses anything but on or off, before opening the database', async () => {
+    const code = await runSettingsUpdateCheck('false', { json: false });
+
+    expect(code).toBe(1);
+    expect(err).toBe('state must be on or off (got "false")\n');
+    expect(mocks.createAppContext).not.toHaveBeenCalled();
   });
 });

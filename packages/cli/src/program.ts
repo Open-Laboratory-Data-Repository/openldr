@@ -38,7 +38,7 @@ import { runMarketVerify, runMarketInstall, runMarketBrowse, runMarketAdd, runMa
 import { runMarketSites } from './market-sites';
 import { runLayoutsList, runLayoutsSet, runLayoutsDelete } from './layouts';
 import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, runArtifactSign, runArtifactTest, runArtifactPublish } from './artifact';
-import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet } from './settings';
+import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet, runSettingsUpdateCheck } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
 import { runCentralChanges, runCentralApproveJob, runCentralDeclineJob, runCentralApprove, runCentralDecline } from './central';
@@ -642,6 +642,12 @@ export function buildProgram(): Command {
   validation.command('set <level>').description('Set the validation strictness level (low|medium|high)').option('--json', 'emit JSON', false)
     .action(async (level: string, opts: { json: boolean }) => {
       try { process.exitCode = await runSettingsValidationSet(level, opts); } catch (err) { process.stderr.write(`settings validation set failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  settings.command('update-check <state>')
+    .description('Turn this install\'s automatic update check on or off (state: on|off), as Studio\'s Settings → General does')
+    .option('--json', 'emit JSON', false)
+    .action(async (state: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runSettingsUpdateCheck(state, opts); } catch (err) { process.stderr.write(`settings update-check failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   settings.command('danger <action>')
     .description('Run a danger-zone action: reset-dashboards | clear-audit | factory-reset (internal DB only)')

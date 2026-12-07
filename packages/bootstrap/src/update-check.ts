@@ -1,5 +1,8 @@
 import type { AppSettingStore } from '@openldr/db';
 import { isNewerVersion, parseReleaseManifest } from '@openldr/core/pure';
+import type { AuditStore } from '@openldr/audit';
+import type { Logger } from '@openldr/core';
+import { recordAuditEvent, type AuditActor } from './record-audit';
 
 /** Discrete keys, deliberately not one JSON blob. A blob written by one surface and never read
  *  by another is a failure mode this repo has already shipped once — see the sync config
@@ -199,4 +202,31 @@ export function startUpdateCheck(deps: PollDeps & {
   // Do not hold the process open for a background check.
   if (typeof timer.unref === 'function') timer.unref();
   return () => clearInterval(timer);
+}
+
+export class UpdateCheckInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UpdateCheckInputError';
+  }
+}
+
+/** Turns this install's automatic update check on or off. Studio's PUT /api/settings/update and
+ *  `openldr settings update-check` both call this. Only a real boolean is taken: the string
+ *  'false' is truthy and would turn the check on while the operator believed they had turned it
+ *  off. `running` is the version this install runs; only `enabled` is read from the state. */
+export async function setUpdateCheckEnabled(
+  ctx: { updateCheck: UpdateCheck; audit: AuditStore; logger: Logger },
+  actor: AuditActor,
+  enabled: unknown,
+  running: string,
+): Promise<{ enabled: boolean }> {
+  if (typeof enabled !== 'boolean') throw new UpdateCheckInputError('enabled must be a boolean');
+  const before = (await ctx.updateCheck.read(running)).enabled;
+  await ctx.updateCheck.setEnabled(enabled, actor.actorId ?? null);
+  await recordAuditEvent(ctx, actor, {
+    action: 'settings.update_check', entityType: 'app_setting', entityId: 'update.enabled',
+    before: { enabled: before }, after: { enabled },
+  });
+  return { enabled };
 }

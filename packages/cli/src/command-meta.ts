@@ -451,6 +451,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'settings sync set': { kind: 'app', capability: 'sync.manage', destructive: true }, // :111
   'settings sync show': { kind: 'app', capability: 'sync.manage' }, // :107
   'settings validation set': { kind: 'app', capability: 'settings.edit_general' }, // :434
+  'settings update-check': { kind: 'app', capability: 'settings.edit_general' }, // :564
   'settings validation show': { kind: 'app', capability: 'settings.edit_general' }, // :430
 
   // settings-routes.ts:33 (sync.view) and :34 (sync.manage). export and import have no route: they
