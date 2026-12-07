@@ -748,7 +748,7 @@ Usage: openldr forms submit [options] <id> <answersFile>
 openldr forms submit form-sample-order answers.json
 ```
 
-- `forms submit` saves one entry to a form, as the form page does when you submit it. `<id>` is the form id that `forms list` shows. `<answersFile>` is a JSON file with one object of answers keyed by field id, for example `{"f-requisition": "REQ-001"}`. On an installed server, copy the file into the data folder first, as in [Pass a file to the installed CLI](#pass-a-file-to-the-installed-cli).
+- `forms submit` saves one entry to a form, as the form page does when you submit it. `<id>` is the form id that `forms list` shows. `<answersFile>` is a JSON file with one object of answers keyed by field id, for example `{"priority": "routine", "notes": "Repeat sample"}`. The field ids are the `id` of each entry in the form definition's `fields` list; [examples/forms/lab-order.form.json](https://github.com/Open-Laboratory-Data-Repository/openldr/blob/v{{version}}/examples/forms/lab-order.form.json) shows `patient`, `tests`, `priority` and `notes`. On an installed server, copy the file into the data folder first, as in [Pass a file to the installed CLI](#pass-a-file-to-the-installed-cli).
 - The answers are checked as in Studio: required fields, options, codes and reference ranges. A refused answer prints each field and its reason, and nothing is saved. A key that is not a field id on the form is refused too, so a typo is not dropped without a word.
 - A requisition number that was already entered is refused. The message says who entered it and when.
 - If the save fails part way, the message says how many records were stored and gives the run id. When it says not to submit again, do not: a second submit stores a second copy.
