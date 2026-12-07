@@ -281,6 +281,8 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'forms lint': { kind: 'app', capability: 'forms.view' },
   'forms list': { kind: 'app', capability: 'forms.view' }, // :185
   'forms restore': { kind: 'app', capability: 'forms.edit', destructive: true }, // :331
+  // forms-routes.ts POST /api/forms/:id/responses (forms.submit), through the same submitFormEntry.
+  'forms submit': { kind: 'app', capability: 'forms.submit', paths: [inFile('answersFile')] },
   'forms versions': { kind: 'app', capability: 'forms.view' }, // :301
   'forms void-entry': { kind: 'app', capability: 'forms.void_entries', destructive: true },
 
