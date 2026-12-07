@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { IdentityAdminNotConfiguredError, type DirectoryCreateInput } from '@openldr/ports';
-import { createDirectoryAccount, RolesNeedIdentityAdminError } from './directory-accounts';
+import { createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError } from './directory-accounts';
 import { UnknownRoleError } from './local-accounts';
 import type { AppContext } from './index';
 
@@ -16,7 +16,8 @@ function makeCtx(opts: { adminConfigured?: boolean } = {}) {
       lastName: null, enabled: true, roles: [], createdAt: null,
     };
   });
-  const auth = { directory: { create } };
+  const update = vi.fn(async () => {});
+  const auth = { directory: { create, update } };
   const users = {
     create: vi.fn(async (input: { username: string }) => ({
       id: 'row-1', subject: null, username: input.username, displayName: null, email: null, roles: [], status: 'active',
@@ -30,7 +31,7 @@ function makeCtx(opts: { adminConfigured?: boolean } = {}) {
   };
   const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
   const ctx = { auth, users, roles, audit, logger } as unknown as AppContext;
-  return { ctx, create, users, roles, audit };
+  return { ctx, create, update, users, roles, audit };
 }
 
 describe('createDirectoryAccount', () => {
@@ -76,6 +77,41 @@ describe('createDirectoryAccount', () => {
       metadata: { username: 'ada', roles: ['lab_admin'], backend: 'directory' },
     });
     expect(JSON.stringify(audit.events[0])).not.toContain(out.temporaryPassword!);
+  });
+
+  it('creates the account disabled, binds the roles, then enables it', async () => {
+    const order: string[] = [];
+    const { ctx, create, update, roles } = makeCtx();
+    create.mockImplementationOnce(async (input: DirectoryCreateInput) => {
+      order.push(`create enabled=${String(input.enabled)}`);
+      return { id: 'kc-sub-1', username: input.username, email: null, firstName: null, lastName: null, enabled: false, roles: [], createdAt: null };
+    });
+    roles.assignRole.mockImplementation(async () => { order.push('assignRole'); });
+    update.mockImplementation(async () => { order.push('enable'); });
+    await createDirectoryAccount(ctx, actor, { username: 'ada', roles: ['lab_admin'] });
+    expect(order).toEqual(['create enabled=false', 'assignRole', 'enable']);
+    expect(update).toHaveBeenCalledWith('kc-sub-1', { enabled: true });
+  });
+
+  it('leaves the account disabled and says so when a role cannot be bound', async () => {
+    const { ctx, update, roles, audit } = makeCtx();
+    roles.assignRole.mockRejectedValueOnce(new Error('database went away'));
+    const err = await createDirectoryAccount(ctx, actor, { username: 'ada', roles: ['lab_admin'] }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AccountLeftDisabledError);
+    expect(err).toMatchObject({ id: 'kc-sub-1', username: 'ada' });
+    expect((err as Error).message).toContain('database went away');
+    expect(update).not.toHaveBeenCalled();
+    expect(audit.events).toHaveLength(1);
+    expect(audit.events[0]).toMatchObject({ action: 'user.create', entityId: 'kc-sub-1', metadata: { enabled: false } });
+  });
+
+  it('leaves the account disabled and says so when it cannot be enabled', async () => {
+    const { ctx, update, audit } = makeCtx();
+    update.mockRejectedValueOnce(new Error('keycloak 503'));
+    const err = await createDirectoryAccount(ctx, actor, { username: 'ada' }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AccountLeftDisabledError);
+    expect((err as Error).message).toContain('keycloak 503');
+    expect(audit.events[0]).toMatchObject({ metadata: { enabled: false } });
   });
 
   describe('when the identity provider has no admin access', () => {

@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
       setRoles: vi.fn(),
       setStatus: vi.fn(),
     },
-    auth: { directory: { create: vi.fn(), get: vi.fn() } },
+    auth: { directory: { create: vi.fn(), get: vi.fn(), update: vi.fn() } },
     roles: {
       getBySlug: vi.fn(),
       assignRole: vi.fn(),
@@ -297,6 +297,21 @@ describe('user commands under local sign-in', () => {
     expect(code).toBe(1);
     expect(err).toBe('no role named nope\n');
     expect(mocks.appCtx.auth.directory.create).not.toHaveBeenCalled();
+  });
+
+  it('user create under keycloak reports an account left disabled, with its id', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.auth.directory.create.mockResolvedValue({ id: 'kc-1', username: 'bob' });
+    mocks.appCtx.auth.directory.update.mockRejectedValueOnce(new Error('keycloak 503'));
+
+    const code = await runUserCreate({ username: 'bob', json: false });
+
+    expect(code).toBe(1);
+    expect(out).toBe('');
+    expect(err).toBe(
+      'user create failed: bob (kc-1) was created disabled and is still disabled: keycloak 503\n'
+      + 'It cannot sign in. Fix the cause, then enable it on Studio\'s Users page, or remove it there.\n',
+    );
   });
 
   it('user create with no identity admin access and no roles writes the OpenLDR row', async () => {

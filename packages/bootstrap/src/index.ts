@@ -2991,7 +2991,7 @@ export {
   LocalSignInNotEnabledError, SetupAlreadyDoneError, UnknownUserError, UnknownRoleError,
 } from './local-accounts';
 export {
-  createDirectoryAccount, RolesNeedIdentityAdminError,
+  createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError,
   type CreateDirectoryAccountInput, type CreatedDirectoryAccount,
 } from './directory-accounts';
 export {

@@ -19,6 +19,15 @@ export class RolesNeedIdentityAdminError extends Error {
   }
 }
 
+/** The account exists in the identity provider but is still disabled, because a later step failed.
+ *  A disabled account cannot sign in, so nothing half-made is usable. */
+export class AccountLeftDisabledError extends Error {
+  constructor(readonly id: string, readonly username: string, cause: unknown) {
+    super(`${username} (${id}) was created disabled and is still disabled: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = 'AccountLeftDisabledError';
+  }
+}
+
 interface DirectoryAccountContext {
   auth: AuthPort; users: UserStore; roles: RoleStore; audit: AuditStore; logger: Logger;
 }
@@ -40,8 +49,10 @@ function isIdentityAdminMissing(err: unknown): boolean {
   return err instanceof Error && err.name === 'IdentityAdminNotConfiguredError';
 }
 
-/** Every role slug must exist, or nothing is created. Roles are added one by one, so a new install
- *  whose first admin has not signed in yet is not refused for having no role manager. */
+/** Every role slug must exist, or nothing is created. The account is made disabled and enabled only
+ *  once its roles are bound, so a failure in between leaves an account that cannot sign in.
+ *  Roles are added one by one, so a new install whose first admin has not signed in yet is not
+ *  refused for having no role manager. */
 export async function createDirectoryAccount(
   ctx: DirectoryAccountContext,
   actor: AuditActor,
@@ -64,6 +75,7 @@ export async function createDirectoryAccount(
       firstName: input.name,
       email: input.email,
       roles: slugs,
+      enabled: false,
       ...(temporaryPassword ? { password: temporaryPassword, temporaryPassword: true } : {}),
     });
     ({ id, username } = created);
@@ -78,10 +90,20 @@ export async function createDirectoryAccount(
     return { user: { id: row.id, username: row.username }, backend: 'user-row' };
   }
 
-  for (const roleId of roleIds) await ctx.roles.assignRole(id, roleId);
+  const metadata = { username, roles: slugs, backend: 'directory', ...(temporaryPassword ? {} : { password: 'none' }) };
+  try {
+    for (const roleId of roleIds) await ctx.roles.assignRole(id, roleId);
+    await ctx.auth.directory.update(id, { enabled: true });
+  } catch (err) {
+    await recordAuditEvent(ctx, actor, {
+      action: 'user.create', entityType: 'user', entityId: id, before: null, after: { id, username, roles: slugs, enabled: false },
+      metadata: { ...metadata, enabled: false },
+    });
+    throw new AccountLeftDisabledError(id, username, err);
+  }
   await recordAuditEvent(ctx, actor, {
     action: 'user.create', entityType: 'user', entityId: id, before: null, after: { id, username, roles: slugs },
-    metadata: { username, roles: slugs, backend: 'directory', ...(temporaryPassword ? {} : { password: 'none' }) },
+    metadata,
   });
   const user = { id, username };
   return temporaryPassword ? { user, backend: 'directory', temporaryPassword } : { user, backend: 'directory' };

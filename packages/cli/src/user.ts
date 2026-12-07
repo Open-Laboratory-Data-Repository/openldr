@@ -3,10 +3,11 @@ import {
   getUserPreferences, saveUserPreferences, userPreferencesPatchSchema, type UserPreferencesPatch,
   createLocalAccount, resetLocalPassword, endLocalSessions, LocalSignInNotEnabledError, UnknownUserError,
   UnknownRoleError, createAccessKey, listAccessKeys, revokeAccessKey, looksLikeAccessKey, AccessKeyInputError,
-  UnknownAccessKeyError, createDirectoryAccount, RolesNeedIdentityAdminError,
+  UnknownAccessKeyError, createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { cliActor, cliNamedActor } from './cli-actor';
+import { redactError } from './redact-error';
 
 interface JsonOpt {
   json: boolean;
@@ -122,6 +123,10 @@ export async function runUserCreate(
           'user create refused: the identity provider has no admin access, so roles set now would be lost at first sign-in. '
           + `Create ${opts.username} without --role, and give roles with "openldr user assign-role" after ${opts.username} signs in.\n`,
         );
+        return 1;
+      }
+      if (err instanceof AccountLeftDisabledError) {
+        process.stderr.write(`user create failed: ${redactError(err)}\nIt cannot sign in. Fix the cause, then enable it on Studio's Users page, or remove it there.\n`);
         return 1;
       }
       throw err;
