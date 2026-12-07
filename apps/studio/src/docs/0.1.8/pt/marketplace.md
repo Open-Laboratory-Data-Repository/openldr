@@ -300,4 +300,4 @@ As imagens usam uma pasta de prática gerada separada. Não trate a chave do edi
 
 ## Guias relacionados
 
-[Conectores](/docs/connectors) explica os destinos dos plugins. [Formulários](/docs/forms) explica a edição de formulários. [Cartões e painéis de plugins](/docs/plugin-sites) explica os locais opcionais dos plugins.
+[Conectores](/docs/connectors) explica os destinos dos plugins. [Formulários](/docs/forms) explica a edição de formulários. [Cartões e painéis de plugins](/docs/plugin-sites) explica os locais opcionais dos plugins. Os registos também se listam, adicionam e alteram na linha de comandos com `openldr market registry list`, `add` e `set`. A página CLI do site descreve-os.

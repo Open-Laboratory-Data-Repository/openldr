@@ -716,4 +716,4 @@ Retirar um teste oculta-o da lista ativa predefinida. Pode ser restaurado. Os te
 
 ## Guias relacionados
 
-[Terminologia](/docs/terminology) explica as listas de códigos configuradas. [Unidades](/docs/facilities) explica códigos de unidades. [Começar aqui](/docs/start-here) explica a CLI instalada e de desenvolvimento. [Configuração do laboratório](/docs/lab-setup) explica os limites críticos e o módulo de laboratório.
+[Terminologia](/docs/terminology) explica as listas de códigos configuradas. [Unidades](/docs/facilities) explica códigos de unidades. [Começar aqui](/docs/start-here) explica a CLI instalada e de desenvolvimento. [Configuração do laboratório](/docs/lab-setup) explica os limites críticos e o módulo de laboratório. Um teste também se adiciona na linha de comandos com `openldr test-catalog add`, e o nome local e as amostras deste laboratório definem-se com `openldr test-catalog lab`. A página CLI do site descreve-os.

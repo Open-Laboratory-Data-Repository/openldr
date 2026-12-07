@@ -126,14 +126,14 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `health` | Indica o estado dos serviços (autenticação, armazenamento, eventos, armazém de destino). |
 | `db` | `migrate`, `reset`, `seed` da base de dados; `reproject` do modelo de leitura do armazém. |
 | `patients` | `list` e `show` de doentes (mascarados, exceto com `--identifiers`, que fica na auditoria); `identifier-systems list` e `set` de rótulos. |
-| `settings` | Indicadores de funcionalidades `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (configuração da sincronização laboratório⇄central), e `lab show` / `lab set` para a identidade do laboratório, com o seu país (`--country`). |
-| `terminology` | Importa e consulta CodeSystems, ValueSets, ConceptMaps e ontologias. |
+| `settings` | Indicadores de funcionalidades `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (configuração da sincronização laboratório⇄central), e `lab show` / `lab set` para a identidade do laboratório, com o seu país (`--country`). `update-check on` ou `off` liga ou desliga a verificação automática de atualizações desta instalação. |
+| `terminology` | Importa e consulta CodeSystems, ValueSets, ConceptMaps e ontologias. `mapping add` liga um termo a um código de outro sistema. |
 | `fhir` | Valida recursos FHIR R4. |
 | `dashboards` | Mostra ou escolhe as funções que podem ver um painel e os seus dados. |
 | `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário. |
 | `ingest` | Carrega um ficheiro através do pipeline (opcionalmente com um plugin). |
 | `facilities` | Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
-| `test-catalog` | O catálogo nacional de exames: `list` dos testes, `import` de uma lista a partir de CSV ou Excel, `export` em CSV, `enable` ou `disable` de um teste neste laboratório, e `retire` ou `restore` de um teste quando esta instalação é dona do catálogo, `set` do código do teste (`--test-code`), dos tempos de resposta, da verificação e das codificações adicionais (`--codings`) de um teste, `params` para ler ou substituir os seus parâmetros de resultado, `loinc-hints` de um código LOINC, e `result-fields` para ligar, adicionar ou criar a partir do LOINC campos de resultado. |
+| `test-catalog` | O catálogo nacional de exames: `list` dos testes, `import` de uma lista a partir de CSV ou Excel, `export` em CSV, `enable` ou `disable` de um teste neste laboratório, e `retire` ou `restore` de um teste quando esta instalação é dona do catálogo, `set` do código do teste (`--test-code`), dos tempos de resposta, da verificação e das codificações adicionais (`--codings`) de um teste, `params` para ler ou substituir os seus parâmetros de resultado, `loinc-hints` de um código LOINC, e `result-fields` para ligar, adicionar ou criar a partir do LOINC campos de resultado. `add` adiciona um teste, e `lab` define o nome local e as amostras deste laboratório para um teste. |
 | `lab` | `requisitions rebuild --force` reconstrói o índice que encontra um pedido pelo seu número de requisição. Exige **Zona de perigo**. |
 | `query` | Consultas personalizadas: `export` para um ficheiro JSON, `import` a partir de um (`--force` substitui os nomes existentes e exige **Gerir consultas guardadas**; sem essa permissão, uma importação acrescenta as novas consultas sem grupo). `dataset "<nome da consulta>" --name <nome>` guarda uma consulta como tabela do armazém `dataset.q_<nome>`, como Guardar como conjunto de dados na página Query. |
 | `pipeline` | Inspeciona lotes de ingestão: `status`, `retry`, `logs`. |
@@ -144,7 +144,7 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `audit` | Lê o registo de auditoria, onde só se acrescentam entradas. |
 | `user` | Gere utilizadores: `list`, `show`, `create`, `set-role`, `activate`, `deactivate`. As mudanças de estado também atualizam as contas ligadas no fornecedor. `export` é um comando de dados de nível superior. |
 | `users` | Lista utilizadores; mostra ou define o limite de dados de um utilizador (`scope`). |
-| `market` | Artefactos do Marketplace: `verify`, `install`, `update`, `list`, `rollback`, `enable`, `disable`, `remove`. |
+| `market` | Artefactos do Marketplace: `verify`, `install`, `update`, `list`, `rollback`, `enable`, `disable`, `remove`. `registry list`, `registry add` e `registry set` gerem os registos de onde vêm os pacotes. |
 | `artifact` | Criação de artefactos: `keygen`, `new`, `build`, `pack`, `sign`, `test`, `publish`. |
 | `sync` | Sincronização distribuída (laboratório⇄central): `status`, `now`, e, do lado central, `enroll`, `list`, `rotate`, `revoke`. |
 | `errors` | Lista o catálogo de códigos de erro. |
@@ -560,6 +560,68 @@ Ler as sugestões de um código LOINC, e criar campos de resultado a partir do L
 - Em cada intervalo de `bands`: `pregnancy` (`pregnant` ou `not-pregnant`), `country` (um código alfa-3 da lista de países, como `TZA`), `validFrom` e `validTo` (`AAAA-MM-DD`), `source` (`WHO`, `CLSI`, `EUCAST`, `national` ou `facility`) e `scope` (`global`, `national` ou `facility`).
 
 Um intervalo com país só serve quando o país do laboratório corresponde. Defina-o com `openldr settings lab set --country TZA`, com o seu próprio código. Um texto vazio limpa-o.
+
+## Adicionar um teste e definir as escolhas deste laboratório
+
+```text
+Usage: openldr test-catalog add [options]
+Usage: openldr test-catalog lab [options] <code>
+```
+
+```
+./openldr test-catalog add --test-code <code> --display "<name>" --category <category code> --specimens <specimen code>,<specimen code>
+./openldr test-catalog lab <code> --local-display "<local name>" --specimens <specimen code>
+```
+
+- `test-catalog add` precisa de `--test-code` e `--display`. Mostra o id do novo teste, o seu Test code e o seu nome. Só funciona onde esta instalação é dona do catálogo. Recusa um Test code já em uso, uma categoria fora da lista de categorias e uma amostra fora da lista de tipos de amostra, com as mesmas palavras da ficha do teste.
+- `--specimens` aceita códigos de amostra separados por vírgulas. Quando dois sistemas têm o mesmo código, escreva `sistema|código`. `--short-name`, `--loinc`, `--expected-tat`, `--critical-tat` e `--requires-verification` definem os outros campos. Defina depois os parâmetros de resultado com `test-catalog params --set`, e as codificações adicionais com `test-catalog set --codings`.
+- `test-catalog lab <code>` só muda as opções que der. `--local-display` define o nome que este laboratório mostra, e `none` apaga-o. `--specimens` aceita códigos da lista do catálogo para o teste. Um laboratório pode reduzir essa lista, mas não acrescentar. `catalog` volta a seguir toda a lista do catálogo. `none` guarda uma lista vazia, e o laboratório não aceita nenhuma.
+- `lab` funciona em qualquer instalação, incluindo um laboratório que recebe o catálogo do central. Ligue ou desligue o teste com `test-catalog enable` ou `disable`.
+- Cada comando fica no registo de auditoria com a conta com sessão iniciada, com a mesma entrada que a mesma alteração no Studio.
+
+## Ligar um termo a outro código
+
+```text
+Usage: openldr terminology mapping add [options] <system> <code>
+```
+
+```
+./openldr terminology mapping add <source system url> <source code> --to-system <target system url> --to-code <target code>
+```
+
+- `<system>` e `<code>` indicam o termo de origem. `--to-system` e `--to-code` indicam o destino. `--to-display`, `--relationship` e `--owner` são opcionais.
+- `--map-type` é `SAME-AS` quando omitido. Também aceita `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` e `UNMAPPED-FROM`. `--inactive` guarda o mapeamento desligado.
+- Um mapeamento para o registo de unidades tem de ser `SAME-AS`, porque o reconhecimento de unidades só lê `SAME-AS`. Qualquer outro tipo é recusado com `FAC0010`. Quando o código já tem um mapeamento de unidade ativo, o novo substitui-o ou altera-o, por isso o comando recusa sem `--force` e indica o mapeamento ativo. Com `--force` indica qual substituiu.
+- Guarda o mapeamento como a página Terminologia, e regista a mesma entrada de auditoria com a conta com sessão iniciada.
+
+## Registos do Marketplace
+
+```text
+Usage: openldr market registry list [options]
+Usage: openldr market registry add [options]
+Usage: openldr market registry set [options] <id>
+```
+
+```
+./openldr market registry list
+./openldr market registry add --name "<name>" --kind http --location <address>
+./openldr market registry set <id> --enabled false
+```
+
+- `list` mostra o id, o nome, o tipo, a localização de cada registo e se está ligado. Precisa de **View marketplace**. `add` e `set` precisam de **Manage marketplace**.
+- `--kind` é `http` ou `local`. Para `local`, `--location` é uma pasta no servidor, não no computador que corre o comando. Quando `MARKETPLACE_LOCAL_REGISTRY_ROOT` está definido, a pasta tem de estar dentro dela.
+- `add --disabled` adiciona o registo desligado. `set` só muda as opções que der: `--name`, `--kind`, `--location` e `--enabled true` ou `false`.
+- Adicionar um registo não instala nada. Cada alteração fica no registo de auditoria com a conta com sessão iniciada.
+
+## Verificação automática de atualizações
+
+```
+./openldr settings update-check off
+./openldr settings update-check on
+```
+
+- É o interruptor **Auto update check** do Studio, em Settings, About. `on` deixa este servidor procurar novas versões. Nunca instala nenhuma.
+- Quando a verificação está desligada, `openldr update` di-lo e indica este comando. A alteração fica no registo de auditoria com a conta com sessão iniciada.
 
 ## Instalar um pacote de conteúdo
 

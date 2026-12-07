@@ -516,7 +516,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'terminology lookup': { kind: 'app', capability: 'terminology.view' }, // terminology-routes.ts:8
   // The folder is recorded as the distribution's source and read again by `rebuild`, so the server
   // keeps it. Building again replaces the system's index.
-  'terminology mapping add': { kind: 'app', capability: 'terminology.manage' }, // admin :238
+  'terminology mapping add': { kind: 'app', capability: 'terminology.manage', destructive: true }, // admin :238
   'terminology ontology build': { kind: 'app', capability: 'terminology.manage', destructive: true, paths: [{ target: 'dir', kind: 'input-dir', keep: true }] }, // ontology :80
   'terminology ontology list': { kind: 'app', capability: 'terminology.view' }, // ontology :17
   'terminology ontology rebuild': { kind: 'app', capability: 'terminology.manage' }, // ontology :86

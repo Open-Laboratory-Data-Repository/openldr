@@ -300,4 +300,4 @@ The pictures use a separate generated practice folder. Do not treat its test pub
 
 ## Related guides
 
-[Connectors](/docs/connectors) covers plugin destinations. [Forms](/docs/forms) covers form editing. [Plugin cards and side panels](/docs/plugin-sites) covers optional plugin places.
+[Connectors](/docs/connectors) covers plugin destinations. [Forms](/docs/forms) covers form editing. [Plugin cards and side panels](/docs/plugin-sites) covers optional plugin places. Registries are also listed, added and changed from the command line with `openldr market registry list`, `add` and `set`. The website's CLI page describes them.

@@ -1484,6 +1484,7 @@ export function buildProgram(): Command {
     .option('--relationship <text>', 'a note on how the two relate')
     .option('--owner <text>', 'who owns the mapping')
     .option('--inactive', 'save it switched off', false)
+    .option('--force', 'allow a facility mapping that replaces or changes the code\'s active one', false)
     .option('--json', 'emit JSON', false)
     .action(async (system: string, code: string, opts: TermMappingAddOpts) => {
       process.exitCode = await runTermMappingAdd(system, code, opts);

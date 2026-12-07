@@ -3,7 +3,7 @@
 // the same way, and both record the same audit entry.
 import { AppError } from '@openldr/core';
 import { loadConfig } from '@openldr/config';
-import { createAppContext, createTermMapping, TermMappingInputError } from '@openldr/bootstrap';
+import { createAppContext, createTermMapping, isFacilityTarget, TermMappingInputError } from '@openldr/bootstrap';
 import { cliActor } from './cli-actor';
 import { redactError } from './redact-error';
 
@@ -16,6 +16,8 @@ export interface TermMappingAddOpts {
   relationship?: string;
   owner?: string;
   inactive?: boolean;
+  /** Needed when a facility mapping would replace or change the code's active one. */
+  force?: boolean;
   json: boolean;
 }
 
@@ -30,6 +32,18 @@ export async function runTermMappingAdd(system: string, code: string, opts: Term
   };
   const ctx = await createAppContext(loadConfig());
   try {
+    // A facility mapping goes through saveExclusive, which deactivates the code's active facility
+    // mapping, or rewrites it when it names the same target (terminology-admin-store.ts). --force
+    // confirms that. The route is unchanged.
+    if (isFacilityTarget(body) && !opts.force) {
+      const active = (await ctx.terminology.admin.termMappings.listOutgoing(system, code))
+        .filter((m) => m.isActive && isFacilityTarget(m) && m.mapType === 'SAME-AS');
+      if (active.length > 0) {
+        process.stderr.write(`terminology mapping add refused: ${system}|${code} already has an active facility mapping `
+          + `(${active.map((m) => `${m.id} to ${m.toCode}`).join(', ')}). This mapping would replace or change it. Run it again with --force.\n`);
+        return 1;
+      }
+    }
     const created = await createTermMapping(ctx, cliActor(), system, code, body);
     if (opts.json) {
       // The route's response shape. What a facility mapping replaced is in the audit entry.

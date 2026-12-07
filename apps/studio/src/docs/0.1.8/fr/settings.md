@@ -290,4 +290,4 @@ La vérification des mises à jour n'installe pas de version. Les interrupteurs 
 
 ## Guides associés
 
-Consultez [Vérifications de configuration](/docs/setup-checks) pour la préparation et [Laboratoire](/docs/laboratory) pour le laboratoire émetteur. Consultez [Audit](/docs/audit) pour les actions administratives enregistrées.
+Consultez [Vérifications de configuration](/docs/setup-checks) pour la préparation et [Laboratoire](/docs/laboratory) pour le laboratoire émetteur. Consultez [Audit](/docs/audit) pour les actions administratives enregistrées. **Auto update check** se règle aussi en ligne de commande avec `openldr settings update-check on` ou `off`. La page CLI du site web le décrit.

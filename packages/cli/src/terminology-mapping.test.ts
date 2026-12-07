@@ -18,6 +18,7 @@ describe('openldr terminology mapping add', () => {
   let err: string;
   let create: ReturnType<typeof vi.fn>;
   let saveExclusive: ReturnType<typeof vi.fn>;
+  let listOutgoing: ReturnType<typeof vi.fn>;
   const close = vi.fn();
 
   beforeEach(() => {
@@ -26,8 +27,9 @@ describe('openldr terminology mapping add', () => {
     err = '';
     create = vi.fn(async (input: Record<string, unknown>) => ({ mapping: { id: 'map-1', ...input }, draftCreated: false }));
     saveExclusive = vi.fn(async (input: Record<string, unknown>) => ({ mapping: { id: 'map-2', ...input }, draftCreated: false, superseded: ['map-0'] }));
+    listOutgoing = vi.fn(async () => []);
     mocks.createAppContext.mockResolvedValue({
-      terminology: { admin: { termMappings: { create, saveExclusive } } },
+      terminology: { admin: { termMappings: { create, saveExclusive, listOutgoing } } },
       facilityJobs: { enqueue: vi.fn() },
       testMapping: { requestRebuild: vi.fn() },
       audit: {},
@@ -58,8 +60,28 @@ describe('openldr terminology mapping add', () => {
     expect(Object.keys(JSON.parse(out))).toEqual(['mapping', 'draftCreated']);
   });
 
-  it('says what a facility mapping replaced', async () => {
+  it('adds a first facility mapping without --force', async () => {
     expect(await runTermMappingAdd('urn:observed', 'Clinic A', { toSystem: FACILITY_REGISTRY_SYSTEM, toCode: 'F1', json: false })).toBe(0);
+    expect(listOutgoing).toHaveBeenCalledWith('urn:observed', 'Clinic A');
+    expect(saveExclusive).toHaveBeenCalled();
+  });
+
+  it('refuses without --force a facility mapping that would replace or rewrite an active one, and writes nothing', async () => {
+    listOutgoing.mockResolvedValue([
+      { id: 'map-0', toSystem: FACILITY_REGISTRY_SYSTEM, toCode: 'F0', mapType: 'SAME-AS', isActive: true },
+      { id: 'map-9', toSystem: FACILITY_REGISTRY_SYSTEM, toCode: 'F9', mapType: 'SAME-AS', isActive: false },
+      { id: 'map-8', toSystem: 'http://other', toCode: 'X', mapType: 'SAME-AS', isActive: true },
+    ]);
+    expect(await runTermMappingAdd('urn:observed', 'Clinic A', { toSystem: FACILITY_REGISTRY_SYSTEM, toCode: 'F1', inactive: true, json: false })).toBe(1);
+    expect(err).toBe('terminology mapping add refused: urn:observed|Clinic A already has an active facility mapping (map-0 to F0). '
+      + 'This mapping would replace or change it. Run it again with --force.\n');
+    expect(saveExclusive).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('says what a facility mapping replaced, with --force', async () => {
+    listOutgoing.mockResolvedValue([{ id: 'map-0', toSystem: FACILITY_REGISTRY_SYSTEM, toCode: 'F0', mapType: 'SAME-AS', isActive: true }]);
+    expect(await runTermMappingAdd('urn:observed', 'Clinic A', { toSystem: FACILITY_REGISTRY_SYSTEM, toCode: 'F1', force: true, json: false })).toBe(0);
     expect(saveExclusive).toHaveBeenCalled();
     expect(out).toContain('replaced active mapping map-0\n');
   });

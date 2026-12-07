@@ -716,4 +716,4 @@ Retirer un test le masque de la liste active par défaut. Il peut être restaur�
 
 ## Guides associés
 
-[Terminologie](/docs/terminology) décrit les listes de codes configurées. [Établissements](/docs/facilities) décrit les codes d'établissement. [Commencer ici](/docs/start-here) décrit la CLI installée et de développement. [Configuration du laboratoire](/docs/lab-setup) décrit les seuils critiques et le module laboratoire.
+[Terminologie](/docs/terminology) décrit les listes de codes configurées. [Établissements](/docs/facilities) décrit les codes d'établissement. [Commencer ici](/docs/start-here) décrit la CLI installée et de développement. [Configuration du laboratoire](/docs/lab-setup) décrit les seuils critiques et le module laboratoire. Un test s'ajoute aussi en ligne de commande avec `openldr test-catalog add`, et le nom local et les échantillons de ce laboratoire se règlent avec `openldr test-catalog lab`. La page CLI du site web les décrit.
