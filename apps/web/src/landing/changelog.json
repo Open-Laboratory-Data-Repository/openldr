@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "afa7506d4",
+          "type": "fix",
+          "scope": "plugins",
+          "title": "Plugin calls that use CE work again from the CLI and MCP"
+        },
+        {
           "hash": "384cf8698",
           "type": "fix",
           "scope": "studio",
