@@ -227,6 +227,13 @@ function fakeCtx() {
         if (i >= 0) rows[i] = rec; else rows.push(rec);
         return rec;
       },
+      // The real insert writes nothing on a clash with the id or the code (the same duplicate rule
+      // `upsert` mirrors above), and returns null.
+      insert: async (rec: any) => {
+        if (rows.some((r) => r.id === rec.id || (rec.facilityCode != null && r.facilityCode === rec.facilityCode))) return null;
+        rows.push(rec);
+        return rec;
+      },
       remove: async (id: string) => { const i = rows.findIndex((r) => r.id === id); if (i >= 0) rows.splice(i, 1); },
       // Same shape as `list` above and for the same reason: the STORE's own predicate SQL is
       // exercised against a migrated db in packages/db (and against REAL Postgres in

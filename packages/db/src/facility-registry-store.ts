@@ -60,6 +60,15 @@ export interface FacilityRecord {
   registerState?: string;
 }
 
+/** The columns `patch` may change. */
+export type FacilityPatchable = Omit<FacilityRecord, 'id' | 'extras' | 'source' | 'managedOrigin' | 'registerState'>;
+
+export interface FacilityPatch {
+  set?: { [K in keyof FacilityPatchable]?: FacilityPatchable[K] | null };
+  extrasSet?: Record<string, unknown>;
+  extrasUnset?: string[];
+}
+
 /** Derived per row by `list()`, never stored. */
 export type FacilityHealth = 'mapped' | 'unmapped' | 'unprojected';
 
@@ -181,6 +190,15 @@ export interface FacilityRegistryStore {
    * here is deliberately deferred to a dedicated method alongside the CLI that needs it.
    */
   upsert(rec: FacilityRecord): Promise<FacilityRecord>;
+  /** Adds the row only when nothing clashes with it: not its id, and not its register and code.
+   *  Returns null on a clash and writes nothing. A create must never overwrite an existing facility,
+   *  and a check before an upsert cannot promise that when two creates land at once. */
+  insert(rec: FacilityRecord): Promise<FacilityRecord | null>;
+  /** Changes only the named columns and `extras` keys, in one write that holds the row's lock, so a
+   *  field left out (or changed meanwhile by someone else) stays as it is. `undefined` in `set` is
+   *  ignored; `null` clears the column. Who manages the row and its source never change here.
+   *  Returns undefined when no facility has this id. */
+  patch(id: string, change: FacilityPatch): Promise<{ before: FacilityRecord; after: FacilityRecord } | undefined>;
   remove(id: string): Promise<void>;
   /** Every facility matching `opts`, as id plus the code it holds — the exact set a bulk delete
    *  removes. Built by the SAME predicate builder `list` uses, so "delete what I am looking at"
@@ -558,6 +576,47 @@ export function createFacilityRegistryStore(
         // Capture SUSPENDED — see SUSPENDED_REFERENCE_ENTITY_TYPES in reference-change-log.ts. The
         // `capture` dep stays on this store's interface so re-enabling is one line, not a re-wiring.
         return stored;
+      });
+    },
+
+    async insert(rec) {
+      const row = toRow(rec);
+      return db.transaction().execute(async (trx) => {
+        // No conflict target: a clash on the id OR on the (register, code) unique index both write
+        // nothing, and nothing comes back.
+        const added = await trx
+          .insertInto('facility_registry')
+          .values(row as never)
+          .onConflict((oc) => oc.doNothing())
+          .returning('id')
+          .executeTakeFirst();
+        if (!added) return null;
+        return toRecord(
+          (await trx.selectFrom('facility_registry').selectAll().where('id', '=', rec.id).executeTakeFirstOrThrow()) as SelectRow,
+        );
+      });
+    },
+
+    async patch(id, change) {
+      return db.transaction().execute(async (trx) => {
+        const current = await trx.selectFrom('facility_registry').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
+        if (!current) return undefined;
+        const before = toRecord(current as SelectRow);
+        const merged: FacilityRecord = { ...before, extras: { ...(before.extras ?? {}) } };
+        for (const [key, value] of Object.entries(change.set ?? {})) {
+          if (value !== undefined) (merged as unknown as Record<string, unknown>)[key] = value;
+        }
+        for (const key of change.extrasUnset ?? []) delete merged.extras![key];
+        Object.assign(merged.extras!, change.extrasSet ?? {});
+        const { id: _id, ...row } = toRow(merged);
+        await trx.updateTable('facility_registry')
+          .set({ ...row, updated_at: sql`now()` } as never)
+          .where('id', '=', id)
+          .execute();
+        const after = toRecord(
+          (await trx.selectFrom('facility_registry').selectAll().where('id', '=', id).executeTakeFirstOrThrow()) as SelectRow,
+        );
+        return { before, after };
       });
     },
 

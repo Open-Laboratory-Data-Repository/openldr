@@ -111,6 +111,8 @@ export type {
   // names it (the handler destructures `{ rows, total }` and lets it infer), so exporting it now
   // would be speculative; add it when an actual caller (e.g. the studio client) needs it.
   FacilityHealth,
+  FacilityPatch,
+  FacilityPatchable,
 } from './facility-registry-store';
 export { splitFacilityAnswers, CORE_FACILITY_KEYS } from './facility-answers';
 export type { AnswerField, FacilityAnswerSplit } from './facility-answers';
