@@ -347,6 +347,15 @@ Usage: openldr user end-sessions [options] <username>
 
 `user create` affiche trois lignes : `created amina (<id>)`, `temporary password: <password>` et `amina must change it at first sign-in.` Donnez le mot de passe directement à la personne.
 
+## Comptes Keycloak et rôles
+
+Avec Keycloak, `openldr user create --username <u>` crée le compte dans Keycloak, comme la page Utilisateurs de Studio. La commande affiche l'ID Keycloak du compte et un mot de passe temporaire, une seule fois. Chaque `--role` est enregistré dans OpenLDR sous cet ID. Le compte est créé désactivé, puis activé seulement quand ses rôles sont en place. Si une étape suivante échoue après que Keycloak a créé le compte, la commande affiche l'ID et dit si le compte est encore désactivé. Si Keycloak échoue, ou si sa réponse se perd, il peut n'y avoir aucun ID à afficher. Vérifiez la page Utilisateurs de Studio avant de réessayer. Vérifiez alors le compte et ses rôles sur la page Utilisateurs de Studio.
+
+Si OpenLDR n'a pas d'accès administrateur au fournisseur d'identité (OIDC, ou Keycloak sans client admin), `user create` crée seulement la ligne utilisateur d'OpenLDR. Cette ligne se relie au compte de même nom d'utilisateur à la première connexion. La commande refuse alors `--role`, car ces rôles seraient perdus à la première connexion.
+
+- `openldr user show <id>` et `openldr users list` affichent les rôles qui donnent les permissions. `<id>` est l'ID utilisateur OpenLDR ou l'ID Keycloak. Un compte apparaît après sa première connexion, ou dès que Studio lui crée une clé d'accès. `set-role` attend quand même la première connexion.
+- `openldr user set-role <id> <slug>... --force` remplace tous les rôles de l'utilisateur. Sans `--force`, la commande refuse. Elle refuse aussi un compte qui ne s'est pas encore connecté, car la première connexion peut ajouter des rôles. Elle refuse un changement qui ne laisserait personne capable de gérer les rôles.
+
 ## Pagination de l'annuaire des utilisateurs
 
 Utilisateurs affiche d'abord les comptes actifs. La recherche porte sur les noms d'utilisateur du fournisseur, les noms et les adresses e-mail de tout l'annuaire. Choisissez Tous les statuts pour inclure les comptes désactivés. Changer la recherche, le statut ou la taille de page ramène à la première page.

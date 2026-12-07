@@ -3,10 +3,12 @@ import {
   getUserPreferences, saveUserPreferences, userPreferencesPatchSchema, type UserPreferencesPatch,
   createLocalAccount, resetLocalPassword, endLocalSessions, LocalSignInNotEnabledError, UnknownUserError,
   UnknownRoleError, createAccessKey, listAccessKeys, revokeAccessKey, looksLikeAccessKey, AccessKeyInputError,
-  UnknownAccessKeyError,
+  UnknownAccessKeyError, replaceUserRoles, createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError, AccountStateUnknownError,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
+import { OpenLdrError } from '@openldr/core';
 import { cliActor, cliNamedActor } from './cli-actor';
+import { redactError } from './redact-error';
 
 interface JsonOpt {
   json: boolean;
@@ -20,10 +22,30 @@ export async function runUserList(opts: JsonOpt): Promise<number> {
   return runUsersList(opts);
 }
 
+type AppCtx = Awaited<ReturnType<typeof createAppContext>>;
+type UserRow = NonNullable<Awaited<ReturnType<AppCtx['users']['get']>>>;
+
+/** A user by OpenLDR's row id or by the identity provider's id (the token subject, which is what
+ *  user create prints under Keycloak). An account that has never signed in has no row yet. */
+async function findUser(ctx: AppCtx, id: string): Promise<UserRow | undefined> {
+  return (await ctx.users.get(id)) ?? (await ctx.users.getBySubject(id));
+}
+
+/** The roles that grant permissions: user_roles under the subject, or under the row id for a user
+ *  with no subject, as access-key sign-in reads them (access-key-auth.ts). The users.roles column
+ *  is not read for permissions, so it is not shown. */
+async function roleSlugs(ctx: AppCtx, u: UserRow): Promise<string[]> {
+  return (await ctx.roles.rolesForUser(u.subject ?? u.id)).map((r) => r.slug);
+}
+
+function userNotFound(id: string): string {
+  return `user ${id} not found. An account made in the identity provider is listed here after its first sign-in.`;
+}
+
 export async function runUsersList(opts: JsonOpt): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
-    const users = await ctx.users.list();
+    const users = await Promise.all((await ctx.users.list()).map(async (u) => ({ ...u, roles: await roleSlugs(ctx, u) })));
     emit(
       opts.json,
       users,
@@ -38,11 +60,12 @@ export async function runUsersList(opts: JsonOpt): Promise<number> {
 export async function runUserShow(id: string, opts: JsonOpt): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
-    const u = await ctx.users.get(id);
-    if (!u) {
-      emit(opts.json, { error: 'user not found' }, `user ${id} not found`);
+    const found = await findUser(ctx, id);
+    if (!found) {
+      emit(opts.json, { error: 'user not found' }, userNotFound(id));
       return 1;
     }
+    const u = { ...found, roles: await roleSlugs(ctx, found) };
     emit(opts.json, u, `${u.username} (${u.id}) status=${u.status} roles=[${u.roles.join(', ')}] sub=${u.subject ?? '-'}`);
     return 0;
   } finally {
@@ -106,15 +129,49 @@ export async function runUserCreate(
         return 1;
       }
     }
-    // Without local sign-in the identity provider holds every password, so --no-password changes nothing here.
-    const u = await ctx.users.create({ username: opts.username, displayName: opts.name, email: opts.email, roles: opts.role });
-    await recordAuditEvent(ctx, cliActor(), {
-      action: 'user.create',
-      entityType: 'user',
-      entityId: u.id,
-      metadata: { username: opts.username, roles: opts.role, backend: 'local' },
-    });
-    emit(opts.json, u, `created ${u.username} (${u.id})`);
+    // Without local sign-in the identity provider (Keycloak) holds the account, as for Studio's
+    // POST /api/users, and OpenLDR holds its roles under the provider's id.
+    const input = { username: opts.username, name: opts.name, email: opts.email, roles: opts.role };
+    let created: Awaited<ReturnType<typeof createDirectoryAccount>>;
+    try {
+      created = await createDirectoryAccount(ctx, cliActor(), { ...input, password: opts.password === false ? 'none' : 'temporary' });
+    } catch (err) {
+      if (err instanceof UnknownRoleError) {
+        process.stderr.write(`no role named ${err.slug}\n`);
+        return 1;
+      }
+      if (err instanceof RolesNeedIdentityAdminError) {
+        process.stderr.write(
+          'user create refused: the identity provider has no admin access, so roles set now would be lost at first sign-in. '
+          + `Create ${opts.username} without --role, and give roles with "openldr user assign-role" after ${opts.username} signs in.\n`,
+        );
+        return 1;
+      }
+      if (err instanceof AccountLeftDisabledError) {
+        process.stderr.write(`user create failed: ${redactError(err)}\nIt cannot sign in. Fix the cause, check the account and its roles on Studio's Users page, then enable it there.\n`);
+        return 1;
+      }
+      if (err instanceof AccountStateUnknownError) {
+        process.stderr.write(`user create failed: ${redactError(err)}\nCheck the account and its roles on Studio's Users page, and enable it there if needed.\n`);
+        return 1;
+      }
+      throw err;
+    }
+    const { user, temporaryPassword } = created;
+    if (created.backend === 'user-row') {
+      // The JSON is the user row at the top level, as this path has always printed it.
+      emit(opts.json, created.row, `created ${user.username} (${user.id})\n${user.username} has no identity provider account from here. Sign-in links it to the account with the same username.`);
+      return 0;
+    }
+    if (temporaryPassword === undefined) {
+      emit(opts.json, { user }, `created ${user.username} (${user.id})\n${user.username} has no password and cannot sign in to Studio.`);
+      return 0;
+    }
+    emit(
+      opts.json,
+      { user, temporaryPassword },
+      `created ${user.username} (${user.id})\ntemporary password: ${temporaryPassword}\n${user.username} must change it at first sign-in.`,
+    );
     return 0;
   } finally {
     await ctx.close();
@@ -284,21 +341,45 @@ export async function runUserKeyRevoke(username: string, keyId: string, opts: { 
   }
 }
 
-export async function runUserSetRole(id: string, roles: string[], opts: JsonOpt): Promise<number> {
+/** Replaces the user's roles in user_roles, as Studio's PUT /api/users/:id/roles does. Refuses
+ *  without --force before opening the database, since it can take access away. */
+export async function runUserSetRole(id: string, roles: string[], opts: JsonOpt & { force: boolean }): Promise<number> {
+  if (!opts.force) {
+    process.stderr.write(`user set-role refused: this replaces every role ${id} has, which can take access away.\nRe-run with --force to go ahead.\n`);
+    return 1;
+  }
   const ctx = await createAppContext(loadConfig());
   try {
-    if (!(await ctx.users.get(id))) {
-      emit(opts.json, { error: 'user not found' }, `user ${id} not found`);
+    const u = await findUser(ctx, id);
+    if (!u) {
+      emit(opts.json, { error: 'user not found' }, userNotFound(id));
       return 1;
     }
-    await ctx.users.setRoles(id, roles);
-    await recordAuditEvent(ctx, cliActor(), {
-      action: 'user.update',
-      entityType: 'user',
-      entityId: id,
-      metadata: { roles, backend: 'local' },
-    });
-    emit(opts.json, { id, roles }, `set roles for ${id}: [${roles.join(', ')}]`);
+    // Before the first sign-in a row may have no subject, and the sign-in backfill adds realm
+    // roles once, so roles set now would not be the roles the user ends up with.
+    if (!u.subject || !u.rbacInitialized) {
+      process.stderr.write(`user ${id} has not signed in yet. Roles set now would change at first sign-in, so set them after it.\n`);
+      return 1;
+    }
+    const roleIds: string[] = [];
+    for (const slug of roles) {
+      const role = await ctx.roles.getBySlug(slug);
+      if (!role) {
+        process.stderr.write(`no role named ${slug}\n`);
+        return 1;
+      }
+      roleIds.push(role.id);
+    }
+    let after: Awaited<ReturnType<typeof replaceUserRoles>>;
+    try {
+      after = await replaceUserRoles(ctx, cliActor(), u.subject, roleIds);
+    } catch (err) {
+      if (!(err instanceof OpenLdrError)) throw err;
+      process.stderr.write(`${err.message}\n`);
+      return 1;
+    }
+    const slugs = after.map((r) => r.slug);
+    emit(opts.json, { id: u.id, subject: u.subject, roles: slugs }, `set roles for ${u.username} (${u.subject}): [${slugs.join(', ')}]`);
     return 0;
   } finally {
     await ctx.close();

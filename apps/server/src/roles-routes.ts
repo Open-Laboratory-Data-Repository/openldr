@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { DataScopeError, dataScopeChoices, readScopeRegistryRows, setUserDataScope, type AppContext } from '@openldr/bootstrap';
+import { DataScopeError, dataScopeChoices, readScopeRegistryRows, replaceUserRoles, setUserDataScope, type AppContext } from '@openldr/bootstrap';
 import { redact, OpenLdrError } from '@openldr/core';
 import { z } from 'zod';
 import { requireAnyCapability, requireCapability } from './rbac';
-import { recordAudit } from './audit-helper';
+import { actorFromRequest, recordAudit } from './audit-helper';
 
 const roleInput = z.object({
   name: z.string().min(1),
@@ -195,20 +195,8 @@ export function registerRolesRoutes(app: FastifyInstance<any, any, any, any>, ct
       reply.code(400);
       return { error: p.error.message };
     }
-    const before = await ctx.roles.rolesForUser(subject);
     try {
-      await ctx.roles.setUserRoles(subject, p.data.roleIds);
-      const after = await ctx.roles.rolesForUser(subject);
-      await recordAudit(ctx, req, {
-        action: 'user.assign_role',
-        entityType: 'user',
-        entityId: subject,
-        // A jsonb column on real Postgres refuses a bare array, so the lists go in an object
-        // (the dashboard share audit does the same).
-        before: { roles: before },
-        after: { roles: after },
-      });
-      return after;
+      return await replaceUserRoles(ctx, actorFromRequest(req), subject, p.data.roleIds);
     } catch (e) {
       if (isInvariant(e)) {
         reply.code(400);

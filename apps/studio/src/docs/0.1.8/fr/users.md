@@ -326,4 +326,4 @@ Une clé n'est affichée qu'une fois, à sa création. Studio n'en garde aucune 
 
 ## Guides associés
 
-Lisez [Rôles](/docs/roles) pour définir les droits. Lisez [Commencer ici](/docs/start-here) pour l'installation et la ligne de commande.
+Lisez [Rôles](/docs/roles) pour définir les droits. Lisez [Commencer ici](/docs/start-here) pour l'installation et la ligne de commande. Le même travail sur les comptes se fait en ligne de commande avec `openldr user create`, `openldr user show` et `openldr user set-role`. La page CLI du site web les décrit.

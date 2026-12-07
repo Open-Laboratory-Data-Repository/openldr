@@ -318,6 +318,24 @@ describe('users routes — composed directory + profiles', () => {
     expect(JSON.stringify(events)).not.toContain('secret123');
   });
 
+  it('POST /api/users with roles needs only users.manage, as the CLI user create does', async () => {
+    // The permission contract for a create that names roles: users.manage, not roles.manage.
+    // Local sign-in writes user_roles from this same call (local-auth.ts create), and the CLI's
+    // user create under Keycloak binds the same roles (bootstrap directory-accounts.ts).
+    const ctx = fakeCtx();
+    const app = Fastify();
+    app.addHook('onRequest', async (req) => {
+      req.user = { id: 'mgr', username: 'mgr', displayName: null, roles: [], capabilities: ['users.manage'] };
+    });
+    registerUsersRoutes(app, ctx);
+
+    const res = await app.inject({ method: 'POST', url: '/api/users', payload: { username: 'dana', roles: ['lab_technician'] } });
+
+    expect(res.statusCode).toBe(201);
+    const dir = (ctx as unknown as { __directory: Map<string, DirectoryUser> }).__directory;
+    expect([...dir.values()][0]).toMatchObject({ username: 'dana', roles: ['lab_technician'] });
+  });
+
   it('POST /api/users → 502 with "profile" in error when directory.create succeeds but userProfiles.upsert throws (partial-state)', async () => {
     const ctx = fakeCtx();
     // Override userProfiles.upsert to throw only during this test

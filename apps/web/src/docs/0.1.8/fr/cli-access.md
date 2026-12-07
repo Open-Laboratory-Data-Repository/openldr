@@ -212,7 +212,7 @@ Donnez à un agent IA, ou à tout script, son propre compte et sa propre clé. V
    ai-reader has no password and cannot sign in to Studio.
    ```
 
-   `--no-password` sert pour la connexion propre à OpenLDR. Pour Keycloak ou OIDC, voir cette section plus bas. Si aucun rôle ne convient, créez-en un sur la page **Rôles** avec seulement les permissions dont l'agent a besoin.
+   `--no-password` marche avec la connexion propre à OpenLDR et avec Keycloak. Pour Keycloak ou OIDC, voir cette section plus bas pour la clé. Si aucun rôle ne convient, créez-en un sur la page **Rôles** avec seulement les permissions dont l'agent a besoin.
 
 2. Créez-lui une clé, dans Studio ou avec `openldr user key create`. Donnez-lui une date d'expiration.
 
@@ -304,7 +304,7 @@ Une commande demande la permission que demande l'action correspondante dans Stud
 - `import start` et `import resume` demandent à la fois `connectors.manage` et `ingest.run`. Studio ne laisse lancer les importations qu'au rôle d'administrateur du laboratoire, par son nom. Le CLI vérifie plutôt ces deux permissions. Il ne vérifie pas les rôles requis propres à un plugin.
 - `import status` et `import failures` peuvent afficher une clé de ligne du système source. Cette clé peut être un numéro de laboratoire.
 
-Pour changer ce qu'une clé ou une personne connectée peut faire, changez les rôles du compte avec `openldr user assign-role <subject> <role>` et `openldr user unassign-role <subject> <role>`. Avec la connexion propre à OpenLDR, le sujet est l'identifiant du compte. Le changement compte dès la requête suivante du compte. `openldr user set-role` ne change pas ce qu'une clé ou une personne connectée peut faire, donc utilisez les deux commandes ci-dessus.
+Pour changer ce qu'une clé ou une personne connectée peut faire, changez les rôles du compte avec `openldr user assign-role <subject> <role>` et `openldr user unassign-role <subject> <role>`. Avec la connexion propre à OpenLDR, le sujet est l'identifiant du compte. Le changement compte dès la requête suivante du compte. `openldr user set-role <id> <role>... --force` remplace tous les rôles du compte d'un coup. Avec Keycloak ou OIDC, la commande refuse un compte qui ne s'est pas encore connecté. Un compte créé avec la connexion propre à OpenLDR peut l'utiliser tout de suite.
 
 ## Le journal d'audit
 

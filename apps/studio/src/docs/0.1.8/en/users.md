@@ -326,4 +326,4 @@ A key is shown only once, when you create it. Studio keeps no copy. An expiry da
 
 ## Related guides
 
-Read [Roles](/docs/roles) to define permissions. Read [Start here](/docs/start-here) for installation and command-line setup.
+Read [Roles](/docs/roles) to define permissions. Read [Start here](/docs/start-here) for installation and command-line setup. The same account work runs from the command line with `openldr user create`, `openldr user show` and `openldr user set-role`. The website's CLI page describes them.
