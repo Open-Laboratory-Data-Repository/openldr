@@ -167,6 +167,13 @@ export interface LabSettingsInput {
   localDisplay: string | null;
 }
 
+/** Some of a lab's own settings. Left out keeps a field; null clears it (for specimens, back to the
+ *  catalog's list). The switch is changed with setEnabled. */
+export interface LabFieldsInput {
+  specimenTypes?: SpecimenCoding[] | null;
+  localDisplay?: string | null;
+}
+
 /** A category the sheet can offer. */
 export interface CatalogCategoryOption {
   code: string;
@@ -312,6 +319,8 @@ export interface TestCatalog {
   create(input: CatalogTestInput): Promise<CatalogTest>;
   update(code: string, input: CatalogTestInput): Promise<CatalogTest>;
   setLabSettings(code: string, input: LabSettingsInput): Promise<CatalogTest>;
+  /** Writes only the given lab fields. `openldr test-catalog lab` calls it. */
+  setLabFields(code: string, input: LabFieldsInput): Promise<CatalogTest>;
   options(): Promise<CatalogOptions>;
   setEnabled(code: string, enabled: boolean): Promise<CatalogTest>;
   setActive(code: string, active: boolean): Promise<CatalogTest>;
@@ -351,6 +360,20 @@ export interface TestCatalogDeps {
 /** A new test's internal id: tst- and 16 hex characters of a random UUID. Made once, at create. */
 export function newTestId(): string {
   return `tst-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+}
+
+/** The audit entry for a new test. POST /api/test-catalog and `openldr test-catalog add` both record it. */
+export function catalogCreateAudit(created: CatalogTest): AuditDetails {
+  return {
+    action: 'test_catalog.create', entityType: 'test_catalog', entityId: created.code, before: null, after: created,
+    metadata: { testCode: created.testCode },
+  };
+}
+
+/** The audit entry for a change to this lab's own settings for a test. PUT /api/test-catalog/:code/lab
+ *  and `openldr test-catalog lab` both record it. */
+export function catalogLabSettingsAudit(id: string, before: CatalogTest['lab'] | null, after: CatalogTest['lab']): AuditDetails {
+  return { action: 'test_catalog.lab_settings', entityType: 'test_catalog', entityId: id, before, after };
 }
 
 /** The audit entry for an edit to a test. The route and the CLI both record it, so they must agree.
@@ -1191,13 +1214,7 @@ export function createTestCatalog(deps: TestCatalogDeps): TestCatalog {
     // sync: the table is this install's own.
     const test = await get(code);
     if (!test) throw notFound(code);
-    let specimenTypes: SpecimenCoding[] | null = null;
-    if (input.specimenTypes !== null) {
-      specimenTypes = uniqueCodings(input.specimenTypes);
-      const offered = new Set(test.specimenTypes.map(codingKey));
-      const extra = specimenTypes.find((s) => !offered.has(codingKey(s)));
-      if (extra) throw invalid(`Specimen ${extra.code} is not on this test's catalog list. A lab can narrow the list but not add to it.`);
-    }
+    const specimenTypes = narrowedSpecimens(test, input.specimenTypes);
     const values = {
       enabled: input.enabled,
       specimen_types: specimenTypes === null ? null : JSON.stringify(specimenTypes),
@@ -1206,6 +1223,35 @@ export function createTestCatalog(deps: TestCatalogDeps): TestCatalog {
     };
     await db.insertInto('test_catalog_lab_settings').values({ code, ...values })
       .onConflict((oc) => oc.column('code').doUpdateSet(values))
+      .execute();
+    return saved(code);
+  }
+
+  /** A lab's own list must only narrow the catalog's. null means "use the catalog's list". */
+  function narrowedSpecimens(test: CatalogTest, list: SpecimenCoding[] | null): SpecimenCoding[] | null {
+    if (list === null) return null;
+    const unique = uniqueCodings(list);
+    const offered = new Set(test.specimenTypes.map(codingKey));
+    const extra = unique.find((s) => !offered.has(codingKey(s)));
+    if (extra) throw invalid(`Specimen ${extra.code} is not on this test's catalog list. A lab can narrow the list but not add to it.`);
+    return unique;
+  }
+
+  async function setLabFields(code: string, input: LabFieldsInput): Promise<CatalogTest> {
+    // Only the fields given are written, so a change made meanwhile to the switch or the other field
+    // is not overwritten. Left out keeps a field; null clears it. Nothing here signals sync.
+    const test = await get(code);
+    if (!test) throw notFound(code);
+    const values: { specimen_types?: string | null; local_display?: string | null } = {};
+    if (input.specimenTypes !== undefined) {
+      const list = narrowedSpecimens(test, input.specimenTypes);
+      values.specimen_types = list === null ? null : JSON.stringify(list);
+    }
+    if (input.localDisplay !== undefined) values.local_display = clean(input.localDisplay);
+    if (Object.keys(values).length === 0) throw invalid('Give a local name or a specimen list to change.');
+    const changes = { ...values, updated_at: sql<Date>`now()` };
+    await db.insertInto('test_catalog_lab_settings').values({ code, ...changes })
+      .onConflict((oc) => oc.column('code').doUpdateSet(changes))
       .execute();
     return saved(code);
   }
@@ -1651,6 +1697,7 @@ export function createTestCatalog(deps: TestCatalogDeps): TestCatalog {
     create,
     update,
     setLabSettings,
+    setLabFields,
     options,
     setEnabled,
     setActive,

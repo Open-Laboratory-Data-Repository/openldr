@@ -44,6 +44,7 @@ describe('renderUpdateCheck', () => {
   it('says so when the check is disabled, and exits 0', () => {
     const { text, code } = renderUpdateCheck(state({ enabled: false, updateAvailable: false }), { json: false });
     expect(text).toMatch(/disabled/i);
+    expect(text).toContain('openldr settings update-check on');
     expect(code).toBe(0);
   });
 

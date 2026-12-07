@@ -126,14 +126,14 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `health` | Report service health (auth, storage, eventing, target store). |
 | `db` | `migrate`, `reset`, `seed` the database; `reproject` the warehouse read model. |
 | `patients` | `list` and `show` patients (masked unless `--identifiers`, which is audited); `identifier-systems list` and `set` labels. |
-| `settings` | Feature `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (lab⇄central sync config), and `lab show` / `lab set` for the laboratory's identity, with its country (`--country`). |
-| `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. |
+| `settings` | Feature `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (lab⇄central sync config), and `lab show` / `lab set` for the laboratory's identity, with its country (`--country`). `update-check on` or `off` turns this install's automatic update check on or off. |
+| `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. `mapping add` maps a term to a code in another system. |
 | `fhir` | Validate FHIR R4 resources. |
 | `dashboards` | Show or set which roles may see a dashboard and its data. |
 | `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form. |
 | `ingest` | Ingest a file through the pipeline (optionally via a plugin). |
 | `facilities` | Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping — see **Facilities** in the studio's Docs). |
-| `test-catalog` | The national test catalog: `list` the tests, `import` a list from CSV or Excel, `export` it as CSV, `enable` or `disable` one at this lab, and `retire` or `restore` one where this install owns the catalog, `set` a test's Test code (`--test-code`), turnaround times, review and additional codings (`--codings`), `params` to read or replace its result parameters, `loinc-hints` for a LOINC code, and `result-fields` to link, add or make result fields from LOINC. |
+| `test-catalog` | The national test catalog: `list` the tests, `import` a list from CSV or Excel, `export` it as CSV, `enable` or `disable` one at this lab, and `retire` or `restore` one where this install owns the catalog, `set` a test's Test code (`--test-code`), turnaround times, review and additional codings (`--codings`), `params` to read or replace its result parameters, `loinc-hints` for a LOINC code, and `result-fields` to link, add or make result fields from LOINC. `add` adds one test, and `lab` sets this lab's local name and specimens for a test. |
 | `lab` | `requisitions rebuild --force` rebuilds the index that finds an order by its requisition number. Needs **Danger zone**. |
 | `query` | Custom queries: `export` them to a JSON file, `import` them from one (`--force` replaces existing names and needs **Manage saved queries**; without it, an import adds new queries with no group). `dataset "<query name>" --name <name>` saves a query as the warehouse table `dataset.q_<name>`, as Save as dataset on the Query page does. |
 | `pipeline` | Inspect ingest batches: `status`, `retry`, `logs`. |
@@ -144,7 +144,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `audit` | Read the append-only audit log. |
 | `user` | Manage users: `list`, `show`, `create`, `set-role`, `activate`, `deactivate`. Status changes also update linked provider accounts. `export` is a top-level dataset command. |
 | `users` | List users; show or set a user's data limit (`scope`). |
-| `market` | Marketplace artifacts: `verify`, `install`, `update`, `list`, `rollback`, `enable`, `disable`, `remove`. |
+| `market` | Marketplace artifacts: `verify`, `install`, `update`, `list`, `rollback`, `enable`, `disable`, `remove`. `registry list`, `registry add` and `registry set` manage the registries packages come from. |
 | `artifact` | Author artifacts: `keygen`, `new`, `build`, `pack`, `sign`, `test`, `publish`. |
 | `sync` | Distributed (lab⇄central) sync: `status`, `now`, and central-side `enroll`, `list`, `rotate`, `revoke`. |
 | `errors` | List the error-code catalog. |
@@ -553,6 +553,68 @@ Read the hints for a LOINC code, and make result fields from LOINC:
 - On each band in `bands`: `pregnancy` (`pregnant` or `not-pregnant`), `country` (an alpha-3 code from the country list, such as `TZA`), `validFrom` and `validTo` (`YYYY-MM-DD`), `source` (`WHO`, `CLSI`, `EUCAST`, `national` or `facility`) and `scope` (`global`, `national` or `facility`).
 
 A band with a country fits only when the lab's country matches. Set it with `openldr settings lab set --country TZA`, using your own code. An empty string clears it.
+
+## Add one test and set this lab's choices
+
+```text
+Usage: openldr test-catalog add [options]
+Usage: openldr test-catalog lab [options] <code>
+```
+
+```
+./openldr test-catalog add --test-code <code> --display "<name>" --category <category code> --specimens <specimen code>,<specimen code>
+./openldr test-catalog lab <code> --local-display "<local name>" --specimens <specimen code>
+```
+
+- `test-catalog add` needs `--test-code` and `--display`. It prints the new test's id, its Test code and its name. It works only where this install owns the catalog. It refuses a Test code already in use, a category not in the category list, and a specimen not in the specimen type list, in the same words as the test sheet.
+- `--specimens` takes specimen codes separated by commas. Where two systems share a code, write it as `system|code`. `--short-name`, `--loinc`, `--expected-tat`, `--critical-tat` and `--requires-verification` set the other fields. Set result parameters afterwards with `test-catalog params --set`, and additional codings with `test-catalog set --codings`.
+- `test-catalog lab <code>` changes only the options you give. `--local-display` sets the name this lab shows, and `none` clears it. `--specimens` takes codes from the test's catalog list. A lab can narrow that list but not add to it. `catalog` follows the whole catalog list again. `none` saves an empty list, so the lab takes none of them.
+- `lab` works on any install, including a lab that receives its catalog from central. Switch the test on or off with `test-catalog enable` or `disable`.
+- Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
+
+## Map a term to another code
+
+```text
+Usage: openldr terminology mapping add [options] <system> <code>
+```
+
+```
+./openldr terminology mapping add <source system url> <source code> --to-system <target system url> --to-code <target code>
+```
+
+- `<system>` and `<code>` name the source term. `--to-system` and `--to-code` name the target. `--to-display`, `--relationship` and `--owner` are optional.
+- `--map-type` is `SAME-AS` when left out. It also takes `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` and `UNMAPPED-FROM`. `--inactive` saves the mapping switched off.
+- A mapping onto the facility register must be `SAME-AS`, because facility matching reads only `SAME-AS`. Any other type is refused with `FAC0010`. A facility mapping replaces or changes the code's active facility mapping, if it has one, so the command refuses any facility mapping without `--force`. It then names the mapping it replaced.
+- It saves the mapping the way the Terminology page does, and records the same audit entry as the signed-in account.
+
+## Marketplace registries
+
+```text
+Usage: openldr market registry list [options]
+Usage: openldr market registry add [options]
+Usage: openldr market registry set [options] <id>
+```
+
+```
+./openldr market registry list
+./openldr market registry add --name "<name>" --kind http --location <address>
+./openldr market registry set <id> --enabled false
+```
+
+- `list` prints each registry's id, name, kind, location and whether it is on. It needs **View marketplace**. `add` and `set` need **Manage marketplace**.
+- `--kind` is `http` or `local`. For `local`, `--location` is a folder on the server, not on the computer that runs the command. When `MARKETPLACE_LOCAL_REGISTRY_ROOT` is set, the folder must be inside it.
+- `add --disabled` adds the registry switched off. `set` changes only the options you give: `--name`, `--kind`, `--location` and `--enabled true` or `false`.
+- Adding a registry installs nothing. Each change is recorded in the audit log as the signed-in account.
+
+## Automatic update check
+
+```
+./openldr settings update-check off
+./openldr settings update-check on
+```
+
+- This is the **Auto update check** switch in Studio, under Settings, About. `on` lets this server check for new releases. It never installs one.
+- When the check is off, `openldr update` says so and names this command. The change is recorded in the audit log as the signed-in account.
 
 ## Install a content pack
 

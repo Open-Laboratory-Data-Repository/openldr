@@ -6,6 +6,8 @@ import {
   pollOnce,
   startUpdateCheck,
   LATEST_JSON_URL,
+  setUpdateCheckEnabled,
+  UpdateCheckInputError,
 } from './update-check';
 import type { AppSettingStore } from '@openldr/db';
 import { updateVerdict } from '@openldr/core/pure';
@@ -285,5 +287,38 @@ describe('startUpdateCheck', () => {
     expect(warns).toHaveLength(2);
     stop();
     vi.useRealTimers();
+  });
+});
+
+describe('setUpdateCheckEnabled', () => {
+  const actor = { actorType: 'user' as const, actorId: 'u-admin', actorName: 'admin' };
+  function ctxWith(initial: Record<string, string>) {
+    const store = fakeStore(initial);
+    const events: Array<Record<string, unknown>> = [];
+    const ctx = {
+      updateCheck: createUpdateCheck(store),
+      audit: { record: vi.fn(async (e: Record<string, unknown>) => { events.push(e); return e; }) },
+      logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+    };
+    return { ctx, store, events };
+  }
+
+  it('turns the check off, names the actor on the setting, and audits before and after', async () => {
+    const { ctx, store, events } = ctxWith({ [UPDATE_KEYS.enabled]: 'true' });
+    expect(await setUpdateCheckEnabled(ctx as never, actor, false, '0.1.20')).toEqual({ enabled: false });
+    expect(store.data[UPDATE_KEYS.enabled]).toBe('false');
+    expect(store.set).toHaveBeenCalledWith(UPDATE_KEYS.enabled, 'false', 'u-admin');
+    expect(events).toEqual([expect.objectContaining({
+      action: 'settings.update_check', entityType: 'app_setting', entityId: 'update.enabled',
+      before: { enabled: true }, after: { enabled: false },
+    })]);
+  });
+
+  it('refuses anything but a real boolean, so the string "false" never turns the check on', async () => {
+    const { ctx, store, events } = ctxWith({ [UPDATE_KEYS.enabled]: 'false' });
+    await expect(setUpdateCheckEnabled(ctx as never, actor, 'false', '0.1.20')).rejects.toBeInstanceOf(UpdateCheckInputError);
+    await expect(setUpdateCheckEnabled(ctx as never, actor, 'false', '0.1.20')).rejects.toThrow('enabled must be a boolean');
+    expect(store.set).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
   });
 });

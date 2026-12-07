@@ -126,14 +126,14 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `health` | Indique l'état des services (authentification, stockage, événements, stockage cible). |
 | `db` | Applique les migrations (`migrate`), réinitialise (`reset`) et remplit (`seed`) la base de données ; reconstruit le modèle de lecture de l'entrepôt (`reproject`). |
 | `patients` | Liste (`list`) et affiche (`show`) les patients (masqués sauf avec `--identifiers`, ce qui est audité) ; `identifier-systems list` et `set` pour les libellés. |
-| `settings` | `flags list` / `flags set` pour les fonctionnalités, `danger <action>`, `sync show` / `sync set` (configuration de la synchronisation laboratoire⇄central), et `lab show` / `lab set` pour l'identité du laboratoire, avec son pays (`--country`). |
-| `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. |
+| `settings` | `flags list` / `flags set` pour les fonctionnalités, `danger <action>`, `sync show` / `sync set` (configuration de la synchronisation laboratoire⇄central), et `lab show` / `lab set` pour l'identité du laboratoire, avec son pays (`--country`). `update-check on` ou `off` active ou coupe la vérification automatique des mises à jour de cette installation. |
+| `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. `mapping add` relie un terme à un code d'un autre système. |
 | `fhir` | Valide des ressources FHIR R4. |
 | `dashboards` | Affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
 | `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire. |
 | `ingest` | Ingère un fichier par le pipeline (en option via un plugin). |
 | `facilities` | Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
-| `test-catalog` | Le catalogue national des examens : `list` liste les examens, `import` importe une liste depuis un fichier CSV ou Excel, `export` l'exporte en CSV, `enable` ou `disable` active ou désactive un examen dans ce laboratoire, et `retire` ou `restore` retire ou rétablit un examen là où cette installation possède le catalogue, `set` règle le code du test (`--test-code`), les délais, la vérification et les codages supplémentaires (`--codings`) d'un examen, `params` lit ou remplace ses paramètres de résultat, `loinc-hints` lit les suggestions d'un code LOINC, et `result-fields` relie, ajoute ou crée depuis LOINC des champs de résultat. |
+| `test-catalog` | Le catalogue national des examens : `list` liste les examens, `import` importe une liste depuis un fichier CSV ou Excel, `export` l'exporte en CSV, `enable` ou `disable` active ou désactive un examen dans ce laboratoire, et `retire` ou `restore` retire ou rétablit un examen là où cette installation possède le catalogue, `set` règle le code du test (`--test-code`), les délais, la vérification et les codages supplémentaires (`--codings`) d'un examen, `params` lit ou remplace ses paramètres de résultat, `loinc-hints` lit les suggestions d'un code LOINC, et `result-fields` relie, ajoute ou crée depuis LOINC des champs de résultat. `add` ajoute un examen, et `lab` règle le nom local et les échantillons de ce laboratoire pour un examen. |
 | `lab` | `requisitions rebuild --force` reconstruit l'index qui trouve une demande par son numéro de demande. Exige **Zone de danger**. |
 | `query` | Requêtes personnalisées : `export` les exporte dans un fichier JSON, `import` les importe depuis un fichier (`--force` remplace les noms existants et exige **Gérer les requêtes enregistrées** ; sans cette permission, un import ajoute les nouvelles requêtes sans groupe). `dataset "<nom de la requête>" --name <nom>` enregistre une requête comme table d’entrepôt `dataset.q_<nom>`, comme Enregistrer comme jeu de données sur la page Query. |
 | `pipeline` | Examine les lots d'ingestion : `status`, `retry`, `logs`. |
@@ -144,7 +144,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `audit` | Lit le journal d'audit, en ajout seul. |
 | `user` | Gère les utilisateurs : `list`, `show`, `create`, `set-role`, `activate`, `deactivate`. Les changements de statut mettent aussi à jour les comptes liés chez le fournisseur. `export` est une commande de jeu de données de premier niveau. |
 | `users` | Liste les utilisateurs ; affiche ou règle la limite de données d'un utilisateur (`scope`). |
-| `market` | Artefacts de la marketplace : `verify`, `install`, `update`, `list`, `rollback`, `enable`, `disable`, `remove`. |
+| `market` | Artefacts de la marketplace : `verify`, `install`, `update`, `list`, `rollback`, `enable`, `disable`, `remove`. `registry list`, `registry add` et `registry set` gèrent les registres d'où viennent les paquets. |
 | `artifact` | Création d'artefacts : `keygen`, `new`, `build`, `pack`, `sign`, `test`, `publish`. |
 | `sync` | Synchronisation distribuée (laboratoire⇄central) : `status`, `now`, et côté central `enroll`, `list`, `rotate`, `revoke`. |
 | `errors` | Liste le catalogue des codes d'erreur. |
@@ -535,6 +535,68 @@ Lire les suggestions d'un code LOINC, et créer des champs de résultat depuis L
 - Sur chaque intervalle de `bands` : `pregnancy` (`pregnant` ou `not-pregnant`), `country` (un code alpha-3 de la liste des pays, comme `TZA`), `validFrom` et `validTo` (`AAAA-MM-JJ`), `source` (`WHO`, `CLSI`, `EUCAST`, `national` ou `facility`) et `scope` (`global`, `national` ou `facility`).
 
 Un intervalle avec un pays ne convient que si le pays du laboratoire correspond. Réglez-le avec `openldr settings lab set --country TZA`, avec votre propre code. Une chaîne vide l'efface.
+
+## Ajouter un examen et régler les choix de ce laboratoire
+
+```text
+Usage: openldr test-catalog add [options]
+Usage: openldr test-catalog lab [options] <code>
+```
+
+```
+./openldr test-catalog add --test-code <code> --display "<name>" --category <category code> --specimens <specimen code>,<specimen code>
+./openldr test-catalog lab <code> --local-display "<local name>" --specimens <specimen code>
+```
+
+- `test-catalog add` demande `--test-code` et `--display`. Il affiche l'identifiant du nouvel examen, son Test code et son nom. Il ne fonctionne que si cette installation possède le catalogue. Il refuse un Test code déjà utilisé, une catégorie absente de la liste des catégories et un échantillon absent de la liste des types d'échantillon, avec les mêmes mots que la fiche de l'examen.
+- `--specimens` prend des codes d'échantillon séparés par des virgules. Si deux systèmes ont le même code, écrivez `système|code`. `--short-name`, `--loinc`, `--expected-tat`, `--critical-tat` et `--requires-verification` règlent les autres champs. Réglez ensuite les paramètres de résultat avec `test-catalog params --set`, et les codages supplémentaires avec `test-catalog set --codings`.
+- `test-catalog lab <code>` ne change que les options données. `--local-display` règle le nom affiché par ce laboratoire, et `none` l'efface. `--specimens` prend des codes de la liste du catalogue pour cet examen. Un laboratoire peut réduire cette liste, mais pas y ajouter. `catalog` revient à toute la liste du catalogue. `none` enregistre une liste vide : le laboratoire n'en prend aucun.
+- `lab` fonctionne sur toute installation, y compris un laboratoire qui reçoit son catalogue du central. Activez ou coupez l'examen avec `test-catalog enable` ou `disable`.
+- Chaque commande est inscrite au journal d'audit sous le compte connecté, avec la même entrée que le même changement dans Studio.
+
+## Relier un terme à un autre code
+
+```text
+Usage: openldr terminology mapping add [options] <system> <code>
+```
+
+```
+./openldr terminology mapping add <source system url> <source code> --to-system <target system url> --to-code <target code>
+```
+
+- `<system>` et `<code>` désignent le terme source. `--to-system` et `--to-code` désignent la cible. `--to-display`, `--relationship` et `--owner` sont facultatifs.
+- `--map-type` vaut `SAME-AS` par défaut. Il accepte aussi `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` et `UNMAPPED-FROM`. `--inactive` enregistre la correspondance désactivée.
+- Une correspondance vers le registre des établissements doit être `SAME-AS`, car la reconnaissance des établissements ne lit que `SAME-AS`. Tout autre type est refusé avec `FAC0010`. Une correspondance d'établissement remplace ou modifie celle qui est active pour ce code, s'il en a une : la commande refuse donc toute correspondance d'établissement sans `--force`. Elle nomme ensuite celle qu'elle a remplacée.
+- Elle enregistre la correspondance comme la page Terminologie, et inscrit la même entrée d'audit sous le compte connecté.
+
+## Registres de la marketplace
+
+```text
+Usage: openldr market registry list [options]
+Usage: openldr market registry add [options]
+Usage: openldr market registry set [options] <id>
+```
+
+```
+./openldr market registry list
+./openldr market registry add --name "<name>" --kind http --location <address>
+./openldr market registry set <id> --enabled false
+```
+
+- `list` affiche l'identifiant, le nom, le type, l'emplacement de chaque registre et s'il est actif. Il demande **View marketplace**. `add` et `set` demandent **Manage marketplace**.
+- `--kind` vaut `http` ou `local`. Pour `local`, `--location` est un dossier du serveur, pas de l'ordinateur qui lance la commande. Si `MARKETPLACE_LOCAL_REGISTRY_ROOT` est défini, le dossier doit s'y trouver.
+- `add --disabled` ajoute le registre désactivé. `set` ne change que les options données : `--name`, `--kind`, `--location` et `--enabled true` ou `false`.
+- Ajouter un registre n'installe rien. Chaque changement est inscrit au journal d'audit sous le compte connecté.
+
+## Vérification automatique des mises à jour
+
+```
+./openldr settings update-check off
+./openldr settings update-check on
+```
+
+- C'est l'interrupteur **Auto update check** de Studio, dans Settings, About. `on` permet à ce serveur de chercher les nouvelles versions. Il n'en installe jamais.
+- Quand la vérification est coupée, `openldr update` le dit et nomme cette commande. Le changement est inscrit au journal d'audit sous le compte connecté.
 
 ## Installer un pack de contenu
 

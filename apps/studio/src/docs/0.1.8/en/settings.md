@@ -290,4 +290,4 @@ Update checking does not install a release. Feature switches save immediately. N
 
 ## Related guides
 
-Read [Setup checks](/docs/setup-checks) for readiness and [Laboratory](/docs/laboratory) for issuing-lab details. Read [Audit](/docs/audit) to inspect recorded administration actions.
+Read [Setup checks](/docs/setup-checks) for readiness and [Laboratory](/docs/laboratory) for issuing-lab details. Read [Audit](/docs/audit) to inspect recorded administration actions. **Auto update check** is also set from the command line with `openldr settings update-check on` or `off`. The website's CLI page describes it.

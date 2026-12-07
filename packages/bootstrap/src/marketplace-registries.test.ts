@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generatePublisherKeypair, packBundle } from '@openldr/marketplace';
 import { makeMigratedDb } from '@openldr/db/testing';
-import { createMarketplaceRegistries } from './marketplace-registries';
+import { createMarketplaceRegistries, createRegistry, updateRegistry, RegistryInputError, UnknownRegistryError } from './marketplace-registries';
 
 // market add (CLI) and Browse (studio) read registries through this one helper. These are the
 // answers a person gets when they name a bundle by id.
@@ -88,5 +88,62 @@ describe('createMarketplaceRegistries.findBundle', () => {
     const { listings } = await r.listAvailable('0.1.13');
     expect(listings.find((l) => l.id === 'later')).toMatchObject({ ceVersion: '>=999.0.0', compatible: false });
     expect(listings.find((l) => l.id === 'lab')).toMatchObject({ version: '2.0.0', compatible: true });
+  });
+});
+
+describe('createRegistry and updateRegistry (pg-mem)', () => {
+  const actor = { actorType: 'cli' as const, actorId: null, actorName: 'cli' };
+  async function setup() {
+    const db = await makeMigratedDb();
+    const events: Array<Record<string, unknown>> = [];
+    const ctx = {
+      internalDb: db,
+      audit: { record: async (e: Record<string, unknown>) => { events.push(e); return e; } },
+      logger: { error() {}, warn() {}, info() {} },
+    };
+    return { db, ctx, events };
+  }
+
+  it('creates a registry, keeps a relative local location as typed, and audits it', async () => {
+    const { db, ctx, events } = await setup();
+    try {
+      const reg = await createRegistry(ctx as never, actor, { name: 'Lab packs', kind: 'local', location: 'packs/lab' });
+      expect(reg).toMatchObject({ name: 'Lab packs', kind: 'local', location: 'packs/lab', enabled: true });
+      expect(events).toEqual([expect.objectContaining({
+        action: 'marketplace.registry.create', entityType: 'marketplace.registry', entityId: reg.id,
+        metadata: { name: 'Lab packs', kind: 'local', location: 'packs/lab', enabled: true },
+      })]);
+    } finally { await db.destroy(); }
+  });
+
+  it('refuses a bad registry and writes nothing', async () => {
+    const { db, ctx, events } = await setup();
+    try {
+      await expect(createRegistry(ctx as never, actor, { name: '', kind: 'ftp', location: '' })).rejects.toBeInstanceOf(RegistryInputError);
+      expect(await db.selectFrom('registries').selectAll().execute()).toEqual([]);
+      expect(events).toHaveLength(0);
+    } finally { await db.destroy(); }
+  });
+
+  it('changes only the fields given, and audits which ones', async () => {
+    const { db, ctx, events } = await setup();
+    try {
+      const reg = await createRegistry(ctx as never, actor, { name: 'Public', kind: 'http', location: 'https://example.org/reg' });
+      const after = await updateRegistry(ctx as never, actor, reg.id, { enabled: false });
+      expect(after).toMatchObject({ name: 'Public', kind: 'http', location: 'https://example.org/reg', enabled: false });
+      expect(events[1]).toMatchObject({
+        action: 'marketplace.registry.update', entityId: reg.id, metadata: { fields: ['enabled'], enabled: false },
+      });
+    } finally { await db.destroy(); }
+  });
+
+  it('refuses an unknown registry and a bad patch', async () => {
+    const { db, ctx, events } = await setup();
+    try {
+      await expect(updateRegistry(ctx as never, actor, 'nope', { enabled: false })).rejects.toBeInstanceOf(UnknownRegistryError);
+      const reg = await createRegistry(ctx as never, actor, { name: 'Public', kind: 'http', location: 'https://example.org/reg' });
+      await expect(updateRegistry(ctx as never, actor, reg.id, { kind: 'ftp' })).rejects.toBeInstanceOf(RegistryInputError);
+      expect(events).toHaveLength(1);
+    } finally { await db.destroy(); }
   });
 });

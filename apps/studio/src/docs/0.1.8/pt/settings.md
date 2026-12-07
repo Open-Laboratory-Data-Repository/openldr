@@ -290,4 +290,4 @@ A verificação de atualizações não instala uma versão. Os interruptores gua
 
 ## Guias relacionados
 
-Leia [Verificações da configuração](/docs/setup-checks) para preparação e [Laboratório](/docs/laboratory) para os dados do laboratório emissor. Leia [Auditoria](/docs/audit) para as ações administrativas registadas.
+Leia [Verificações da configuração](/docs/setup-checks) para preparação e [Laboratório](/docs/laboratory) para os dados do laboratório emissor. Leia [Auditoria](/docs/audit) para as ações administrativas registadas. **Auto update check** também se define na linha de comandos com `openldr settings update-check on` ou `off`. A página CLI do site descreve-o.

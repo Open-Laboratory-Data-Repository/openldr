@@ -38,7 +38,9 @@ import { runMarketVerify, runMarketInstall, runMarketBrowse, runMarketAdd, runMa
 import { runMarketSites } from './market-sites';
 import { runLayoutsList, runLayoutsSet, runLayoutsDelete } from './layouts';
 import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, runArtifactSign, runArtifactTest, runArtifactPublish } from './artifact';
-import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet } from './settings';
+import { runMarketRegistryList, runMarketRegistryAdd, runMarketRegistrySet } from './market-registry';
+import { runTermMappingAdd, type TermMappingAddOpts } from './terminology-mapping';
+import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet, runSettingsUpdateCheck } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
 import { runCentralChanges, runCentralApproveJob, runCentralDeclineJob, runCentralApprove, runCentralDecline } from './central';
@@ -54,7 +56,7 @@ import {
   runFacilitiesDelete, runFacilitiesAddType, runFacilitiesLinkMatching,
 } from './facilities';
 import {
-  runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet,
+  runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet, runTestCatalogAdd, runTestCatalogLab, type TestCatalogAddOpts, type TestCatalogLabOpts,
   type TestCatalogListOpts, type TestCatalogImportOpts, type TestCatalogSetOpts,
 } from './test-catalog';
 import { runLabRequisitionsRebuild } from './requisitions';
@@ -643,6 +645,12 @@ export function buildProgram(): Command {
     .action(async (level: string, opts: { json: boolean }) => {
       try { process.exitCode = await runSettingsValidationSet(level, opts); } catch (err) { process.stderr.write(`settings validation set failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
+  settings.command('update-check <state>')
+    .description('Turn this install\'s automatic update check on or off (state: on|off), as Studio\'s Settings → General does')
+    .option('--json', 'emit JSON', false)
+    .action(async (state: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runSettingsUpdateCheck(state, opts); } catch (err) { process.stderr.write(`settings update-check failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   settings.command('danger <action>')
     .description('Run a danger-zone action: reset-dashboards | clear-audit | factory-reset (internal DB only)')
     .option('--force', 'required — confirms the destructive action', false)
@@ -774,6 +782,31 @@ export function buildProgram(): Command {
     .option('--json', 'emit JSON', false)
     .action(async (code: string, opts: { json: boolean }) => {
       process.exitCode = await runLoincHints(code, opts);
+    });
+  testCatalog
+    .command('add')
+    .description('Add a test to the catalog (only where this install owns the catalog). Prints the new id')
+    .requiredOption('--test-code <code>', 'the Test code, the national code')
+    .requiredOption('--display <name>', "the test's name")
+    .option('--short-name <text>', 'a short name for lists and labels')
+    .option('--category <code>', 'a code from the test category list')
+    .option('--loinc <code>', 'the LOINC code, where LOINC is loaded')
+    .option('--specimens <codes>', 'comma-separated codes from the specimen type list (system|code where two share a code)')
+    .option('--expected-tat <hours>', 'hours from receipt to release the lab aims for')
+    .option('--critical-tat <hours>', 'hours after which the test is overdue')
+    .option('--requires-verification <true|false>', 'whether a result needs a second person to verify it')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: TestCatalogAddOpts) => {
+      process.exitCode = await runTestCatalogAdd(opts);
+    });
+  testCatalog
+    .command('lab <code>')
+    .description("Set this lab's local name for a test and which of its catalog specimens the lab takes. <code> is a Test code or an id")
+    .option('--local-display <name>', 'the name this lab shows for the test, or none to clear it')
+    .option('--specimens <codes>', 'comma-separated specimen codes from the catalog list (system|code where two share a code), catalog to follow the whole list, or none for no specimens')
+    .option('--json', 'emit JSON', false)
+    .action(async (code: string, opts: TestCatalogLabOpts) => {
+      process.exitCode = await runTestCatalogLab(code, opts);
     });
   testCatalog
     .command('set <code>')
@@ -1441,6 +1474,22 @@ export function buildProgram(): Command {
       try { process.exitCode = await runTermList(systemUrl, opts); } catch (err) { process.stderr.write(`terminology term list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
 
+  const tmap = term.command('mapping').description('Manage term mappings');
+  tmap.command('add <system> <code>')
+    .description('Map a term to a code in another system. <system> is the source system url, <code> the source code')
+    .requiredOption('--to-system <url>', 'the target system url')
+    .requiredOption('--to-code <code>', 'the target code')
+    .option('--to-display <text>', 'the target display')
+    .option('--map-type <type>', 'SAME-AS, NARROWER-THAN, BROADER-THAN, RELATED-TO or UNMAPPED-FROM (default: SAME-AS). A facility mapping must be SAME-AS')
+    .option('--relationship <text>', 'a note on how the two relate')
+    .option('--owner <text>', 'who owns the mapping')
+    .option('--inactive', 'save it switched off', false)
+    .option('--force', 'needed for a facility mapping, which replaces or changes the code\'s active one', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (system: string, code: string, opts: TermMappingAddOpts) => {
+      process.exitCode = await runTermMappingAdd(system, code, opts);
+    });
+
   const tvs = term.command('valueset').description('Manage value sets');
   tvs.command('list').description('List value sets').option('--publisher <id>', 'filter by publisher id').option('--json', 'output JSON', false)
     .action(async (opts: { publisher?: string; json: boolean }) => {
@@ -1915,6 +1964,29 @@ export function buildProgram(): Command {
     });
 
   const market = program.command('market').description('Plugin/artifact marketplace');
+  const registry = market.command('registry').description('The marketplace sources, as Studio\'s Marketplace settings manage them');
+  registry.command('list').description('List the marketplace registries: id, name, kind, location, on or off').option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runMarketRegistryList(opts); } catch (err) { process.stderr.write(`market registry list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  registry.command('add').description('Add a marketplace registry. A relative local location is read from the server\'s MARKETPLACE_LOCAL_REGISTRY_ROOT')
+    .requiredOption('--name <name>', 'the name shown in Studio')
+    .requiredOption('--kind <kind>', 'local (a folder on the server) or http (a web address)')
+    .requiredOption('--location <location>', 'the folder on the server or the web address')
+    .option('--disabled', 'add it switched off', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { name: string; kind: string; location: string; disabled: boolean; json: boolean }) => {
+      try { process.exitCode = await runMarketRegistryAdd(opts); } catch (err) { process.stderr.write(`market registry add failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  registry.command('set <id>').description('Change a marketplace registry. Only the options given change')
+    .option('--name <name>', 'the name shown in Studio')
+    .option('--kind <kind>', 'local or http')
+    .option('--location <location>', 'the folder on the server or the web address')
+    .option('--enabled <true|false>', 'switch it on or off')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { name?: string; kind?: string; location?: string; enabled?: string; json: boolean }) => {
+      try { process.exitCode = await runMarketRegistrySet(id, opts); } catch (err) { process.stderr.write(`market registry set failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   market
     .command('verify <dir>')
     .description('Verify a bundle directory (manifest + wasm + publisher.pub)')

@@ -1,5 +1,5 @@
 import { stampEarlierRecords } from '@openldr/db';
-import { createAppContext, dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, recordAuditEvent } from '@openldr/bootstrap';
+import { createAppContext, dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, recordAuditEvent, setUpdateCheckEnabled, CE_VERSION } from '@openldr/bootstrap';
 import { loadConfig, LAB_COUNTRY_VALUE_SET, LAB_LOGO_MIME, type SyncConfigView, type SyncConfigInput } from '@openldr/config';
 import { callerName, cliActor } from './cli-actor';
 
@@ -188,6 +188,23 @@ export async function runSettingsValidationSet(level: string, opts: JsonOpt): Pr
     await ctx.validationStrictness.set(after, callerName());
     await recordAuditEvent(ctx, cliActor(), { action: 'settings.validation_strictness', entityType: 'app_setting', entityId: 'validation.strictness', before: { strictness: before }, after: { strictness: after } });
     emit(opts.json, { ok: true, strictness: after }, `set strictness = ${after}`);
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** Turns this install's automatic update check on or off, as Studio's Settings → General does
+ *  (PUT /api/settings/update). Refuses anything but on or off before opening the database. */
+export async function runSettingsUpdateCheck(state: string, opts: JsonOpt): Promise<number> {
+  if (state !== 'on' && state !== 'off') {
+    process.stderr.write(`state must be on or off (got "${state}")\n`);
+    return 1;
+  }
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const saved = await setUpdateCheckEnabled(ctx, cliActor(), state === 'on', CE_VERSION);
+    emit(opts.json, saved, `automatic update check is ${saved.enabled ? 'on' : 'off'}`);
     return 0;
   } finally {
     await ctx.close();

@@ -1,8 +1,10 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { gunzipSync } from 'node:zlib';
-import { resolveCodingSystemId, mappingTouchesTestMap, continueTerminologyIngestJob, continueRefusal, type AppContext } from '@openldr/bootstrap';
-import { appError, redact } from '@openldr/core';
-import { FACILITY_REGISTRY_SYSTEM } from '@openldr/db';
+import {
+  resolveCodingSystemId, mappingTouchesTestMap, continueTerminologyIngestJob, continueRefusal, createTermMapping,
+  isFacilityTarget, assertFacilityMappingSemantic, termMappingInputSchema, type AppContext,
+} from '@openldr/bootstrap';
+import { redact } from '@openldr/core';
 import { z } from 'zod';
 import { actorFromRequest, recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
@@ -220,11 +222,8 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
   });
 
   // ── Term Mappings ─────────────────────────────────────────────────────────
-  const mappingInput = z.object({
-    toSystem: z.string().min(1), toCode: z.string().min(1), toDisplay: z.string().nullish(),
-    mapType: z.enum(['SAME-AS', 'NARROWER-THAN', 'BROADER-THAN', 'RELATED-TO', 'UNMAPPED-FROM']),
-    relationship: z.string().nullish(), owner: z.string().nullish(), isActive: z.boolean(),
-  });
+  // The same schema `openldr terminology mapping add` is checked against (bootstrap term-mappings.ts).
+  const mappingInput = termMappingInputSchema;
   const mappingUpdateInput = mappingInput.extend({ fromSystem: z.string().min(1), fromCode: z.string().min(1) });
 
   app.get('/api/terminology/terms/:system/:code/mappings', async (req, reply) => {
@@ -245,29 +244,10 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
     try {
       const system = decodeURIComponent((req.params as { system: string; code: string }).system);
       const code = decodeURIComponent((req.params as { system: string; code: string }).code);
-      const input = { fromSystem: system, fromCode: code, ...parsed.data, toDisplay: parsed.data.toDisplay ?? null };
-      const created = isFacilityTarget(parsed.data)
-        ? await admin.termMappings.saveExclusive(input)
-        : { ...await admin.termMappings.create(input), superseded: [] as string[] };
-      // Task 6: a facility mapping just changed what an observed string resolves to, so the
-      // report-facing dimension is now stale. Enqueue rather than rebuild inline — same reasoning
-      // as facilities-routes.ts's Task 5 calls: a rebuild talks to the EXTERNAL warehouse, and this
-      // mutation must not fail because that warehouse hiccuped. Scoped with `isFacilityTarget`: this
-      // route is shared with generic terminology curation, and a LOINC/ICD-10 mapping has no bearing
-      // on the facility dimension. Wrapped and placed before `recordAudit` for the same reason as
-      // facilities-routes.ts — `recordAudit` is itself deliberately contained, so an unwrapped throw
-      // here would both 500 an already-committed create and skip the audit write below it. Logged
-      // rather than swallowed silently: a lost enqueue means a permanently stale dimension.
-      if (isFacilityTarget(parsed.data)) {
-        try {
-          await ctx.facilityJobs.enqueue({ kind: 'facility-map-rebuild', requestedBy: actorFromRequest(req).actorId });
-        } catch (err) {
-          ctx.logger.error({ err, mappingId: created.mapping.id }, 'failed to enqueue a facility-map-rebuild job after saving a facility mapping');
-        }
-      }
-      // Test mapping spec 4.3: a mapping into the catalog, or a catalog test's LOINC link, changes test_map.
-      if (mappingTouchesTestMap(system, parsed.data.toSystem)) void ctx.testMapping.requestRebuild();
-      await recordAudit(ctx, req, { action: 'term_mapping.create', entityType: 'term_mapping', entityId: created.mapping.id, before: null, after: created.mapping, metadata: { draftCreated: created.draftCreated, superseded: created.superseded } });
+      // createTermMapping writes, queues the facility rebuild for a facility mapping, asks for a test
+      // map rebuild for a catalog mapping, and records the audit entry (with `superseded`). The CLI
+      // calls the same function.
+      const created = await createTermMapping(ctx, actorFromRequest(req), system, code, parsed.data);
       reply.code(201);
       // The response shape is unchanged (`{ mapping, draftCreated }`, what studio's
       // `createTermMapping` reads) — `superseded` is an operator-accountability fact and belongs on
@@ -602,43 +582,8 @@ function statusFilter(status: string | string[] | undefined): string[] | undefin
   return list.length ? list : undefined;
 }
 
-/** Whether this mapping write TARGETS the facility registry — the only coding system the two rules
- *  below apply to. Every other system keeps the full five-value `MapType` vocabulary and may hold
- *  as many active mappings per source term as an operator curates. */
-function isFacilityTarget(input: { toSystem: string }): boolean {
-  return input.toSystem === FACILITY_REGISTRY_SYSTEM;
-}
-
-/**
- * facilities-phase-0 Task 11 — domain-layer enforcement of the mapping semantic the facility
- * resolver actually honours.
- *
- * `resolveObservedFacilities` (packages/bootstrap/src/facility-reconcile.ts) resolves ONLY through
- * `map_type = 'SAME-AS'`; a NARROWER-THAN/RELATED-TO/etc mapping onto a registry facility is
- * accepted, stored, shown in the mapping list, and then silently resolves to nothing. The
- * Facilities Observed tab's dialog already defaults to SAME-AS — but a default in a dialog is not
- * enforcement, and this route is reachable without it.
- *
- * ⚠ Written as "anything that is not exactly SAME-AS", NOT as an enumeration of the four other
- * `MapType` values. `term_mappings.map_type` has no CHECK constraint and `reference-apply.ts`
- * round-trips arbitrary values in from central sync (`'equivalent'`, a FHIR equivalence code and
- * not a `MapType` at all, appears in existing tests) — an enumeration would let every value nobody
- * thought of through. The zod schema on these two routes happens to narrow `mapType` to the five
- * known values before this runs, so today the check only ever sees those; the inequality is how it
- * stays correct if that schema is ever widened, not a claim that it currently sees more.
- *
- * ⛔ Existing non-SAME-AS rows are NOT touched by this — nothing here deactivates one. They stay
- * active and simply do not resolve.
- */
-function assertFacilityMappingSemantic(input: { toSystem: string; mapType: string }): void {
-  if (!isFacilityTarget(input)) return;
-  if (input.mapType !== 'SAME-AS') {
-    throw appError('FAC0010', {
-      message: `facility resolution requires map_type SAME-AS, got ${input.mapType}`,
-      details: { toSystem: input.toSystem, mapType: input.mapType },
-    });
-  }
-}
+// isFacilityTarget and assertFacilityMappingSemantic live in @openldr/bootstrap (term-mappings.ts), so
+// `openldr terminology mapping add` refuses the same facility mappings with the same FAC0010.
 
 function mapErr(err: unknown, reply: FastifyReply) {
   if (isAdminError(err)) {

@@ -19,6 +19,8 @@ vi.mock('@openldr/bootstrap', async () => {
     ALL_TYPE_SETTINGS: actual.ALL_TYPE_SETTINGS,
     readHoursCell: actual.readHoursCell,
     catalogUpdateAudit: actual.catalogUpdateAudit,
+    catalogCreateAudit: actual.catalogCreateAudit,
+    catalogLabSettingsAudit: actual.catalogLabSettingsAudit,
     recordAuditEvent: mocks.recordAuditEvent,
   };
 });
@@ -26,7 +28,7 @@ vi.mock('@openldr/bootstrap', async () => {
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { formatResultParams, readResultParamsFile, runTestCatalogList, runTestCatalogParams, runTestCatalogSet } from './test-catalog';
+import { formatResultParams, readResultParamsFile, runTestCatalogAdd, runTestCatalogLab, runTestCatalogList, runTestCatalogParams, runTestCatalogSet } from './test-catalog';
 
 const TEST = {
   code: 'HIVVL', testCode: 'HIVVL', display: 'HIV viral load', shortName: 'VL', category: 'MOL',
@@ -339,5 +341,160 @@ describe('openldr test-catalog set', () => {
     expect(update.mock.calls[0][1].expectedTatHours).toBe(-2);
     expect(err.join('')).toContain('must be a positive number of hours');
     expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('openldr test-catalog add', () => {
+  let out: string[];
+  let err: string[];
+
+  beforeEach(() => {
+    out = [];
+    err = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation((s) => { out.push(String(s)); return true; });
+    vi.spyOn(process.stderr, 'write').mockImplementation((s) => { err.push(String(s)); return true; });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    mocks.createAppContext.mockReset();
+    mocks.recordAuditEvent.mockReset();
+  });
+
+  function withCatalog() {
+    const create = vi.fn(async (input: Record<string, unknown>) => ({
+      code: 'tst-0123456789abcdef', shortName: null, category: null, loinc: null, specimenTypes: [], resultParams: [], codings: [],
+      active: true, expectedTatHours: null, criticalTatHours: null, requiresVerification: false, ...input,
+    }));
+    const close = vi.fn().mockResolvedValue(undefined);
+    mocks.createAppContext.mockResolvedValue({ testCatalog: { create }, close });
+    return { create, close };
+  }
+
+  it('sends only the fields given to the same create the route calls, prints the id, and audits the create', async () => {
+    const { create, close } = withCatalog();
+    expect(await runTestCatalogAdd({ testCode: ' HGB ', display: ' Haemoglobin ', category: 'HAEM', expectedTat: '4', json: false })).toBe(0);
+    expect(create).toHaveBeenCalledWith({ testCode: 'HGB', display: 'Haemoglobin', category: 'HAEM', expectedTatHours: 4 });
+    expect(out.join('')).toBe('id\ttst-0123456789abcdef\nTest code\tHGB\nname\tHaemoglobin\n');
+    expect(mocks.recordAuditEvent.mock.calls[0][1]).toMatchObject({ actorType: 'cli' });
+    expect(mocks.recordAuditEvent.mock.calls[0][2]).toMatchObject({
+      action: 'test_catalog.create', entityType: 'test_catalog', entityId: 'tst-0123456789abcdef', before: null, metadata: { testCode: 'HGB' },
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a blank code or name, and a bad flag value, before opening a context', async () => {
+    expect(await runTestCatalogAdd({ testCode: ' ', display: 'X', json: false })).toBe(1);
+    expect(await runTestCatalogAdd({ testCode: 'X', display: ' ', json: false })).toBe(1);
+    expect(await runTestCatalogAdd({ testCode: 'X', display: 'X', criticalTat: 'soon', json: false })).toBe(1);
+    expect(await runTestCatalogAdd({ testCode: 'X', display: 'X', requiresVerification: 'maybe', json: false })).toBe(1);
+    expect(err.join('')).toBe([
+      'test-catalog add failed: --test-code needs a code\n',
+      'test-catalog add failed: --display needs a name\n',
+      'test-catalog add failed: --critical-tat must be a number of hours, or none to clear it, not "soon"\n',
+      'test-catalog add failed: --requires-verification must be true or false, not "maybe"\n',
+    ].join(''));
+    expect(mocks.createAppContext).not.toHaveBeenCalled();
+  });
+
+  it('picks --specimens from the specimen type list the sheet offers, and refuses one not on it', async () => {
+    const { create } = withCatalog();
+    const BLD = { system: 'urn:openldr:cs:local', code: 'BLD', display: 'Blood' };
+    const options = vi.fn().mockResolvedValue({ specimenTypes: [BLD, { system: 'urn:openldr:cs:local', code: 'UR', display: 'Urine' }] });
+    mocks.createAppContext.mockResolvedValue({ testCatalog: { create, options }, close: vi.fn().mockResolvedValue(undefined) });
+    expect(await runTestCatalogAdd({ testCode: 'HGB', display: 'Haemoglobin', specimens: 'BLD', json: false })).toBe(0);
+    expect(create).toHaveBeenCalledWith({ testCode: 'HGB', display: 'Haemoglobin', specimenTypes: [{ system: 'urn:openldr:cs:local', code: 'BLD' }] });
+    expect(await runTestCatalogAdd({ testCode: 'HGB', display: 'Haemoglobin', specimens: 'CSF', json: false })).toBe(1);
+    expect(err.join('')).toContain('Specimen CSF is not in the specimen type list.');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the service's refusal and records nothing", async () => {
+    const { create } = withCatalog();
+    create.mockRejectedValue(new Error('Test code HGB is already in the catalog.'));
+    expect(await runTestCatalogAdd({ testCode: 'HGB', display: 'Haemoglobin', json: true })).toBe(1);
+    expect(JSON.parse(out.join(''))).toEqual({ error: 'Test code HGB is already in the catalog.' });
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('openldr test-catalog lab', () => {
+  let out: string[];
+  let err: string[];
+  const BLD = { system: 'urn:openldr:cs:local', code: 'BLD' };
+  const UR = { system: 'urn:openldr:cs:local', code: 'UR' };
+  const stored = { ...TEST, code: 'tst-0123456789abcdef', testCode: 'HIVVL', specimenTypes: [BLD, UR] };
+
+  beforeEach(() => {
+    out = [];
+    err = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation((s) => { out.push(String(s)); return true; });
+    vi.spyOn(process.stderr, 'write').mockImplementation((s) => { err.push(String(s)); return true; });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    mocks.createAppContext.mockReset();
+    mocks.recordAuditEvent.mockReset();
+  });
+
+  function withTest(test: Record<string, unknown> = stored) {
+    const setLabFields = vi.fn(async (_code: string, input: Record<string, unknown>) => ({ ...test, lab: { ...(test.lab as object), ...input } }));
+    const resolve = vi.fn().mockResolvedValue(test);
+    const close = vi.fn().mockResolvedValue(undefined);
+    mocks.createAppContext.mockResolvedValue({ testCatalog: { resolve, setLabFields }, close });
+    return { setLabFields, resolve, close };
+  }
+
+  it('sends only the fields given, by the id the typed code finds, and audits the lab settings', async () => {
+    const { setLabFields, resolve, close } = withTest();
+    expect(await runTestCatalogLab('HIVVL', { specimens: 'UR', json: false })).toBe(0);
+    expect(resolve).toHaveBeenCalledWith('HIVVL');
+    expect(setLabFields).toHaveBeenCalledWith('tst-0123456789abcdef', { specimenTypes: [UR] });
+    expect(out.join('')).toBe('on at this lab\tyes\nlocal name\tnone\nspecimens\tUR\n');
+    expect(mocks.recordAuditEvent.mock.calls[0][1]).toMatchObject({ actorType: 'cli' });
+    expect(mocks.recordAuditEvent.mock.calls[0][2]).toMatchObject({
+      action: 'test_catalog.lab_settings', entityId: 'tst-0123456789abcdef', before: TEST.lab, after: { specimenTypes: [UR] },
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads none as clearing the local name and catalog as the whole catalog list', async () => {
+    const { setLabFields } = withTest();
+    expect(await runTestCatalogLab('HIVVL', { localDisplay: 'none', specimens: 'catalog', json: false })).toBe(0);
+    expect(setLabFields).toHaveBeenCalledWith('tst-0123456789abcdef', { localDisplay: null, specimenTypes: null });
+    expect(out.join('')).toContain('specimens\tthe catalog list\n');
+  });
+
+  it('reads --specimens none as an empty list, which is not the catalog list', async () => {
+    const { setLabFields } = withTest();
+    expect(await runTestCatalogLab('HIVVL', { specimens: 'none', json: false })).toBe(0);
+    expect(setLabFields).toHaveBeenCalledWith('tst-0123456789abcdef', { specimenTypes: [] });
+    expect(out.join('')).toContain('specimens\tnone\n');
+  });
+
+  it('accepts system|code to pick between two specimens with the same code', async () => {
+    const other = { system: 'urn:other:cs', code: 'UR' };
+    const { setLabFields } = withTest({ ...stored, specimenTypes: [BLD, UR, other] });
+    expect(await runTestCatalogLab('HIVVL', { specimens: 'UR', json: false })).toBe(1);
+    expect(err.join('')).toContain('UR is in more than one system on this test (urn:openldr:cs:local, urn:other:cs). Give it as system|code.');
+    expect(await runTestCatalogLab('HIVVL', { specimens: 'urn:other:cs|UR, BLD', json: false })).toBe(0);
+    expect(setLabFields).toHaveBeenCalledWith('tst-0123456789abcdef', { specimenTypes: [other, BLD] });
+  });
+
+  it('refuses a specimen not on the catalog list, an unknown test, and nothing to change', async () => {
+    withTest();
+    expect(await runTestCatalogLab('HIVVL', { specimens: 'CSF', json: false })).toBe(1);
+    expect(err.join('')).toContain("Specimen CSF is not on this test's catalog list. A lab can narrow the list but not add to it.");
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    withTest().resolve.mockResolvedValue(null);
+    expect(await runTestCatalogLab('NOPE', { localDisplay: 'x', json: false })).toBe(1);
+    expect(err.join('')).toContain('no such test: NOPE');
+    mocks.createAppContext.mockReset();
+    expect(await runTestCatalogLab('HIVVL', { json: false })).toBe(1);
+    expect(await runTestCatalogLab('HIVVL', { specimens: ' , ', json: false })).toBe(1);
+    expect(err.join('')).toContain('give at least one of --local-display or --specimens');
+    expect(err.join('')).toContain('--specimens needs specimen codes, catalog, or none');
+    expect(mocks.createAppContext).not.toHaveBeenCalled();
   });
 });

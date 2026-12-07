@@ -300,4 +300,4 @@ Les images utilisent un dossier d'exercice généré distinct. Ne considérez pa
 
 ## Guides associés
 
-[Connecteurs](/docs/connectors) décrit les destinations des plugins. [Formulaires](/docs/forms) décrit l'édition des formulaires. [Cartes et panneaux de plugins](/docs/plugin-sites) décrit les emplacements facultatifs des plugins.
+[Connecteurs](/docs/connectors) décrit les destinations des plugins. [Formulaires](/docs/forms) décrit l'édition des formulaires. [Cartes et panneaux de plugins](/docs/plugin-sites) décrit les emplacements facultatifs des plugins. Les registres se listent, s'ajoutent et se modifient aussi en ligne de commande avec `openldr market registry list`, `add` et `set`. La page CLI du site web les décrit.

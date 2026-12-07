@@ -8,6 +8,11 @@ import {
   type RegistrySource,
 } from '@openldr/marketplace';
 import { createRegistryStore, type InternalSchema, type RegistryRecord } from '@openldr/db';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import type { AuditStore } from '@openldr/audit';
+import type { Logger } from '@openldr/core';
+import { recordAuditEvent, type AuditActor } from './record-audit';
 
 // The marketplace registries, read the same way by the server's Browse routes and the CLI's
 // `market browse` and `market add`. One place chooses a registry's source and reads its list, so the
@@ -111,3 +116,67 @@ export function createMarketplaceRegistries(deps: MarketplaceRegistriesDeps) {
 }
 
 export type MarketplaceRegistries = ReturnType<typeof createMarketplaceRegistries>;
+
+// ── Adding and changing a registry ──
+// Studio's POST and PUT /api/marketplace/registries and `openldr market registry add | set` call
+// these. A registry is a source of installable code, so each change is audited. A local registry's
+// location is stored as typed: the server resolves a relative one against
+// MARKETPLACE_LOCAL_REGISTRY_ROOT when it reads it, never against where the CLI runs.
+
+export const registryInputSchema = z.object({
+  name: z.string().min(1), kind: z.enum(['local', 'http']), location: z.string().min(1), enabled: z.boolean().optional(),
+});
+export const registryPatchSchema = z.object({
+  name: z.string().min(1).optional(), kind: z.enum(['local', 'http']).optional(),
+  location: z.string().min(1).optional(), enabled: z.boolean().optional(),
+});
+
+export class RegistryInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RegistryInputError';
+  }
+}
+
+export class UnknownRegistryError extends Error {
+  constructor(readonly id: string) {
+    super('registry not found');
+    this.name = 'UnknownRegistryError';
+  }
+}
+
+interface RegistryWriteContext { internalDb: Kysely<InternalSchema>; audit: AuditStore; logger: Logger }
+
+function issues(error: z.ZodError): string {
+  return error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ');
+}
+
+export async function createRegistry(ctx: RegistryWriteContext, actor: AuditActor, body: unknown): Promise<RegistryRecord> {
+  const p = registryInputSchema.safeParse(body);
+  if (!p.success) throw new RegistryInputError(issues(p.error));
+  const store = createRegistryStore(ctx.internalDb);
+  const id = randomUUID();
+  await store.create({ id, ...p.data });
+  await recordAuditEvent(ctx, actor, {
+    action: 'marketplace.registry.create', entityType: 'marketplace.registry', entityId: id,
+    metadata: { name: p.data.name, kind: p.data.kind, location: p.data.location, enabled: p.data.enabled ?? true },
+  });
+  const created = await store.get(id);
+  if (!created) throw new Error('the registry was created but cannot be read back');
+  return created;
+}
+
+export async function updateRegistry(ctx: RegistryWriteContext, actor: AuditActor, id: string, body: unknown): Promise<RegistryRecord> {
+  const p = registryPatchSchema.safeParse(body);
+  if (!p.success) throw new RegistryInputError(issues(p.error));
+  const store = createRegistryStore(ctx.internalDb);
+  if (!(await store.get(id))) throw new UnknownRegistryError(id);
+  await store.update(id, p.data);
+  await recordAuditEvent(ctx, actor, {
+    action: 'marketplace.registry.update', entityType: 'marketplace.registry', entityId: id,
+    metadata: { fields: Object.keys(p.data), ...p.data },
+  });
+  const updated = await store.get(id);
+  if (!updated) throw new UnknownRegistryError(id);
+  return updated;
+}

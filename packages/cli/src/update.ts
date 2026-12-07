@@ -52,7 +52,7 @@ export function renderUpdateCheck(state: UpdateState, opts: { json: boolean }): 
 
   const lines = [`running:   ${state.running}`];
   if (verdict.kind === 'check_off') {
-    lines.push('update check is disabled (Studio: Settings → General)');
+    lines.push('update check is disabled. Turn it on with "openldr settings update-check on" or in Studio: Settings → General.');
     return { text: lines.join('\n'), code };
   }
   // ⛔ Not printed for no_update_found. The cached version is OLDER than the running one there,

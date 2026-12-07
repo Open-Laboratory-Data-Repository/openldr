@@ -1,10 +1,10 @@
 import { basename, join } from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '@openldr/bootstrap';
-import { CE_VERSION, createMarketplaceRegistries, installMarketplaceBundle, readPluginSites, updatePluginSite, PluginSitesError, PluginStillStopping, ActiveVersionRemoval, PackRemovalError, REMOVE_NEEDS_ROLES_MANAGE, REMOVE_KEEPS, type RemoveKeep } from '@openldr/bootstrap';
+import { CE_VERSION, createMarketplaceRegistries, installMarketplaceBundle, readPluginSites, updatePluginSite, PluginSitesError, PluginStillStopping, ActiveVersionRemoval, PackRemovalError, REMOVE_NEEDS_ROLES_MANAGE, REMOVE_KEEPS, type RemoveKeep, createRegistry, updateRegistry, RegistryInputError, UnknownRegistryError } from '@openldr/bootstrap';
 import {
   verifyBundle, readGrant, isCompatible, readBundle, UnreadableManifestError, requiredNewerCe,
   type RegistrySource, type Capability,
@@ -14,7 +14,7 @@ import {
 import { createRegistryStore, type RegistryRecord } from '@openldr/db';
 import { redact } from '@openldr/core';
 import { requireCapability } from './rbac';
-import { recordAudit } from './audit-helper';
+import { actorFromRequest, recordAudit } from './audit-helper';
 
 const VIEW = { preHandler: requireCapability('marketplace.view') };
 
@@ -266,35 +266,28 @@ export function registerMarketplaceRoutes(app: FastifyInstance<any, any, any, an
   });
 
   // ── Registries CRUD (DB-backed marketplace sources) ──
-  const regInput = z.object({ name: z.string().min(1), kind: z.enum(['local', 'http']), location: z.string().min(1), enabled: z.boolean().optional() });
-  const regPatch = z.object({ name: z.string().min(1).optional(), kind: z.enum(['local', 'http']).optional(), location: z.string().min(1).optional(), enabled: z.boolean().optional() });
 
   app.get('/api/marketplace/registries', VIEW, async () => registries.list());
 
+  // `openldr market registry add | set` calls the same two functions.
   app.post('/api/marketplace/registries', MANAGE, async (req, reply) => {
-    const p = regInput.safeParse(req.body);
-    if (!p.success) { reply.code(400); return { error: 'invalid registry' }; }
-    const id = randomUUID();
-    await registries.create({ id, ...p.data });
-    // Audit: a registry is a SOURCE of installable code — adding one is security-relevant.
-    await recordAudit(ctx, req, {
-      action: 'marketplace.registry.create', entityType: 'marketplace.registry', entityId: id,
-      metadata: { name: p.data.name, kind: p.data.kind, location: p.data.location, enabled: p.data.enabled ?? true },
-    });
-    return registries.get(id);
+    try {
+      return await createRegistry(ctx, actorFromRequest(req), req.body);
+    } catch (err) {
+      if (err instanceof RegistryInputError) { reply.code(400); return { error: 'invalid registry' }; }
+      throw err;
+    }
   });
 
   app.put('/api/marketplace/registries/:id', MANAGE, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const p = regPatch.safeParse(req.body);
-    if (!p.success) { reply.code(400); return { error: 'invalid patch' }; }
-    if (!(await registries.get(id))) { reply.code(404); return { error: 'registry not found' }; }
-    await registries.update(id, p.data);
-    await recordAudit(ctx, req, {
-      action: 'marketplace.registry.update', entityType: 'marketplace.registry', entityId: id,
-      metadata: { fields: Object.keys(p.data), ...p.data },
-    });
-    return registries.get(id);
+    try {
+      return await updateRegistry(ctx, actorFromRequest(req), id, req.body);
+    } catch (err) {
+      if (err instanceof RegistryInputError) { reply.code(400); return { error: 'invalid patch' }; }
+      if (err instanceof UnknownRegistryError) { reply.code(404); return { error: 'registry not found' }; }
+      throw err;
+    }
   });
 
   app.delete('/api/marketplace/registries/:id', MANAGE, async (req) => {

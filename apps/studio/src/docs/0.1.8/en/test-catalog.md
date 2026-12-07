@@ -716,4 +716,4 @@ Retiring a test hides it from the default active list. It can be restored. Catal
 
 ## Related guides
 
-[Terminology](/docs/terminology) explains configured code lists. [Facilities](/docs/facilities) explains facility codes. [Start here](/docs/start-here) explains installed and development CLI use. [Lab setup](/docs/lab-setup) explains critical limits and what the lab module is.
+[Terminology](/docs/terminology) explains configured code lists. [Facilities](/docs/facilities) explains facility codes. [Start here](/docs/start-here) explains installed and development CLI use. [Lab setup](/docs/lab-setup) explains critical limits and what the lab module is. A test is also added from the command line with `openldr test-catalog add`, and this lab's local name and specimens are set with `openldr test-catalog lab`. The website's CLI page describes them.

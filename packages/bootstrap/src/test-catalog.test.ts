@@ -381,6 +381,31 @@ describe('test catalog: this lab', () => {
       .toBeNull();
   });
 
+  it('setLabFields writes only the fields given, so the switch and the other field stay', async () => {
+    const { catalog } = await buildCatalog();
+    await catalog.create({ testCode: 'HIVVL', display: 'HIV viral load', specimenTypes: [BLD, UR] });
+    // No row yet: the switch keeps its default.
+    const first = await catalog.setLabFields('HIVVL', { localDisplay: ' Viral load ' });
+    expect(first.lab).toEqual({ enabled: false, specimenTypes: null, localDisplay: 'Viral load' });
+    await catalog.setEnabled('HIVVL', true);
+    expect((await catalog.setLabFields('HIVVL', { specimenTypes: [UR] })).lab).toEqual({ enabled: true, specimenTypes: [UR], localDisplay: 'Viral load' });
+    // null clears a field, and is not the same as leaving it out.
+    expect((await catalog.setLabFields('HIVVL', { localDisplay: null })).lab).toEqual({ enabled: true, specimenTypes: [UR], localDisplay: null });
+    expect((await catalog.setLabFields('HIVVL', { specimenTypes: null })).lab.specimenTypes).toBeNull();
+    // An empty list is the lab taking none of the specimens, not the catalog list.
+    expect((await catalog.setLabFields('HIVVL', { specimenTypes: [] })).lab.specimenTypes).toEqual([]);
+  });
+
+  it('setLabFields keeps the narrowing rule and refuses an empty change or an unknown test', async () => {
+    const { catalog } = await buildCatalog();
+    await catalog.create({ testCode: 'HIVVL', display: 'HIV viral load', specimenTypes: [BLD, UR] });
+    await expect(catalog.setLabFields('HIVVL', { specimenTypes: [CSF] })).rejects.toMatchObject({
+      kind: 'invalid', message: "Specimen CSF is not on this test's catalog list. A lab can narrow the list but not add to it.",
+    });
+    await expect(catalog.setLabFields('HIVVL', {})).rejects.toMatchObject({ kind: 'invalid' });
+    await expect(catalog.setLabFields('NOPE', { localDisplay: 'x' })).rejects.toMatchObject({ kind: 'not-found' });
+  });
+
   it('refuses settings for a test not in the catalog', async () => {
     const { catalog } = await buildCatalog();
     await expect(catalog.setLabSettings('NOPE', { enabled: true, specimenTypes: null, localDisplay: null }))

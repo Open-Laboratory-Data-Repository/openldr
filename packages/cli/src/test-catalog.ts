@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { loadConfig } from '@openldr/config';
 import {
-  ALL_TYPE_SETTINGS, catalogChangeAction, catalogColumnMapSchema, catalogImportAudit, catalogUpdateAudit, catalogValueMapSchema, createAppContext,
+  ALL_TYPE_SETTINGS, catalogChangeAction, catalogCreateAudit, catalogLabSettingsAudit, type LabFieldsInput, type SpecimenCoding, catalogColumnMapSchema, catalogImportAudit, catalogUpdateAudit, catalogValueMapSchema, createAppContext,
   parseCatalogListQuery, parseResultParams, readCatalogImportFile, readHoursCell, recordAuditEvent, type CatalogTestInput,
   type CatalogColumnMap, type CatalogImportFile, type CatalogImportReport, type CatalogValueMap,
   type TestResultParam,
@@ -204,6 +204,152 @@ export async function runTestCatalogSet(code: string, opts: TestCatalogSetOpts):
         `critical TAT\t${after.criticalTatHours === null ? 'none' : `${after.criticalTatHours} h`}`,
         `requires verification\t${after.requiresVerification ? 'yes' : 'no'}`,
         `codings\t${after.codings.length === 0 ? 'none' : after.codings.map((c) => `${c.system} ${c.code} (${c.purpose})`).join(', ')}`,
+      ].join('\n') + '\n');
+    return 0;
+  } catch (err) {
+    return fail(redactError(err));
+  } finally {
+    await ctx.close();
+  }
+}
+
+export interface TestCatalogAddOpts {
+  testCode: string;
+  display: string;
+  shortName?: string;
+  category?: string;
+  loinc?: string;
+  /** Comma-separated codes from the specimen type list, as the sheet offers it. */
+  specimens?: string;
+  expectedTat?: string;
+  criticalTat?: string;
+  requiresVerification?: string;
+  json: boolean;
+}
+
+/** `openldr test-catalog add`: the CLI door to POST /api/test-catalog. It sends only the fields given to
+ *  the same create the route calls, so both doors refuse a central catalog, a Test code already used, an
+ *  unknown category and a bad LOINC code in the same words. --specimens sets the test's catalog specimen
+ *  list. Result parameters and codings are set afterwards with `params --set` and `set --codings`.
+ *  `test-catalog lab` can only narrow the specimen list for this lab, never add to it. */
+export async function runTestCatalogAdd(opts: TestCatalogAddOpts): Promise<number> {
+  const fail = (msg: string): number => {
+    if (opts.json) process.stdout.write(JSON.stringify({ error: msg }) + '\n');
+    else process.stderr.write(`test-catalog add failed: ${msg}\n`);
+    return 1;
+  };
+  const testCode = opts.testCode.trim();
+  if (!testCode) return fail('--test-code needs a code');
+  const display = opts.display.trim();
+  if (!display) return fail('--display needs a name');
+  const input: CatalogTestInput = { testCode, display };
+  if (opts.shortName !== undefined) input.shortName = opts.shortName;
+  if (opts.category !== undefined) input.category = opts.category;
+  if (opts.loinc !== undefined) input.loinc = opts.loinc;
+  if (opts.expectedTat !== undefined) {
+    const read = readTatFlag('--expected-tat', opts.expectedTat);
+    if (!read.ok) return fail(read.error);
+    input.expectedTatHours = read.value;
+  }
+  if (opts.criticalTat !== undefined) {
+    const read = readTatFlag('--critical-tat', opts.criticalTat);
+    if (!read.ok) return fail(read.error);
+    input.criticalTatHours = read.value;
+  }
+  if (opts.requiresVerification !== undefined) {
+    const key = opts.requiresVerification.trim().toLowerCase();
+    if (key !== 'true' && key !== 'false') return fail(`--requires-verification must be true or false, not "${opts.requiresVerification}"`);
+    input.requiresVerification = key === 'true';
+  }
+  const typed = opts.specimens?.split(',').map((t) => t.trim()).filter((t) => t !== '');
+  if (typed !== undefined && typed.length === 0) return fail('--specimens needs specimen codes');
+
+  const ctx = await createAppContext(loadConfig());
+  try {
+    if (typed !== undefined) {
+      const offered = (await ctx.testCatalog.options()).specimenTypes;
+      const picked = pickSpecimens(offered, typed, (c) => `Specimen ${c} is not in the specimen type list.`);
+      if (!picked.ok) return fail(picked.error);
+      input.specimenTypes = picked.list;
+    }
+    const created = await ctx.testCatalog.create(input);
+    await recordAuditEvent(ctx, cliActor(), catalogCreateAudit(created));
+    process.stdout.write(opts.json
+      ? JSON.stringify(created, null, 2) + '\n'
+      : `id\t${created.code}\nTest code\t${created.testCode}\nname\t${created.display}\n`);
+    return 0;
+  } catch (err) {
+    return fail(redactError(err));
+  } finally {
+    await ctx.close();
+  }
+}
+
+export interface TestCatalogLabOpts {
+  localDisplay?: string;
+  specimens?: string;
+  json: boolean;
+}
+
+/** Each typed specimen, matched by code to a list. `system|code` picks between two systems with the
+ *  same code. A code not on the list is refused here in the service's own words. */
+function pickSpecimens(
+  offered: SpecimenCoding[], typed: string[], notOffered: (code: string) => string,
+): { ok: true; list: SpecimenCoding[] } | { ok: false; error: string } {
+  const list: SpecimenCoding[] = [];
+  for (const entry of typed) {
+    const bar = entry.lastIndexOf('|');
+    const system = bar >= 0 ? entry.slice(0, bar).trim() : null;
+    const code = (bar >= 0 ? entry.slice(bar + 1) : entry).trim();
+    const found = offered.filter((s) => s.code === code && (system === null || s.system === system));
+    if (found.length === 0) return { ok: false, error: notOffered(code) };
+    if (found.length > 1) return { ok: false, error: `${code} is in more than one system on this test (${found.map((s) => s.system).join(', ')}). Give it as system|code.` };
+    list.push({ system: found[0].system, code: found[0].code });
+  }
+  return { ok: true, list };
+}
+
+/** `openldr test-catalog lab <code>`: the CLI door to the sheet's "This lab" local name and specimen
+ *  choices. <code> is a Test code or an id. It writes only the fields given, so it never undoes a switch
+ *  or a field changed meanwhile, and records the same audit entry as PUT /api/test-catalog/:code/lab.
+ *  Switching the test on or off stays with `test-catalog enable | disable`. Any install may run it. */
+export async function runTestCatalogLab(code: string, opts: TestCatalogLabOpts): Promise<number> {
+  const fail = (msg: string): number => {
+    if (opts.json) process.stdout.write(JSON.stringify({ error: msg }) + '\n');
+    else process.stderr.write(`test-catalog lab failed: ${msg}\n`);
+    return 1;
+  };
+  if (opts.localDisplay === undefined && opts.specimens === undefined) return fail('give at least one of --local-display or --specimens');
+  const typed = opts.specimens?.split(',').map((t) => t.trim()).filter((t) => t !== '');
+  if (typed !== undefined && typed.length === 0) return fail('--specimens needs specimen codes, catalog, or none');
+
+  const ctx = await createAppContext(loadConfig());
+  try {
+    const before = await ctx.testCatalog.resolve(code);
+    if (!before) return fail(`no such test: ${code}`);
+    const change: LabFieldsInput = {};
+    if (opts.localDisplay !== undefined) change.localDisplay = opts.localDisplay.trim().toLowerCase() === 'none' ? null : opts.localDisplay;
+    if (typed !== undefined) {
+      const word = typed.length === 1 ? typed[0].toLowerCase() : '';
+      // catalog follows the catalog's list (null). none is an empty list: the lab takes none of them.
+      if (word === 'catalog') change.specimenTypes = null;
+      else if (word === 'none') change.specimenTypes = [];
+      else {
+        const picked = pickSpecimens(before.specimenTypes, typed,
+          (c) => `Specimen ${c} is not on this test's catalog list. A lab can narrow the list but not add to it.`);
+        if (!picked.ok) return fail(picked.error);
+        change.specimenTypes = picked.list;
+      }
+    }
+    const after = await ctx.testCatalog.setLabFields(before.code, change);
+    await recordAuditEvent(ctx, cliActor(), catalogLabSettingsAudit(before.code, before.lab, after.lab));
+    const lab = after.lab;
+    process.stdout.write(opts.json
+      ? JSON.stringify(after, null, 2) + '\n'
+      : [
+        `on at this lab\t${lab.enabled ? 'yes' : 'no'}`,
+        `local name\t${lab.localDisplay ?? 'none'}`,
+        `specimens\t${lab.specimenTypes === null ? 'the catalog list' : lab.specimenTypes.length === 0 ? 'none' : lab.specimenTypes.map((s) => s.code).join(', ')}`,
       ].join('\n') + '\n');
     return 0;
   } catch (err) {
