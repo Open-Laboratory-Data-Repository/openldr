@@ -61,6 +61,24 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('button', { name: /Import/i })).toBeInTheDocument();
   });
 
+  it('refuses an imported JSON file that is not a dashboard export, and posts nothing', async () => {
+    let posted = false;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url: any, init: any) => {
+      if (String(url) === '/api/dashboards' && init?.method === 'POST') { posted = true; return Promise.resolve(new Response('{}', { status: 200 })); }
+      if (String(url) === '/api/dashboards') return Promise.resolve(new Response(JSON.stringify([{ id: 'd1', ownerId: null, name: 'Overview', layout: [], widgets: [], filters: [], refreshIntervalSec: 0, isDefault: true }]), { status: 200 }));
+      if (String(url).endsWith('/models')) return Promise.resolve(new Response('[]', { status: 200 }));
+      if (String(url) === '/api/config') return Promise.resolve(new Response(JSON.stringify({ dashboardSqlEnabled: false }), { status: 200 }));
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    });
+    const { container } = render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+    await screen.findByText('Overview');
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['{"queries":[]}'], 'queries.json', { type: 'application/json' });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(await screen.findByText('Import failed: not a dashboard export: name: a dashboard export has a text name')).toBeInTheDocument();
+    expect(posted).toBe(false);
+  });
+
   it('does NOT offer "Delete" outside of edit mode', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url: any) => {
       if (String(url) === '/api/dashboards') return Promise.resolve(new Response(JSON.stringify([{ id: 'd1', ownerId: null, name: 'Overview', layout: [], widgets: [], filters: [], refreshIntervalSec: 0, isDefault: true }]), { status: 200 }));
