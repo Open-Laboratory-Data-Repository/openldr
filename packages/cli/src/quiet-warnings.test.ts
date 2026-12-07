@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
+import { canRunOffThread } from '@openldr/plugins';
 import { QUIET_IMPORT, quietNodeArgs } from './quiet-warnings';
 
 // A static import, as the CLI's bundle has: node:wasi loads while the graph links.
@@ -26,5 +27,9 @@ describe('quietNodeArgs', () => {
   it('is a data URL, so it needs no file beside the entry', () => {
     expect(QUIET_IMPORT.startsWith('data:text/javascript,')).toBe(true);
     expect(quietNodeArgs()).toEqual(['--import', QUIET_IMPORT]);
+  });
+
+  it('still lets a plugin call run on a worker, so plugins that use CE work from the CLI', () => {
+    expect(canRunOffThread(quietNodeArgs())).toBe(true);
   });
 });

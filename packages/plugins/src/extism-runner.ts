@@ -1,3 +1,4 @@
+import { QUIET_IMPORT } from './quiet-wasi';
 import createPlugin from '@extism/extism';
 import type { CurrentPlugin } from '@extism/extism';
 import { HOST_FN_MAX_BYTES, type HostFn, type PluginRunner, type RunOptions } from './runner';
@@ -50,10 +51,18 @@ const LOADER_FLAGS = ['--import', '--require', '-r', '--loader', '--experimental
 /**
  * Whether a plugin call can run on a worker thread in this process. Not when the process was
  * started with a loader flag: the SDK's worker inherits it, and under `tsx` that crashes the whole
- * process (apps/server/dev.mjs says why). The server, the standalone and the CLI start clean.
+ * process (apps/server/dev.mjs says why). The server and the standalone start clean. A CLI process
+ * the server starts has one preload, QUIET_IMPORT, which only hides the WASI notice and is safe in
+ * a worker, so that exact preload does not count.
  */
 export function canRunOffThread(execArgv: readonly string[] = process.execArgv): boolean {
-  return !execArgv.some((arg) => LOADER_FLAGS.some((flag) => arg === flag || arg.startsWith(`${flag}=`)));
+  for (let i = 0; i < execArgv.length; i++) {
+    const arg = execArgv[i];
+    if (arg === `--import=${QUIET_IMPORT}`) continue;
+    if (arg === '--import' && execArgv[i + 1] === QUIET_IMPORT) { i++; continue; }
+    if (LOADER_FLAGS.some((flag) => arg === flag || arg.startsWith(`${flag}=`))) return false;
+  }
+  return true;
 }
 
 /**
