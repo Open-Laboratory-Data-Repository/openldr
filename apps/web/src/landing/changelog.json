@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-12-06",
+  "generatedAt": "2026-12-07",
   "days": [
+    {
+      "date": "2026-12-07",
+      "version": null,
+      "entries": [
+        {
+          "hash": "f5b032d86",
+          "type": "fix",
+          "scope": "terminology",
+          "title": "Switch a code system on when its distribution import finishes"
+        }
+      ]
+    },
     {
       "date": "2026-12-06",
       "version": null,
