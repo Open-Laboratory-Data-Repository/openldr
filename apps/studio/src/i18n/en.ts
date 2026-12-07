@@ -2917,6 +2917,8 @@ export const en = {
     creating: 'Creating dashboard…',
     created: 'Created dashboard: {{name}}',
     createFailed: 'Could not create dashboard: {{error}}',
+    importFailed: 'Import failed: {{error}}',
+    loadFailed: 'Could not load the dashboards. Reload the page to try again.',
     waitForSave: 'Wait for your changes to save before creating another dashboard.',
     newDashboard: 'New dashboard',
     rename: 'Rename',

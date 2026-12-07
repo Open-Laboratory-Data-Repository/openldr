@@ -516,7 +516,7 @@ Une pastille de variable rouge au-dessus du SQL veut dire que la variable ne peu
 Le menu à trois points propose **Exporter** et **Importer**, en consultation comme en modification.
 
 - **Exporter** télécharge le tableau de bord en fichier JSON nommé d'après lui, par exemple `Nouveau_tableau_de_bord.json`.
-- **Importer** lit un tel fichier et l'ajoute comme nouveau tableau de bord. Il n'en remplace jamais un. Si le nom est déjà pris, il ajoute un numéro. Un fichier sans `name` texte et sans liste `widgets` est refusé avec `Import failed: not a dashboard export`, si bien qu'un autre fichier JSON ne devient jamais un tableau de bord vide.
+- **Importer** lit un tel fichier et l'ajoute comme nouveau tableau de bord. Il n'en remplace jamais un. Si le nom est déjà pris, il ajoute un numéro. Un fichier sans `name` texte et sans liste `widgets` est refusé. Une notification dans le coin de l'écran indique que ce n'est pas un export de tableau de bord, si bien qu'un autre fichier JSON ne devient jamais un tableau de bord vide.
 
 Servez-vous-en pour :
 

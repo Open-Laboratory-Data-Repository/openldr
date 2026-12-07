@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, waitFor, screen, fireEvent, act } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { toast } from 'sonner';
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() }, Toaster: () => null }));
 // These tests act as an editor: the menu offers Edit, Rename, New and Import only with the
 // permissions (roles part 2, review DS2).
 vi.mock('../auth/AuthProvider', async (orig) => ({
@@ -10,7 +13,11 @@ vi.mock('../auth/AuthProvider', async (orig) => ({
 import { DashboardPage } from './DashboardPage';
 import { useDashboardStore } from './store';
 
-beforeEach(() => useDashboardStore.setState({ current: null, editing: false, dirty: false }));
+beforeEach(() => {
+  useDashboardStore.setState({ current: null, editing: false, dirty: false });
+  vi.mocked(toast.success).mockClear();
+  vi.mocked(toast.error).mockClear();
+});
 afterEach(() => vi.restoreAllMocks());
 
 // Radix DropdownMenu opens on pointerDown in jsdom, with a keyboard fallback (matches the
@@ -75,8 +82,22 @@ describe('DashboardPage', () => {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['{"queries":[]}'], 'queries.json', { type: 'application/json' });
     fireEvent.change(input, { target: { files: [file] } });
-    expect(await screen.findByText('Import failed: not a dashboard export: name: a dashboard export has a text name')).toBeInTheDocument();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Import failed: not a dashboard export: name: a dashboard export has a text name'));
+    expect(screen.queryByText(/Import failed/)).toBeNull();
     expect(posted).toBe(false);
+  });
+
+  it('says a failed dashboards load in a toast, and the page says it could not load', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url: any) => {
+      if (String(url) === '/api/dashboards') return Promise.resolve(new Response(JSON.stringify({ error: 'Offline' }), { status: 503 }));
+      if (String(url) === '/api/config') return Promise.resolve(new Response(JSON.stringify({ dashboardSqlEnabled: false }), { status: 200 }));
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    });
+    // StrictMode runs the load effect twice in development; one failure still toasts once.
+    render(<StrictMode><MemoryRouter><DashboardPage /></MemoryRouter></StrictMode>);
+    expect(await screen.findByText('Could not load the dashboards. Reload the page to try again.')).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('No dashboards yet.')).toBeNull();
   });
 
   it('does NOT offer "Delete" outside of edit mode', async () => {
@@ -134,7 +155,8 @@ describe('creating another dashboard', () => {
     await waitFor(() => expect(useDashboardStore.getState().current?.name).toBe('New dashboard (2)'));
     expect(useDashboardStore.getState().current?.widgets).toEqual([]);
     expect(useDashboardStore.getState().editing).toBe(true);
-    expect(screen.getByRole('status')).toHaveTextContent('New dashboard (2)');
+    expect(toast.success).toHaveBeenCalledWith('Created dashboard: New dashboard (2)');
+    expect(screen.queryByText('Created dashboard: New dashboard (2)')).toBeNull();
   });
 
   it('keeps unsaved edits and disables creation until they are saved', async () => {
@@ -157,13 +179,14 @@ describe('creating another dashboard', () => {
     await screen.findByText('New dashboard');
     openDashboardMenu();
     fireEvent.click(await screen.findByRole('menuitem', { name: 'New dashboard' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not create dashboard/);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Could not create dashboard/)));
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(useDashboardStore.getState().current?.id).toBe('d1');
     fail = false;
     openDashboardMenu();
     fireEvent.click(await screen.findByRole('menuitem', { name: 'New dashboard' }));
     await waitFor(() => expect(useDashboardStore.getState().current?.name).toBe('New dashboard (2)'));
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('Created dashboard: New dashboard (2)');
   });
 
   it('disables repeated creation while the request is pending', async () => {
@@ -196,7 +219,7 @@ it('retains edits made while dashboard creation is pending', async () => {
   fireEvent.click(await screen.findByRole('menuitem', { name: 'New dashboard' }));
   act(() => useDashboardStore.getState().rename('Edited while waiting'));
   finish(Response.json(JSON.parse(body)));
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('New dashboard (2)'));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Created dashboard: New dashboard (2)'));
   expect(useDashboardStore.getState().current?.name).toBe('Edited while waiting');
   expect(useDashboardStore.getState().dirty).toBe(true);
 });

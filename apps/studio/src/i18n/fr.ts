@@ -2808,6 +2808,8 @@ export const fr: EnShape = {
     creating: 'Création du tableau de bord…',
     created: 'Tableau de bord créé : {{name}}',
     createFailed: 'Impossible de créer le tableau de bord : {{error}}',
+    importFailed: "Échec de l'importation : {{error}}",
+    loadFailed: 'Impossible de charger les tableaux de bord. Rechargez la page pour réessayer.',
     waitForSave: "Attendez la fin de l'enregistrement avant de créer un autre tableau de bord.",
     newDashboard: 'Nouveau tableau de bord',
     rename: 'Renommer',
