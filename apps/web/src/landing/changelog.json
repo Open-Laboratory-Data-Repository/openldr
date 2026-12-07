@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "c8e76a875",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Dashboards import refuses a file that is not a dashboard export"
+        },
+        {
+          "hash": "ffba060ac",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Dashboards list, export and import"
+        },
+        {
           "hash": "335c6c52d",
           "type": "fix",
           "scope": "cli",
