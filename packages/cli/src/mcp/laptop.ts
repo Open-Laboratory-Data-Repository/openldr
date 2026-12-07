@@ -11,6 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { CommandEntry } from '../command-list';
+import { quietNodeArgs } from '../quiet-warnings';
 import { runningVersion } from '../update';
 import { registerOpenldrTools, type RunResult } from './tools';
 
@@ -19,8 +20,7 @@ export interface ChildStart { entry: string; nodeArgs: string[] }
 
 function defaultChild(): ChildStart {
   // The command tree loads WASI, which warns on standard error at start. The AI does not need it.
-  const quiet = process.allowedNodeEnvironmentFlags.has('--disable-warning') ? ['--disable-warning=ExperimentalWarning'] : [];
-  return { entry: process.argv[1]!, nodeArgs: [...process.execArgv, ...quiet] };
+  return { entry: process.argv[1]!, nodeArgs: [...process.execArgv, ...quietNodeArgs()] };
 }
 
 export function runChild(

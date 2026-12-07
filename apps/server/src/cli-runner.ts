@@ -16,6 +16,7 @@ import { constants as osConstants } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { quietNodeArgs } from '@openldr/cli/quiet';
 import { SERVED_FD, SERVED_FD_ENV, type ServedHandoff } from '@openldr/cli/wire';
 
 /** How long a caller waits for a free slot before "busy". */
@@ -279,10 +280,9 @@ export function createCliRunner(opts: CliRunnerOptions): CliRunner {
 
     start(_slot, input) {
       if (closing) throw new ClosingError();
-      // Without the flag every run printed Node's WASI notice (@extism/extism loads node:wasi), and
-      // through MCP that notice reached the AI in each result.
-      const quiet = process.allowedNodeEnvironmentFlags.has('--disable-warning') ? ['--disable-warning=ExperimentalWarning'] : [];
-      const child = spawn(process.execPath, [...quiet, input.entry], {
+      // Without the preload every run printed Node's WASI notice (@extism/extism loads node:wasi),
+      // and through MCP that notice reached the AI in each result. It drops that notice only.
+      const child = spawn(process.execPath, [...quietNodeArgs(), input.entry], {
         cwd: input.handoff.runDir,
         env: childEnv(opts.env ?? process.env, opts.settings, opts.cwd),
         stdio: ['ignore', 'pipe', 'pipe', 'pipe'],

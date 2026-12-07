@@ -92,7 +92,7 @@ describe('createCliRunner', () => {
     await runner.close();
   });
 
-  it('starts the child without Node\'s WASI notice on its standard error', async () => {
+  it('starts the child without Node\'s WASI notice, and keeps its other warnings', async () => {
     const runner = createCliRunner({ maxRunning: 1 });
     const slot = await runner.acquire();
     const run = runner.start(slot, { id: 'r1', entry: FAKE, ownerId: 'u1', handoff: handoff(['wasi'], runDir()) });
@@ -101,7 +101,7 @@ describe('createCliRunner', () => {
     await runner.close();
     expect(out).toBe('loaded\n');
     expect(err).not.toContain('WASI');
-    expect(err).not.toContain('trace-warnings');
+    expect(err).toContain('ExperimentalWarning: kept warning');
     expect(code).toBe(0);
   });
 

@@ -16,6 +16,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Logger } from '@openldr/core';
 import { cutText, OUTPUT_LIMIT, registerOpenldrTools, type CommandEntry, type RunResult } from '@openldr/cli/mcp';
+import { quietNodeArgs } from '@openldr/cli/quiet';
 import { decodeFrames, encodeFrame, serverRefusalText, type ClientFrame, type ServerFrame } from '@openldr/cli/wire';
 import { resolveCliEntry } from './cli-runner';
 import { readAppVersion } from './version';
@@ -42,7 +43,7 @@ export function loadCommandList(entry: string): Promise<CommandEntry[]> {
   return new Promise((resolve, reject) => {
     execFile(
       process.execPath,
-      ['--disable-warning=ExperimentalWarning', entry, 'commands', '--json'],
+      [...quietNodeArgs(), entry, 'commands', '--json'],
       { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', OPENLDR_SKIP_ENV_FILE: 'true' }, maxBuffer: 16 * 1024 * 1024, timeout: 60_000 },
       (err, stdout) => {
         if (err) { reject(new Error('The CLI command list could not be read.')); return; }

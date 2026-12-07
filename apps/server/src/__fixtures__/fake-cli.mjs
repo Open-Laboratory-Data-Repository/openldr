@@ -56,6 +56,7 @@ switch (mode) {
   case 'wasi':
     // Loads node:wasi as @extism/extism does in the real CLI; Node then prints its experimental notice.
     await import('node:wasi');
+    process.emitWarning('kept warning', 'ExperimentalWarning');
     process.stdout.write('loaded\n');
     break;
   case 'self':
