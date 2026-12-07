@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, waitFor, screen, fireEvent, act } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { toast } from 'sonner';
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() }, Toaster: () => null }));
@@ -92,7 +93,8 @@ describe('DashboardPage', () => {
       if (String(url) === '/api/config') return Promise.resolve(new Response(JSON.stringify({ dashboardSqlEnabled: false }), { status: 200 }));
       return Promise.resolve(new Response('{}', { status: 200 }));
     });
-    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+    // StrictMode runs the load effect twice in development; one failure still toasts once.
+    render(<StrictMode><MemoryRouter><DashboardPage /></MemoryRouter></StrictMode>);
     expect(await screen.findByText('Could not load the dashboards. Reload the page to try again.')).toBeInTheDocument();
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('No dashboards yet.')).toBeNull();

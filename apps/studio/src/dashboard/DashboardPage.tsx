@@ -23,6 +23,7 @@ import { exportDashboard, importDashboard, uniqueName } from './io';
 import { WidgetEditorDialog } from './editor/WidgetEditorDialog';
 import { StripedEmpty } from '@/components/ui/striped-empty';
 import { LoadFailed } from '@/components/ui/load-failed';
+import { LoadingState } from '@/components/ui/spinner';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { QueryNameSheet } from '../query/workspace/QueryNameSheet';
@@ -175,16 +176,22 @@ export function DashboardPage() {
     // The vetted sample dashboard is server-seeded (id `default`), so we no longer POST a seed
     // from the client. If the list is genuinely empty (seed didn't run), the page falls through
     // to its empty/loading state gracefully instead of authoring a dashboard here.
+    // Only the live request may change the page or toast, so React's development double-run
+    // of this effect cannot toast one failure twice.
+    let live = true;
     listDashboards()
       .then((list) => {
+        if (!live) return;
         setAll(list);
         if (list.length > 0) setCurrent(list[0]);
         else setListState('empty');
       })
       .catch((e) => {
+        if (!live) return;
         setListState('failed');
         toast.error(String(e.message ?? e));
       });
+    return () => { live = false; };
   }, []);
 
   // Seed filter values from each filter's default whenever the active dashboard or its
@@ -231,7 +238,7 @@ export function DashboardPage() {
           ) : listState === 'failed' ? (
             <LoadFailed message={t('dashboard.loadFailed')} />
           ) : (
-            <StripedEmpty>Loading…</StripedEmpty>
+            <LoadingState label={t('common.loading')} />
           )}
         </div>
         {fileInputEl}
