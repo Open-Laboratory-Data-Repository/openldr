@@ -127,7 +127,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `db` | `migrate`, `reset`, `seed` the database; `reproject` the warehouse read model. |
 | `patients` | `list` and `show` patients (masked unless `--identifiers`, which is audited); `identifier-systems list` and `set` labels. |
 | `settings` | Feature `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (lab⇄central sync config), and `lab show` / `lab set` for the laboratory's identity, with its country (`--country`). `update-check on` or `off` turns this install's automatic update check on or off. |
-| `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. `mapping add` maps a term to a code in another system. |
+| `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. `mapping add` maps a term to a code in another system. `term add`, `term set` and `term import` add, change and import terms. `valueset import` loads a FHIR value set the Terminology page lists. |
 | `fhir` | Validate FHIR R4 resources. |
 | `dashboards` | Show or set which roles may see a dashboard and its data. |
 | `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form. |
@@ -570,6 +570,29 @@ Usage: openldr test-catalog lab [options] <code>
 - `--specimens` takes specimen codes separated by commas. Where two systems share a code, write it as `system|code`. `--short-name`, `--loinc`, `--expected-tat`, `--critical-tat` and `--requires-verification` set the other fields. Set result parameters afterwards with `test-catalog params --set`, and additional codings with `test-catalog set --codings`.
 - `test-catalog lab <code>` changes only the options you give. `--local-display` sets the name this lab shows, and `none` clears it. `--specimens` takes codes from the test's catalog list. A lab can narrow that list but not add to it. `catalog` follows the whole catalog list again. `none` saves an empty list, so the lab takes none of them.
 - `lab` works on any install, including a lab that receives its catalog from central. Switch the test on or off with `test-catalog enable` or `disable`.
+- Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
+
+## Terms and value sets
+
+```text
+Usage: openldr terminology term add [options] <system> <code>
+Usage: openldr terminology term set [options] <system> <code>
+Usage: openldr terminology term import [options] <system> <file>
+Usage: openldr terminology valueset import [options] <file>
+```
+
+```
+./openldr terminology term add <system> <code> --display "<name>"
+./openldr terminology term set <system> <code> --status DEPRECATED --unit none
+./openldr terminology term import <system> <file.csv> --force
+./openldr terminology valueset import <valueset.json> --publisher <publisher id>
+```
+
+- `<system>` is the code system's id, as the Terminology page lists it, or its canonical URL.
+- `term add` adds a term only when the system does not hold the code yet. It never changes a term that is already there, and says so. `--status` is `ACTIVE` when left out. `--short-name`, `--class`, `--unit` and `--replaced-by` are optional.
+- `term set` changes only the options you give. `none` clears `--short-name`, `--class`, `--unit` or `--replaced-by`. Other fields, and changes made meanwhile by someone else, stay as they are.
+- `term import` reads the files the Terminology page imports: a CSV with `code` and `display` columns, or a LOINC, SNOMED or RxNorm file. A row adds a term or replaces the term with the same code, so it refuses without `--force`. It prints how many terms it imported.
+- `valueset import` reads a FHIR ValueSet file, or a catalog with a `valueSets` list. The value set then shows on the Terminology page. `--publisher` lists it under that publisher. A catalog skips the value sets already here. A single value set with a URL already here is replaced only with `--force`.
 - Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
 
 ## Map a term to another code

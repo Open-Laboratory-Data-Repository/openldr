@@ -127,7 +127,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `db` | Applique les migrations (`migrate`), réinitialise (`reset`) et remplit (`seed`) la base de données ; reconstruit le modèle de lecture de l'entrepôt (`reproject`). |
 | `patients` | Liste (`list`) et affiche (`show`) les patients (masqués sauf avec `--identifiers`, ce qui est audité) ; `identifier-systems list` et `set` pour les libellés. |
 | `settings` | `flags list` / `flags set` pour les fonctionnalités, `danger <action>`, `sync show` / `sync set` (configuration de la synchronisation laboratoire⇄central), et `lab show` / `lab set` pour l'identité du laboratoire, avec son pays (`--country`). `update-check on` ou `off` active ou coupe la vérification automatique des mises à jour de cette installation. |
-| `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. `mapping add` relie un terme à un code d'un autre système. |
+| `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. `mapping add` relie un terme à un code d'un autre système. `term add`, `term set` et `term import` ajoutent, modifient et importent des termes. `valueset import` charge un value set FHIR que la page Terminologie liste. |
 | `fhir` | Valide des ressources FHIR R4. |
 | `dashboards` | Affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
 | `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire. |
@@ -552,6 +552,29 @@ Usage: openldr test-catalog lab [options] <code>
 - `--specimens` prend des codes d'échantillon séparés par des virgules. Si deux systèmes ont le même code, écrivez `système|code`. `--short-name`, `--loinc`, `--expected-tat`, `--critical-tat` et `--requires-verification` règlent les autres champs. Réglez ensuite les paramètres de résultat avec `test-catalog params --set`, et les codages supplémentaires avec `test-catalog set --codings`.
 - `test-catalog lab <code>` ne change que les options données. `--local-display` règle le nom affiché par ce laboratoire, et `none` l'efface. `--specimens` prend des codes de la liste du catalogue pour cet examen. Un laboratoire peut réduire cette liste, mais pas y ajouter. `catalog` revient à toute la liste du catalogue. `none` enregistre une liste vide : le laboratoire n'en prend aucun.
 - `lab` fonctionne sur toute installation, y compris un laboratoire qui reçoit son catalogue du central. Activez ou coupez l'examen avec `test-catalog enable` ou `disable`.
+- Chaque commande est inscrite au journal d'audit sous le compte connecté, avec la même entrée que le même changement dans Studio.
+
+## Termes et value sets
+
+```text
+Usage: openldr terminology term add [options] <system> <code>
+Usage: openldr terminology term set [options] <system> <code>
+Usage: openldr terminology term import [options] <system> <file>
+Usage: openldr terminology valueset import [options] <file>
+```
+
+```
+./openldr terminology term add <system> <code> --display "<name>"
+./openldr terminology term set <system> <code> --status DEPRECATED --unit none
+./openldr terminology term import <system> <file.csv> --force
+./openldr terminology valueset import <valueset.json> --publisher <publisher id>
+```
+
+- `<system>` est l'identifiant du système de codes, tel que la page Terminologie le liste, ou son URL canonique.
+- `term add` ajoute un terme seulement si le système n'a pas encore ce code. Il ne modifie jamais un terme déjà présent, et le dit. `--status` vaut `ACTIVE` par défaut. `--short-name`, `--class`, `--unit` et `--replaced-by` sont facultatifs.
+- `term set` ne change que les options données. `none` efface `--short-name`, `--class`, `--unit` ou `--replaced-by`. Les autres champs, et les changements faits entre-temps par quelqu'un d'autre, restent tels quels.
+- `term import` lit les fichiers que la page Terminologie importe : un CSV avec les colonnes `code` et `display`, ou un fichier LOINC, SNOMED ou RxNorm. Une ligne ajoute un terme ou remplace le terme de même code : la commande refuse donc sans `--force`. Elle affiche le nombre de termes importés.
+- `valueset import` lit un fichier FHIR ValueSet, ou un catalogue avec une liste `valueSets`. Le value set apparaît ensuite sur la page Terminologie. `--publisher` le range sous cet éditeur. Un catalogue saute les value sets déjà présents. Un value set seul dont l'URL est déjà présente n'est remplacé qu'avec `--force`.
 - Chaque commande est inscrite au journal d'audit sous le compte connecté, avec la même entrée que le même changement dans Studio.
 
 ## Relier un terme à un autre code

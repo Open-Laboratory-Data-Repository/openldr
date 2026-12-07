@@ -465,7 +465,7 @@ Verifique as regras Include, o sistema escolhido e o estado dos termos. Um conju
 
 ## Guias relacionados
 
-[Começar aqui](/docs/start-here) explica o CLI instalado e o CLI de desenvolvimento, incluindo as pastas de exemplo `openldr_ce`. Consulte esse guia antes de executar comandos de terminologia num terminal.
+[Começar aqui](/docs/start-here) explica o CLI instalado e o CLI de desenvolvimento, incluindo as pastas de exemplo `openldr_ce`. Consulte esse guia antes de executar comandos de terminologia num terminal. Os termos, os ficheiros de value sets e os mapeamentos também se adicionam na linha de comandos com `openldr terminology term add`, `term set`, `term import`, `valueset import` e `mapping add`. A página CLI do site descreve-os.
 
 [Formulários](/docs/forms) · [Catálogo de testes](/docs/test-catalog) · [Unidades de saúde](/docs/facilities) · [As suas preferências](/docs/user-preferences)
 
