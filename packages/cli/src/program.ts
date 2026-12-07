@@ -11,6 +11,7 @@ import { runFhirValidate, formatFhirValidate } from './fhir';
 import { runDbMigrate, runDbReset, runDbSeed, runDbReproject, runDbWarehouseStatus, runDbDatasetsList, runDbDatasetsRebuild, runDbDatasetsDelete } from './db';
 import { runAuthRebindIssuer, runAuthSetupCode } from './auth';
 import { runDashboardsShare } from './dashboards';
+import { runDashboardsExport, runDashboardsImport, runDashboardsList } from './dashboards-transfer';
 import { runUsersScope, type UsersScopeOpts } from './users-scope';
 import { runFormsExtract, runFormsList, runFormsLint, runFormsVersions, runFormsRestore, runFormsAccess } from './forms';
 import { runFormsEntries, runFormsVoidEntry } from './form-entries';
@@ -1616,7 +1617,32 @@ export function buildProgram(): Command {
       try { process.exitCode = await runOntologyUnlink(systemId, opts); } catch (err) { process.stderr.write(`terminology ontology unlink failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
 
-  const dashboards = program.command('dashboards').description('Dashboards: who may see each one');
+  const dashboards = program.command('dashboards').description('Dashboards: list, export, import, and who may see each one');
+  dashboards
+    .command('list')
+    .description('List the dashboards you may see, with the id that share and export take')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runDashboardsList(opts); }
+      catch (err) { process.stderr.write(`dashboards list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  dashboards
+    .command('export <id>')
+    .description('Write one dashboard to a JSON file, as Export on the dashboard page does')
+    .requiredOption('--out <file>', 'the JSON file to write')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { out: string; json: boolean }) => {
+      try { process.exitCode = await runDashboardsExport(id, opts); }
+      catch (err) { process.stderr.write(`dashboards export failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  dashboards
+    .command('import <file>')
+    .description('Add a dashboard from a JSON file, as Import on the dashboard page does. It never replaces one')
+    .option('--json', 'emit JSON', false)
+    .action(async (file: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runDashboardsImport(file, opts); }
+      catch (err) { process.stderr.write(`dashboards import failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   dashboards
     .command('share <id>')
     .description('Show or set which roles may see a dashboard and its data. An empty list means every role with the permission')

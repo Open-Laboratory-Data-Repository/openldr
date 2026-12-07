@@ -429,6 +429,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'terminology ontology unlink': ['systemId'],
   'forms lint': ['id'],
   'dashboards share': ['id', '--roles'],
+  'dashboards export': ['id'],
   'users scope': ['subject', '--facility', '--district', '--region'],
   'forms access': ['id', '--open', '--submit'],
   'forms versions': ['id'],
