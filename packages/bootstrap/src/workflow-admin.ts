@@ -221,7 +221,8 @@ export async function deleteWorkflowById(ctx: Pick<AppContext, 'workflows'>, id:
   await ctx.workflows.store.remove(id);
   await ctx.workflows.secretStore.deleteForWorkflow(id);
   await ctx.workflows.schedules.removeForWorkflow(id);
-  return { status: 200, body: { ok: true }, ...(before ? { audit: { action: 'workflow.delete', entityType: 'workflow', entityId: id, before, after: null } } : {}) };
+  // `before` can hold a plaintext secret from a graph saved before SEC-06, so it is masked.
+  return { status: 200, body: { ok: true }, ...(before ? { audit: { action: 'workflow.delete', entityType: 'workflow', entityId: id, before: { ...before, definition: redactWorkflowSecrets(before.definition) }, after: null } } : {}) };
 }
 
 /**
@@ -254,12 +255,19 @@ export interface ManualRunOutcome {
   result: unknown;
   /** Set when the run threw; the run is recorded as failed. */
   error: string | null;
+  /**
+   * Set when the steps ran but the run could not be saved to history. The outcome above still
+   * stands: a step that saved records or called another system did so, so running it again repeats
+   * that work.
+   */
+  historyError: string | null;
 }
 
 /**
  * Run a saved workflow by hand, with the configured code and loop limits, and record it as a
  * manual run. The route streams `onEvent` to Studio; the CLI waits for the outcome. A workflow runs
- * whether it is enabled or not, as Studio's Run button does.
+ * whether it is enabled or not, as Studio's Run button does. Running and recording are kept apart,
+ * so a history store that fails never turns a finished run into a failed one.
  */
 export async function runSavedWorkflow(
   ctx: Pick<AppContext, 'workflows' | 'cfg'>,
@@ -268,6 +276,8 @@ export async function runSavedWorkflow(
 ): Promise<ManualRunOutcome> {
   const def = WorkflowDefinitionSchema.parse(workflow.definition);
   const runId = randomUUID();
+  let outcome: Omit<ManualRunOutcome, 'historyError'>;
+  let row: Parameters<typeof ctx.workflows.runs.record>[0];
   try {
     const result = await runWorkflow(def.nodes, def.edges, {
       input: opts.input,
@@ -278,18 +288,18 @@ export async function runSavedWorkflow(
       services: ctx.workflows.services,
       workflowId: workflow.id,
     });
-    await ctx.workflows.runs.record({
-      id: runId, workflowId: workflow.id, triggerSource: 'manual', status: result.status,
-      startedAt: result.startedAt, finishedAt: result.finishedAt, result, error: null,
-    });
-    return { runId, status: result.status, result, error: null };
+    outcome = { runId, status: result.status, result, error: null };
+    row = { id: runId, workflowId: workflow.id, triggerSource: 'manual', status: result.status, startedAt: result.startedAt, finishedAt: result.finishedAt, result, error: null };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const now = new Date().toISOString();
-    await ctx.workflows.runs.record({
-      id: runId, workflowId: workflow.id, triggerSource: 'manual', status: 'failed',
-      startedAt: now, finishedAt: now, result: { status: 'failed', results: [] }, error: message,
-    }).catch(() => {});
-    return { runId, status: 'failed', result: null, error: message };
+    outcome = { runId, status: 'failed', result: null, error: message };
+    row = { id: runId, workflowId: workflow.id, triggerSource: 'manual', status: 'failed', startedAt: now, finishedAt: now, result: { status: 'failed', results: [] }, error: message };
+  }
+  try {
+    await ctx.workflows.runs.record(row);
+    return { ...outcome, historyError: null };
+  } catch (err) {
+    return { ...outcome, historyError: err instanceof Error ? err.message : String(err) };
   }
 }

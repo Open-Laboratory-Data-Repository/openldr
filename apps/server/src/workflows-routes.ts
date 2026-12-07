@@ -272,6 +272,8 @@ export function registerWorkflowRoutes(
       });
       if (outcome.error !== null) reply.raw.write(`event: error\ndata: ${JSON.stringify({ message: outcome.error })}\n\n`);
       else reply.raw.write(`event: done\ndata: ${JSON.stringify(outcome.result)}\n\n`);
+      // The run's outcome stands; only its history row is missing. Logged, not sent as a failure.
+      if (outcome.historyError !== null) ctx.logger.warn({ err: outcome.historyError, runId: outcome.runId }, 'a manual workflow run finished but could not be saved to run history');
     } finally {
       reply.raw.end();
     }

@@ -6,6 +6,7 @@ import {
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { callerName, cliNamedActor } from './cli-actor';
+import { redact } from '@openldr/core';
 import { redactError } from './redact-error';
 
 // `openldr workflows list, export, import, copy, delete, reset, run, runs and set-secret`: the
@@ -33,7 +34,7 @@ async function runAdmin(
     if (r.audit) await recordAuditEvent(ctx, cliNamedActor(), r.audit);
     if (r.status >= 300) {
       const error = (r.body as { error?: unknown } | null)?.error;
-      process.stderr.write(`workflows ${command} refused: ${typeof error === 'string' ? error : `status ${r.status}`}\n`);
+      process.stderr.write(`workflows ${command} refused: ${typeof error === 'string' ? redact(error) : `status ${r.status}`}\n`);
       return 1;
     }
     if (opts.json) process.stdout.write(JSON.stringify(r.body ?? {}, null, 2) + '\n');
@@ -42,6 +43,18 @@ async function runAdmin(
   } finally {
     await ctx.close();
   }
+}
+
+/** A stored run with its error texts redacted: a driver error can echo a connection string. */
+function redactRun<T extends { error?: unknown; result?: unknown }>(run: T): T {
+  const result = run.result as { results?: Array<{ error?: unknown }> } | null | undefined;
+  return {
+    ...run,
+    error: typeof run.error === 'string' ? redact(run.error) : run.error,
+    ...(result && Array.isArray(result.results)
+      ? { result: { ...result, results: result.results.map((n) => (typeof n.error === 'string' ? { ...n, error: redact(n.error) } : n)) } }
+      : {}),
+  };
 }
 
 const refuse = (command: string, msg: string): number => { process.stderr.write(`workflows ${command} refused: ${msg}\n`); return 1; };
@@ -148,14 +161,18 @@ export async function runWorkflowsRun(id: string, opts: { json: boolean; input?:
   try {
     const w = await ctx.workflows.store.get(id);
     if (!w) return refuse('run', `unknown workflow: ${id}`);
-    const outcome = await runSavedWorkflow(ctx, w, { input });
+    const outcome = redactRun({ ...(await runSavedWorkflow(ctx, w, { input })) });
+    const historyError = outcome.historyError === null ? null : redact(outcome.historyError);
     await recordAuditEvent(ctx, cliNamedActor(), { action: 'workflow.run', entityType: 'workflow', entityId: id, metadata: { runId: outcome.runId, status: outcome.status } });
-    if (opts.json) process.stdout.write(JSON.stringify(outcome, null, 2) + '\n');
+    if (opts.json) process.stdout.write(JSON.stringify({ ...outcome, historyError }, null, 2) + '\n');
     else {
       process.stdout.write(`run ${outcome.runId} ${outcome.status}\n`);
-      if (outcome.error) process.stderr.write(`workflows run failed: ${outcome.error}\n`);
+      if (outcome.error) process.stderr.write(`workflows run failed: ${outcome.error as string}\n`);
       else if (outcome.status !== 'completed') process.stderr.write(`a step failed; see workflows runs show ${outcome.runId}\n`);
     }
+    // The steps' outcome decides the exit code. A missing history row does not undo saved work, so
+    // the run must not be repeated for it.
+    if (historyError !== null) process.stderr.write(`the run finished but was not saved to run history: ${historyError}. Do not run it again for this; its steps already ran.\n`);
     return outcome.status === 'completed' ? 0 : 1;
   } finally {
     await ctx.close();
@@ -171,7 +188,7 @@ export async function runWorkflowsRunsList(workflowId: string, opts: { json: boo
   }
   const ctx = await createAppContext(loadConfig());
   try {
-    const rows = await ctx.workflows.runs.list(workflowId, { limit, offset });
+    const rows = (await ctx.workflows.runs.list(workflowId, { limit, offset })).map(redactRun);
     if (opts.json) process.stdout.write(JSON.stringify(rows, null, 2) + '\n');
     else process.stdout.write((rows.map((r) => `${r.id}\t${r.status}\t${r.triggerSource}\t${r.startedAt}${r.error ? `\t${r.error}` : ''}`).join('\n') || '(no runs)') + '\n');
     return 0;
@@ -186,7 +203,7 @@ export async function runWorkflowsRunsShow(runId: string, _opts: { json: boolean
   try {
     const run = await ctx.workflows.runs.get(runId);
     if (!run) return refuse('runs show', `unknown run: ${runId}`);
-    process.stdout.write(JSON.stringify(run, null, 2) + '\n');
+    process.stdout.write(JSON.stringify(redactRun(run), null, 2) + '\n');
     return 0;
   } finally {
     await ctx.close();

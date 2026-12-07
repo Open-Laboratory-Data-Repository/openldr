@@ -310,7 +310,7 @@ openldr workflows delete wf_example --force
 openldr workflows reset wf-ingest --force
 openldr workflows run wf_example --input input.json
 openldr workflows runs list wf_example --limit 25
-openldr workflows runs show <run id>
+openldr workflows runs show RUN_ID
 openldr workflows set-secret wf-ingest secret.txt --force
 ```
 

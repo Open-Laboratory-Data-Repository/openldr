@@ -188,6 +188,13 @@ describe('workflows admin commands', () => {
     expect(mocks.audit).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ action: 'workflow.delete', entityId: 'wf-a', after: null }));
   });
 
+  it('delete masks a plaintext secret from an old graph in the audit row', async () => {
+    await mocks.ctx.workflowsApi.store.create({ id: 'wf-old', name: 'Old', description: null, enabled: true, createdBy: null, definition: { nodes: [hook('t1', 'legacy-plain-555')], edges: [] } });
+    expect(await runWorkflowsDelete('wf-old', { json: false, force: true })).toBe(0);
+    expect(mocks.audit).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ action: 'workflow.delete', entityId: 'wf-old' }));
+    expect(auditText()).not.toContain('legacy-plain-555');
+  });
+
   it('reset refuses without --force, refuses a workflow that is not a system one, and warns when a new secret is in force', async () => {
     expect(await runWorkflowsReset('wf-ingest', { json: false, force: false })).toBe(1);
     expect(mocks.opened).toBe(0);
@@ -213,6 +220,26 @@ describe('workflows admin commands', () => {
     expect(run).toMatchObject({ workflowId: 'wf-a', triggerSource: 'manual', status: 'completed' });
     expect(out()).toContain(`run ${run.id} completed`);
     expect(mocks.audit).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ action: 'workflow.run', entityId: 'wf-a', metadata: { runId: run.id, status: 'completed' } }));
+  });
+
+  it('run keeps a completed outcome and exit 0 when only saving the run history fails, and says not to repeat it', async () => {
+    await seed('wf-a');
+    mocks.ctx.workflowsApi.runs.record = async () => { throw new Error('connect ECONNREFUSED postgres://ops:hist-pw-9@db:5432/openldr'); };
+    expect(await runWorkflowsRun('wf-a', OPTS)).toBe(0);
+    expect(out()).toMatch(/run \S+ completed/);
+    expect(err()).toContain('the run finished but was not saved to run history');
+    expect(err()).toContain('Do not run it again');
+    expect(err()).not.toContain('hist-pw-9');
+  });
+
+  it('runs list and runs show redact a driver error saved with a run', async () => {
+    const dsn = 'connect failed: postgres://ops:run-pw-7@db:5432/openldr';
+    mocks.ctx.runs.push({ id: 'r1', workflowId: 'wf-a', status: 'failed', triggerSource: 'manual', startedAt: '2026-12-08T00:00:00Z', error: dsn,
+      result: { status: 'failed', results: [{ nodeId: 'n1', type: 'action', status: 'error', error: dsn, durationMs: 1 }] } });
+    expect(await runWorkflowsRunsList('wf-a', OPTS)).toBe(0);
+    expect(await runWorkflowsRunsShow('r1', OPTS)).toBe(0);
+    expect(out()).toContain('r1\tfailed');
+    expect(out()).not.toContain('run-pw-7');
   });
 
   it('run refuses an unreadable input file before opening the app, and an unknown workflow after', async () => {
