@@ -1,14 +1,15 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { gunzipSync } from 'node:zlib';
 import {
-  resolveCodingSystemId, mappingTouchesTestMap, continueTerminologyIngestJob, continueRefusal, createTermMapping,
+  resolveCodingSystemId, mappingTouchesTestMap, termInputSchema, resolveCodingSystem, shapeTermRows,
+  termCreateAudit, termUpdateAudit, termImportAudit, importValueSetFile, valueSetImportAudit, continueTerminologyIngestJob, continueRefusal, createTermMapping,
   isFacilityTarget, assertFacilityMappingSemantic, termMappingInputSchema, type AppContext,
 } from '@openldr/bootstrap';
 import { redact } from '@openldr/core';
 import { z } from 'zod';
 import { actorFromRequest, recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
-import { canonicalSystemUrl, isFhirValueSetCatalog, parseTerminologyTerms, parseTerminologyTermsStream, terminologyImportTemplate } from '@openldr/terminology';
+import { canonicalSystemUrl, parseTerminologyTerms, parseTerminologyTermsStream, terminologyImportTemplate } from '@openldr/terminology';
 
 // Mutations, imports, and server-side loader paths (e.g. LOINC import) alter shared terminology
 // configuration for the whole install, so they are gated to admin/manager roles. Read-only GETs stay
@@ -121,37 +122,18 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
   });
 
   // ── Terms ────────────────────────────────────────────────────────────────
-  const termInput = z.object({
-    code: z.string().min(1), display: z.string().min(1),
-    status: z.enum(['ACTIVE', 'DRAFT', 'DEPRECATED', 'DISABLED']),
-    shortName: z.string().nullish(), class: z.string().nullish(), unit: z.string().nullish(),
-    replacedBy: z.string().nullish(), metadata: z.record(z.unknown()).nullish(),
-  });
-
-  // Accept EITHER the coding-system id (`cs-url-LOINC`) or its canonical url (`http://loinc.org`).
-  // Callers legitimately hold one or the other: the Terminology page lists systems by id, while a
-  // form field's Codes binding is authored as the canonical FHIR system URL. Matching only on `id`
-  // meant the form-field term picker always 404'd, so a coded field could never be bound to an
-  // imported code system — the one place terminology and forms are supposed to meet.
-  async function systemInfo(id: string): Promise<{ url: string; systemCode: string }> {
-    const sys = (await admin.codingSystems.list()).find((s) => s.id === id || s.url === id);
-    if (!sys || !sys.url) {
-      throw Object.assign(new Error(`coding system has no url: ${id}. Open Edit on the code system and save it; a blank Canonical URL fills in by itself.`), { name: 'TerminologyAdminError', kind: 'not-found' as const });
-    }
-    return { url: sys.url, systemCode: sys.systemCode };
-  }
-
+  // The schema, the system lookup (id or canonical url), the import rows' default status and the
+  // audit entries live in bootstrap terminology-writes.ts, shared with `openldr terminology term ...`.
+  const termInput = termInputSchema;
+  const systemInfo = (id: string) => resolveCodingSystem(admin, id);
   async function systemUrl(id: string): Promise<string> {
     return (await systemInfo(id)).url;
   }
 
   async function importTermRowsInBatches(rows: ReturnType<typeof parseTerminologyTerms>): Promise<{ imported: number }> {
-    // Pass the whole import to importRows in ONE call: the store batches the insert internally and
-    // emits exactly one terminology_system sync signal per distinct system (Sync S3). Splitting the
-    // import into multiple importRows calls here would emit one signal per chunk — the per-batch spam
-    // we must avoid.
-    const shaped = rows.map((r) => ({ ...r, status: r.status ?? 'ACTIVE' }));
-    return admin.terms.importRows(shaped);
+    // The whole import goes to importRows in ONE call: the store batches inside and emits one
+    // terminology_system sync signal per system (Sync S3).
+    return admin.terms.importRows(shapeTermRows(rows));
   }
 
   app.get('/api/terminology/systems/:id/terms', async (req, reply) => {
@@ -167,7 +149,7 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
     try {
       const url = await systemUrl((req.params as IdParam).id);
       const created = await admin.terms.create({ system: url, ...parsed.data });
-      await recordAudit(ctx, req, { action: 'term.create', entityType: 'term', entityId: created.code, before: null, after: created, metadata: { system: url } });
+      await recordAudit(ctx, req, termCreateAudit(url, created));
       reply.code(201);
       return created;
     } catch (e) { return mapErr(e, reply); }
@@ -179,7 +161,7 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
       const url = await systemUrl((req.params as IdParam).id);
       const code = decodeURIComponent((req.params as { id: string; code: string }).code);
       const updated = await admin.terms.update(url, code, { system: url, ...parsed.data });
-      await recordAudit(ctx, req, { action: 'term.update', entityType: 'term', entityId: code, before: null, after: updated, metadata: { system: url } });
+      await recordAudit(ctx, req, termUpdateAudit(url, code, updated));
       return updated;
     } catch (e) { return mapErr(e, reply); }
   });
@@ -207,7 +189,7 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
         const rawRows = parseTerminologyTerms(String(raw.text ?? raw.csv ?? ''), system.url, system.systemCode);
         result = await importTermRowsInBatches(rawRows);
       }
-      await recordAudit(ctx, req, { action: 'term.import', entityType: 'term', entityId: system.url, before: null, after: null, metadata: { systemId: (req.params as IdParam).id, result } });
+      await recordAudit(ctx, req, termImportAudit(system.url, (req.params as IdParam).id, result));
       return result;
     } catch (e) { return mapErr(e, reply); }
   });
@@ -412,18 +394,16 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
   app.post('/api/terminology/valuesets/import', MANAGE, async (req, reply) => {
     try {
       const resource = await parseJsonUpload(req.body);
-      if (isFhirValueSetCatalog(resource)) {
-        const result = await admin.valueSets.importFhirCatalog(resource);
-        await recordAudit(ctx, req, { action: 'value_set.import', entityType: 'value_set', entityId: 'catalog', before: null, after: null, metadata: { imported: result.imported, skipped: result.skipped } });
-        reply.code(201);
-        return result;
-      }
       // The publisher on screen when the file was imported, so studio lists the value set there.
       const { publisherId } = req.query as { publisherId?: unknown };
-      const saved = await admin.valueSets.importFhir(resource, typeof publisherId === 'string' && publisherId.trim() !== '' ? { publisherId: publisherId.trim() } : undefined);
-      await recordAudit(ctx, req, { action: 'value_set.import', entityType: 'value_set', entityId: saved.id, before: null, after: null, metadata: { id: saved.id, url: saved.url } });
+      // replace: true keeps this route's behaviour: a single value set with a url already here is
+      // replaced. `openldr terminology valueset import` asks for --force first.
+      const out = await importValueSetFile(admin, resource, {
+        replace: true, ...(typeof publisherId === 'string' && publisherId.trim() !== '' ? { publisherId: publisherId.trim() } : {}),
+      });
+      await recordAudit(ctx, req, valueSetImportAudit(out));
       reply.code(201);
-      return saved;
+      return out.kind === 'catalog' ? out.result : out.saved;
     }
     catch (e) { return mapErr(e, reply); }
   });

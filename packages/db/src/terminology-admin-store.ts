@@ -61,6 +61,11 @@ export interface TermMappingInput {
 }
 
 export type TermStatus = 'ACTIVE' | 'DRAFT' | 'DEPRECATED' | 'DISABLED';
+/** The fields `terms.patch` may change. Left out keeps; null clears. */
+export interface TermPatch {
+  display?: string; status?: TermStatus;
+  shortName?: string | null; class?: string | null; unit?: string | null; replacedBy?: string | null;
+}
 export interface Term {
   system: string; code: string; display: string | null; status: string;
   shortName: string | null; class: string | null; unit: string | null;
@@ -194,6 +199,12 @@ export interface TerminologyAdminStore {
     search(systemUrl: string, q: { query?: string; statuses?: string[]; limit: number; offset: number }): Promise<{ rows: Term[]; total: number }>;
     create(input: TermInput): Promise<Term>;
     update(system: string, code: string, input: TermInput): Promise<Term>;
+    /**
+     * Change only the fields given. A field left out keeps its stored value; null clears an optional
+     * one. The row is locked for the read and the write, so a concurrent edit to another field is
+     * not lost. Property keys the edit does not manage stay. `openldr terminology term set` calls it.
+     */
+    patch(system: string, code: string, fields: TermPatch): Promise<Term>;
     delete(system: string, code: string): Promise<void>;
     importRows(rows: { system: string; code: string; display: string | null; status: string; properties: Record<string, unknown> | null }[]): Promise<{ imported: number }>;
     /** The pairs from `pairs` that CE holds as terms. For the builder's suggested codes. */
@@ -887,6 +898,33 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
           display: input.display, status: input.status,
           properties: props === null ? null : (JSON.stringify(props) as never),
         }).where('system', '=', system).where('code', '=', code).execute();
+        const row = await db.selectFrom('terminology_concepts').selectAll()
+          .where('system', '=', system).where('code', '=', code).executeTakeFirstOrThrow();
+        // Sync S3: one terminology_system signal per concept edit (post-write, own txn).
+        await markTerminologyChanged(db, system);
+        return termRow(row, await mappingCountFor(system, code));
+      },
+      async patch(system, code, fields) {
+        const keys = (['shortName', 'class', 'unit', 'replacedBy'] as const).filter((k) => fields[k] !== undefined);
+        if (fields.display === undefined && fields.status === undefined && keys.length === 0) {
+          throw new TerminologyAdminError('give at least one field to change', 'conflict');
+        }
+        await db.transaction().execute(async (trx) => {
+          const held = await trx.selectFrom('terminology_concepts').select(['properties'])
+            .where('system', '=', system).where('code', '=', code).forUpdate().executeTakeFirst();
+          if (!held) throw new TerminologyAdminError(`term not found: ${system}|${code}`, 'not-found');
+          const parsed = typeof held.properties === 'string' ? (JSON.parse(held.properties) as unknown) : held.properties;
+          const props: Record<string, unknown> = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? { ...(parsed as Record<string, unknown>) } : {};
+          for (const k of keys) {
+            const v = fields[k];
+            if (v === null || v === '') delete props[k]; else props[k] = v;
+          }
+          await trx.updateTable('terminology_concepts').set({
+            ...(fields.display !== undefined ? { display: fields.display } : {}),
+            ...(fields.status !== undefined ? { status: fields.status } : {}),
+            properties: Object.keys(props).length ? (JSON.stringify(props) as never) : null,
+          }).where('system', '=', system).where('code', '=', code).execute();
+        });
         const row = await db.selectFrom('terminology_concepts').selectAll()
           .where('system', '=', system).where('code', '=', code).executeTakeFirstOrThrow();
         // Sync S3: one terminology_system signal per concept edit (post-write, own txn).

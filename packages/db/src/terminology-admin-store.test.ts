@@ -371,6 +371,28 @@ describe('terminology admin store', () => {
       return typeof row.properties === 'string' ? JSON.parse(row.properties) : row.properties;
     }
 
+    it('patch changes only the fields given, and keeps every other key and field', async () => {
+      const { db, s } = await seeded({ organism_type: 'bacteria', shortName: 'Ec', class: 'GNB' });
+      const t = await s.terms.patch('http://x', 'ECO', { unit: 'mg' });
+      expect(t).toMatchObject({ display: 'E. coli', status: 'ACTIVE', shortName: 'Ec', class: 'GNB', unit: 'mg' });
+      expect(await stored(db)).toEqual({ organism_type: 'bacteria', shortName: 'Ec', class: 'GNB', unit: 'mg' });
+      await s.terms.patch('http://x', 'ECO', { display: 'Escherichia coli', status: 'DEPRECATED' });
+      expect(await stored(db)).toEqual({ organism_type: 'bacteria', shortName: 'Ec', class: 'GNB', unit: 'mg' });
+      expect((await s.terms.search('http://x', { limit: 5, offset: 0 })).rows[0]).toMatchObject({ display: 'Escherichia coli', status: 'DEPRECATED' });
+    });
+
+    it('patch clears a field given as null, and stores null when nothing is left', async () => {
+      const { db, s } = await seeded({ shortName: 'Ec' });
+      await s.terms.patch('http://x', 'ECO', { shortName: null });
+      expect(await stored(db)).toBeNull();
+    });
+
+    it('patch refuses an empty change and a missing term', async () => {
+      const { s } = await seeded({});
+      await expect(s.terms.patch('http://x', 'ECO', {})).rejects.toMatchObject({ kind: 'conflict' });
+      await expect(s.terms.patch('http://x', 'NOPE', { display: 'x' })).rejects.toMatchObject({ kind: 'not-found' });
+    });
+
     it('update keeps unknown keys through a display-only edit', async () => {
       const { db, s } = await seeded({ organism_type: 'bacteria', SYSTEM: 'Ser/Plas' });
       await s.terms.update('http://x', 'ECO', edit);

@@ -525,9 +525,13 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'terminology publisher list': { kind: 'app', capability: 'terminology.view' }, // admin :47
   'terminology system create': { kind: 'app', capability: 'terminology.manage' }, // admin :85
   'terminology system list': { kind: 'app', capability: 'terminology.view' }, // admin :81
+  'terminology term add': { kind: 'app', capability: 'terminology.manage' }, // admin :164
+  'terminology term import': { kind: 'app', capability: 'terminology.manage', destructive: true, paths: [inFile('file')] }, // admin :195
   'terminology term list': { kind: 'app', capability: 'terminology.view' }, // admin :155
+  'terminology term set': { kind: 'app', capability: 'terminology.manage', destructive: true }, // admin :175
   'terminology translate': { kind: 'app', capability: 'terminology.view' }, // terminology-routes.ts:37
   'terminology validate-code': { kind: 'app', capability: 'terminology.view' }, // terminology-routes.ts:16
+  'terminology valueset import': { kind: 'app', capability: 'terminology.manage', destructive: true, paths: [inFile('file')] }, // admin :412
   'terminology valueset list': { kind: 'app', capability: 'terminology.view' }, // admin :365
 
   // test-catalog-routes.ts:12-15, test-mapping-routes.ts:10-12 and result-fields-routes.ts:10-12:

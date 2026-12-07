@@ -465,7 +465,7 @@ Check its Include rules, the selected code system and the status of its terms. A
 
 ## Related guides
 
-[Start here](/docs/start-here) explains the installed and development CLI, including the example `openldr_ce` folders. Use that guide before running terminology commands from a terminal.
+[Start here](/docs/start-here) explains the installed and development CLI, including the example `openldr_ce` folders. Use that guide before running terminology commands from a terminal. Terms, value set files and mappings can also be added from the command line with `openldr terminology term add`, `term set`, `term import`, `valueset import` and `mapping add`. The website's CLI page describes them.
 
 [Forms](/docs/forms) · [Test catalog](/docs/test-catalog) · [Facilities](/docs/facilities) · [Your preferences](/docs/user-preferences)
 

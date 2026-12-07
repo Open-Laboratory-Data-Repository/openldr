@@ -465,7 +465,7 @@ Vérifiez les règles Include, le système choisi et le statut des termes. Un je
 
 ## Guides associés
 
-[Commencer ici](/docs/start-here) explique le CLI installé et le CLI de développement, avec les dossiers d'exemple `openldr_ce`. Consultez ce guide avant d'exécuter les commandes de terminologie dans un terminal.
+[Commencer ici](/docs/start-here) explique le CLI installé et le CLI de développement, avec les dossiers d'exemple `openldr_ce`. Consultez ce guide avant d'exécuter les commandes de terminologie dans un terminal. Les termes, les fichiers de value sets et les correspondances s'ajoutent aussi en ligne de commande avec `openldr terminology term add`, `term set`, `term import`, `valueset import` et `mapping add`. La page CLI du site web les décrit.
 
 [Formulaires](/docs/forms) · [Catalogue de tests](/docs/test-catalog) · [Établissements](/docs/facilities) · [Vos préférences](/docs/user-preferences)
 

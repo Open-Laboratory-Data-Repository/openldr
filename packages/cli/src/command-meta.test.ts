@@ -273,7 +273,7 @@ const REASON: Record<string, string> = {
   '--field': 'a correctable field name, not a file',
   '--finding': FILTER,
   '--to-system': URI, '--to-code': ID, '--to-display': TEXT, '--map-type': CHOICE, '--relationship': TEXT, '--owner': TEXT,
-  '--display': TEXT, '--short-name': TEXT, '--local-display': TEXT, '--specimens': 'specimen codes from the specimen type list or a test catalog list, or the word catalog or none', '--unit': 'a UCUM unit code, stored as text',
+  '--display': TEXT, '--class': TEXT, '--replaced-by': ID, '--short-name': TEXT, '--local-display': TEXT, '--specimens': 'specimen codes from the specimen type list or a test catalog list, or the word catalog or none', '--unit': 'a UCUM unit code, stored as text',
   '--facility': 'register facility ids, comma separated', '--district': 'Region/District names, comma separated', '--region': 'region names, comma separated',
 };
 // Per command, so a new option is reviewed for that command and not let through by its name alone.
@@ -332,6 +332,10 @@ const NOT_A_PATH: Record<string, string[]> = {
   'roles revoke': ['slug', 'capability'],
   'data-exposure hide': ['table', 'columns'],
   'data-exposure show': ['table', 'columns'],
+  'terminology term add': ['system', 'code', '--display', '--status', '--short-name', '--class', '--unit', '--replaced-by'],
+  'terminology term set': ['system', 'code', '--display', '--status', '--short-name', '--class', '--unit', '--replaced-by'],
+  'terminology term import': ['system'],
+  'terminology valueset import': ['--publisher'],
   'terminology mapping add': ['system', 'code', '--to-system', '--to-code', '--to-display', '--map-type', '--relationship', '--owner'],
   'test-catalog list': ['--search', '--category', '--loinc', '--enabled', '--status', '--limit', '--offset'],
   'test-catalog add': ['--test-code', '--display', '--short-name', '--category', '--loinc', '--specimens', '--expected-tat', '--critical-tat', '--requires-verification'],
