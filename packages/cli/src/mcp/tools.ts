@@ -85,7 +85,7 @@ export function registerOpenldrTools(
   }, async ({ query }) => asText(searchCommands(await deps.list(), query, deps.mode)));
 
   server.registerTool('describe_command', {
-    description: 'Show one command in full: its arguments, options, the permission it needs and whether it changes or removes data.',
+    description: 'Show one command in full: its arguments, options, the permission it needs and whether it is destructive (removes data, overwrites it with no way back, or cuts off access).',
     inputSchema: { path: z.string().describe('The command path, such as "roles create"') },
   }, async ({ path }) => {
     const found = describeCommand(await deps.list(), path, deps.mode);
@@ -93,7 +93,7 @@ export function registerOpenldrTools(
   });
 
   server.registerTool('run_command', {
-    description: `Run one OpenLDR CLI command ${where}, as the signed-in account. Returns its exit code and output. A command that changes or removes data needs confirm: true; set it only when the user asked for that change.`,
+    description: `Run one OpenLDR CLI command ${where}, as the signed-in account. Returns its exit code and output. A destructive command (one that removes data, overwrites it with no way back, or cuts off access) needs confirm: true; set it only when the user asked for that change. Other commands need no confirm.`,
     inputSchema: {
       path: z.string().describe('The command path, such as "roles create"'),
       args: z.array(z.string()).optional().describe('The words after the path, such as ["demo-viewer", "--description", "Views dashboards"]'),
