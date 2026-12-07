@@ -3,7 +3,7 @@ import {
   getUserPreferences, saveUserPreferences, userPreferencesPatchSchema, type UserPreferencesPatch,
   createLocalAccount, resetLocalPassword, endLocalSessions, LocalSignInNotEnabledError, UnknownUserError,
   UnknownRoleError, createAccessKey, listAccessKeys, revokeAccessKey, looksLikeAccessKey, AccessKeyInputError,
-  UnknownAccessKeyError, createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError,
+  UnknownAccessKeyError, createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError, AccountStateUnknownError,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { cliActor, cliNamedActor } from './cli-actor';
@@ -127,6 +127,10 @@ export async function runUserCreate(
       }
       if (err instanceof AccountLeftDisabledError) {
         process.stderr.write(`user create failed: ${redactError(err)}\nIt cannot sign in. Fix the cause, then enable it on Studio's Users page, or remove it there.\n`);
+        return 1;
+      }
+      if (err instanceof AccountStateUnknownError) {
+        process.stderr.write(`user create failed: ${redactError(err)}\nIts roles are set. Check it on Studio's Users page and enable it there if needed.\n`);
         return 1;
       }
       throw err;

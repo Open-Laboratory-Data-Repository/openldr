@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { IdentityAdminNotConfiguredError, type DirectoryCreateInput } from '@openldr/ports';
-import { createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError } from './directory-accounts';
+import { createDirectoryAccount, RolesNeedIdentityAdminError, AccountLeftDisabledError, AccountStateUnknownError } from './directory-accounts';
 import { UnknownRoleError } from './local-accounts';
 import type { AppContext } from './index';
 
@@ -17,7 +17,8 @@ function makeCtx(opts: { adminConfigured?: boolean } = {}) {
     };
   });
   const update = vi.fn(async () => {});
-  const auth = { directory: { create, update } };
+  const get = vi.fn(async () => null as null | { enabled: boolean });
+  const auth = { directory: { create, update, get } };
   const users = {
     create: vi.fn(async (input: { username: string }) => ({
       id: 'row-1', subject: null, username: input.username, displayName: null, email: null, roles: [], status: 'active',
@@ -31,7 +32,7 @@ function makeCtx(opts: { adminConfigured?: boolean } = {}) {
   };
   const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
   const ctx = { auth, users, roles, audit, logger } as unknown as AppContext;
-  return { ctx, create, update, users, roles, audit };
+  return { ctx, create, update, get, users, roles, audit };
 }
 
 describe('createDirectoryAccount', () => {
@@ -105,13 +106,37 @@ describe('createDirectoryAccount', () => {
     expect(audit.events[0]).toMatchObject({ action: 'user.create', entityId: 'kc-sub-1', metadata: { enabled: false } });
   });
 
-  it('leaves the account disabled and says so when it cannot be enabled', async () => {
-    const { ctx, update, audit } = makeCtx();
-    update.mockRejectedValueOnce(new Error('keycloak 503'));
-    const err = await createDirectoryAccount(ctx, actor, { username: 'ada' }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(AccountLeftDisabledError);
-    expect((err as Error).message).toContain('keycloak 503');
-    expect(audit.events[0]).toMatchObject({ metadata: { enabled: false } });
+  describe('when the enable request fails', () => {
+    it('reads the account back, and reports it disabled only when the provider says so', async () => {
+      const { ctx, update, get, audit } = makeCtx();
+      update.mockRejectedValueOnce(new Error('keycloak 503'));
+      get.mockResolvedValueOnce({ enabled: false });
+      const err = await createDirectoryAccount(ctx, actor, { username: 'ada' }).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(AccountLeftDisabledError);
+      expect((err as Error).message).toContain('keycloak 503');
+      expect(audit.events[0]).toMatchObject({ metadata: { enabled: false } });
+    });
+
+    it('succeeds when the read-back shows the enable went through', async () => {
+      const { ctx, update, get, audit } = makeCtx();
+      update.mockRejectedValueOnce(new Error('response lost'));
+      get.mockResolvedValueOnce({ enabled: true });
+      const out = await createDirectoryAccount(ctx, actor, { username: 'ada' });
+      expect(out.user.id).toBe('kc-sub-1');
+      expect(out.temporaryPassword).toBeDefined();
+      expect(audit.events[0]!.metadata).not.toHaveProperty('enabled');
+    });
+
+    it('says the state is unknown when the read-back fails too, and does not claim disabled', async () => {
+      const { ctx, update, get, audit } = makeCtx();
+      update.mockRejectedValueOnce(new Error('response lost'));
+      get.mockRejectedValueOnce(new Error('keycloak down'));
+      const err = await createDirectoryAccount(ctx, actor, { username: 'ada' }).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(AccountStateUnknownError);
+      expect(err).toMatchObject({ id: 'kc-sub-1', username: 'ada' });
+      expect((err as Error).message).not.toMatch(/still disabled/);
+      expect(audit.events[0]).toMatchObject({ metadata: { enabled: 'unknown' } });
+    });
   });
 
   describe('when the identity provider has no admin access', () => {

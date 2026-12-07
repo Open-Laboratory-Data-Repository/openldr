@@ -303,6 +303,7 @@ describe('user commands under local sign-in', () => {
     mocks.createAppContext.mockResolvedValue(mocks.appCtx);
     mocks.appCtx.auth.directory.create.mockResolvedValue({ id: 'kc-1', username: 'bob' });
     mocks.appCtx.auth.directory.update.mockRejectedValueOnce(new Error('keycloak 503'));
+    mocks.appCtx.auth.directory.get.mockResolvedValueOnce({ id: 'kc-1', username: 'bob', enabled: false });
 
     const code = await runUserCreate({ username: 'bob', json: false });
 
@@ -311,6 +312,22 @@ describe('user commands under local sign-in', () => {
     expect(err).toBe(
       'user create failed: bob (kc-1) was created disabled and is still disabled: keycloak 503\n'
       + 'It cannot sign in. Fix the cause, then enable it on Studio\'s Users page, or remove it there.\n',
+    );
+  });
+
+  it('user create under keycloak says when it cannot tell whether the account is enabled', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.auth.directory.create.mockResolvedValue({ id: 'kc-1', username: 'bob' });
+    mocks.appCtx.auth.directory.update.mockRejectedValueOnce(new Error('response lost'));
+    mocks.appCtx.auth.directory.get.mockRejectedValueOnce(new Error('keycloak down'));
+
+    const code = await runUserCreate({ username: 'bob', json: false });
+
+    expect(code).toBe(1);
+    expect(out).toBe('');
+    expect(err).toBe(
+      'user create failed: bob (kc-1) was created, but whether it is enabled is not known: response lost\n'
+      + 'Its roles are set. Check it on Studio\'s Users page and enable it there if needed.\n',
     );
   });
 

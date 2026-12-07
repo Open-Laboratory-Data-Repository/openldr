@@ -28,6 +28,15 @@ export class AccountLeftDisabledError extends Error {
   }
 }
 
+/** The enable request failed and reading the account back failed too, so whether it is enabled is
+ *  not known. Its roles are bound. */
+export class AccountStateUnknownError extends Error {
+  constructor(readonly id: string, readonly username: string, cause: unknown) {
+    super(`${username} (${id}) was created, but whether it is enabled is not known: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = 'AccountStateUnknownError';
+  }
+}
+
 interface DirectoryAccountContext {
   auth: AuthPort; users: UserStore; roles: RoleStore; audit: AuditStore; logger: Logger;
 }
@@ -93,15 +102,31 @@ export async function createDirectoryAccount(
   }
 
   const metadata = { username, roles: slugs, backend: 'directory', ...(temporaryPassword ? {} : { password: 'none' }) };
+  const auditPartial = (enabled: false | 'unknown') => recordAuditEvent(ctx, actor, {
+    action: 'user.create', entityType: 'user', entityId: id, before: null, after: { id, username, roles: slugs, enabled },
+    metadata: { ...metadata, enabled },
+  });
   try {
     for (const roleId of roleIds) await ctx.roles.assignRole(id, roleId);
+  } catch (err) {
+    // The enable request was never sent, so the account is still disabled.
+    await auditPartial(false);
+    throw new AccountLeftDisabledError(id, username, err);
+  }
+  try {
     await ctx.auth.directory.update(id, { enabled: true });
   } catch (err) {
-    await recordAuditEvent(ctx, actor, {
-      action: 'user.create', entityType: 'user', entityId: id, before: null, after: { id, username, roles: slugs, enabled: false },
-      metadata: { ...metadata, enabled: false },
-    });
-    throw new AccountLeftDisabledError(id, username, err);
+    // The provider may have applied the change and lost the answer, so read the account back.
+    let enabled: boolean | undefined;
+    try { enabled = (await ctx.auth.directory.get(id))?.enabled; } catch { enabled = undefined; }
+    if (enabled === false) {
+      await auditPartial(false);
+      throw new AccountLeftDisabledError(id, username, err);
+    }
+    if (enabled !== true) {
+      await auditPartial('unknown');
+      throw new AccountStateUnknownError(id, username, err);
+    }
   }
   await recordAuditEvent(ctx, actor, {
     action: 'user.create', entityType: 'user', entityId: id, before: null, after: { id, username, roles: slugs },
