@@ -365,6 +365,15 @@ Usage: openldr user end-sessions [options] <username>
 
 `user create` prints three lines: `created amina (<id>)`, `temporary password: <password>`, and `amina must change it at first sign-in.` Give the password to the person directly.
 
+## Keycloak accounts and roles
+
+With Keycloak, `openldr user create --username <u>` makes the account in Keycloak, as Studio's Users page does. It prints the account's Keycloak ID and a temporary password, once. Each `--role` is set in OpenLDR under that ID. The account is created disabled, and is enabled only once its roles are set. If a step fails, the command prints the ID and says whether the account is still disabled. Then check the account and its roles on Studio's Users page.
+
+If OpenLDR has no admin access to the identity provider (OIDC, or Keycloak without an admin client), `user create` makes only OpenLDR's own user row. That row links to the account with the same username at first sign-in. The command refuses `--role` there, because those roles would be lost at first sign-in.
+
+- `openldr user show <id>` and `openldr users list` show the roles that grant permissions. `<id>` is the OpenLDR user ID or the Keycloak ID. An account appears after its first sign-in.
+- `openldr user set-role <id> <slug>... --force` replaces every role the user has. Without `--force` it refuses. It also refuses an account that has not signed in yet, because the first sign-in can add roles. It refuses a change that would leave nobody able to manage roles.
+
 ## User directory paging
 
 Users starts with active accounts. Search matches provider usernames, names, and email addresses across the directory. Select All statuses to include disabled accounts. Changing search, status, or page size returns to the first page.

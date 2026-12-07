@@ -372,6 +372,15 @@ Usage: openldr user end-sessions [options] <username>
 
 `user create` mostra três linhas: `created amina (<id>)`, `temporary password: <password>` e `amina must change it at first sign-in.` Entregue a palavra-passe diretamente à pessoa.
 
+## Contas Keycloak e funções
+
+Com Keycloak, `openldr user create --username <u>` cria a conta no Keycloak, como a página Utilizadores do Studio. O comando mostra o ID Keycloak da conta e uma palavra-passe temporária, uma só vez. Cada `--role` fica registada no OpenLDR com esse ID. A conta é criada desativada e só é ativada quando as funções estão definidas. Se um passo falhar, o comando mostra o ID e diz se a conta continua desativada. Verifique então a conta e as funções na página Utilizadores do Studio.
+
+Se o OpenLDR não tiver acesso de administração ao fornecedor de identidade (OIDC, ou Keycloak sem cliente de administração), `user create` cria só a linha de utilizador do OpenLDR. Essa linha liga-se à conta com o mesmo nome de utilizador no primeiro início de sessão. O comando recusa então `--role`, porque essas funções perder-se-iam no primeiro início de sessão.
+
+- `openldr user show <id>` e `openldr users list` mostram as funções que dão permissões. `<id>` é o ID de utilizador do OpenLDR ou o ID Keycloak. Uma conta aparece depois do primeiro início de sessão.
+- `openldr user set-role <id> <slug>... --force` substitui todas as funções do utilizador. Sem `--force`, o comando recusa. Também recusa uma conta que ainda não iniciou sessão, porque o primeiro início de sessão pode juntar funções. Recusa uma alteração que deixaria ninguém capaz de gerir funções.
+
 ## Paginação do diretório de utilizadores
 
 Utilizadores começa com as contas ativas. A pesquisa procura nomes de utilizador do fornecedor, nomes e endereços de email em todo o diretório. Selecione Todos os estados para incluir as contas desativadas. Mudar a pesquisa, o estado ou o tamanho da página volta à primeira página.
