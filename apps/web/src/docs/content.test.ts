@@ -136,7 +136,7 @@ describe('website docs content', () => {
     expect(SLUGS).toEqual(expect.arrayContaining([
       'getting-started', 'desktop-app', 'lab-setups', 'requirements', 'install', 'windows-server', 'upgrading',
       'environment', 'auth-providers', 'load-data', 'map-to-fhir', 'connector-diagnose',
-      'cli', 'cli-access', 'standalone', 'development', 'profile-packs', 'lab-setup', 'lab-plugin',
+      'cli', 'cli-access', 'ai-access', 'standalone', 'development', 'profile-packs', 'lab-setup', 'lab-plugin',
     ]));
   });
 });

@@ -182,7 +182,7 @@ function markdownComponents(platform: InstallPlatform, locale: DocLocale, page: 
     pre({ children }) {
       const code = isValidElement<{ className?: string; children?: ReactNode }>(children) ? children : null;
       const language = code?.props.className?.match(/\blanguage-(\S+)/)?.[1] ?? '';
-      const newGuide = ['standalone', 'desktop-app', 'cli-access'].includes(page);
+      const newGuide = ['standalone', 'desktop-app', 'cli-access', 'ai-access'].includes(page);
       if (newGuide && ['sh', 'bash', 'shell', 'powershell', 'text'].includes(language)) {
         return <TerminalCodeBlock language={language} locale={locale}>{children}</TerminalCodeBlock>;
       }

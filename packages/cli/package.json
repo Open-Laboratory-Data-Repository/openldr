@@ -4,15 +4,16 @@
   "private": true,
   "type": "module",
   "bin": { "openldr": "./dist/index.js" },
-  "exports": { ".": "./src/index.ts", "./program": "./src/program.ts", "./meta": "./src/command-meta.ts", "./wire": "./src/wire.ts" },
+  "exports": { ".": "./src/index.ts", "./program": "./src/program.ts", "./meta": "./src/command-meta.ts", "./wire": "./src/wire.ts", "./mcp": "./src/mcp/tools.ts", "./quiet": "./src/quiet-warnings.ts" },
   "scripts": {
     "build": "tsup",
     "build:check": "tsup && node dist/index.js --help",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --testTimeout 30000 --hookTimeout 30000",
+    "test": "vitest run --maxWorkers=25% --minWorkers=1 --testTimeout 30000 --hookTimeout 30000",
     "lint": "echo \"no lint\""
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@openldr/adapter-s3-bucket": "workspace:*",
     "@openldr/bootstrap": "workspace:*",
     "@openldr/marketplace": "workspace:*",
@@ -33,7 +34,8 @@
     "cpu-features": "^0.0.10",
     "pdfkit": "^0.15.0",
     "quickjs-emscripten": "0.32.0",
-    "ssh2": "^1.17.0"
+    "ssh2": "^1.17.0",
+    "zod": "^3.25.76"
   },
   "devDependencies": { "kysely": "^0.28.17", "tsup": "^8.3.5", "typescript": "^5.7.2", "vitest": "^2.1.8" }
 }

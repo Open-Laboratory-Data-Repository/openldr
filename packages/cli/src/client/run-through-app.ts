@@ -21,7 +21,7 @@ import type { Command, Option } from 'commander';
 import type { CommandMeta, PathKind, PathMark } from '../command-meta';
 import { outputTargetRefusal } from '../output-target';
 import { runningVersion } from '../update';
-import { decodeFrames, encodeFrame, MAX_DATA_BYTES, PATH_PLACEHOLDER, type ClientFrame, type ServerFrame } from '../wire';
+import { decodeFrames, encodeFrame, MAX_DATA_BYTES, PATH_PLACEHOLDER, serverRefusalText, type ClientFrame, type ServerFrame } from '../wire';
 import type { Credential } from './credentials';
 import { clean, connectionMessage, endpoint, REDIRECT_MESSAGE, sendRequest, signInRefused } from './request';
 
@@ -677,10 +677,7 @@ async function readRefusal(res: IncomingMessage): Promise<Record<string, unknown
 function refusalMessage(status: number, body: Record<string, unknown> | null, sent: Credential['kind'], env: NodeJS.ProcessEnv): string {
   if (status >= 300 && status < 400) return REDIRECT_MESSAGE;
   if (status === 401) return signInRefused(sent, env);
-  if (status === 403 && typeof body?.capability === 'string') return `This account lacks the capability ${clean(body.capability)}.`;
-  if (status === 503 && body?.error === 'busy') return 'OpenLDR is running other commands. Try again shortly.';
-  if (typeof body?.error === 'string' && body.error.trim() !== '') return clean(body.error);
-  return `OpenLDR answered with status ${status}.`;
+  return serverRefusalText(status, body);
 }
 
 /** How long the interrupt request may take before it is given up. */

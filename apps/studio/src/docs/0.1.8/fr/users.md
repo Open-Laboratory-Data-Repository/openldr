@@ -247,6 +247,8 @@ Effectuez cette tâche lorsqu'un agent IA ou un script doit lancer des commandes
 
 Donnez à l'IA la clé et l'adresse du serveur. Elle ne peut lancer que les commandes que son rôle autorise. Elle ne peut pas lancer les commandes qui travaillent sur la base de données elle-même, ni inscrire son travail sous un autre nom. Chaque commande qu'elle lance figure dans le journal Audit sous son compte, avec le nom de la clé. La page du site web **Connexion du CLI et clés d'accès** montre comment un programme utilise la clé. Ces étapes n'ont pas été vérifiées à l'écran. Les libellés viennent des textes de Studio.
 
+La même clé sert aussi à une application d'IA qui parle à OpenLDR par MCP, à l'adresse `/api/mcp` du serveur. La page du site web **Accès IA avec MCP** montre comment la régler.
+
 ## Révoquer une clé d'accès
 
 Effectuez cette tâche lorsque le travail de l'IA est terminé, ou lorsqu'une clé a pu fuiter.

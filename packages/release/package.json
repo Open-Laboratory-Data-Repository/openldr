@@ -6,7 +6,7 @@
   "exports": { ".": "./src/index.ts", "./desktop-pack": "./src/desktop-pack.ts", "./images-list": "./src/images-list.ts" },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=25% --minWorkers=1",
     "lint": "echo \"no lint\""
   },
   "dependencies": {

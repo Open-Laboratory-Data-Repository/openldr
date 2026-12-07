@@ -247,6 +247,8 @@ Use this when an AI agent or a script must run `openldr` commands as its own acc
 
 Give the AI the key and the server address. It can run only the commands its role allows. It cannot run the commands that work on the database itself, and it cannot record its work under another name. Each command it runs is in the Audit log under its account, with the key's name. The website's page **CLI sign-in and access keys** shows how a program uses the key. These steps were not checked on screen. The labels come from the Studio's own text.
 
+The same key also works for an AI app that talks to OpenLDR through MCP, at the server address `/api/mcp`. The website's page **AI access with MCP** shows how to set it up.
+
 ## Revoke an access key
 
 Use this when the AI's work is done, or when a key may have leaked.

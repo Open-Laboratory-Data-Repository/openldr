@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type { CommandEntry } from '../command-list';
+import { capOutput, cutText, describeCommand, offered, OUTPUT_LIMIT, refuseRun, registerOpenldrTools, searchCommands, type RunResult } from './tools';
+
+const entry = (path: string, kind: CommandEntry['kind'], extra: Partial<CommandEntry> = {}): CommandEntry => ({
+  path, description: `${path} description`, arguments: [], options: [], kind,
+  capability: kind === 'app' ? 'x.manage' : null, alsoRequires: [], destructive: false, ...extra,
+});
+
+const LIST: CommandEntry[] = [
+  entry('roles create', 'app', { description: 'Create a new role' }),
+  entry('roles delete', 'app', { destructive: true }),
+  entry('test-catalog export', 'app', { description: 'Export the test catalog' }),
+  entry('trust add', 'app', { arguments: [{ name: 'file', required: true, variadic: false }] }),
+  entry('commands', 'local', { description: 'List every command, roles included' }),
+  entry('login', 'local'),
+  entry('logout', 'local'),
+  entry('mcp', 'local'),
+  entry('db reset', 'recovery', { destructive: true, description: 'Reset roles and everything' }),
+];
+const byPath = (p: string) => LIST.find((e) => e.path === p)!;
+
+describe('offered', () => {
+  it('offers app in both modes, local on the laptop only, recovery nowhere', () => {
+    expect(offered(byPath('roles create'), 'laptop')).toBe(true);
+    expect(offered(byPath('roles create'), 'server')).toBe(true);
+    expect(offered(byPath('commands'), 'laptop')).toBe(true);
+    expect(offered(byPath('commands'), 'server')).toBe(false);
+    expect(offered(byPath('db reset'), 'laptop')).toBe(false);
+    expect(offered(byPath('db reset'), 'server')).toBe(false);
+  });
+  it('hides login, logout and mcp everywhere', () => {
+    for (const p of ['login', 'logout', 'mcp']) {
+      expect(offered(byPath(p), 'laptop')).toBe(false);
+      expect(offered(byPath(p), 'server')).toBe(false);
+    }
+  });
+});
+
+describe('searchCommands', () => {
+  it('matches every query word in path or description, case-insensitive, offered only', () => {
+    const found = searchCommands(LIST, 'ROLE', 'server').map((r) => r.path);
+    expect(found).toContain('roles create');
+    expect(found).not.toContain('commands');
+    expect(found).not.toContain('db reset');
+    expect(searchCommands(LIST, 'create role', 'server').map((r) => r.path)).toEqual(['roles create']);
+  });
+  it('returns path, description, kind and destructive only', () => {
+    expect(searchCommands(LIST, 'roles delete', 'laptop')[0]).toEqual({
+      path: 'roles delete', description: 'roles delete description', kind: 'app', destructive: true,
+    });
+  });
+});
+
+describe('describeCommand', () => {
+  it('gives the whole entry for an offered path', () => {
+    expect(describeCommand(LIST, 'trust add', 'server')).toEqual(byPath('trust add'));
+  });
+  it('gives null for an unknown path or one not offered in the mode', () => {
+    expect(describeCommand(LIST, 'nope', 'laptop')).toBeNull();
+    expect(describeCommand(LIST, 'commands', 'server')).toBeNull();
+    expect(describeCommand(LIST, 'db reset', 'laptop')).toBeNull();
+  });
+});
+
+describe('refuseRun', () => {
+  const call = (path: string, args: string[] = [], confirm = false) => ({ path, args, confirm });
+  it('refuses an unknown command', () => {
+    expect(refuseRun(LIST, call('nope'), 'laptop')).toBe('Unknown command: nope. Use search_commands to find it.');
+  });
+  it('refuses a recovery command', () => {
+    expect(refuseRun(LIST, call('db reset', [], true), 'laptop')).toBe('db reset works on the database itself. Run it by hand on the server.');
+  });
+  it('refuses login, logout and mcp as unknown', () => {
+    expect(refuseRun(LIST, call('login'), 'laptop')).toBe('Unknown command: login. Use search_commands to find it.');
+  });
+  it('refuses a local command on the server', () => {
+    expect(refuseRun(LIST, call('commands'), 'server')).toBe('commands runs on your own machine. Use openldr mcp on your laptop.');
+  });
+  it('refuses a destructive command without confirm, and allows it with confirm', () => {
+    expect(refuseRun(LIST, call('roles delete', ['r1']), 'laptop')).toBe('roles delete changes or removes data. Call again with confirm: true if the user asked for it.');
+    expect(refuseRun(LIST, call('roles delete', ['r1'], true), 'laptop')).toBeNull();
+  });
+  it('refuses an option file mark on the server, both spellings', () => {
+    const msg = 'test-catalog export with a file runs only from openldr mcp on your laptop.';
+    expect(refuseRun(LIST, call('test-catalog export', ['--out', 'x.csv']), 'server')).toBe(msg);
+    expect(refuseRun(LIST, call('test-catalog export', ['--out=x.csv']), 'server')).toBe(msg);
+    expect(refuseRun(LIST, call('test-catalog export'), 'server')).toBeNull();
+  });
+  it('refuses a required positional file mark on the server', () => {
+    expect(refuseRun(LIST, call('trust add', ['peer.pem']), 'server')).toBe('trust add with a file runs only from openldr mcp on your laptop.');
+  });
+  it('lets the laptop pass files', () => {
+    expect(refuseRun(LIST, call('test-catalog export', ['--out', 'x.csv']), 'laptop')).toBeNull();
+    expect(refuseRun(LIST, call('trust add', ['peer.pem']), 'laptop')).toBeNull();
+  });
+});
+
+describe('capOutput', () => {
+  it('cuts at the limit and says so', () => {
+    const cut = capOutput('a'.repeat(OUTPUT_LIMIT + 1));
+    expect(OUTPUT_LIMIT).toBe(200_000);
+    expect(cut.text.length).toBe(OUTPUT_LIMIT);
+    expect(cut.cut).toBe(true);
+    expect(capOutput('short')).toEqual({ text: 'short', cut: false });
+  });
+});
+
+describe('cutText', () => {
+  it('never leaves half a surrogate pair at the cut', () => {
+    const text = `${'a'.repeat(OUTPUT_LIMIT - 1)}\u{1F600}`;
+    const cut = capOutput(text);
+    expect(cut.cut).toBe(true);
+    expect(cut.text).toBe('a'.repeat(OUTPUT_LIMIT - 1));
+    expect(cutText('ab\u{1F600}', 4)).toBe('ab\u{1F600}');
+    expect(cutText('ab\u{1F600}c', 4)).toBe('ab\u{1F600}');
+    expect(cutText('ab\u{1F600}c', 3)).toBe('ab');
+  });
+});
+
+describe('registerOpenldrTools', () => {
+  async function connect(run: (path: string, args: string[]) => Promise<RunResult>) {
+    const server = new McpServer({ name: 'openldr', version: 'test' });
+    registerOpenldrTools(server, { mode: 'server', list: async () => LIST, run });
+    const client = new Client({ name: 'test', version: 'test' });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+    return client;
+  }
+  const text = (r: unknown) => ((r as { content: { text: string }[] }).content[0]!.text);
+
+  it('offers exactly the three tools', async () => {
+    const client = await connect(async () => ({ exitCode: 0, stdout: '', stderr: '', truncated: false }));
+    const names = (await client.listTools()).tools.map((t) => t.name).sort();
+    expect(names).toEqual(['describe_command', 'run_command', 'search_commands']);
+  });
+
+  it('runs an allowed command and caps each stream', async () => {
+    const calls: [string, string[]][] = [];
+    const client = await connect(async (path, args) => {
+      calls.push([path, args]);
+      return { exitCode: 0, stdout: 'x'.repeat(OUTPUT_LIMIT + 5), stderr: 'ok', truncated: false };
+    });
+    const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: ['demo'] } });
+    expect(r.isError).toBeFalsy();
+    const body = JSON.parse(text(r)) as RunResult;
+    expect(calls).toEqual([['roles create', ['demo']]]);
+    expect(body.stdout.length).toBe(OUTPUT_LIMIT);
+    expect(body.stderr).toBe('ok');
+    expect(body.truncated).toBe(true);
+  });
+
+  it('refuses before running, and never calls run', async () => {
+    let ran = false;
+    const client = await connect(async () => { ran = true; return { exitCode: 0, stdout: '', stderr: '', truncated: false }; });
+    const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles delete', args: ['r1'] } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain('confirm: true');
+    expect(ran).toBe(false);
+  });
+
+  it('returns a server refusal as an error, not an exit code', async () => {
+    const client = await connect(async () => ({ exitCode: 1, stdout: '', stderr: '', truncated: false, refused: 'This account lacks the capability users.manage.' }));
+    const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: [] } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toBe('This account lacks the capability users.manage.');
+  });
+
+  it('returns a non-zero exit as a result, not an error', async () => {
+    const client = await connect(async () => ({ exitCode: 1, stdout: '', stderr: 'insufficient capability: users.manage', truncated: false }));
+    const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: [] } });
+    expect(JSON.parse(text(r))).toMatchObject({ exitCode: 1, stderr: 'insufficient capability: users.manage' });
+  });
+});

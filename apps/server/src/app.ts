@@ -50,6 +50,7 @@ import { registerQueryRoutes } from './query-routes';
 import { registerSyncRoutes } from './sync-routes';
 import { registerFacilitiesRoutes } from './facilities-routes';
 import { registerCliRoutes } from './cli-routes';
+import { registerMcpRoutes } from './mcp-routes';
 import { createConnectorStore, createCustomQueryGroupStore, createCustomQueryStore, createPatientResolver, referenceCapture } from '@openldr/db';
 import { registerAuth } from './auth-plugin';
 import { registerLocalAuthRoutes } from './local-auth-routes';
@@ -269,6 +270,8 @@ export async function buildApp(ctx: AppContext) {
   // Runs a CLI command for a signed-in caller. Its preClose hook stops running commands, so the
   // shutdown in start.ts (app first, context last) records each one before the context closes.
   registerCliRoutes(app, ctx);
+  // After the CLI route: each MCP run_command is sent to it in process.
+  registerMcpRoutes(app, ctx);
 
   // Off by default: / then falls through to the 404 below, and the landing site owns it.
   if (ctx.cfg.ROOT_REDIRECT_TO_STUDIO) {

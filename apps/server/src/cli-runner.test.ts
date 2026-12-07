@@ -92,6 +92,19 @@ describe('createCliRunner', () => {
     await runner.close();
   });
 
+  it('starts the child without Node\'s WASI notice, and keeps its other warnings', async () => {
+    const runner = createCliRunner({ maxRunning: 1 });
+    const slot = await runner.acquire();
+    const run = runner.start(slot, { id: 'r1', entry: FAKE, ownerId: 'u1', handoff: handoff(['wasi'], runDir()) });
+    const [out, err, code] = await Promise.all([text(run.stdout), text(run.stderr), run.exited]);
+    slot.release();
+    await runner.close();
+    expect(out).toBe('loaded\n');
+    expect(err).not.toContain('WASI');
+    expect(err).toContain('ExperimentalWarning: kept warning');
+    expect(code).toBe(0);
+  });
+
   it('gives a relative path setting to the child as an absolute path under the server folder', async () => {
     const serverCwd = runDir();
     const dir = runDir();

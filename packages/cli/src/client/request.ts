@@ -48,7 +48,7 @@ export function sendRequest(target: URL, options: RequestOptions): ClientRequest
 }
 
 /** Text from the server, safe for a terminal: no control characters, at most 500 characters. */
-export const clean = (s: string): string => s.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 500);
+export { clean } from '../wire';
 
 /** A refused connection or a failed name lookup: nothing answered at the address. */
 const UNREACHABLE = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);

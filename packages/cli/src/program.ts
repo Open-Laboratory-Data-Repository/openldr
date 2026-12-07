@@ -76,7 +76,7 @@ import { runQueryDataset } from './query-dataset';
 import { runQueryExport, runQueryImport, runQueryGroupsList, runQueryGroupsCreate, runQueryGroupsRename, runQueryGroupsDelete, runQueryGroupsMove } from './query';
 import { setActorOverride } from './cli-actor';
 import { guardServed, NAME_OPTIONS, nameRefusalText } from './served';
-import { commandPath, runCommandsList } from './command-list';
+import { commandPath, listCommands, runCommandsList } from './command-list';
 import { COMMAND_META, type CommandKind } from './command-meta';
 import { assertSafeUrl, CredentialError, findCredential, PlainHttpError, serverUrl } from './client/credentials';
 import { NOT_PREPARED, runThroughApp, wordsAfterPath } from './client/run-through-app';
@@ -2024,6 +2024,12 @@ export function buildProgram(): Command {
     .description('List every command and how it runs: through the app, recovery, or on this machine')
     .option('--json', 'emit JSON', false)
     .action((opts: { json: boolean }) => { process.exitCode = runCommandsList(program, opts); });
+
+  // An MCP server over stdio for an AI client on this machine (docs/superpowers/specs/2026-12-07-openldr-mcp-design.md).
+  // Loaded only when run: laptop.ts imports this file.
+  program.command('mcp')
+    .description('Run an MCP server over standard input and output, so an AI client can find and run openldr commands')
+    .action(async () => { const { startLaptopMcp } = await import('./mcp/laptop'); await startLaptopMcp({ list: listCommands(program) }); });
 
   // Sign a person in from this terminal (spec section 6.2). They talk to the server's sign-in
   // routes and never to a database. There is no --password option: other users can read command lines.

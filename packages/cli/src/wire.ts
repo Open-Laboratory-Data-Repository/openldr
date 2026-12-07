@@ -11,6 +11,22 @@
 
 export { SERVED_FD, SERVED_FD_ENV, type ServedHandoff } from './handoff';
 
+/** Server text made safe to print on one line: control characters become spaces, at most 500 characters. */
+export const clean = (s: string): string => s.replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, 500);
+
+/**
+ * What a caller is told when the server refuses a command before `run`, for every status the server
+ * decides itself. A redirect and a 401 are about the caller's own sign-in, so the CLI words those
+ * itself (run-through-app.ts refusalMessage). The CLI and `/api/mcp` both use this, so an AI is told
+ * what a person at the terminal would be.
+ */
+export function serverRefusalText(status: number, body: Record<string, unknown> | null): string {
+  if (status === 403 && typeof body?.capability === 'string') return `This account lacks the capability ${clean(body.capability)}.`;
+  if (status === 503 && body?.error === 'busy') return 'OpenLDR is running other commands. Try again shortly.';
+  if (typeof body?.error === 'string' && body.error.trim() !== '') return clean(body.error);
+  return `OpenLDR answered with status ${status}.`;
+}
+
 /** A path value in argv is '@@' + ref, alone or after `--flag=`. */
 export const PATH_PLACEHOLDER = '@@';
 
