@@ -12,7 +12,7 @@ import { readServerCertificate, verifyDecision, type PinnedServer } from './cert
 import { ACTION_CHANNEL, CONNECT_MODE_CHANNEL, RETRY_CHANNEL, SCREEN_CHANNEL } from './channels';
 import { actionWindow, DesktopController, pageState, type PageAction, type Screen } from './controller';
 import * as launcher from './launcher';
-import { createLockFlow, ensureStartAtSignIn, quitNeedsPin, type LockFlow } from './lock-flow';
+import { createLockFlow, ensureStartAtSignIn, quitNeedsPin, releaseStartAtSignIn, type LockFlow } from './lock-flow';
 import { frameTarget, linkTarget, mayGrantPermission, renderAfterLoad, sameOrigin, urlForLog } from './locality';
 import { startMode, type Running } from './mode';
 import { createModeSwitch } from './mode-switch';
@@ -633,6 +633,13 @@ function main(): void {
         { role: 'editMenu' },
         { label: 'View', submenu: [{ role: 'reload' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
       ]);
+    /** Unlocked: start at sign-in goes back to what the person had before the lock. */
+    const releaseDeps = {
+      loadSettings: () => loadSettings(settingsFile),
+      saveSettings: (v: Settings) => saveSettings(settingsFile, v),
+      unregister: () => setAutostart(autostart, false),
+      log,
+    };
     const applyLock = (on: boolean): void => {
       Menu.setApplicationMenu(on ? lockedMenu() : usualMenu);
       if (!w.isDestroyed()) {
@@ -645,10 +652,13 @@ function main(): void {
           registered: () => autostartEnabled(autostart),
           register: () => setAutostart(autostart, true),
           saved: () => loadSettings(settingsFile).startAtSignIn,
-          save: () => saveSettings(settingsFile, { ...loadSettings(settingsFile), startAtSignIn: true }),
+          // Saved only when the person had it off, so unlocking turns it off again.
+          save: () => saveSettings(settingsFile, { ...loadSettings(settingsFile), startAtSignIn: true, startAtSignInByLock: true }),
           tell: () => void dialog.showMessageBox(w, { type: 'warning', message: s.lockNoAutostart, buttons: ['OK'] }),
           log,
         });
+      } else {
+        releaseStartAtSignIn(releaseDeps);
       }
       rebuildTray();
     };
@@ -713,7 +723,9 @@ function main(): void {
             setStartAtSignIn: (on) => {
               try {
                 setAutostart(autostart, on);
-                save({ ...loadSettings(settingsFile), startAtSignIn: on });
+                // The person's own choice: the lock's mark goes, so an unlock leaves it as they set it.
+                const { startAtSignInByLock: _mark, ...current } = loadSettings(settingsFile);
+                save({ ...current, startAtSignIn: on });
               } catch (err) {
                 log(`Start at sign-in was not changed: ${err instanceof Error ? err.message : String(err)}`);
               }
@@ -745,6 +757,8 @@ function main(): void {
     tray.on('click', showWindow);
     // A PC that was locked when the app last ran is locked again from the first moment.
     if (isLocked()) applyLock(true);
+    // The lock was taken off while the app was not running (its entry removed from the settings file).
+    else releaseStartAtSignIn(releaseDeps);
 
     const makeLocal = (): DesktopController => new DesktopController({
       readStatus: () => launcher.readStatus(target),

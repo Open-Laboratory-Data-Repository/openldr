@@ -198,6 +198,8 @@ The window then fills the screen. While the PC is locked:
 
 Press `Ctrl+Shift+L` in the window, or select **Unlock this PC...** in the tray menu. Type the PIN and select **Unlock**. A small window on top asks for the PIN, so what you typed in Studio stays. A wrong PIN is refused after two seconds.
 
+If **Start when I sign in** was off before the lock, unlocking turns it off again. If you had ticked it yourself, it stays on.
+
 ### What the lock does not stop
 
 The lock stops a casual user. It does not stop these:
