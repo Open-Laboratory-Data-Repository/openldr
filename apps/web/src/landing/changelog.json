@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "f68af1265",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Term set and single valueset import need --force"
+        },
+        {
+          "hash": "5f14e4dc0",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Terminology term add, set and import, and valueset import"
+        },
+        {
           "hash": "39ae9b7ea",
           "type": "fix",
           "scope": "cli",
