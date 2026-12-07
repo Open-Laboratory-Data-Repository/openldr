@@ -1,10 +1,22 @@
 {
-  "generatedAt": "2026-12-07",
+  "generatedAt": "2026-12-08",
   "days": [
     {
       "date": "2026-12-07",
       "version": null,
       "entries": [
+        {
+          "hash": "0a4850325",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Forms submit refuses unknown field ids and names a local entry <OS user> (CLI)"
+        },
+        {
+          "hash": "ef52eedc7",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Openldr forms submit saves a form entry through the route's own code"
+        },
         {
           "hash": "afa7506d4",
           "type": "fix",
