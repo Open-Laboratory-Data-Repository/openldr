@@ -37,8 +37,11 @@ export function runChild(
     const child = start(process.execPath, [...nodeArgs, entry, ...path.split(' '), ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
     let stdout = '';
     let stderr = '';
-    child.stdout!.on('data', (b: Buffer) => { stdout += b.toString(); });
-    child.stderr!.on('data', (b: Buffer) => { stderr += b.toString(); });
+    // Decode as one stream, so a character split across two chunks stays whole.
+    child.stdout!.setEncoding('utf8');
+    child.stderr!.setEncoding('utf8');
+    child.stdout!.on('data', (s: string) => { stdout += s; });
+    child.stderr!.on('data', (s: string) => { stderr += s; });
     child.on('error', reject);
     child.on('close', (code: number | null) => { resolve({ exitCode: code ?? 1, stdout, stderr, truncated: false }); });
   });

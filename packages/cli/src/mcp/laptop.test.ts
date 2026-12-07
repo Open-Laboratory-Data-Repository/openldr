@@ -74,6 +74,26 @@ describe('runChild', () => {
     expect(seen[0]!.opts.stdio).toEqual(['ignore', 'pipe', 'pipe']);
   });
 
+  it('keeps a character split across two chunks whole', async () => {
+    const e = Buffer.from('é');
+    const fake = (() => {
+      const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() });
+      setImmediate(() => {
+        child.stdout.write(e.subarray(0, 1));
+        child.stderr.write(e.subarray(0, 1));
+        setTimeout(() => {
+          child.stdout.end(e.subarray(1));
+          child.stderr.end(e.subarray(1));
+          setImmediate(() => child.emit('close', 0, null));
+        }, 20);
+      });
+      return child;
+    }) as unknown as typeof spawn;
+    const r = await runChild('user list', [], { spawnImpl: fake, entry: 'e', nodeArgs: [] });
+    expect(r.stdout).toBe('é');
+    expect(r.stderr).toBe('é');
+  });
+
   it('gives exit code 1 when the child ends on a signal', async () => {
     const fake = (() => {
       const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() });
