@@ -55,7 +55,7 @@ import {
   runFacilitiesDelete, runFacilitiesAddType, runFacilitiesLinkMatching,
 } from './facilities';
 import {
-  runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet, runTestCatalogAdd, type TestCatalogAddOpts,
+  runTestCatalogList, runTestCatalogChange, runTestCatalogImport, runTestCatalogExport, runTestCatalogParams, runTestCatalogSet, runTestCatalogAdd, runTestCatalogLab, type TestCatalogAddOpts, type TestCatalogLabOpts,
   type TestCatalogListOpts, type TestCatalogImportOpts, type TestCatalogSetOpts,
 } from './test-catalog';
 import { runLabRequisitionsRebuild } from './requisitions';
@@ -790,12 +790,22 @@ export function buildProgram(): Command {
     .option('--short-name <text>', 'a short name for lists and labels')
     .option('--category <code>', 'a code from the test category list')
     .option('--loinc <code>', 'the LOINC code, where LOINC is loaded')
+    .option('--specimens <codes>', 'comma-separated codes from the specimen type list (system|code where two share a code)')
     .option('--expected-tat <hours>', 'hours from receipt to release the lab aims for')
     .option('--critical-tat <hours>', 'hours after which the test is overdue')
     .option('--requires-verification <true|false>', 'whether a result needs a second person to verify it')
     .option('--json', 'emit JSON', false)
     .action(async (opts: TestCatalogAddOpts) => {
       process.exitCode = await runTestCatalogAdd(opts);
+    });
+  testCatalog
+    .command('lab <code>')
+    .description("Set this lab's local name for a test and which of its catalog specimens the lab takes. <code> is a Test code or an id")
+    .option('--local-display <name>', 'the name this lab shows for the test, or none to clear it')
+    .option('--specimens <codes>', 'comma-separated specimen codes from the catalog list (system|code where two share a code), or catalog for the whole list')
+    .option('--json', 'emit JSON', false)
+    .action(async (code: string, opts: TestCatalogLabOpts) => {
+      process.exitCode = await runTestCatalogLab(code, opts);
     });
   testCatalog
     .command('set <code>')

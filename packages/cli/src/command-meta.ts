@@ -538,6 +538,7 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'test-catalog export': { kind: 'app', capability: 'terminology.view', paths: [outFile('--out')] }, // catalog :256
   // --apply writes over catalog rows.
   'test-catalog import': { kind: 'app', capability: 'terminology.manage', destructive: true, paths: [inFile('file'), inFile('--column-map'), inFile('--value-map')] }, // catalog :221, :233, :244
+  'test-catalog lab': { kind: 'app', capability: 'terminology.manage' }, // catalog :239
   'test-catalog list': { kind: 'app', capability: 'terminology.view' }, // catalog :132
   // GET /api/test-catalog/loinc-hints/:code, view.
   'test-catalog loinc-hints': { kind: 'app', capability: 'terminology.view' },
