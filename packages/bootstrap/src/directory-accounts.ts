@@ -5,7 +5,7 @@ import type { AuditStore } from '@openldr/audit';
 import type { Logger } from '@openldr/core';
 import type { RoleStore } from '@openldr/db';
 import type { AuthPort } from '@openldr/ports';
-import type { UserStore } from '@openldr/users';
+import type { User, UserStore } from '@openldr/users';
 import { generateTemporaryPassword, UnknownRoleError } from './local-accounts';
 import { recordAuditEvent, type AuditActor } from './record-audit';
 
@@ -43,6 +43,8 @@ export interface CreatedDirectoryAccount {
   backend: 'directory' | 'user-row';
   /** Only for a directory account made with a temporary password. */
   temporaryPassword?: string;
+  /** Only for user-row: the whole row, which the CLI has always printed as its JSON. */
+  row?: User;
 }
 
 function isIdentityAdminMissing(err: unknown): boolean {
@@ -87,7 +89,7 @@ export async function createDirectoryAccount(
       action: 'user.create', entityType: 'user', entityId: row.id, before: null, after: row,
       metadata: { username: row.username, backend: 'user-row' },
     });
-    return { user: { id: row.id, username: row.username }, backend: 'user-row' };
+    return { user: { id: row.id, username: row.username }, backend: 'user-row', row };
   }
 
   const metadata = { username, roles: slugs, backend: 'directory', ...(temporaryPassword ? {} : { password: 'none' }) };

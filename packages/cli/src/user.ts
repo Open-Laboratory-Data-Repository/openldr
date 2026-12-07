@@ -133,7 +133,8 @@ export async function runUserCreate(
     }
     const { user, temporaryPassword } = created;
     if (created.backend === 'user-row') {
-      emit(opts.json, { user }, `created ${user.username} (${user.id})\n${user.username} has no identity provider account from here. Sign-in links it to the account with the same username.`);
+      // The JSON is the user row at the top level, as this path has always printed it.
+      emit(opts.json, created.row, `created ${user.username} (${user.id})\n${user.username} has no identity provider account from here. Sign-in links it to the account with the same username.`);
       return 0;
     }
     if (temporaryPassword === undefined) {

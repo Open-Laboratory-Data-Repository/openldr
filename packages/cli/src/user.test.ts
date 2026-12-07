@@ -326,6 +326,18 @@ describe('user commands under local sign-in', () => {
     expect(out).toBe('created bob (u1)\nbob has no identity provider account from here. Sign-in links it to the account with the same username.\n');
   });
 
+  it('user create with no identity admin access keeps the old JSON: the user row at the top level', async () => {
+    mocks.createAppContext.mockResolvedValue(mocks.appCtx);
+    mocks.appCtx.auth.directory.create.mockRejectedValue(identityAdminMissing());
+    const row = { id: 'u1', subject: null, username: 'bob', displayName: null, email: 'b@lab.org', roles: [], status: 'active' };
+    mocks.appCtx.users.create.mockResolvedValue(row);
+
+    const code = await runUserCreate({ username: 'bob', email: 'b@lab.org', json: true });
+
+    expect(code).toBe(0);
+    expect(JSON.parse(out)).toEqual(row);
+  });
+
   it('user create with no identity admin access refuses roles and creates nothing', async () => {
     mocks.createAppContext.mockResolvedValue(mocks.appCtx);
     mocks.appCtx.auth.directory.create.mockRejectedValue(identityAdminMissing());
