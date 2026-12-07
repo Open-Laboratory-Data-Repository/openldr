@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "384cf8698",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Dashboard load toasts once, and loading shows a spinner"
+        },
+        {
+          "hash": "4f0033bd0",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Dashboard page errors and results show as toasts"
+        },
+        {
           "hash": "576057f61",
           "type": "fix",
           "scope": "studio",
