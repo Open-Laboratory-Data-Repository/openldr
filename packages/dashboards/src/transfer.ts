@@ -53,6 +53,25 @@ function toWidget(w: ImportedWidget): WidgetConfig {
 }
 
 /**
+ * Why `raw` is not a dashboard export, or null when it looks like one. An export, ours or corlix's,
+ * has a text `name` and a `widgets` list (which may be empty), and each widget is an object. Layout
+ * and filters, when present, are lists. Without this check any JSON object would import as a blank
+ * dashboard, because importDashboard fills in what is missing.
+ */
+export function dashboardFileProblem(raw: unknown): string | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return 'it does not hold one dashboard';
+  const d = raw as Record<string, unknown>;
+  if (typeof d.name !== 'string') return 'name: a dashboard export has a text name';
+  if (!Array.isArray(d.widgets)) return 'widgets: a dashboard export has a list of widgets';
+  const bad = d.widgets.findIndex((w) => w === null || typeof w !== 'object' || Array.isArray(w));
+  if (bad >= 0) return `widgets.${bad}: each widget is an object`;
+  for (const key of ['layout', 'filters'] as const) {
+    if (d[key] !== undefined && !Array.isArray(d[key])) return `${key}: must be a list`;
+  }
+  return null;
+}
+
+/**
  * Turn an imported dashboard JSON into a fresh, non-default dashboard owned by no one. Corlix
  * `dataSourceId`/`params` widgets become native SQL queries, and the name is made unique against
  * `existingNames`. `newId` makes the dashboard's id. The result is not checked: the caller parses

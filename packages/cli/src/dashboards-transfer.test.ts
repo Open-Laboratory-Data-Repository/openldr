@@ -127,6 +127,32 @@ describe('dashboards list, export and import', () => {
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
+  it('refuses any other JSON object, and writes and audits nothing', async () => {
+    const cases: [unknown, string][] = [
+      [{ queries: [{ name: 'q' }] }, 'name: a dashboard export has a text name'],
+      [{ name: 'N' }, 'widgets: a dashboard export has a list of widgets'],
+      [{ name: 'N', widgets: [{ id: 'w' }, 'x'] }, 'widgets.1: each widget is an object'],
+      [{ name: 'N', widgets: [], layout: {} }, 'layout: must be a list'],
+    ];
+    for (const [body, why] of cases) {
+      const f = join(dir, 'other.json');
+      writeFileSync(f, JSON.stringify(body));
+      err = '';
+      expect(await runDashboardsImport(f, { json: false })).toBe(1);
+      expect(err).toBe(`dashboards import refused: ${f} is not a dashboard export: ${why}\n`);
+    }
+    expect(mocks.createAppContext).not.toHaveBeenCalled();
+    expect(rows.size).toBe(3);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('imports an exported dashboard with no widgets', async () => {
+    const f = join(dir, 'empty.json');
+    writeFileSync(f, JSON.stringify({ name: 'Empty', layout: [], widgets: [], filters: [], refreshIntervalSec: 0 }));
+    expect(await runDashboardsImport(f, { json: true })).toBe(0);
+    expect(rows.get(JSON.parse(out).id)).toMatchObject({ name: 'Empty', widgets: [] });
+  });
+
   it('refuses a file that is not one dashboard, the bad ones before opening the database', async () => {
     const bad = join(dir, 'bad.json');
     writeFileSync(bad, '{not json');
@@ -140,7 +166,7 @@ describe('dashboards list, export and import', () => {
     expect(await runDashboardsImport(wrongType, { json: false })).toBe(1);
     expect(err.split('\n')).toEqual([
       `dashboards import refused: ${bad} is not valid JSON`,
-      `dashboards import refused: ${list} does not hold one dashboard`,
+      `dashboards import refused: ${list} is not a dashboard export: it does not hold one dashboard`,
       expect.stringMatching(new RegExp(`^dashboards import refused: ${wrongType} is not a dashboard file: widgets\\.0\\.type: `)),
       '',
     ]);

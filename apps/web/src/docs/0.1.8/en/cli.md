@@ -754,7 +754,7 @@ openldr dashboards import general.json
 
 - `dashboards list` shows the dashboards you may see: the id, the name and the number of widgets. The default dashboard is marked. The id is what `dashboards share` and `dashboards export` take. Run locally on the server, it lists every dashboard.
 - `dashboards export <id> --out <file>` writes one dashboard to a JSON file, the same file **Export** on the dashboard page writes. The file holds the name, layout, widgets, filters and refresh time. It does not hold the id, the owner or who may see it. A dashboard you may not see is refused as missing.
-- `dashboards import <file>` adds a dashboard from such a file, as **Import** on the dashboard page does. It gets a new id. If you already see a dashboard with that name, it gets " (2)" or the next free number. It never replaces a dashboard. A file exported from Corlix is read too.
+- `dashboards import <file>` adds a dashboard from such a file, as **Import** on the dashboard page does. It gets a new id. If you already see a dashboard with that name, it gets " (2)" or the next free number. It never replaces a dashboard. A file exported from Corlix is read too. A file without a text `name` and a `widgets` list is refused, so another JSON file never becomes an empty dashboard.
 - Signed in, you own the dashboard you import. Run locally on the server, it has no owner. Import needs the `dashboards.create` permission. While the `dashboard.raw_sql` flag is off, a file with SQL widgets or filter options SQL is refused, as it is in Studio. Each import is audited as `dashboard.create`.
 
 ## Who may see a dashboard

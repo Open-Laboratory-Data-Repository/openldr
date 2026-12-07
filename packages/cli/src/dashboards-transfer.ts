@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { loadConfig } from '@openldr/config';
 import { createAppContext, createDashboard, recordAuditEvent } from '@openldr/bootstrap';
-import { DashboardSchema, exportDashboard, importDashboard, type Dashboard } from '@openldr/dashboards';
+import { DashboardSchema, dashboardFileProblem, exportDashboard, importDashboard, type Dashboard } from '@openldr/dashboards';
 import { cliActor } from './cli-actor';
 import { redactError } from './redact-error';
 import { servedCaller } from './served-caller';
@@ -71,7 +71,8 @@ export async function runDashboardsImport(file: string, opts: { json: boolean })
   } catch (err) {
     return refuse(err instanceof SyntaxError ? `${file} is not valid JSON` : `cannot read ${file}: ${redactError(err)}`);
   }
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return refuse(`${file} does not hold one dashboard`);
+  const problem = dashboardFileProblem(raw);
+  if (problem) return refuse(`${file} is not a dashboard export: ${problem}`);
 
   const ctx = await createAppContext(loadConfig());
   try {
