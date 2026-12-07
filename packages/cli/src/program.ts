@@ -40,6 +40,7 @@ import { runLayoutsList, runLayoutsSet, runLayoutsDelete } from './layouts';
 import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, runArtifactSign, runArtifactTest, runArtifactPublish } from './artifact';
 import { runMarketRegistryList, runMarketRegistryAdd, runMarketRegistrySet } from './market-registry';
 import { runTermMappingAdd, type TermMappingAddOpts } from './terminology-mapping';
+import { runTermAdd, runTermImport, runTermSet, runValueSetImport, type TermAddOpts, type TermSetOpts } from './terminology-terms';
 import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet, runSettingsUpdateCheck } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
@@ -1490,7 +1491,47 @@ export function buildProgram(): Command {
       process.exitCode = await runTermMappingAdd(system, code, opts);
     });
 
+  tterm.command('add <system> <code>')
+    .description('Add a term to a coding system. It never changes a term already there. <system> is the system id or its canonical url')
+    .requiredOption('--display <text>', "the term's name")
+    .option('--status <status>', 'ACTIVE, DRAFT, DEPRECATED or DISABLED (default: ACTIVE)')
+    .option('--short-name <text>', 'a short name')
+    .option('--class <text>', 'a class')
+    .option('--unit <text>', 'a unit')
+    .option('--replaced-by <code>', 'the code that replaces this one')
+    .option('--json', 'emit JSON', false)
+    .action(async (system: string, code: string, opts: TermAddOpts) => {
+      process.exitCode = await runTermAdd(system, code, opts);
+    });
+  tterm.command('set <system> <code>')
+    .description('Change only the given fields of a term. none clears an optional field. <system> is the system id or its canonical url')
+    .option('--display <text>', "the term's name")
+    .option('--status <status>', 'ACTIVE, DRAFT, DEPRECATED or DISABLED')
+    .option('--short-name <text>', 'a short name, or none')
+    .option('--class <text>', 'a class, or none')
+    .option('--unit <text>', 'a unit, or none')
+    .option('--replaced-by <code>', 'the code that replaces this one, or none')
+    .option('--json', 'emit JSON', false)
+    .action(async (system: string, code: string, opts: TermSetOpts) => {
+      process.exitCode = await runTermSet(system, code, opts);
+    });
+  tterm.command('import <system> <file>')
+    .description('Import terms from a file the Terminology page reads (CSV with code and display columns, or a LOINC, SNOMED or RxNorm file). Adds terms and replaces the ones it names')
+    .option('--force', 'write the import', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (system: string, file: string, opts: { force?: boolean; json: boolean }) => {
+      process.exitCode = await runTermImport(system, file, opts);
+    });
+
   const tvs = term.command('valueset').description('Manage value sets');
+  tvs.command('import <file>')
+    .description('Import a FHIR ValueSet, or a catalog of them, into the value sets the Terminology page lists')
+    .option('--publisher <id>', 'list it under this publisher')
+    .option('--force', 'replace a value set that has the same url', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (file: string, opts: { publisher?: string; force?: boolean; json: boolean }) => {
+      process.exitCode = await runValueSetImport(file, opts);
+    });
   tvs.command('list').description('List value sets').option('--publisher <id>', 'filter by publisher id').option('--json', 'output JSON', false)
     .action(async (opts: { publisher?: string; json: boolean }) => {
       try { process.exitCode = await runValueSetList(opts); } catch (err) { process.stderr.write(`terminology valueset list failed: ${redactError(err)}\n`); process.exitCode = 1; }

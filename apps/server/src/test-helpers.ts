@@ -162,6 +162,12 @@ function buildFakeAdmin(): FakeAdmin {
         Object.assign(t, { display: input.display ?? null, status: input.status, shortName: input.shortName ?? null, class: input.class ?? null, unit: input.unit ?? null, replacedBy: input.replacedBy ?? null, metadata: input.metadata ?? null });
         return t;
       },
+      async patch(system, code, fields) {
+        const t = terms.find((x) => x.system === system && x.code === code);
+        if (!t) throw adminErr(`term not found: ${system}|${code}`, 'not-found');
+        for (const [k, v] of Object.entries(fields)) if (v !== undefined) Object.assign(t, { [k]: v });
+        return t;
+      },
       async delete(system, code) {
         const idx = terms.findIndex((x) => x.system === system && x.code === code);
         if (idx === -1) throw adminErr(`term not found: ${system}|${code}`, 'not-found');

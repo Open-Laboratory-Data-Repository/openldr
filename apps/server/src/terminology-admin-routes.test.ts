@@ -29,6 +29,7 @@ function fakeCtx() {
       save: async (d: any) => ({ id: 'vs1', ...d }),
       delete: async () => {},
       duplicate: async (id: string) => ({ id: 'vs2', sourceId: id }),
+      getByUrl: async () => null,
       importFhir: async (r: any, opts?: any) => { importFhirCalls.push({ r, opts }); return { id: 'vs9', url: 'http://imported' }; },
     },
   };
