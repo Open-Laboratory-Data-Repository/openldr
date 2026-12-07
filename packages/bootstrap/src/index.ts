@@ -2744,6 +2744,7 @@ export * from './job-continue';
 export * from './form-access';
 export * from './form-entries';
 export * from './dashboard-access';
+export * from './dashboard-writes';
 export * from './data-scope';
 export { MAX_SELF_RESUMES } from './job-interruptions';
 export * from './patient-identifier-systems';

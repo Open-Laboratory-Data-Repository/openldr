@@ -129,7 +129,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `settings` | Feature `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (lab⇄central sync config), and `lab show` / `lab set` for the laboratory's identity, with its country (`--country`). `update-check on` or `off` turns this install's automatic update check on or off. |
 | `terminology` | Import and query CodeSystems, ValueSets, ConceptMaps, ontologies. `mapping add` maps a term to a code in another system. `term add`, `term set` and `term import` add, change and import terms. `valueset import` loads a FHIR value set the Terminology page lists. |
 | `fhir` | Validate FHIR R4 resources. |
-| `dashboards` | Show or set which roles may see a dashboard and its data. |
+| `dashboards` | `list` the dashboards you may see with their ids, `export` one to a JSON file, `import` one from a file, and `share` to show or set which roles may see a dashboard and its data. |
 | `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form. |
 | `ingest` | Ingest a file through the pipeline (optionally via a plugin). |
 | `facilities` | Add or change one facility: `add`, `set`. Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping; see **Facilities** in the studio's Docs). |
@@ -737,6 +737,25 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## List, export and import dashboards
+
+```text
+Usage: openldr dashboards list [options]
+Usage: openldr dashboards export [options] <id>
+Usage: openldr dashboards import [options] <file>
+```
+
+```
+openldr dashboards list
+openldr dashboards export "<dashboard id>" --out general.json
+openldr dashboards import general.json
+```
+
+- `dashboards list` shows the dashboards you may see: the id, the name and the number of widgets. The default dashboard is marked. The id is what `dashboards share` and `dashboards export` take. Run locally on the server, it lists every dashboard.
+- `dashboards export <id> --out <file>` writes one dashboard to a JSON file, the same file **Export** on the dashboard page writes. The file holds the name, layout, widgets, filters and refresh time. It does not hold the id, the owner or who may see it. A dashboard you may not see is refused as missing.
+- `dashboards import <file>` adds a dashboard from such a file, as **Import** on the dashboard page does. It gets a new id. If you already see a dashboard with that name, it gets " (2)" or the next free number. It never replaces a dashboard. A file exported from Corlix is read too. A file without a text `name` and a `widgets` list is refused, so another JSON file never becomes an empty dashboard.
+- Signed in, you own the dashboard you import. Run locally on the server, it has no owner. Import needs the `dashboards.create` permission. While the `dashboard.raw_sql` flag is off, a file with SQL widgets or filter options SQL is refused, as it is in Studio. Each import is audited as `dashboard.create`.
 
 ## Who may see a dashboard
 

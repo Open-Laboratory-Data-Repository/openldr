@@ -611,3 +611,4 @@ O PostgreSQL, o MySQL, o MariaDB e o SQL Server param todos o trabalho da base n
 - [Fluxos de trabalho](/docs/workflows), que podem publicar conjuntos de dados lidos pelos painéis
 - [Exposição de dados](/docs/data-exposure)
 - [Definições](/docs/settings)
+- A página CLI do site, para `openldr dashboards list`, `export` e `import` na linha de comandos

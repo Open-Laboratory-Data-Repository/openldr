@@ -268,6 +268,12 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // forms-routes.ts:171 (view) and :173 (edit). No route lints; lint reads forms as GET /api/forms/:id does (:212).
   // dashboards-routes.ts /api/dashboards/:id/share; who may change it is checked inside (owner or admin).
   'dashboards share': { kind: 'app', capability: 'dashboards.view' },
+  // dashboards-routes.ts GET /api/dashboards (dashboards.view), listing only those the caller may see.
+  'dashboards list': { kind: 'app', capability: 'dashboards.view' },
+  // GET /api/dashboards/:id (dashboards.view); the file is written as the page's Export writes it.
+  'dashboards export': { kind: 'app', capability: 'dashboards.view', paths: [outFile('--out')] },
+  // POST /api/dashboards (dashboards.create), through the same createDashboard. Adds; never replaces.
+  'dashboards import': { kind: 'app', capability: 'dashboards.create', paths: [inFile('file')] },
   // forms-routes.ts GET and PUT /api/forms/:id/access, both forms.edit.
   'forms access': { kind: 'app', capability: 'forms.edit' },
   // form-entry-routes.ts GET /api/forms/:id/entries (forms.view) and POST /api/forms/entries/:entryId/void (forms.void_entries).

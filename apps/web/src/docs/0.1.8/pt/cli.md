@@ -129,7 +129,7 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `settings` | Indicadores de funcionalidades `flags list` / `flags set`, `danger <action>`, `sync show` / `sync set` (configuração da sincronização laboratório⇄central), e `lab show` / `lab set` para a identidade do laboratório, com o seu país (`--country`). `update-check on` ou `off` liga ou desliga a verificação automática de atualizações desta instalação. |
 | `terminology` | Importa e consulta CodeSystems, ValueSets, ConceptMaps e ontologias. `mapping add` liga um termo a um código de outro sistema. `term add`, `term set` e `term import` adicionam, alteram e importam termos. `valueset import` carrega um value set FHIR que a página Terminologia lista. |
 | `fhir` | Valida recursos FHIR R4. |
-| `dashboards` | Mostra ou escolhe as funções que podem ver um painel e os seus dados. |
+| `dashboards` | `list` lista os painéis que pode ver com os seus ids, `export` escreve um num ficheiro JSON, `import` acrescenta um a partir de um ficheiro, e `share` mostra ou escolhe as funções que podem ver um painel e os seus dados. |
 | `forms` | Lista definições de formulários; extrai respostas de um QuestionnaireResponse; escolhe as funções que podem abrir e submeter um formulário. |
 | `ingest` | Carrega um ficheiro através do pipeline (opcionalmente com um plugin). |
 | `facilities` | Adiciona ou altera uma unidade: `add`, `set`. Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
@@ -744,6 +744,25 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Listar, exportar e importar painéis
+
+```text
+Usage: openldr dashboards list [options]
+Usage: openldr dashboards export [options] <id>
+Usage: openldr dashboards import [options] <file>
+```
+
+```
+openldr dashboards list
+openldr dashboards export "<id do painel>" --out general.json
+openldr dashboards import general.json
+```
+
+- `dashboards list` mostra os painéis que pode ver: o id, o nome e o número de widgets. O painel predefinido aparece marcado. O id é o que `dashboards share` e `dashboards export` recebem. Executado localmente no servidor, lista todos os painéis.
+- `dashboards export <id> --out <ficheiro>` escreve um painel num ficheiro JSON, o mesmo ficheiro que **Exportar** escreve na página do painel. O ficheiro tem o nome, a disposição, os widgets, os filtros e o tempo de atualização. Não tem o id, o dono nem quem o pode ver. Um painel que não pode ver é recusado como inexistente.
+- `dashboards import <ficheiro>` acrescenta um painel a partir desse ficheiro, como **Importar** na página do painel. Recebe um id novo. Se já vê um painel com esse nome, recebe " (2)" ou o número livre seguinte. Nunca substitui um painel. Um ficheiro exportado do Corlix também é lido. Um ficheiro sem `name` de texto e sem lista `widgets` é recusado, para que outro ficheiro JSON nunca se torne um painel vazio.
+- Com sessão iniciada, é o dono do painel que importa. Executado localmente no servidor, o painel não tem dono. A importação exige a permissão `dashboards.create`. Enquanto o sinalizador `dashboard.raw_sql` estiver desligado, um ficheiro com widgets SQL ou SQL de opções de filtro é recusado, como no Studio. Cada importação é auditada como `dashboard.create`.
 
 ## Quem pode ver um painel
 

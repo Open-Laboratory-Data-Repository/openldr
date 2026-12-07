@@ -611,3 +611,4 @@ PostgreSQL, MySQL, MariaDB and SQL Server all stop the database work at the time
 - [Workflows](/docs/workflows), which can publish datasets for dashboards to read
 - [Data exposure](/docs/data-exposure)
 - [Settings](/docs/settings)
+- The website's CLI page, for `openldr dashboards list`, `export` and `import` from the command line
