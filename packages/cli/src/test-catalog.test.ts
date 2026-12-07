@@ -466,6 +466,13 @@ describe('openldr test-catalog lab', () => {
     expect(out.join('')).toContain('specimens\tthe catalog list\n');
   });
 
+  it('reads --specimens none as an empty list, which is not the catalog list', async () => {
+    const { setLabFields } = withTest();
+    expect(await runTestCatalogLab('HIVVL', { specimens: 'none', json: false })).toBe(0);
+    expect(setLabFields).toHaveBeenCalledWith('tst-0123456789abcdef', { specimenTypes: [] });
+    expect(out.join('')).toContain('specimens\tnone\n');
+  });
+
   it('accepts system|code to pick between two specimens with the same code', async () => {
     const other = { system: 'urn:other:cs', code: 'UR' };
     const { setLabFields } = withTest({ ...stored, specimenTypes: [BLD, UR, other] });
@@ -487,7 +494,7 @@ describe('openldr test-catalog lab', () => {
     expect(await runTestCatalogLab('HIVVL', { json: false })).toBe(1);
     expect(await runTestCatalogLab('HIVVL', { specimens: ' , ', json: false })).toBe(1);
     expect(err.join('')).toContain('give at least one of --local-display or --specimens');
-    expect(err.join('')).toContain('--specimens needs specimen codes, or catalog');
+    expect(err.join('')).toContain('--specimens needs specimen codes, catalog, or none');
     expect(mocks.createAppContext).not.toHaveBeenCalled();
   });
 });

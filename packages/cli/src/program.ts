@@ -802,7 +802,7 @@ export function buildProgram(): Command {
     .command('lab <code>')
     .description("Set this lab's local name for a test and which of its catalog specimens the lab takes. <code> is a Test code or an id")
     .option('--local-display <name>', 'the name this lab shows for the test, or none to clear it')
-    .option('--specimens <codes>', 'comma-separated specimen codes from the catalog list (system|code where two share a code), or catalog for the whole list')
+    .option('--specimens <codes>', 'comma-separated specimen codes from the catalog list (system|code where two share a code), catalog to follow the whole list, or none for no specimens')
     .option('--json', 'emit JSON', false)
     .action(async (code: string, opts: TestCatalogLabOpts) => {
       process.exitCode = await runTestCatalogLab(code, opts);

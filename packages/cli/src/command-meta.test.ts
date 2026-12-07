@@ -272,7 +272,7 @@ const REASON: Record<string, string> = {
   '--version': 'a version number', '--where': FILTER, '--year': WHEN,
   '--field': 'a correctable field name, not a file',
   '--finding': FILTER,
-  '--display': TEXT, '--short-name': TEXT, '--local-display': TEXT, '--specimens': 'specimen codes from the specimen type list or a test catalog list, or catalog', '--unit': 'a UCUM unit code, stored as text',
+  '--display': TEXT, '--short-name': TEXT, '--local-display': TEXT, '--specimens': 'specimen codes from the specimen type list or a test catalog list, or the word catalog or none', '--unit': 'a UCUM unit code, stored as text',
   '--facility': 'register facility ids, comma separated', '--district': 'Region/District names, comma separated', '--region': 'region names, comma separated',
 };
 // Per command, so a new option is reviewed for that command and not let through by its name alone.

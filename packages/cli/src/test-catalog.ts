@@ -321,7 +321,7 @@ export async function runTestCatalogLab(code: string, opts: TestCatalogLabOpts):
   };
   if (opts.localDisplay === undefined && opts.specimens === undefined) return fail('give at least one of --local-display or --specimens');
   const typed = opts.specimens?.split(',').map((t) => t.trim()).filter((t) => t !== '');
-  if (typed !== undefined && typed.length === 0) return fail('--specimens needs specimen codes, or catalog');
+  if (typed !== undefined && typed.length === 0) return fail('--specimens needs specimen codes, catalog, or none');
 
   const ctx = await createAppContext(loadConfig());
   try {
@@ -330,7 +330,10 @@ export async function runTestCatalogLab(code: string, opts: TestCatalogLabOpts):
     const change: LabFieldsInput = {};
     if (opts.localDisplay !== undefined) change.localDisplay = opts.localDisplay.trim().toLowerCase() === 'none' ? null : opts.localDisplay;
     if (typed !== undefined) {
-      if (typed.length === 1 && typed[0].toLowerCase() === 'catalog') change.specimenTypes = null;
+      const word = typed.length === 1 ? typed[0].toLowerCase() : '';
+      // catalog follows the catalog's list (null). none is an empty list: the lab takes none of them.
+      if (word === 'catalog') change.specimenTypes = null;
+      else if (word === 'none') change.specimenTypes = [];
       else {
         const picked = pickSpecimens(before.specimenTypes, typed,
           (c) => `Specimen ${c} is not on this test's catalog list. A lab can narrow the list but not add to it.`);
@@ -346,7 +349,7 @@ export async function runTestCatalogLab(code: string, opts: TestCatalogLabOpts):
       : [
         `on at this lab\t${lab.enabled ? 'yes' : 'no'}`,
         `local name\t${lab.localDisplay ?? 'none'}`,
-        `specimens\t${lab.specimenTypes === null ? 'the catalog list' : lab.specimenTypes.map((s) => s.code).join(', ')}`,
+        `specimens\t${lab.specimenTypes === null ? 'the catalog list' : lab.specimenTypes.length === 0 ? 'none' : lab.specimenTypes.map((s) => s.code).join(', ')}`,
       ].join('\n') + '\n');
     return 0;
   } catch (err) {

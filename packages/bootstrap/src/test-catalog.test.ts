@@ -392,6 +392,8 @@ describe('test catalog: this lab', () => {
     // null clears a field, and is not the same as leaving it out.
     expect((await catalog.setLabFields('HIVVL', { localDisplay: null })).lab).toEqual({ enabled: true, specimenTypes: [UR], localDisplay: null });
     expect((await catalog.setLabFields('HIVVL', { specimenTypes: null })).lab.specimenTypes).toBeNull();
+    // An empty list is the lab taking none of the specimens, not the catalog list.
+    expect((await catalog.setLabFields('HIVVL', { specimenTypes: [] })).lab.specimenTypes).toEqual([]);
   });
 
   it('setLabFields keeps the narrowing rule and refuses an empty change or an unknown test', async () => {
