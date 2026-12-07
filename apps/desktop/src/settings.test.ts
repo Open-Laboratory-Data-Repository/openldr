@@ -171,6 +171,11 @@ describe('connect mode and lock settings', () => {
     }
   });
 
+  it('keeps the mark that the lock turned start at sign-in on, only as true', () => {
+    expect(load({ startAtSignIn: true, startAtSignInByLock: true })).toEqual({ startAtSignIn: true, startAtSignInByLock: true });
+    for (const startAtSignInByLock of [false, 'true', 1, null]) expect(load({ startAtSignIn: true, startAtSignInByLock })).toEqual({ startAtSignIn: true });
+  });
+
   it('a file from before this change loads with no mode, no server and no lock', () => {
     const s = load({ port: 3000, startAtSignIn: true, window: { width: 900, height: 700 }, shareOnNetwork: true, sharePort: 3443 });
     expect(s).toEqual({ port: 3000, startAtSignIn: true, window: { width: 900, height: 700 }, shareOnNetwork: true, sharePort: 3443 });

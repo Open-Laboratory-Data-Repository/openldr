@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Screen } from './controller';
 import { makeLock, WRONG_PIN_WAIT_MS } from './lock';
-import { createLockFlow, ensureStartAtSignIn, quitNeedsPin } from './lock-flow';
+import { createLockFlow, ensureStartAtSignIn, quitNeedsPin, releaseStartAtSignIn } from './lock-flow';
 import type { Settings } from './settings';
 
 type Pin = Extract<Screen, { screen: 'pin' }>;
@@ -278,6 +278,51 @@ describe('ensureStartAtSignIn', () => {
     const r = sign({ registered: false, saved: false, saveFails: true });
     expect(r.ok).toBe(true);
     expect(r.told).toEqual([]);
+    expect(r.logs.join(' ')).toContain('disk full');
+  });
+});
+
+describe('releaseStartAtSignIn', () => {
+  function release(o: { byLock: boolean; unregisterFails?: boolean; saveFails?: boolean }) {
+    let registered = true;
+    let settings: Settings = o.byLock ? { startAtSignIn: true, startAtSignInByLock: true } : { startAtSignIn: true };
+    const logs: string[] = [];
+    releaseStartAtSignIn({
+      loadSettings: () => settings,
+      saveSettings: (s) => {
+        if (o.saveFails) throw new Error('disk full');
+        settings = s;
+      },
+      unregister: () => {
+        if (o.unregisterFails) throw new Error('read-only home');
+        registered = false;
+      },
+      log: (line) => void logs.push(line),
+    });
+    return { registered: () => registered, settings: () => settings, logs };
+  }
+
+  it('turns start at sign-in off again when the lock turned it on', () => {
+    const r = release({ byLock: true });
+    expect(r.registered()).toBe(false);
+    expect(r.settings()).toEqual({ startAtSignIn: false });
+  });
+
+  it('leaves it on when the person had it on before the lock', () => {
+    const r = release({ byLock: false });
+    expect(r.registered()).toBe(true);
+    expect(r.settings()).toEqual({ startAtSignIn: true });
+  });
+
+  it('keeps the tick and the mark when the system entry could not be removed, so it is tried again', () => {
+    const r = release({ byLock: true, unregisterFails: true });
+    expect(r.settings()).toEqual({ startAtSignIn: true, startAtSignInByLock: true });
+    expect(r.logs.join(' ')).toContain('read-only home');
+  });
+
+  it('logs a failed save and does not throw', () => {
+    const r = release({ byLock: true, saveFails: true });
+    expect(r.registered()).toBe(false);
     expect(r.logs.join(' ')).toContain('disk full');
   });
 });

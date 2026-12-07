@@ -176,3 +176,33 @@ export function ensureStartAtSignIn(deps: {
   }
   return true;
 }
+
+/**
+ * Unlocked: start at sign-in goes back to what the person had before the lock. Only a start the
+ * lock turned on is turned off; a tick the person set stays. When the system entry cannot be
+ * removed, the tick and the mark stay, so the tray shows what the system holds and the next unlock
+ * or start tries again. Never throws.
+ */
+export function releaseStartAtSignIn(deps: {
+  loadSettings(): Settings;
+  /** Throws when the settings cannot be written. */
+  saveSettings(s: Settings): void;
+  /** Tells the system not to start the app at sign-in. Throws when it cannot. */
+  unregister(): void;
+  log(line: string): void;
+}): void {
+  if (deps.loadSettings().startAtSignInByLock !== true) return;
+  try {
+    deps.unregister();
+  } catch (err) {
+    deps.log(`Start at sign-in, turned on by the lock, could not be turned off: ${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
+  try {
+    const { startAtSignInByLock: _mark, ...rest } = deps.loadSettings();
+    deps.saveSettings({ ...rest, startAtSignIn: false });
+  } catch (err) {
+    deps.log(`The start at sign-in setting could not be saved: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  deps.log('Start at sign-in is off again, as it was before the lock.');
+}

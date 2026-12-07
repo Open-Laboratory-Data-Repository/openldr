@@ -198,6 +198,8 @@ A janela ocupa então o ecrã inteiro. Enquanto o PC está bloqueado:
 
 Prima `Ctrl+Shift+L` na janela, ou selecione **Desbloquear este PC...** no menu da área de notificação. Escreva o PIN e selecione **Desbloquear**. Uma janela pequena por cima pede o PIN, por isso o que escreveu no Studio mantém-se. Um PIN errado é recusado ao fim de dois segundos.
 
+Se **Iniciar ao entrar na sessão** estava desligado antes do bloqueio, desbloquear volta a desligá-lo. Se o tinha marcado, fica ligado.
+
 ### O que o bloqueio não impede
 
 O bloqueio trava um utilizador ocasional. Não impede isto:

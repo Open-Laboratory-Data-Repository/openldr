@@ -198,6 +198,8 @@ La fenêtre occupe alors tout l'écran. Tant que le PC est verrouillé :
 
 Appuyez sur `Ctrl+Maj+L` dans la fenêtre, ou sélectionnez **Déverrouiller ce PC...** dans le menu de la zone de notification. Saisissez le code PIN et sélectionnez **Déverrouiller**. Une petite fenêtre au-dessus demande le code PIN, donc ce que vous avez saisi dans Studio reste. Un mauvais code PIN est refusé après deux secondes.
 
+Si **Démarrer à la connexion** était désactivé avant le verrouillage, le déverrouillage le désactive de nouveau. Si vous l'aviez coché vous-même, il reste activé.
+
 ### Ce que le verrou n'empêche pas
 
 Le verrou arrête un utilisateur occasionnel. Il n'empêche pas ceci :

@@ -9,6 +9,11 @@ import { parseServerAddress } from './server-address';
 export interface Settings {
   port?: number;
   startAtSignIn: boolean;
+  /**
+   * Present, and true, only when the lock turned start at sign-in on because the person had it off.
+   * Unlocking then turns it off again. A tick the person set stays as they left it.
+   */
+  startAtSignInByLock?: true;
   window?: { width: number; height: number };
   /** Present, and true, only while OpenLDR is shared on the lab network. */
   shareOnNetwork?: true;
@@ -59,6 +64,7 @@ function known(value: unknown): Settings {
   if (!isRecord(value)) return s;
   if (isPort(value.port)) s.port = value.port;
   if (typeof value.startAtSignIn === 'boolean') s.startAtSignIn = value.startAtSignIn;
+  if (value.startAtSignInByLock === true) s.startAtSignInByLock = true;
   const w = value.window;
   if (isRecord(w) && isSize(w.width) && isSize(w.height)) s.window = { width: w.width, height: w.height };
   if (value.shareOnNetwork === true) s.shareOnNetwork = true;
