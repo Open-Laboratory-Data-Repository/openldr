@@ -450,6 +450,8 @@ Une installation mise à jour depuis une version antérieure reçoit les types e
 
 Ouvrir un examen enregistré affiche les lignes LOINC mais ne remplit rien. Seul un code choisi dans le panneau remplit des champs. Pour qu'un autre type de prélèvement soit trouvé, associez-le à son code SNOMED dans [Terminologie](/docs/terminology).
 
+Pour ajouter votre propre type de prélèvement, travaillez dans [Terminologie](/docs/terminology), sous **System**. Ajoutez d'abord un terme dans le système de codes **LOCAL**. Ouvrez ensuite **Value sets**, puis **Specimen Type**, ajoutez le même code et enregistrez. Le panneau d'examen ne liste que les types de cet ensemble de valeurs. Enfin, associez le terme à son code SNOMED.
+
 ## Ajouter un champ de résultat depuis l'examen
 
 Faites-le quand l'examen a besoin d'un champ de résultat qui n'est pas encore dans le dictionnaire des résultats. Un laboratoire qui reçoit son dictionnaire du central ne peut pas ajouter de champ.

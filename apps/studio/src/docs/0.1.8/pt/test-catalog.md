@@ -450,6 +450,8 @@ Uma instalação atualizada a partir de uma versão anterior recebe os tipos e l
 
 Abrir um exame guardado mostra as linhas LOINC mas não preenche nada. Só um código escolhido no painel preenche campos. Para que outro tipo de amostra seja encontrado, associe-o ao seu código SNOMED em [Terminologia](/docs/terminology).
 
+Para adicionar o seu próprio tipo de amostra, trabalhe em [Terminologia](/docs/terminology), em **System**. Primeiro adicione um termo no sistema de códigos **LOCAL**. Depois abra **Value sets**, abra **Specimen Type**, adicione o mesmo código e guarde. O painel do exame só lista os tipos desse conjunto de valores. Por fim, associe o termo ao seu código SNOMED.
+
 ## Adicionar um campo de resultado a partir do exame
 
 Use isto quando o exame precisa de um campo de resultado que ainda não está no dicionário de resultados. Um laboratório que recebe o dicionário do central não pode adicionar campos.

@@ -450,6 +450,8 @@ An install upgraded from an earlier release gets the missing types and links whe
 
 Opening a saved test shows the LOINC lines but fills nothing. Only a code you pick in the sheet fills fields. To have another specimen type found, map it to its SNOMED code in [Terminology](/docs/terminology).
 
+To add a specimen type of your own, work in [Terminology](/docs/terminology), under **System**. First add a term for it in the **LOCAL** code system. Then open **Value sets**, open **Specimen Type**, add the same code and save. The test sheet lists only the types in that value set. Last, map the term to its SNOMED code.
+
 ## Add a result field from the test
 
 Use this when the test needs a result field that is not in the result dictionary yet. A lab that receives its dictionary from central cannot add fields.
