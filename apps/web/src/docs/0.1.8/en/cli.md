@@ -135,7 +135,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `facilities` | Add or change one facility: `add`, `set`. Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping; see **Facilities** in the studio's Docs). |
 | `test-catalog` | The national test catalog: `list` the tests, `import` a list from CSV or Excel, `export` it as CSV, `enable` or `disable` one at this lab, and `retire` or `restore` one where this install owns the catalog, `set` a test's Test code (`--test-code`), turnaround times, review and additional codings (`--codings`), `params` to read or replace its result parameters, `loinc-hints` for a LOINC code, and `result-fields` to link, add or make result fields from LOINC. `add` adds one test, and `lab` sets this lab's local name and specimens for a test. |
 | `lab` | `requisitions rebuild --force` rebuilds the index that finds an order by its requisition number. Needs **Danger zone**. |
-| `query` | Custom queries: `export` them to a JSON file, `import` them from one (`--force` replaces existing names and needs **Manage saved queries**; without it, an import adds new queries with no group). `dataset "<query name>" --name <name>` saves a query as the warehouse table `dataset.q_<name>`, as Save as dataset on the Query page does. |
+| `query` | Custom queries: `export` them to a JSON file, `import` them from one (`--force` replaces existing names and needs **Manage saved queries**; without it, an import adds new queries with no group). `dataset "<query name>" --name <name>` saves a query as the warehouse table `dataset.q_<name>`, as Save as dataset on the Query page does. `run "<query name>"` runs a saved query and prints its rows. |
 | `pipeline` | Inspect ingest batches: `status`, `retry`, `logs`. |
 | `queue` | Inspect the event queue. |
 | `provenance` | Provenance audit tooling. |
@@ -589,6 +589,24 @@ Usage: openldr facilities set [options] <id>
 - `facilities add` needs every required field of the form. A facility with a register and a code gets the same id an import would give it. It never replaces a facility already here: if the register already holds that code, it refuses.
 - `facilities set` changes only the fields you name. `--clear <field>` empties a field. Other fields, and changes made meanwhile by someone else, stay as they are. The name and the facility code cannot be cleared, nor can a required field. It changes a stored facility, so it refuses without `--force`.
 - Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
+
+## Run a saved query
+
+```text
+Usage: openldr query run [options] <query>
+```
+
+```
+./openldr query run "<query name>" --param <id>=<value>
+./openldr query run "<query name>" --param when=2026-01-01..2026-06-30 --limit 100 --offset 100 --csv > page.csv
+```
+
+- `<query>` is the name or id of a query saved on the Query page. It runs on the query's own connector, as Run does on the Query page. Only a SELECT runs, and at most 1000 rows come back at a time.
+- `--param <id>=<value>` fills one parameter. Repeat it for each. A date range takes `<id>=<from>..<to>`, and either side may be left blank. An id the query does not declare is refused, and the message lists the ids it has. A required parameter left out is refused.
+- `--limit` sets the page size, from 1 to 1000. The default is 1000. `--offset` skips that many rows.
+- The table ends with a line saying how many rows came back. When more exist, it says so and gives the `--offset` for the next page. On SQL Server the total is not counted, so the line says only that more rows follow.
+- `--json` prints the columns, the rows and the counts. `--csv` prints the rows as CSV. Give one, not both.
+- It needs the `query.run` permission, as the Query page does. It reads only, so it writes no audit entry.
 
 ## Terms and value sets
 

@@ -580,4 +580,4 @@ For a practice dataset, follow the optional count workflow in [Scheduled reports
 
 ## Related guides
 
-[Report Designer](/docs/report-designer) binds saved query output to a page. [Reports](/docs/reports) runs library entries. [Connectors](/docs/connectors) configures data sources.
+[Report Designer](/docs/report-designer) binds saved query output to a page. [Reports](/docs/reports) runs library entries. [Connectors](/docs/connectors) configures data sources. A saved query can also be run from the command line with `openldr query run`. The website's CLI page describes it.

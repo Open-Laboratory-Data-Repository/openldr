@@ -135,7 +135,7 @@ Estes casos foram reproduzidos em Linux com o iniciador instalado e a CLI real n
 | `facilities` | Adiciona ou altera uma unidade: `add`, `set`. Importa um registo nacional de unidades: `suggest-map`, `suggest-values`, `import` (mapeamento de colunas e valores; consulte **Unidades** na Documentação do estúdio). |
 | `test-catalog` | O catálogo nacional de exames: `list` dos testes, `import` de uma lista a partir de CSV ou Excel, `export` em CSV, `enable` ou `disable` de um teste neste laboratório, e `retire` ou `restore` de um teste quando esta instalação é dona do catálogo, `set` do código do teste (`--test-code`), dos tempos de resposta, da verificação e das codificações adicionais (`--codings`) de um teste, `params` para ler ou substituir os seus parâmetros de resultado, `loinc-hints` de um código LOINC, e `result-fields` para ligar, adicionar ou criar a partir do LOINC campos de resultado. `add` adiciona um teste, e `lab` define o nome local e as amostras deste laboratório para um teste. |
 | `lab` | `requisitions rebuild --force` reconstrói o índice que encontra um pedido pelo seu número de requisição. Exige **Zona de perigo**. |
-| `query` | Consultas personalizadas: `export` para um ficheiro JSON, `import` a partir de um (`--force` substitui os nomes existentes e exige **Gerir consultas guardadas**; sem essa permissão, uma importação acrescenta as novas consultas sem grupo). `dataset "<nome da consulta>" --name <nome>` guarda uma consulta como tabela do armazém `dataset.q_<nome>`, como Guardar como conjunto de dados na página Query. |
+| `query` | Consultas personalizadas: `export` para um ficheiro JSON, `import` a partir de um (`--force` substitui os nomes existentes e exige **Gerir consultas guardadas**; sem essa permissão, uma importação acrescenta as novas consultas sem grupo). `dataset "<nome da consulta>" --name <nome>` guarda uma consulta como tabela do armazém `dataset.q_<nome>`, como Guardar como conjunto de dados na página Query. `run "<nome da consulta>"` executa uma consulta guardada e mostra as suas linhas. |
 | `pipeline` | Inspeciona lotes de ingestão: `status`, `retry`, `logs`. |
 | `queue` | Inspeciona a fila de eventos. |
 | `provenance` | Ferramentas de auditoria da proveniência. |
@@ -596,6 +596,24 @@ Usage: openldr facilities set [options] <id>
 - `facilities add` exige todos os campos obrigatórios do formulário. Uma unidade com um registo e um código recebe o mesmo id que uma importação lhe daria. Nunca substitui uma unidade que já existe: se o registo já tiver esse código, recusa.
 - `facilities set` altera apenas os campos indicados. `--clear <campo>` esvazia um campo. Os outros campos, e as alterações feitas entretanto por outra pessoa, ficam como estão. O nome, o código da unidade e os campos obrigatórios não podem ser esvaziados. Altera uma unidade guardada, por isso recusa sem `--force`.
 - Cada comando fica registado no registo de auditoria com a conta com sessão iniciada, com a mesma entrada que a mesma alteração no estúdio.
+
+## Executar uma consulta guardada
+
+```text
+Usage: openldr query run [options] <query>
+```
+
+```
+./openldr query run "<nome da consulta>" --param <id>=<valor>
+./openldr query run "<nome da consulta>" --param when=2026-01-01..2026-06-30 --limit 100 --offset 100 --csv > page.csv
+```
+
+- `<query>` é o nome ou o id de uma consulta guardada na página Query. Corre no conector da própria consulta, como Executar na página Query. Só corre um SELECT, e voltam no máximo 1000 linhas de cada vez.
+- `--param <id>=<valor>` preenche um parâmetro. Repita-o para cada um. Um intervalo de datas recebe `<id>=<início>..<fim>`, e qualquer dos lados pode ficar vazio. Um id que a consulta não declara é recusado, e a mensagem lista os ids que ela tem. Um parâmetro obrigatório em falta é recusado.
+- `--limit` define o tamanho da página, de 1 a 1000. O valor por omissão é 1000. `--offset` salta esse número de linhas.
+- A tabela termina com uma linha que diz quantas linhas voltaram. Quando existem mais, diz isso e dá o `--offset` da página seguinte. No SQL Server o total não é contado, por isso a linha diz apenas que há mais linhas.
+- `--json` mostra as colunas, as linhas e as contagens. `--csv` mostra as linhas em CSV. Indique um, não os dois.
+- Exige a permissão `query.run`, como a página Query. Só lê, por isso não escreve nada no registo de auditoria.
 
 ## Termos e value sets
 
