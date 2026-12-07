@@ -102,12 +102,21 @@ export async function createDirectoryAccount(
   }
 
   const metadata = { username, roles: slugs, backend: 'directory', ...(temporaryPassword ? {} : { password: 'none' }) };
-  const auditPartial = (enabled: false | 'unknown') => recordAuditEvent(ctx, actor, {
-    action: 'user.create', entityType: 'user', entityId: id, before: null, after: { id, username, roles: slugs, enabled },
-    metadata: { ...metadata, enabled },
-  });
+  // A partial create records the roles asked for and the ones actually bound, which can differ.
+  const bound: string[] = [];
+  const auditPartial = (enabled: false | 'unknown') => {
+    const { roles: requestedRoles, ...rest } = metadata;
+    return recordAuditEvent(ctx, actor, {
+      action: 'user.create', entityType: 'user', entityId: id, before: null,
+      after: { id, username, requestedRoles, boundRoles: bound, enabled },
+      metadata: { ...rest, requestedRoles, boundRoles: bound, enabled },
+    });
+  };
   try {
-    for (const roleId of roleIds) await ctx.roles.assignRole(id, roleId);
+    for (const [i, roleId] of roleIds.entries()) {
+      await ctx.roles.assignRole(id, roleId);
+      bound.push(slugs[i]!);
+    }
   } catch (err) {
     // The enable request was never sent, so the account is still disabled.
     await auditPartial(false);

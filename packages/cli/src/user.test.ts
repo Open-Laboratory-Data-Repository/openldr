@@ -311,7 +311,7 @@ describe('user commands under local sign-in', () => {
     expect(out).toBe('');
     expect(err).toBe(
       'user create failed: bob (kc-1) was created disabled and is still disabled: keycloak 503\n'
-      + 'It cannot sign in. Fix the cause, then enable it on Studio\'s Users page, or remove it there.\n',
+      + 'It cannot sign in. Fix the cause, check the account and its roles on Studio\'s Users page, then enable it there.\n',
     );
   });
 
@@ -327,7 +327,7 @@ describe('user commands under local sign-in', () => {
     expect(out).toBe('');
     expect(err).toBe(
       'user create failed: bob (kc-1) was created, but whether it is enabled is not known: response lost\n'
-      + 'Its roles are set. Check it on Studio\'s Users page and enable it there if needed.\n',
+      + 'Check the account and its roles on Studio\'s Users page, and enable it there if needed.\n',
     );
   });
 

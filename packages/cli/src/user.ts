@@ -126,11 +126,11 @@ export async function runUserCreate(
         return 1;
       }
       if (err instanceof AccountLeftDisabledError) {
-        process.stderr.write(`user create failed: ${redactError(err)}\nIt cannot sign in. Fix the cause, then enable it on Studio's Users page, or remove it there.\n`);
+        process.stderr.write(`user create failed: ${redactError(err)}\nIt cannot sign in. Fix the cause, check the account and its roles on Studio's Users page, then enable it there.\n`);
         return 1;
       }
       if (err instanceof AccountStateUnknownError) {
-        process.stderr.write(`user create failed: ${redactError(err)}\nIts roles are set. Check it on Studio's Users page and enable it there if needed.\n`);
+        process.stderr.write(`user create failed: ${redactError(err)}\nCheck the account and its roles on Studio's Users page, and enable it there if needed.\n`);
         return 1;
       }
       throw err;

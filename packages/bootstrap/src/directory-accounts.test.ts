@@ -96,14 +96,18 @@ describe('createDirectoryAccount', () => {
 
   it('leaves the account disabled and says so when a role cannot be bound', async () => {
     const { ctx, update, roles, audit } = makeCtx();
-    roles.assignRole.mockRejectedValueOnce(new Error('database went away'));
-    const err = await createDirectoryAccount(ctx, actor, { username: 'ada', roles: ['lab_admin'] }).catch((e: unknown) => e);
+    roles.assignRole.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('database went away'));
+    const err = await createDirectoryAccount(ctx, actor, { username: 'ada', roles: ['lab_admin', 'lab_reviewer'] }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AccountLeftDisabledError);
     expect(err).toMatchObject({ id: 'kc-sub-1', username: 'ada' });
     expect((err as Error).message).toContain('database went away');
     expect(update).not.toHaveBeenCalled();
     expect(audit.events).toHaveLength(1);
-    expect(audit.events[0]).toMatchObject({ action: 'user.create', entityId: 'kc-sub-1', metadata: { enabled: false } });
+    expect(audit.events[0]).toMatchObject({
+      action: 'user.create', entityId: 'kc-sub-1',
+      metadata: { enabled: false, requestedRoles: ['lab_admin', 'lab_reviewer'], boundRoles: ['lab_admin'] },
+    });
+    expect(audit.events[0]!.metadata).not.toHaveProperty('roles');
   });
 
   describe('when the enable request fails', () => {
