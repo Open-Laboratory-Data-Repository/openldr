@@ -588,7 +588,7 @@ A partial file does not evaluate facilities absent from the file. Only mark a fi
 
 ## Related guides
 
-[Terminology](/docs/terminology) explains controlled lists and codes. [Start here](/docs/start-here) explains the CLI. [Dashboards](/docs/dashboard) covers charts and optional data practice. [Your preferences](/docs/user-preferences) covers your personal settings.
+[Terminology](/docs/terminology) explains controlled lists and codes. [Start here](/docs/start-here) explains the CLI. One facility can also be added or changed from the command line with `openldr facilities add` and `facilities set`. The website's CLI page describes them. [Dashboards](/docs/dashboard) covers charts and optional data practice. [Your preferences](/docs/user-preferences) covers your personal settings.
 
 ## When a register import is interrupted
 

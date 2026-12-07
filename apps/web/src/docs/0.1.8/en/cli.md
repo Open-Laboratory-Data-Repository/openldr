@@ -132,7 +132,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `dashboards` | Show or set which roles may see a dashboard and its data. |
 | `forms` | List form definitions; extract answers from a QuestionnaireResponse; set which roles may open and submit a form. |
 | `ingest` | Ingest a file through the pipeline (optionally via a plugin). |
-| `facilities` | Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping — see **Facilities** in the studio's Docs). |
+| `facilities` | Add or change one facility: `add`, `set`. Import a national facility register: `suggest-map`, `suggest-values`, `import` (column and value mapping; see **Facilities** in the studio's Docs). |
 | `test-catalog` | The national test catalog: `list` the tests, `import` a list from CSV or Excel, `export` it as CSV, `enable` or `disable` one at this lab, and `retire` or `restore` one where this install owns the catalog, `set` a test's Test code (`--test-code`), turnaround times, review and additional codings (`--codings`), `params` to read or replace its result parameters, `loinc-hints` for a LOINC code, and `result-fields` to link, add or make result fields from LOINC. `add` adds one test, and `lab` sets this lab's local name and specimens for a test. |
 | `lab` | `requisitions rebuild --force` rebuilds the index that finds an order by its requisition number. Needs **Danger zone**. |
 | `query` | Custom queries: `export` them to a JSON file, `import` them from one (`--force` replaces existing names and needs **Manage saved queries**; without it, an import adds new queries with no group). `dataset "<query name>" --name <name>` saves a query as the warehouse table `dataset.q_<name>`, as Save as dataset on the Query page does. |
@@ -570,6 +570,24 @@ Usage: openldr test-catalog lab [options] <code>
 - `--specimens` takes specimen codes separated by commas. Where two systems share a code, write it as `system|code`. `--short-name`, `--loinc`, `--expected-tat`, `--critical-tat` and `--requires-verification` set the other fields. Set result parameters afterwards with `test-catalog params --set`, and additional codings with `test-catalog set --codings`.
 - `test-catalog lab <code>` changes only the options you give. `--local-display` sets the name this lab shows, and `none` clears it. `--specimens` takes codes from the test's catalog list. A lab can narrow that list but not add to it. `catalog` follows the whole catalog list again. `none` saves an empty list, so the lab takes none of them.
 - `lab` works on any install, including a lab that receives its catalog from central. Switch the test on or off with `test-catalog enable` or `disable`.
+- Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
+
+## Add or change one facility
+
+```text
+Usage: openldr facilities add [options]
+Usage: openldr facilities set [options] <id>
+```
+
+```
+./openldr facilities add --set facilitySystem=<register url> --set facilityCode=<code> --set name="<name>" --set district=<district>
+./openldr facilities set <facility id> --set name="<new name>" --clear council --force
+```
+
+- Both read the one published form that targets the Facilities page, as the Add and Edit sheets do. If no form, or more than one, targets the page, they refuse and name the forms.
+- `--set <field>=<value>` names a field by its form field id or its `apiProperty` (for example `name`, `facilityCode` or `district`). Repeat it for each field. A key that matches two fields is refused; use the field id. A number field takes a number, a yes/no field takes `true` or `false`, and a multi-pick field takes values split by commas. A latitude or longitude that is not a number is refused.
+- `facilities add` needs every required field of the form. A facility with a register and a code gets the same id an import would give it. It never replaces a facility already here: if the register already holds that code, it refuses.
+- `facilities set` changes only the fields you name. `--clear <field>` empties a field. Other fields, and changes made meanwhile by someone else, stay as they are. The name and the facility code cannot be cleared, nor can a required field. It changes a stored facility, so it refuses without `--force`.
 - Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
 
 ## Terms and value sets
