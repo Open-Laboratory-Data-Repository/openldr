@@ -151,6 +151,7 @@ import * as m149 from './149_site_jobs';
 import * as m150 from './150_query_datasets';
 import * as m151 from './151_custom_query_packs';
 import * as m152 from './152_report_schedule_hour';
+import * as m153 from './153_specimen_snomed_links_fix';
 
 export const internalMigrations: Record<string, Migration> = {
   '001_fhir_resources': { up: m001.up, down: m001.down },
@@ -306,4 +307,5 @@ export const internalMigrations: Record<string, Migration> = {
   '150_query_datasets': { up: m150.up, down: m150.down },
   '151_custom_query_packs': { up: m151.up, down: m151.down },
   '152_report_schedule_hour': { up: m152.up, down: m152.down },
+  '153_specimen_snomed_links_fix': { up: m153.up, down: m153.down },
 };
