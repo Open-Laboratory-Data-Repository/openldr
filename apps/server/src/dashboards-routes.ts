@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z, ZodError } from 'zod';
-import { DashboardQueryError, DashboardShareError, setDashboardShare, type AppContext } from '@openldr/bootstrap';
+import { createDashboard, DashboardQueryError, DashboardShareError, setDashboardShare, type AppContext } from '@openldr/bootstrap';
 import { DashboardSchema, WidgetQuerySchema, PII_COLUMNS, bindQuery, NO_SCOPE_LINK, sqlAuthoringRefusal, type Dashboard } from '@openldr/dashboards';
 import { EXTERNAL_TABLE_COLUMNS } from '@openldr/db/schema/external';
 import { EVERYTHING, type DataScope } from '@openldr/rbac';
@@ -186,14 +186,10 @@ export function registerDashboardRoutes(app: FastifyInstance<any, any, any, any>
     try {
       // The owner is the caller, whatever the body says (roles part 2).
       const parsed = { ...DashboardSchema.parse(req.body), ownerId: req.user?.id ?? null };
-      // CREATE: no prior dashboard, so no SQL is vetted — any sql-mode widget is new and gated.
-      const sqlEnabled = await ctx.featureFlags.get('dashboard.raw_sql');
-      assertSqlAuthoringAllowed(sqlEnabled, parsed, new Set());
-      // An id that exists is refused, and nothing of that dashboard is returned: the store hands back
-      // the existing row on a conflict, which would show a dashboard the caller may not see (review DS1).
-      if (await ctx.dashboards.store.get(parsed.id)) { reply.code(409); return { error: 'a dashboard with this id exists' }; }
-      const created = await ctx.dashboards.store.create(parsed);
-      if ((created.ownerId ?? null) !== parsed.ownerId) { reply.code(409); return { error: 'a dashboard with this id exists' }; }
+      // The same create `openldr dashboards import` runs: the raw SQL gate, then the id clash check.
+      const out = await createDashboard({ store: ctx.dashboards.store, rawSqlEnabled: () => ctx.featureFlags.get('dashboard.raw_sql') }, parsed);
+      if (!out.ok) { reply.code(out.status); return { error: out.error }; }
+      const created = out.dashboard;
       await recordAudit(ctx, req, { action: 'dashboard.create', entityType: 'dashboard', entityId: created.id, before: null, after: created });
       return created;
     } catch (err) { return mapError(err, reply); }

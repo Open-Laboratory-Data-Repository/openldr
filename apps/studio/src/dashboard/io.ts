@@ -1,83 +1,17 @@
-import type { Dashboard, WidgetConfig, WidgetQuery, WidgetVariableDef } from '../api';
+import type { Dashboard } from '../api';
 import { randomId } from '@/lib/random-id';
+import { exportDashboard as exportShared, importDashboard as importShared, uniqueName } from '@openldr/dashboards/pure';
 
-// A dashboard exported by corlix (or this app) carries widgets in one of two shapes:
-//  - native:  { ..., query: WidgetQuery }
-//  - corlix:  { ..., dataSourceId: 'custom-sql', params: { sql, variables, variableBindings } }
-// Import normalises both into our native `query` shape.
-interface ImportedWidget {
-  id: string;
-  type: string;
-  title: string;
-  query?: WidgetQuery;
-  dataSourceId?: string;
-  params?: { sql?: string; variables?: Record<string, WidgetVariableDef>; variableBindings?: Record<string, string> };
-  refreshIntervalSec?: number;
-  visual?: Record<string, unknown>;
-}
-interface ImportedDashboard {
-  name?: string;
-  layout?: unknown[];
-  widgets?: ImportedWidget[];
-  filters?: unknown[];
-  refreshIntervalSec?: number;
-}
+// Dashboard JSON in and out lives in @openldr/dashboards, so the CLI's `dashboards export` and
+// `dashboards import` read and write the same file the studio does.
+export { uniqueName };
 
-/** Append " (2)", " (3)", … to `name` until it no longer collides with `existing`. */
-export function uniqueName(name: string, existing: string[]): string {
-  if (!existing.includes(name)) return name;
-  for (let n = 2; ; n++) {
-    const candidate = `${name} (${n})`;
-    if (!existing.includes(candidate)) return candidate;
-  }
-}
-
-function toWidget(w: ImportedWidget): WidgetConfig {
-  const query: WidgetQuery = w.query
-    ? w.query
-    : {
-        mode: 'sql',
-        sql: w.params?.sql ?? '',
-        ...(w.params?.variables ? { variables: w.params.variables } : {}),
-        ...(w.params?.variableBindings ? { variableBindings: w.params.variableBindings } : {}),
-      };
-  return {
-    id: w.id,
-    type: w.type,
-    title: w.title,
-    query,
-    refreshIntervalSec: w.refreshIntervalSec ?? 0,
-    visual: w.visual ?? {},
-  };
-}
-
-/**
- * Normalise an imported dashboard JSON into a fresh, non-default Dashboard owned by no one,
- * transforming corlix `dataSourceId`/`params` widgets into native sql queries and de-duplicating
- * the name against `existingNames`.
- */
+/** A fresh, non-default dashboard owned by no one, from an exported dashboard JSON. */
 export function importDashboard(raw: unknown, existingNames: string[]): Dashboard {
-  const d = (raw ?? {}) as ImportedDashboard;
-  return {
-    id: randomId(),
-    ownerId: null,
-    name: uniqueName(d.name?.trim() || 'Imported dashboard', existingNames),
-    layout: (d.layout ?? []) as Dashboard['layout'],
-    widgets: (d.widgets ?? []).map(toWidget),
-    filters: (d.filters ?? []) as Dashboard['filters'],
-    refreshIntervalSec: d.refreshIntervalSec ?? 0,
-    isDefault: false,
-  };
+  return importShared(raw, existingNames, randomId) as unknown as Dashboard;
 }
 
-/** Serialise a dashboard to a portable JSON string, dropping instance-specific fields. */
+/** A dashboard as portable JSON text, without the fields that belong to one install. */
 export function exportDashboard(d: Dashboard): string {
-  const portable = {
-    name: d.name,
-    layout: d.layout,
-    widgets: d.widgets,
-    filters: d.filters,
-    refreshIntervalSec: d.refreshIntervalSec,
-  };
-  return JSON.stringify(portable, null, 2);
+  return exportShared(d as unknown as Parameters<typeof exportShared>[0]);
 }

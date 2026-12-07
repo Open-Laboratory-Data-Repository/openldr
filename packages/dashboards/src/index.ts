@@ -16,3 +16,4 @@ export { HARDCODED_DENY_UNION, PII_COLUMNS, type ColumnPolicy } from './models/r
 export { bindQuery, bindFilterTree } from './bind';
 export * from './scope';
 export { sqlAuthoringRefusal } from './sql-authoring';
+export { uniqueName, importDashboard, exportDashboard } from './transfer';

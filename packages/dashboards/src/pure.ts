@@ -10,3 +10,4 @@ export * from './models/registry';
 export * from './types';
 export { bindQuery, bindFilterTree } from './bind';
 export { sqlAuthoringRefusal } from './sql-authoring';
+export { uniqueName, importDashboard, exportDashboard } from './transfer';
