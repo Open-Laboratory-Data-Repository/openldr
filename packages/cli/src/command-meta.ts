@@ -162,6 +162,9 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'fhir validate': { kind: 'local', paths: [inFile('file')] },
   'forms extract': { kind: 'local', paths: [inFile('questionnaire'), inFile('response')] },
   'market verify': { kind: 'local', paths: [inDir('dir')] },
+  // Starts `openldr` again as a child for each command an AI asks for (mcp/laptop.ts); the child runs
+  // that command as if the caller typed it. This process itself reaches no server and no database.
+  'mcp': { kind: 'local' },
   // Sign a person in, out, and say who they are (spec section 6.2). They run on the caller's machine
   // and touch no database and no context builder. They are the one kind of local command that talks
   // to the server, and only to its sign-in routes and /api/me. command-meta.test.ts allows that

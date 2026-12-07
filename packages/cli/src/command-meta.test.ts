@@ -54,7 +54,7 @@ const TEN_PATHS = [
 // run with no sign-in, so it must be a deliberate edit to both lists.
 const LOCAL_PATHS = [
   'artifact build', 'artifact keygen', 'artifact new', 'artifact pack', 'artifact sign', 'artifact test',
-  'commands', 'errors list', 'facilities suggest-map', 'fhir validate', 'forms extract', 'market verify',
+  'commands', 'errors list', 'facilities suggest-map', 'fhir validate', 'forms extract', 'market verify', 'mcp',
   // Task 11: they sign a person in. See NETWORK_ALLOWED.
   'login', 'logout', 'whoami',
 ];
@@ -869,6 +869,15 @@ const SAFE_NAMES = new Set([
   '@openldr/plugins:createWasmConverter', '@openldr/plugins:createExtismRunner',
   // artifact build runs `cargo build` and waits for it. A program on the caller's own machine.
   'node:child_process:execSync',
+  // mcp (mcp/laptop.ts) starts this same CLI again as a child for each command the AI asks for. The
+  // child is its own process, signed in and checked as if the caller typed the command.
+  'node:child_process:spawn',
+  // @modelcontextprotocol/sdk 1.32.2: server/mcp.js and server/stdio.js and the 14 files they import
+  // were walked on 2026-12-07; none imports http, https, net, tls, dgram or undici, or calls fetch.
+  // The stdio transport reads standard input and writes standard output only.
+  '@modelcontextprotocol/sdk/server/mcp.js:McpServer', '@modelcontextprotocol/sdk/server/stdio.js:StdioServerTransport',
+  // zod builds the tool input schemas: no I/O.
+  'zod:z',
 ]);
 const SECRET_ENV = /DATABASE|_DB_|_DB$|SECRET|PASSWORD|TOKEN|_KEY$|^KEY$|URL$/i;
 
@@ -1220,6 +1229,8 @@ describe('local commands', () => {
     it('runs every local command without calling a builder or the config loader', async () => {
       expect((await run(['errors', 'list', '--json'])).code).toBe(0);
       expect((await run(['commands', '--json'])).code).toBe(0);
+      // Starts the stdio MCP server and returns once it listens. It must build nothing to start.
+      expect((await run(['mcp'])).code).toBe(0);
       expect((await run(['fhir', 'validate', fixture('valid-patient.json')])).code).toBe(0);
       expect((await run(['forms', 'extract', fixture('sample-questionnaire.json'), fixture('sample-response.json')])).code).toBe(0);
       const csv = join(dir, 'register.csv');
