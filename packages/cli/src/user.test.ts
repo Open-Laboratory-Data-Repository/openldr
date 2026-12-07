@@ -540,6 +540,23 @@ describe('user roles against the role store (pg-mem)', () => {
     expect((JSON.parse(out) as Array<{ id: string; roles: string[] }>).find((u) => u.id === row.id)!.roles).toEqual([]);
   });
 
+  it('show reads a key-only user\'s roles under its row id, as key sign-in does', async () => {
+    const row = await ctx.users.create({ username: 'backup-bot', roles: [] });
+    await ctx.roles.assignRole(row.id, (await ctx.roles.getBySlug('lab_technician'))!.id);
+
+    expect(await runUserShow(row.id, { json: false })).toBe(0);
+    expect(out).toBe(`backup-bot (${row.id}) status=active roles=[lab_technician] sub=-\n`);
+    out = '';
+    expect(await runUsersList({ json: true })).toBe(0);
+    expect((JSON.parse(out) as Array<{ id: string; roles: string[] }>).find((u) => u.id === row.id)!.roles).toEqual(['lab_technician']);
+  });
+
+  it('set-role takes a repeated slug once', async () => {
+    await signIn('kc-1', 'bob', ['lab_technician']);
+    expect(await runUserSetRole('kc-1', ['lab_admin', 'lab_admin'], { json: false, force: true })).toBe(0);
+    expect(await slugs('kc-1')).toEqual(['lab_admin']);
+  });
+
   it('list shows the roles that grant access, not the old roles column', async () => {
     await db.insertInto('users').values({ id: 'u-old', subject: 'sub-old', username: 'old', roles: JSON.stringify(['lab_admin']) as never }).execute();
     await ctx.roles.assignRole('sub-old', (await ctx.roles.getBySlug('lab_technician'))!.id);

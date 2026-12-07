@@ -31,10 +31,11 @@ async function findUser(ctx: AppCtx, id: string): Promise<UserRow | undefined> {
   return (await ctx.users.get(id)) ?? (await ctx.users.getBySubject(id));
 }
 
-/** The roles that grant permissions: user_roles under the subject. The users.roles column is not
- *  read for permissions, so it is not shown. A row with no subject has none yet. */
+/** The roles that grant permissions: user_roles under the subject, or under the row id for a user
+ *  with no subject, as access-key sign-in reads them (access-key-auth.ts). The users.roles column
+ *  is not read for permissions, so it is not shown. */
 async function roleSlugs(ctx: AppCtx, u: UserRow): Promise<string[]> {
-  return u.subject ? (await ctx.roles.rolesForUser(u.subject)).map((r) => r.slug) : [];
+  return (await ctx.roles.rolesForUser(u.subject ?? u.id)).map((r) => r.slug);
 }
 
 function userNotFound(id: string): string {

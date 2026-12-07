@@ -17,7 +17,8 @@ export async function replaceUserRoles(
   roleIds: string[],
 ): Promise<RoleRecord[]> {
   const before = await ctx.roles.rolesForUser(subject);
-  await ctx.roles.setUserRoles(subject, roleIds);
+  // user_roles holds each (user, role) pair once, so a repeated role is sent once.
+  await ctx.roles.setUserRoles(subject, [...new Set(roleIds)]);
   const after = await ctx.roles.rolesForUser(subject);
   await recordAuditEvent(ctx, actor, {
     action: 'user.assign_role',
