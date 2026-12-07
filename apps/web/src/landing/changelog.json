@@ -6,6 +6,30 @@
       "version": null,
       "entries": [
         {
+          "hash": "f03accdbd",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Facilities picker codes must name one system, and record fields stay in Studio"
+        },
+        {
+          "hash": "f7b989660",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Facilities add and set run the form's checks and refuse two flags on one field"
+        },
+        {
+          "hash": "0e98eaa5d",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Facilities add and facilities set"
+        },
+        {
+          "hash": "feca5448c",
+          "type": "fix",
+          "scope": "facilities",
+          "title": "A facility add never overwrites, and the add and edit move to bootstrap"
+        },
+        {
           "hash": "f68af1265",
           "type": "fix",
           "scope": "cli",
