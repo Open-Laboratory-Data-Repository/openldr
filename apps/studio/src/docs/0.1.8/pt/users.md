@@ -326,4 +326,4 @@ Uma chave só é mostrada uma vez, quando a cria. O Studio não guarda nenhuma c
 
 ## Guias relacionados
 
-Leia [Papéis](/docs/roles) para definir permissões. Leia [Começar aqui](/docs/start-here) para instalação e linha de comandos.
+Leia [Papéis](/docs/roles) para definir permissões. Leia [Começar aqui](/docs/start-here) para instalação e linha de comandos. O mesmo trabalho com contas faz-se na linha de comandos com `openldr user create`, `openldr user show` e `openldr user set-role`. A página CLI do site descreve-os.

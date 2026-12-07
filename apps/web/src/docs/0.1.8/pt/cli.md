@@ -378,7 +378,7 @@ Com Keycloak, `openldr user create --username <u>` cria a conta no Keycloak, com
 
 Se o OpenLDR não tiver acesso de administração ao fornecedor de identidade (OIDC, ou Keycloak sem cliente de administração), `user create` cria só a linha de utilizador do OpenLDR. Essa linha liga-se à conta com o mesmo nome de utilizador no primeiro início de sessão. O comando recusa então `--role`, porque essas funções perder-se-iam no primeiro início de sessão.
 
-- `openldr user show <id>` e `openldr users list` mostram as funções que dão permissões. `<id>` é o ID de utilizador do OpenLDR ou o ID Keycloak. Uma conta aparece depois do primeiro início de sessão.
+- `openldr user show <id>` e `openldr users list` mostram as funções que dão permissões. `<id>` é o ID de utilizador do OpenLDR ou o ID Keycloak. Uma conta aparece depois do primeiro início de sessão, ou quando o Studio lhe cria uma chave de acesso. `set-role` continua a esperar pelo primeiro início de sessão.
 - `openldr user set-role <id> <slug>... --force` substitui todas as funções do utilizador. Sem `--force`, o comando recusa. Também recusa uma conta que ainda não iniciou sessão, porque o primeiro início de sessão pode juntar funções. Recusa uma alteração que deixaria ninguém capaz de gerir funções.
 
 ## Paginação do diretório de utilizadores

@@ -353,7 +353,7 @@ Avec Keycloak, `openldr user create --username <u>` crée le compte dans Keycloa
 
 Si OpenLDR n'a pas d'accès administrateur au fournisseur d'identité (OIDC, ou Keycloak sans client admin), `user create` crée seulement la ligne utilisateur d'OpenLDR. Cette ligne se relie au compte de même nom d'utilisateur à la première connexion. La commande refuse alors `--role`, car ces rôles seraient perdus à la première connexion.
 
-- `openldr user show <id>` et `openldr users list` affichent les rôles qui donnent les permissions. `<id>` est l'ID utilisateur OpenLDR ou l'ID Keycloak. Un compte apparaît après sa première connexion.
+- `openldr user show <id>` et `openldr users list` affichent les rôles qui donnent les permissions. `<id>` est l'ID utilisateur OpenLDR ou l'ID Keycloak. Un compte apparaît après sa première connexion, ou dès que Studio lui crée une clé d'accès. `set-role` attend quand même la première connexion.
 - `openldr user set-role <id> <slug>... --force` remplace tous les rôles de l'utilisateur. Sans `--force`, la commande refuse. Elle refuse aussi un compte qui ne s'est pas encore connecté, car la première connexion peut ajouter des rôles. Elle refuse un changement qui ne laisserait personne capable de gérer les rôles.
 
 ## Pagination de l'annuaire des utilisateurs

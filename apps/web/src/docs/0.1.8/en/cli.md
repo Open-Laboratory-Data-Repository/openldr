@@ -371,7 +371,7 @@ With Keycloak, `openldr user create --username <u>` makes the account in Keycloa
 
 If OpenLDR has no admin access to the identity provider (OIDC, or Keycloak without an admin client), `user create` makes only OpenLDR's own user row. That row links to the account with the same username at first sign-in. The command refuses `--role` there, because those roles would be lost at first sign-in.
 
-- `openldr user show <id>` and `openldr users list` show the roles that grant permissions. `<id>` is the OpenLDR user ID or the Keycloak ID. An account appears after its first sign-in.
+- `openldr user show <id>` and `openldr users list` show the roles that grant permissions. `<id>` is the OpenLDR user ID or the Keycloak ID. An account appears after its first sign-in, or once Studio makes an access key for it. `set-role` still waits for the first sign-in.
 - `openldr user set-role <id> <slug>... --force` replaces every role the user has. Without `--force` it refuses. It also refuses an account that has not signed in yet, because the first sign-in can add roles. It refuses a change that would leave nobody able to manage roles.
 
 ## User directory paging
