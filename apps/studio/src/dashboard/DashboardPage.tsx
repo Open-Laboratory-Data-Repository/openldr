@@ -22,6 +22,8 @@ import { DashboardFilterEditor } from './filters/DashboardFilterEditor';
 import { exportDashboard, importDashboard, uniqueName } from './io';
 import { WidgetEditorDialog } from './editor/WidgetEditorDialog';
 import { StripedEmpty } from '@/components/ui/striped-empty';
+import { LoadFailed } from '@/components/ui/load-failed';
+import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { QueryNameSheet } from '../query/workspace/QueryNameSheet';
 import { randomId } from '@/lib/random-id';
@@ -57,11 +59,11 @@ export function DashboardPage() {
   const [editingWidget, setEditingWidget] = useState<WidgetConfig | undefined>(undefined);
   const [filterEditorOpen, setFilterEditorOpen] = useState(false);
   const [sqlEnabled, setSqlEnabled] = useState(false);
-  const [error, setError] = useState<string>();
+  // What the page shows while it has no dashboard: still loading, an empty list, or a failed load.
+  // Load and action failures go in a toast, never in a line written into the page.
+  const [listState, setListState] = useState<'loading' | 'empty' | 'failed'>('loading');
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
-  const [createError, setCreateError] = useState<string>();
-  const [createdName, setCreatedName] = useState<string>();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   // Bumping this remounts the widget grid, which re-runs every widget's query — a refresh.
@@ -87,7 +89,7 @@ export function DashboardPage() {
       setAll((prev) => [...prev, created]);
       setCurrent(created);
     } catch (e) {
-      setError(`Import failed: ${String((e as Error).message ?? e)}`);
+      toast.error(t('dashboard.importFailed', { error: String((e as Error).message ?? e) }));
     }
   };
 
@@ -95,7 +97,7 @@ export function DashboardPage() {
     try {
       await importAndSelect(JSON.parse(await file.text()));
     } catch (e) {
-      setError(`Import failed: ${String((e as Error).message ?? e)}`);
+      toast.error(t('dashboard.importFailed', { error: String((e as Error).message ?? e) }));
     }
   };
 
@@ -103,8 +105,6 @@ export function DashboardPage() {
     if (creatingRef.current || editorOpen || filterEditorOpen || useDashboardStore.getState().dirty) return;
     creatingRef.current = true;
     setCreating(true);
-    setCreateError(undefined);
-    setCreatedName(undefined);
     const name = uniqueName(t('dashboard.newDashboard'), all.map((d) => d.name));
     const blank: Dashboard = {
       id: randomId(),
@@ -123,10 +123,9 @@ export function DashboardPage() {
         setCurrent(created);
         setEditing(true);
       }
-      setError(undefined);
-      setCreatedName(created.name);
+      toast.success(t('dashboard.created', { name: created.name }));
     } catch (e) {
-      setCreateError(t('dashboard.createFailed', { error: String((e as Error).message ?? e) }));
+      toast.error(t('dashboard.createFailed', { error: String((e as Error).message ?? e) }));
     } finally {
       creatingRef.current = false;
       setCreating(false);
@@ -144,10 +143,10 @@ export function DashboardPage() {
       if (rest.length > 0) setCurrent(rest[0]);
       else {
         setCurrent(null);
-        setError('No dashboards found.');
+        setListState('empty');
       }
     } catch (e) {
-      setError(String((e as Error).message ?? e));
+      toast.error(String((e as Error).message ?? e));
     }
   };
 
@@ -180,9 +179,12 @@ export function DashboardPage() {
       .then((list) => {
         setAll(list);
         if (list.length > 0) setCurrent(list[0]);
-        else setError('No dashboards found.');
+        else setListState('empty');
       })
-      .catch((e) => setError(String(e.message ?? e)));
+      .catch((e) => {
+        setListState('failed');
+        toast.error(String(e.message ?? e));
+      });
   }, []);
 
   // Seed filter values from each filter's default whenever the active dashboard or its
@@ -200,18 +202,16 @@ export function DashboardPage() {
     saveTimer.current = setTimeout(() => {
       saveDashboard(current)
         .then(() => markClean())
-        .catch((e) => setError(String(e.message ?? e)));
+        .catch((e) => toast.error(String(e.message ?? e)));
     }, 1500);
     return () => clearTimeout(saveTimer.current);
   }, [editing, dirty, current]);
 
   if (!current) {
-    const isEmpty = error === 'No dashboards found.';
     return (
       <AppShell title={t('nav.dashboard')} fullBleed>
         <div className="ui-scope flex min-h-0 flex-1 flex-col">
-          {createError && <div role="alert" className="px-4 pt-3 text-sm text-destructive">{createError}</div>}
-          {isEmpty ? (
+          {listState === 'empty' ? (
             <StripedEmpty>
               <div className="flex flex-col items-center gap-3 text-center">
                 <LayoutDashboard className="h-6 w-6 text-muted-foreground" />
@@ -228,8 +228,10 @@ export function DashboardPage() {
                 ) : null}
               </div>
             </StripedEmpty>
+          ) : listState === 'failed' ? (
+            <LoadFailed message={t('dashboard.loadFailed')} />
           ) : (
-            <StripedEmpty>{error ?? 'Loading…'}</StripedEmpty>
+            <StripedEmpty>Loading…</StripedEmpty>
           )}
         </div>
         {fileInputEl}
@@ -240,9 +242,6 @@ export function DashboardPage() {
   return (
     <AppShell title={t('nav.dashboard')} fullBleed>
       <div className="ui-scope flex min-h-full flex-col overflow-y-auto">
-        {createError && <div role="alert" className="px-4 pt-3 text-sm text-destructive">{createError}</div>}
-        {createdName && <div role="status" className="px-4 pt-3 text-sm">{t('dashboard.created', { name: createdName })}</div>}
-        {error && <div className="px-4 pt-3 text-sm text-destructive">{error}</div>}
         <div className="flex items-center justify-between px-4 py-3">
           <Select value={current.id} onValueChange={(id) => setCurrent(all.find((d) => d.id === id)!)}>
             <SelectTrigger aria-label="Dashboard" className="w-56">

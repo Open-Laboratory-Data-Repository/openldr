@@ -2808,6 +2808,8 @@ export const pt: EnShape = {
     creating: 'A criar painel…',
     created: 'Painel criado: {{name}}',
     createFailed: 'Não foi possível criar o painel: {{error}}',
+    importFailed: 'Falha na importação: {{error}}',
+    loadFailed: 'Não foi possível carregar os painéis. Recarregue a página para tentar de novo.',
     waitForSave: 'Aguarde até guardar as alterações antes de criar outro painel.',
     newDashboard: 'Novo painel',
     rename: 'Mudar o nome',

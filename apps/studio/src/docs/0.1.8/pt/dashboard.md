@@ -516,7 +516,7 @@ Uma etiqueta de variável vermelha por cima do SQL quer dizer que a variável n�
 O menu de três pontos tem **Exportar** e **Importar**, no modo de visualização e no de edição.
 
 - **Exportar** transfere o painel como ficheiro JSON com o nome dele, por exemplo `Novo_painel.json`.
-- **Importar** lê um ficheiro assim e junta-o como painel novo. Nunca substitui um painel. Se o nome já existir, junta um número. Um ficheiro sem `name` de texto e sem lista `widgets` é recusado com `Import failed: not a dashboard export`, para que outro ficheiro JSON nunca se torne um painel vazio.
+- **Importar** lê um ficheiro assim e junta-o como painel novo. Nunca substitui um painel. Se o nome já existir, junta um número. Um ficheiro sem `name` de texto e sem lista `widgets` é recusado. Um aviso no canto do ecrã diz que não é uma exportação de painel, para que outro ficheiro JSON nunca se torne um painel vazio.
 
 Use-os para:
 
