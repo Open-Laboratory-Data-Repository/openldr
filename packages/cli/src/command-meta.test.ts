@@ -883,6 +883,8 @@ const SAFE_NAMES = new Set([
   // packages/plugins/src/wasm-converter.ts (core, fhir, marketplace) and extism-runner.ts (@extism/extism):
   // run a plugin's wasm in this process.
   '@openldr/plugins:createWasmConverter', '@openldr/plugins:createExtismRunner',
+  // packages/plugins/src/quiet-wasi.ts imports nothing: one string, the preload that hides the WASI notice.
+  '@openldr/plugins/quiet-wasi:QUIET_IMPORT',
   // artifact build runs `cargo build` and waits for it. A program on the caller's own machine.
   'node:child_process:execSync',
   // mcp (mcp/laptop.ts) starts this same CLI again as a child for each command the AI asks for. The
