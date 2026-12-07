@@ -304,7 +304,7 @@ Une commande demande la permission que demande l'action correspondante dans Stud
 - `import start` et `import resume` demandent à la fois `connectors.manage` et `ingest.run`. Studio ne laisse lancer les importations qu'au rôle d'administrateur du laboratoire, par son nom. Le CLI vérifie plutôt ces deux permissions. Il ne vérifie pas les rôles requis propres à un plugin.
 - `import status` et `import failures` peuvent afficher une clé de ligne du système source. Cette clé peut être un numéro de laboratoire.
 
-Pour changer ce qu'une clé ou une personne connectée peut faire, changez les rôles du compte avec `openldr user assign-role <subject> <role>` et `openldr user unassign-role <subject> <role>`. Avec la connexion propre à OpenLDR, le sujet est l'identifiant du compte. Le changement compte dès la requête suivante du compte. `openldr user set-role <id> <role>... --force` remplace tous les rôles du compte d'un coup. La commande refuse un compte qui ne s'est pas encore connecté.
+Pour changer ce qu'une clé ou une personne connectée peut faire, changez les rôles du compte avec `openldr user assign-role <subject> <role>` et `openldr user unassign-role <subject> <role>`. Avec la connexion propre à OpenLDR, le sujet est l'identifiant du compte. Le changement compte dès la requête suivante du compte. `openldr user set-role <id> <role>... --force` remplace tous les rôles du compte d'un coup. Avec Keycloak ou OIDC, la commande refuse un compte qui ne s'est pas encore connecté. Un compte créé avec la connexion propre à OpenLDR peut l'utiliser tout de suite.
 
 ## Le journal d'audit
 

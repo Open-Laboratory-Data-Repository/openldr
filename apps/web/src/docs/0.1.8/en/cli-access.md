@@ -304,7 +304,7 @@ A command needs the permission that the matching Studio action needs. `openldr c
 - `import start` and `import resume` need both `connectors.manage` and `ingest.run`. Studio lets only the lab administrator role run imports, by name. The CLI checks the two permissions instead. It does not check a plugin's own required roles.
 - `import status` and `import failures` can show a row key from the source system. That key can be a lab number.
 
-To change what a key or a signed-in person may do, change the account's roles with `openldr user assign-role <subject> <role>` and `openldr user unassign-role <subject> <role>`. On OpenLDR's own sign-in, the subject is the account's ID. The change counts from the account's next request. `openldr user set-role <id> <role>... --force` replaces all of an account's roles at once. It refuses an account that has not signed in yet.
+To change what a key or a signed-in person may do, change the account's roles with `openldr user assign-role <subject> <role>` and `openldr user unassign-role <subject> <role>`. On OpenLDR's own sign-in, the subject is the account's ID. The change counts from the account's next request. `openldr user set-role <id> <role>... --force` replaces all of an account's roles at once. On Keycloak or OIDC it refuses an account that has not signed in yet. An account made with OpenLDR's own sign-in can use it at once.
 
 ## The audit log
 

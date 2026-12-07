@@ -374,7 +374,7 @@ Usage: openldr user end-sessions [options] <username>
 
 ## Contas Keycloak e funções
 
-Com Keycloak, `openldr user create --username <u>` cria a conta no Keycloak, como a página Utilizadores do Studio. O comando mostra o ID Keycloak da conta e uma palavra-passe temporária, uma só vez. Cada `--role` fica registada no OpenLDR com esse ID. A conta é criada desativada e só é ativada quando as funções estão definidas. Se um passo falhar, o comando mostra o ID e diz se a conta continua desativada. Verifique então a conta e as funções na página Utilizadores do Studio.
+Com Keycloak, `openldr user create --username <u>` cria a conta no Keycloak, como a página Utilizadores do Studio. O comando mostra o ID Keycloak da conta e uma palavra-passe temporária, uma só vez. Cada `--role` fica registada no OpenLDR com esse ID. A conta é criada desativada e só é ativada quando as funções estão definidas. Se um passo seguinte falhar depois de o Keycloak criar a conta, o comando mostra o ID e diz se a conta continua desativada. Se o Keycloak falhar antes, não há conta nem ID. Verifique então a conta e as funções na página Utilizadores do Studio.
 
 Se o OpenLDR não tiver acesso de administração ao fornecedor de identidade (OIDC, ou Keycloak sem cliente de administração), `user create` cria só a linha de utilizador do OpenLDR. Essa linha liga-se à conta com o mesmo nome de utilizador no primeiro início de sessão. O comando recusa então `--role`, porque essas funções perder-se-iam no primeiro início de sessão.
 

@@ -304,7 +304,7 @@ Um comando precisa da permissão de que a ação correspondente no Studio precis
 - `import start` e `import resume` precisam de `connectors.manage` e de `ingest.run`. O Studio só deixa correr importações à função de administrador do laboratório, pelo nome. O CLI verifica antes estas duas permissões. Não verifica as funções exigidas pelo próprio plugin.
 - `import status` e `import failures` podem mostrar uma chave de linha do sistema de origem. Essa chave pode ser um número de laboratório.
 
-Para mudar o que uma chave ou uma pessoa com sessão iniciada pode fazer, mude as funções da conta com `openldr user assign-role <subject> <role>` e `openldr user unassign-role <subject> <role>`. No início de sessão próprio do OpenLDR, o sujeito é o identificador da conta. A mudança conta a partir do pedido seguinte da conta. `openldr user set-role <id> <role>... --force` substitui todas as funções da conta de uma vez. Recusa uma conta que ainda não iniciou sessão.
+Para mudar o que uma chave ou uma pessoa com sessão iniciada pode fazer, mude as funções da conta com `openldr user assign-role <subject> <role>` e `openldr user unassign-role <subject> <role>`. No início de sessão próprio do OpenLDR, o sujeito é o identificador da conta. A mudança conta a partir do pedido seguinte da conta. `openldr user set-role <id> <role>... --force` substitui todas as funções da conta de uma vez. Com Keycloak ou OIDC, recusa uma conta que ainda não iniciou sessão. Uma conta criada com o início de sessão próprio do OpenLDR pode usá-lo logo.
 
 ## O registo de auditoria
 
