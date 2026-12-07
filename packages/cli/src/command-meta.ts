@@ -331,6 +331,11 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // market browse reads /available's list (marketplace.view); market add installs as /install does.
   'market add': { kind: 'app', capability: 'marketplace.manage', destructive: true },
   'market browse': { kind: 'app', capability: 'marketplace.view' },
+  // marketplace-routes.ts: GET /api/marketplace/registries needs marketplace.view, POST and PUT need
+  // marketplace.manage. A registry is a source of installable code.
+  'market registry list': { kind: 'app', capability: 'marketplace.view' },
+  'market registry add': { kind: 'app', capability: 'marketplace.manage' },
+  'market registry set': { kind: 'app', capability: 'marketplace.manage' },
   'market disable': { kind: 'app', capability: 'marketplace.manage' }, // :358
   'market enable': { kind: 'app', capability: 'marketplace.manage' }, // :353
   'market install': { kind: 'app', capability: 'marketplace.manage', destructive: true, paths: [inDir('dir')] }, // :193

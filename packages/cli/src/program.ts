@@ -38,6 +38,7 @@ import { runMarketVerify, runMarketInstall, runMarketBrowse, runMarketAdd, runMa
 import { runMarketSites } from './market-sites';
 import { runLayoutsList, runLayoutsSet, runLayoutsDelete } from './layouts';
 import { runArtifactKeygen, runArtifactNew, runArtifactBuild, runArtifactPack, runArtifactSign, runArtifactTest, runArtifactPublish } from './artifact';
+import { runMarketRegistryList, runMarketRegistryAdd, runMarketRegistrySet } from './market-registry';
 import { runSettingsFlagsList, runSettingsFlagsSet, runSettingsDanger, runSettingsSyncShow, runSettingsSyncSet, runSettingsNumbersList, runSettingsNumbersSet, runSettingsValidationShow, runSettingsValidationSet, runSettingsLabShow, runSettingsLabSet, runSettingsUpdateCheck } from './settings';
 import { runRolesList, runRolesShow, runRolesCreate, runRolesEdit, runRolesDelete, runRolesGrant, runRolesRevoke, runRolesDoctor, runUserAssignRole, runUserUnassignRole } from './roles';
 import { runDataExposureList, runDataExposureHide, runDataExposureShow } from './data-exposure';
@@ -1921,6 +1922,29 @@ export function buildProgram(): Command {
     });
 
   const market = program.command('market').description('Plugin/artifact marketplace');
+  const registry = market.command('registry').description('The marketplace sources, as Studio\'s Marketplace settings manage them');
+  registry.command('list').description('List the marketplace registries: id, name, kind, location, on or off').option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runMarketRegistryList(opts); } catch (err) { process.stderr.write(`market registry list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  registry.command('add').description('Add a marketplace registry. A relative local location is read from the server\'s MARKETPLACE_LOCAL_REGISTRY_ROOT')
+    .requiredOption('--name <name>', 'the name shown in Studio')
+    .requiredOption('--kind <kind>', 'local (a folder on the server) or http (a web address)')
+    .requiredOption('--location <location>', 'the folder on the server or the web address')
+    .option('--disabled', 'add it switched off', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { name: string; kind: string; location: string; disabled: boolean; json: boolean }) => {
+      try { process.exitCode = await runMarketRegistryAdd(opts); } catch (err) { process.stderr.write(`market registry add failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  registry.command('set <id>').description('Change a marketplace registry. Only the options given change')
+    .option('--name <name>', 'the name shown in Studio')
+    .option('--kind <kind>', 'local or http')
+    .option('--location <location>', 'the folder on the server or the web address')
+    .option('--enabled <true|false>', 'switch it on or off')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { name?: string; kind?: string; location?: string; enabled?: string; json: boolean }) => {
+      try { process.exitCode = await runMarketRegistrySet(id, opts); } catch (err) { process.stderr.write(`market registry set failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   market
     .command('verify <dir>')
     .description('Verify a bundle directory (manifest + wasm + publisher.pub)')
