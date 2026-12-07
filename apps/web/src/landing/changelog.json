@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "576057f61",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Dashboard Import refuses a file that is not a dashboard export"
+        },
+        {
           "hash": "c8e76a875",
           "type": "fix",
           "scope": "cli",
