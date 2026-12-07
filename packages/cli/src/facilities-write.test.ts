@@ -32,6 +32,18 @@ const FIELDS = FORM.fields as { id: string; apiProperty?: string | null; fieldTy
 const STORED = {
   id: 'fac-1', facilitySystem: 'urn:tz:hfr', facilityCode: 'X1', name: 'Pemba', district: 'D', source: 'import' as const, extras: {},
 };
+// The three picker fields on the sample form, each with one code in its list.
+const LISTS: Record<string, { system: string; code: string; display: string }[]> = {
+  'urn:openldr:valueset:country': [{ system: 'urn:iso:std:iso:3166', code: 'TZ', display: 'Tanzania' }],
+  'urn:openldr:valueset:location-status': [{ system: 'http://hl7.org/fhir/location-status', code: 'active', display: 'Active' }],
+  'urn:openldr:valueset:facility-type': [{ system: 'urn:openldr:cs:facility-type', code: 'hosp', display: 'Hospital' }],
+};
+const admin = {
+  valueSets: {
+    getByUrl: async (url: string) => (LISTS[url] ? { id: url, url } : null),
+    expand: async (id: string) => ({ codes: LISTS[id] ?? [], total: (LISTS[id] ?? []).length }),
+  },
+};
 const ADD = [
   'facilitySystem=urn:tz:hfr', 'facilityCode=X1', 'name=Pemba', 'country=TZ', 'zone=Z', 'district=D', 'status=active', 'level=hosp',
 ];
@@ -41,6 +53,7 @@ describe('facilities add and set', () => {
   let err: string;
   let registry: { insert: ReturnType<typeof vi.fn>; patch: ReturnType<typeof vi.fn> };
   let published: { id: string; name: string }[];
+  let form: unknown;
   const close = vi.fn();
 
   beforeEach(() => {
@@ -48,6 +61,7 @@ describe('facilities add and set', () => {
     out = '';
     err = '';
     published = [{ id: 'form-1', name: 'Facility' }];
+    form = FORM;
     registry = {
       insert: vi.fn(async (rec: Record<string, unknown>): Promise<unknown> => rec),
       patch: vi.fn(async (_id: string, change: { set?: Record<string, unknown> }): Promise<unknown> => ({ before: STORED, after: { ...STORED, ...change.set } })),
@@ -56,12 +70,12 @@ describe('facilities add and set', () => {
       facilityRegistry: registry,
       forms: {
         listPublished: vi.fn(async () => published),
-        get: vi.fn(async () => ({ schema: FORM, targetPages: ['facilities'] })),
+        get: vi.fn(async () => ({ schema: form, targetPages: ['facilities'] })),
       },
       facilityJobs: { enqueue: vi.fn(async () => ({ job: null, coalesced: false })) },
       internalDb: {},
       logger: { error: vi.fn() },
-      terminology: { admin: {} },
+      terminology: { admin },
       close,
     }));
     vi.spyOn(process.stdout, 'write').mockImplementation((s) => { out += String(s); return true; });
@@ -72,7 +86,8 @@ describe('facilities add and set', () => {
   it('adds a facility by apiProperty keys, audits facility.create, and closes the context', async () => {
     expect(await runFacilityAdd({ set: ADD, json: false })).toBe(0);
     const rec = registry.insert.mock.calls[0][0] as Record<string, unknown>;
-    expect(rec).toMatchObject({ name: 'Pemba', facilityCode: 'X1', district: 'D', source: 'manual' });
+    // A picked code is stored as the column's code, as the sheet's picker stores it.
+    expect(rec).toMatchObject({ name: 'Pemba', facilityCode: 'X1', district: 'D', country: 'TZ', status: 'active', level: 'hosp', source: 'manual' });
     expect(out).toBe(`added facility ${rec.id as string} (Pemba)\n`);
     expect(mocks.recordAuditEvent.mock.calls[0][2]).toMatchObject({ action: 'facility.create', entityType: 'facility', before: null });
     expect(close).toHaveBeenCalled();
@@ -114,10 +129,40 @@ describe('facilities add and set', () => {
     expect(mocks.createAppContext).not.toHaveBeenCalled();
   });
 
+  it('refuses a picked code that is not in the field\'s list', async () => {
+    expect(await runFacilityAdd({ set: ADD.map((a) => (a === 'country=TZ' ? 'country=XX' : a)), json: false })).toBe(1);
+    expect(err).toBe("facilities add refused: 'XX' is not in the Country list\n");
+    expect(registry.insert).not.toHaveBeenCalled();
+  });
+
+  it('refuses a value the form does not allow on a custom field, and only checks the fields it touches', async () => {
+    form = {
+      ...FORM,
+      fields: [
+        ...FORM.fields,
+        { ...FORM.fields[2], id: 'fld-beds', displayLabel: 'Beds', apiProperty: 'beds', fieldType: 'number', required: false, constraints: { min: 0, max: 500 }, order: 20 },
+        { ...FORM.fields[2], id: 'fld-kind', displayLabel: 'Kind', apiProperty: 'kind', fieldType: 'select', required: false, valueSetOptions: [{ code: 'a', display: 'A' }], order: 21 },
+      ],
+    };
+    expect(await runFacilitySet('fac-1', { set: ['beds=900'], force: true, json: false })).toBe(1);
+    expect(await runFacilitySet('fac-1', { set: ['kind=z'], force: true, json: false })).toBe(1);
+    expect(err).toBe("facilities set refused: Beds must be <= 500\nfacilities set refused: Kind 'z' is not an allowed option\n");
+    expect(registry.patch).not.toHaveBeenCalled();
+    // A value the command does not touch is not checked, so an old value elsewhere cannot block it.
+    expect(await runFacilitySet('fac-1', { set: ['beds=40'], force: true, json: false })).toBe(0);
+    expect(registry.patch).toHaveBeenCalledWith('fac-1', { set: {}, extrasSet: { beds: 40 }, extrasUnset: [] });
+  });
+
+  it('refuses a published form the sheet could not read', async () => {
+    form = { fields: 'not a list' };
+    expect(await runFacilityAdd({ set: ADD, json: false })).toBe(1);
+    expect(err).toMatch(/^facilities add refused: the published facility form is not valid: /);
+  });
+
   it('refuses an unknown field and a field both set and cleared', async () => {
     expect(await runFacilitySet('fac-1', { set: ['nope=1'], force: true, json: false })).toBe(1);
     expect(await runFacilitySet('fac-1', { set: ['name=x'], clear: ['fld-fac-name'], force: true, json: false })).toBe(1);
-    expect(err).toBe('facilities set refused: the facility form has no field "nope"\nfacilities set refused: fld-fac-name is both set and cleared\n');
+    expect(err).toBe('facilities set refused: the facility form has no field "nope"\nfacilities set refused: name and fld-fac-name both change name; give only one\n');
     expect(registry.patch).not.toHaveBeenCalled();
   });
 });
@@ -149,8 +194,17 @@ describe('typed values', () => {
     expect(answersFrom(fields, ['name=1'], [])).toEqual({ ok: false, error: '"name" names more than one field on the facility form (name, x); use the field id' });
   });
 
+  it('refuses two field ids that store the same value, set twice or set and cleared', () => {
+    const fields = [{ id: 'fld-a', apiProperty: 'district' }, { id: 'fld-b', apiProperty: 'district' }];
+    expect(answersFrom(fields, ['fld-a=X', 'fld-b=Y'], [])).toEqual({ ok: false, error: 'fld-a and fld-b both change district; give only one' });
+    expect(answersFrom(fields, ['fld-a=X'], ['fld-b'])).toEqual({ ok: false, error: 'fld-a and fld-b both change district; give only one' });
+    const extras = [{ id: 'fld-c', apiProperty: 'owner' }, { id: 'fld-d', apiProperty: 'owner' }];
+    expect(answersFrom(extras, ['fld-c=X', 'fld-d=Y'], [])).toEqual({ ok: false, error: 'fld-c and fld-d both change extras.owner; give only one' });
+  });
+
   it('refuses a --set with no = and a field given twice', () => {
     expect(answersFrom(FIELDS, ['name'], [])).toEqual({ ok: false, error: '--set needs <field>=<value>, not "name"' });
-    expect(answersFrom(FIELDS, ['name=a', 'fld-fac-name=b'], [])).toEqual({ ok: false, error: 'fld-fac-name is given twice' });
+    expect(answersFrom(FIELDS, ['name=a', 'name=b'], [])).toEqual({ ok: false, error: 'name is given twice' });
+    expect(answersFrom(FIELDS, ['name=a', 'fld-fac-name=b'], [])).toEqual({ ok: false, error: 'name and fld-fac-name both change name; give only one' });
   });
 });
