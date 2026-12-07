@@ -1,12 +1,16 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z, ZodError } from 'zod';
-import { sealForSave, secretRefsOf, duplicateWorkflow, newWorkflowId, setWorkflowEnabled, syncWorkflowSchedules, MAP_TEST_MAX_ITEMS, MapConfigError, continueWorkflowReceipt, type AppContext } from '@openldr/bootstrap';
-import { WorkflowSchema, WorkflowDefinitionSchema, runWorkflow, type RunEvent, createWorkflowNodeRegistry, HOST_NODE_DESCRIPTORS, mapSecretFields, isSecretRef } from '@openldr/workflows';
-import { ConfigError, appError } from '@openldr/core';
+import { z } from 'zod';
+import {
+  setWorkflowEnabled, syncWorkflowSchedules, MAP_TEST_MAX_ITEMS, MapConfigError, continueWorkflowReceipt,
+  listWorkflowsRedacted, createWorkflow, updateWorkflow, duplicateWorkflowById, deleteWorkflowById, resetSystemWorkflow,
+  runSavedWorkflow, workflowErrorResult, isProtectedWorkflowId, type AppContext, type WorkflowAdminResult,
+} from '@openldr/bootstrap';
+import { WorkflowDefinitionSchema, type RunEvent, createWorkflowNodeRegistry, HOST_NODE_DESCRIPTORS } from '@openldr/workflows';
+import { appError } from '@openldr/core';
 import { toCsv } from '@openldr/reporting';
 import { fhirXmlToJson } from '@openldr/fhir/xml';
-import { findWebhookPathClaims, quoteLongIntegers, WebhookPathClaimedError, WorkflowChangedError } from '@openldr/workflows';
+import { quoteLongIntegers } from '@openldr/workflows';
 
 /** The content types the webhook reads as XML. Only FHIR XML gets through; see `fhirXmlToJson`. */
 const XML_TYPES = new Set(['application/fhir+xml', 'application/xml']);
@@ -14,7 +18,6 @@ import { recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
 import { waitForWebhookReceipt } from './webhook-receipt-wait';
 import { resolveNodeOptions, resolveNodeDetail } from './workflows-node-options';
-import { isProtectedWorkflowId, rebuildSystemWorkflow } from './system-workflows';
 
 /** Store a saved workflow's schedules and queue their first run (bootstrap syncWorkflowSchedules,
  *  which the CLI calls too). Webhook paths are stored with the definition. */
@@ -40,70 +43,6 @@ async function listEventWorkflowIds(ctx: AppContext): Promise<string[]> {
     return (def.nodes as Array<{ type?: string; data?: Record<string, unknown> }>).some(
       (n) => n.type === 'trigger' && n.data?.triggerType === 'event');
   }).map((w) => w.id);
-}
-
-/**
- * Defense-in-depth redaction for the LIST response (SEC-06). Workflow
- * definitions can embed secrets; the list surface only needs id/name/enabled +
- * non-secret node info, so we strip/mask secret-bearing fields before returning.
- *
- * Redacts, via the shared secret-field locator:
- *  - webhook trigger `data.secret`      → removed
- *  - `data.config.headers` (whole blob) → masked to '***' when it holds an auth header
- *                                         (authorization / proxy-authorization / x-*-token / x-api-key / cookie)
- *  - any `{secretRef}` value            → left as-is (already opaque, no cleartext)
- *
- * As of SEC-06 secrets are sealed into the workflow_secrets store on save (refs in the
- * definition), so this redaction is belt-and-suspenders against any stray plaintext.
- * The detail endpoint stays FULL (manager-gated; returns refs the builder round-trips).
- */
-function redactWorkflowSecrets(definition: unknown): unknown {
-  // Belt-and-suspenders: the SINGLE secret-field locator decides WHICH fields
-  // are secret (kept in sync with extraction/migration/resolution). A
-  // `{secretRef}` value is already an opaque store id — safe to expose.
-  return mapSecretFields(definition, (f) => {
-    if (isSecretRef(f.value)) return;
-    // Plaintext: webhook `secret` is removed entirely; the HTTP headers blob (which
-    // holds an auth header) is masked whole — the whole blob is treated as secret.
-    if (f.path.endsWith('.data.config.headers')) f.set('***');
-    else f.set(undefined);
-  });
-}
-
-/**
- * Save-time secret extraction (SEC-06). Walk the workflow definition through the
- * shared secret-field locator, seal every PLAINTEXT secret into the
- * workflow_secrets store, and replace it in the (cloned) definition with an opaque
- * `{ secretRef }`. Unchanged `{ secretRef }` values are kept as-is (no re-seal, no
- * new row). Empty values are dropped. After the walk, orphaned rows (refs no longer
- * present) are GC'd via `deleteExcept`.
- *
- * The new ref-only definition (`out`) is built FULLY before the caller persists the
- * workflow, so a fail-closed `ConfigError` (SECRETS_ENCRYPTION_KEY unset) thrown by
- * `put` aborts the save with NOTHING persisted — no partial/plaintext definition.
- */
-async function storeWithSecrets<T>(
-  ctx: AppContext,
-  workflowId: string,
-  definition: unknown,
-  previous: unknown,
-  write: (sealed: unknown) => Promise<T>,
-): Promise<T> {
-  // The shared seal (also used by the boot migration), so a saved `{ secretRef }` is
-  // byte-identical to a migrated one. The old rows stay until the write succeeds: a refused write
-  // (a webhook path another enabled workflow took a moment earlier) drops only what this save
-  // sealed, so the stored workflow keeps every secret it names.
-  const sealed = await sealForSave(definition, workflowId, ctx.workflows.secretStore, ctx.cfg.SECRETS_ENCRYPTION_KEY, previous);
-  let result: T;
-  try {
-    result = await write(sealed.definition);
-  } catch (err) {
-    await sealed.abort().catch((e) => ctx.logger.warn({ err: e }, 'could not drop the secrets of a refused workflow save'));
-    throw err;
-  }
-  // Drops only what the replaced version named and this one does not. A failure leaves unused rows.
-  await sealed.commit().catch((e) => ctx.logger.warn({ err: e }, 'could not drop unused workflow secrets after a save'));
-  return result;
 }
 
 /** Reads the request body (Buffer or async-iterable stream) into a Buffer, enforcing the byte cap. */
@@ -170,6 +109,18 @@ export function registerWorkflowRoutes(
   const EDIT = { preHandler: requireCapability('workflows.edit') };
   const RUN = { preHandler: requireCapability('workflows.run') };
 
+  // A write stored schedules and webhook paths already (bootstrap workflow-admin.ts). The ingest,
+  // event and listener lists live in this server's memory, so a write made here refreshes them.
+  const refreshInServer = async (): Promise<void> => {
+    ctx.workflows.runner.setIngestWorkflowIds(await listIngestWorkflowIds(ctx));
+    ctx.workflows.runner.setEventWorkflowIds(await listEventWorkflowIds(ctx));
+    void ctx.workflows.listeners.reconcile().catch((err) => ctx.logger.warn({ err }, 'listener reconcile failed'));
+  };
+  const send = async (req: FastifyRequest, reply: FastifyReply, r: WorkflowAdminResult) => {
+    if (r.audit) { await refreshInServer(); await recordAudit(ctx, req, r.audit); }
+    return reply.code(r.status).send(r.body);
+  };
+
   // Octet-stream passthrough parser (stream → body). Guard prevents double-registration
   // when terminology-admin (or another route file) already added this parser to the app.
   if (!app.hasContentTypeParser('application/octet-stream')) {
@@ -199,14 +150,7 @@ export function registerWorkflowRoutes(
   // SEC-06: workflow definitions are manager-level config (they can embed
   // webhook secrets, HTTP auth headers, tokens, and SQL). Reads require the same
   // role as writes; the LIST response is additionally redacted (defense in depth).
-  app.get('/api/workflows', VIEW, async () => {
-    const all = await ctx.workflows.store.list();
-    return all.map((w) => ({
-      ...w,
-      definition: redactWorkflowSecrets(w.definition),
-      protected: isProtectedWorkflowId(w.id),
-    }));
-  });
+  app.get('/api/workflows', VIEW, async () => listWorkflowsRedacted(ctx));
 
   // Fastify's parse error quotes the start of a bad body, and the central handler logs the message.
   // On the two map routes that error is replaced here, so the body reaches neither reply nor log.
@@ -259,54 +203,10 @@ export function registerWorkflowRoutes(
     return { ...w, protected: isProtectedWorkflowId(w.id) };
   });
 
-  app.post('/api/workflows', EDIT, async (req, reply) => {
-    try {
-      const parsed = WorkflowSchema.parse(req.body);
-      const clash = await pathClash(ctx, parsed);
-      if (clash) return reply.code(409).send({ error: clash });
-      // SEC-06: seal plaintext secrets into the store; persist refs only. Built fully
-      // before create → a fail-closed ConfigError leaves nothing persisted.
-      const created = await storeWithSecrets(ctx, parsed.id, parsed.definition, null,
-        (definition) => ctx.workflows.store.create({ ...parsed, definition: definition as typeof parsed.definition }));
-      await syncWorkflowTriggers(ctx, created);
-      ctx.workflows.runner.setIngestWorkflowIds(await listIngestWorkflowIds(ctx));
-      ctx.workflows.runner.setEventWorkflowIds(await listEventWorkflowIds(ctx));
-      void ctx.workflows.listeners.reconcile().catch((err) => ctx.logger.warn({ err }, 'listener reconcile failed'));
-      await recordAudit(ctx, req, { action: 'workflow.create', entityType: 'workflow', entityId: created.id, before: null, after: created });
-      return created;
-    } catch (err) { return mapError(err, reply); }
-  });
+  app.post('/api/workflows', EDIT, async (req, reply) => send(req, reply, await createWorkflow(ctx, req.body)));
 
-  app.put('/api/workflows/:id', EDIT, async (req, reply) => {
-    const { id } = req.params as { id: string };
-    try {
-      const before = await ctx.workflows.store.get(id);
-      // The editor's Save sends the graph and name only. A field it leaves out keeps its stored
-      // value, so a page opened before Disable never turns the workflow back on (review C7-1).
-      const raw = (req.body ?? {}) as Record<string, unknown>;
-      const parsed = WorkflowSchema.parse({
-        ...raw,
-        enabled: Object.hasOwn(raw, 'enabled') ? raw.enabled : (before?.enabled ?? true),
-        description: Object.hasOwn(raw, 'description') ? raw.description : (before?.description ?? null),
-      });
-      const clash = await pathClash(ctx, { ...parsed, id });
-      if (clash) return reply.code(409).send({ error: clash });
-      // SEC-06: the workflow's OWN id (the :id param, which store.update forces onto
-      // the row) owns its secrets. Seal plaintext → refs before persisting.
-      // A save names only secrets the stored version holds. Another one comes from an editor opened
-      // before a later save, whose clean-up may have dropped it: refuse rather than store a dead link.
-      const held = new Set(secretRefsOf(before?.definition));
-      if (secretRefsOf(parsed.definition).some((ref) => !held.has(ref))) throw new WorkflowChangedError();
-      const updated = await storeWithSecrets(ctx, id, parsed.definition, before?.definition ?? null,
-        (definition) => ctx.workflows.store.update(id, { ...parsed, definition: definition as typeof parsed.definition }, { expectedVersion: before?.version }));
-      await syncWorkflowTriggers(ctx, updated);
-      ctx.workflows.runner.setIngestWorkflowIds(await listIngestWorkflowIds(ctx));
-      ctx.workflows.runner.setEventWorkflowIds(await listEventWorkflowIds(ctx));
-      void ctx.workflows.listeners.reconcile().catch((err) => ctx.logger.warn({ err }, 'listener reconcile failed'));
-      await recordAudit(ctx, req, { action: 'workflow.update', entityType: 'workflow', entityId: id, before, after: updated });
-      return updated;
-    } catch (err) { return mapError(err, reply); }
-  });
+  app.put('/api/workflows/:id', EDIT, async (req, reply) =>
+    send(req, reply, await updateWorkflow(ctx, (req.params as { id: string }).id, req.body)));
 
   // On or off, and nothing else (workflow-enabled.ts). The CLI's `workflows enable|disable` calls
   // the same function.
@@ -329,50 +229,14 @@ export function registerWorkflowRoutes(
 
   // A copy that stands on its own: disabled, a fresh webhook secret, every other secret sealed
   // again under the copy's id (workflow-duplicate.ts).
-  app.post('/api/workflows/:id/duplicate', EDIT, async (req, reply) => {
-    const { id } = req.params as { id: string };
-    try {
-      const source = await ctx.workflows.store.get(id);
-      if (!source) return reply.code(404).send({ error: `unknown workflow: ${id}` });
-      const copy = await duplicateWorkflow(source, {
-        newId: newWorkflowId(), secretStore: ctx.workflows.secretStore, key: ctx.cfg.SECRETS_ENCRYPTION_KEY, createdBy: req.user?.username ?? null,
-      });
-      // The copy's secrets were sealed under its new id. If the copy is not stored, drop them.
-      const created = await ctx.workflows.store.create(copy).catch(async (err) => {
-        await ctx.workflows.secretStore.deleteForWorkflow(copy.id).catch(() => undefined);
-        throw err;
-      });
-      await syncWorkflowTriggers(ctx, created);
-      ctx.workflows.runner.setIngestWorkflowIds(await listIngestWorkflowIds(ctx));
-      ctx.workflows.runner.setEventWorkflowIds(await listEventWorkflowIds(ctx));
-      void ctx.workflows.listeners.reconcile().catch((err) => ctx.logger.warn({ err }, 'listener reconcile failed'));
-      await recordAudit(ctx, req, { action: 'workflow.duplicate', entityType: 'workflow', entityId: created.id, before: null, after: created, metadata: { sourceId: id } });
-      return reply.send(created);
-    } catch (err) { return mapError(err, reply); }
-  });
+  app.post('/api/workflows/:id/duplicate', EDIT, async (req, reply) =>
+    send(req, reply, await duplicateWorkflowById(ctx, (req.params as { id: string }).id, req.user?.username ?? null)));
 
   app.delete('/api/workflows/:id', EDIT, async (req, reply) => {
-    const { id } = req.params as { id: string };
-    if (isProtectedWorkflowId(id)) {
-      reply.code(409);
-      const baseMsg = `'${id}' is a system workflow and cannot be deleted. Use reset to restore it to its default.`;
-      const msgWithCapture = id === 'wf-ingest'
-        ? `${baseMsg} Form capture and automated ingest both run through it.`
-        : baseMsg;
-      return { error: msgWithCapture };
-    }
-    const before = await ctx.workflows.store.get(id);
-    await ctx.workflows.store.remove(id);
-    // SEC-06: cascade-delete this workflow's sealed secrets.
-    await ctx.workflows.secretStore.deleteForWorkflow(id);
-    await ctx.workflows.schedules.removeForWorkflow(id);
-    ctx.workflows.runner.setIngestWorkflowIds(await listIngestWorkflowIds(ctx));
-    ctx.workflows.runner.setEventWorkflowIds(await listEventWorkflowIds(ctx));
-    void ctx.workflows.listeners.reconcile().catch((err) => ctx.logger.warn({ err }, 'listener reconcile failed'));
-    if (before) {
-      await recordAudit(ctx, req, { action: 'workflow.delete', entityType: 'workflow', entityId: id, before, after: null });
-    }
-    return { ok: true };
+    const r = await deleteWorkflowById(ctx, (req.params as { id: string }).id);
+    // A delete changes the in-memory lists even when the row was already gone.
+    if (r.status === 200 && !r.audit) await refreshInServer();
+    return send(req, reply, r);
   });
 
   // Restore a system workflow to its seeded default graph. Carries over the webhook
@@ -380,53 +244,8 @@ export function registerWorkflowRoutes(
   // form the Map to FHIR node allows (its first `formIds` entry, or an older graph's
   // form-validate `formId`), so a reset cannot silently break external producers' tokens
   // or a site's re-pointed form binding.
-  app.post('/api/workflows/:id/reset', EDIT, async (req, reply) => {
-    const { id } = req.params as { id: string };
-    if (!isProtectedWorkflowId(id)) {
-      reply.code(400);
-      return { error: `'${id}' is not a system workflow; there is no default to reset to` };
-    }
-    const before = await ctx.workflows.store.get(id);
-    if (!before) { reply.code(404); return { error: 'workflow not found' }; }
-
-    try {
-      const { workflow, secretPreserved } = rebuildSystemWorkflow(before as never);
-      // SEC-06: reset is a WRITE PATH and must seal like create/update. rebuildSystemWorkflow
-      // only carries over an existing `{ secretRef }`; when there was none (the gutted/mangled
-      // graph reset exists to repair) the rebuilt graph holds the seed's freshly minted
-      // PLAINTEXT webhook secret. Persisting/auditing that would put a live credential in
-      // cleartext into workflows.definition, into audit_events, and into the unredacted
-      // GET /api/workflows/:id detail response. Seal first, persist refs only — and the seal
-      // also GCs (deleteExcept) any secret rows the mangled graph left behind whose nodes are
-      // not in the restored default.
-      const updated = await storeWithSecrets(ctx, id, workflow.definition, before.definition,
-        (definition) => ctx.workflows.store.update(id, { ...workflow, definition: definition as typeof workflow.definition }, { expectedVersion: before.version }));
-      // Re-sync the in-memory webhook/schedule registries, same as create/update — otherwise
-      // a reset that fixes a mangled path in storage would leave the RUNNING server still
-      // routing on the stale (mangled) path until some other save happened.
-      await syncWorkflowTriggers(ctx, updated);
-      ctx.workflows.runner.setIngestWorkflowIds(await listIngestWorkflowIds(ctx));
-      ctx.workflows.runner.setEventWorkflowIds(await listEventWorkflowIds(ctx));
-      void ctx.workflows.listeners.reconcile().catch((err) => ctx.logger.warn({ err }, 'listener reconcile failed'));
-      // The `before` image can hold a LIVE plaintext secret: a graph seeded before SEC-06,
-      // imported, or otherwise saved by a path that skipped storeWithSecrets keeps its
-      // webhook token as plaintext, and reset now CARRIES that value over (rather than minting a
-      // fresh one), so the token stays in force after this audit row is written. `recordAudit`
-      // does no masking of its own, and system_auditor ("Read-only oversight plus the audit log")
-      // holds audit.view — so an unmasked `before` would put a working credential in front of a
-      // role that is documented as read-only. Mask it through the SAME secret-field locator the
-      // LIST route uses, rather than hand-rolling a second walk that could drift from it.
-      // `updated` (the after image) needs no such treatment: it is built from a definition that
-      // already went through storeWithSecrets before being persisted, so it only ever holds
-      // refs.
-      await recordAudit(ctx, req, {
-        action: 'workflow.reset', entityType: 'workflow', entityId: id,
-        before: { ...before, definition: redactWorkflowSecrets(before.definition) },
-        after: updated, metadata: { secretPreserved },
-      });
-      return { ok: true, secretPreserved };
-    } catch (err) { return mapError(err, reply); }
-  });
+  app.post('/api/workflows/:id/reset', EDIT, async (req, reply) =>
+    send(req, reply, await resetSystemWorkflow(ctx, (req.params as { id: string }).id)));
 
   // SSE execution. POST so the client can pass an optional trigger `input` body.
   app.post('/api/workflows/:id/execute-stream', RUN, async (req, reply) => {
@@ -435,7 +254,6 @@ export function registerWorkflowRoutes(
     if (!workflow) { reply.code(404); return { error: `unknown workflow: ${id}` }; }
 
     const body = (req.body ?? {}) as { input?: unknown; files?: Record<string, unknown> };
-    const def = WorkflowDefinitionSchema.parse(workflow.definition);
 
     reply.hijack();
     reply.raw.writeHead(200, {
@@ -444,30 +262,16 @@ export function registerWorkflowRoutes(
       connection: 'keep-alive',
       'x-accel-buffering': 'no',
     });
-    const send = (evt: RunEvent) => reply.raw.write(`data: ${JSON.stringify(evt)}\n\n`);
+    const stream = (evt: RunEvent) => reply.raw.write(`data: ${JSON.stringify(evt)}\n\n`);
     try {
-      const result = await runWorkflow(def.nodes, def.edges, {
+      // The same run the CLI's `workflows run` makes (bootstrap workflow-admin.ts).
+      const outcome = await runSavedWorkflow(ctx, workflow, {
         input: body.input,
         files: body.files as Record<string, import('@openldr/workflows').BinaryRef> | undefined,
-        onEvent: send,
-        codeLimits: { timeoutMs: ctx.cfg.WORKFLOW_CODE_TIMEOUT_MS, memoryMb: ctx.cfg.WORKFLOW_CODE_MEMORY_MB, enabled: ctx.cfg.WORKFLOW_CODE_ENABLED },
-        loopMaxItems: ctx.cfg.WORKFLOW_LOOP_MAX_ITEMS,
-        services: ctx.workflows.services,
-        workflowId: id,
+        onEvent: stream,
       });
-      reply.raw.write(`event: done\ndata: ${JSON.stringify(result)}\n\n`);
-      await ctx.workflows.runs.record({
-        id: randomUUID(), workflowId: id, triggerSource: 'manual', status: result.status,
-        startedAt: result.startedAt, finishedAt: result.finishedAt, result, error: null,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      reply.raw.write(`event: error\ndata: ${JSON.stringify({ message })}\n\n`);
-      await ctx.workflows.runs.record({
-        id: randomUUID(), workflowId: id, triggerSource: 'manual', status: 'failed',
-        startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
-        result: { status: 'failed', results: [] }, error: message,
-      }).catch(() => {});
+      if (outcome.error !== null) reply.raw.write(`event: error\ndata: ${JSON.stringify({ message: outcome.error })}\n\n`);
+      else reply.raw.write(`event: done\ndata: ${JSON.stringify(outcome.result)}\n\n`);
     } finally {
       reply.raw.end();
     }
@@ -772,32 +576,8 @@ function notesOf(req: FastifyRequest): { notes?: string[] } {
  * Why an enabled workflow cannot be saved: another enabled workflow uses one of its webhook paths.
  * Two on one path would leave that path unavailable to both. A disabled workflow may share a path.
  */
-async function pathClash(ctx: AppContext, w: { id: string; enabled: boolean; definition: { nodes: unknown[] } }): Promise<string | null> {
-  if (!w.enabled) return null;
-  const claims = await findWebhookPathClaims(
-    w.definition.nodes as Parameters<typeof findWebhookPathClaims>[0],
-    w.id,
-    (path) => ctx.workflows.store.findByWebhookPath(path),
-  );
-  const c = claims[0];
-  return c ? new WebhookPathClaimedError(c.path, c.name).message : null;
-}
-
 function mapError(err: unknown, reply: FastifyReply): { error: string } {
-  if (err instanceof ZodError) { reply.code(400); return { error: 'invalid payload' }; }
-  // The database refused a webhook path claim: another enabled workflow holds it (store.ts).
-  if (err instanceof WebhookPathClaimedError) { reply.code(409); return { error: err.message }; }
-  // Another save replaced the version this one was based on (store.ts, expectedVersion).
-  if (err instanceof WorkflowChangedError) { reply.code(409); return { error: err.message }; }
-  // SEC-06 fail-closed: saving a workflow that carries a secret without
-  // SECRETS_ENCRYPTION_KEY set throws ConfigError from the secret store. This is a
-  // SERVER-config fault (the client's payload was valid), so map to 503 — consistent
-  // with the isConn branch below, kept out of 4xx/user-error accounting, and retryable
-  // once an operator sets the key. The route is manager-gated so surfacing the message
-  // is safe. Nothing was persisted (extraction aborts before create/update).
-  if (err instanceof ConfigError) { reply.code(503); return { error: err.message }; }
-  const msg = err instanceof Error ? err.message : String(err);
-  const isConn = /ECONNREFUSED|ETIMEDOUT|connection|connect/i.test(msg);
-  reply.code(isConn ? 503 : 500);
-  return { error: msg };
+  const r = workflowErrorResult(err);
+  reply.code(r.status);
+  return r.body as { error: string };
 }

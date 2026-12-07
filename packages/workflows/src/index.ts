@@ -39,6 +39,7 @@ export { extractCorrelationId } from './correlation';
 export {
   AUTH_HEADER_RE,
   isSecretRef,
+  isWebhookTrigger,
   mapSecretFields,
   mapSecretFieldsAsync,
   forEachSecretField,
