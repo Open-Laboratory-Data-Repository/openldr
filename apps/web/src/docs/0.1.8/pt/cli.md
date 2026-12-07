@@ -756,7 +756,7 @@ openldr forms submit form-sample-order answers.json
 ```
 
 - `forms submit` guarda uma entrada num formulário, como a página do formulário faz quando o submete. `<id>` é o identificador do formulário que `forms list` mostra. `<answersFile>` é um ficheiro JSON com um objeto de respostas indexado pelo identificador do campo, por exemplo `{"f-requisition": "REQ-001"}`. Num servidor instalado, copie primeiro o ficheiro para a pasta data, como descrito acima para passar um ficheiro à CLI instalada.
-- As respostas são verificadas como no Studio: campos obrigatórios, opções, códigos e intervalos de referência. Uma resposta recusada mostra cada campo e o motivo, e nada é guardado.
+- As respostas são verificadas como no Studio: campos obrigatórios, opções, códigos e intervalos de referência. Uma resposta recusada mostra cada campo e o motivo, e nada é guardado. Uma chave que não é identificador de um campo do formulário também é recusada, para que um erro de escrita não seja ignorado em silêncio.
 - Um número de requisição já introduzido é recusado. A mensagem diz quem o introduziu e quando.
 - Se a gravação falhar a meio, a mensagem diz quantos registos foram guardados e dá o identificador da execução. Quando disser para não submeter de novo, não o faça: uma segunda submissão guarda uma segunda cópia.
 - Precisa da permissão `forms.submit`, e o formulário tem de aceitar uma das suas funções (veja a secção sobre quem pode abrir e submeter um formulário). Com sessão iniciada, a entrada é sua e o seu limite de dados aplica-se. Em modo local no servidor, a entrada é registada como `<utilizador do SO> (CLI)` e todos os formulários a aceitam. Cada entrada guardada é auditada como `form.response.submit`. `--json` mostra o resultado em JSON.

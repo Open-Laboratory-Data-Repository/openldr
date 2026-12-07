@@ -7,12 +7,18 @@ import { submitFormEntry, type FormSubmitter } from './form-submit';
 
 const log = { error: vi.fn() };
 
-function ctxWith(maySubmit: boolean) {
+function ctxWith(maySubmit: boolean, form: unknown = null) {
   return {
     formAccess: { maySubmit: vi.fn(async () => maySubmit) },
-    forms: { get: vi.fn(async () => null) },
+    forms: { get: vi.fn(async () => form) },
   };
 }
+
+// Two known fields. Shape checks are skipped for the typo case because the refusal comes first.
+const FORM = {
+  id: 'f1',
+  schema: { fields: [{ id: 'f-requisition', fieldType: 'text', displayLabel: 'Requisition' }, { id: 'f-notes', fieldType: 'text', displayLabel: 'Notes' }], sections: [] },
+};
 
 const served: FormSubmitter = {
   id: 'u1', name: 'Ada', authorDisplay: 'ada', dataScope: { limited: false },
@@ -42,5 +48,16 @@ describe('submitFormEntry', () => {
     const result = await submitFormEntry(ctx as never, { formId: 'f1', body: { answers: 'x' }, submitter: served, log });
     expect(result.status).toBe(400);
     expect(ctx.forms.get).not.toHaveBeenCalled();
+  });
+
+  it('refuses a mistyped field id beside valid answers when asked, before anything is saved', async () => {
+    const ctx = ctxWith(true, FORM);
+    const result = await submitFormEntry(ctx as never, {
+      formId: 'f1', body: { answers: { 'f-requisition': 'REQ-1', 'f-ntoes': 'typo' } }, submitter: served, log, refuseUnknownFields: true,
+    });
+    expect(result).toEqual({
+      status: 400,
+      body: { error: 'invalid answers', errors: [{ fieldId: 'f-ntoes', label: 'f-ntoes', reason: 'is not a field on this form' }] },
+    });
   });
 });

@@ -180,7 +180,12 @@ export interface FormSubmitResult {
  */
 export async function submitFormEntry(
   ctx: AppContext,
-  input: { formId: string; body: unknown; submitter: FormSubmitter; log: FormSubmitLog },
+  input: {
+    formId: string; body: unknown; submitter: FormSubmitter; log: FormSubmitLog;
+    /** Refuse an answer keyed by an id the form has no field for. The CLI sets it, since a typo in a
+     *  hand-written file would otherwise be dropped without a word. The route leaves it off. */
+    refuseUnknownFields?: boolean;
+  },
 ): Promise<FormSubmitResult> {
   const { formId, submitter, log } = input;
   // No editor bypass here: seeing every form in the builder does not mean submitting to it.
@@ -191,6 +196,17 @@ export async function submitFormEntry(
   if (!p.success) return { status: 400, body: { error: p.error.message } };
   const f = await ctx.forms.get(formId);
   if (!f) return { status: 404, body: { error: 'not found' } };
+
+  if (input.refuseUnknownFields) {
+    const ids = new Set(f.schema.fields.map((field) => field.id));
+    const unknown = Object.keys(p.data.answers).filter((key) => !ids.has(key));
+    if (unknown.length > 0) {
+      return {
+        status: 400,
+        body: { error: 'invalid answers', errors: unknown.map((key) => ({ fieldId: key, label: key, reason: 'is not a field on this form' })) },
+      };
+    }
+  }
 
   // `validateAnswers` is pure and catches shape, required and options; `validateReferences` does
   // the I/O-bound existence checks.

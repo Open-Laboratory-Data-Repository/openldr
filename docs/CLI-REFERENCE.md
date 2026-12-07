@@ -283,7 +283,8 @@ is refused. The change is audited against the signed-in account, or the OS user 
 
 `submit` saves one entry to a form, through the same code as the form page. The file holds one JSON
 object of answers keyed by field id. It needs `forms.submit`, and a signed-in caller must also be in
-the form's submit roles. A refused answer prints each field and its reason. A repeated requisition
+the form's submit roles. A refused answer prints each field and its reason. A key that is not a
+field id on the form is refused. A repeated requisition
 number, and a save that failed part way, print the same advice Studio shows. Each saved entry is
 audited as `form.response.submit`.
 

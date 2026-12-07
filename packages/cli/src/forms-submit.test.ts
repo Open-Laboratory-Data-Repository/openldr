@@ -82,7 +82,8 @@ describe('forms submit', () => {
     expect(mocks.submit).toHaveBeenCalledWith(mocks.ctx, expect.objectContaining({
       formId: 'form-lab',
       body: { answers: ANSWERS },
-      submitter: { id: `cli:${name}`, name, authorDisplay: `cli:${name}`, dataScope: { limited: false }, access: 'local' },
+      refuseUnknownFields: true,
+      submitter: { id: `cli:${name}`, name: `${name} (CLI)`, authorDisplay: `cli:${name}`, dataScope: { limited: false }, access: 'local' },
     }));
     expect(mocks.audit).toHaveBeenCalledWith(mocks.ctx, expect.objectContaining({ actorType: 'cli', actorName: name }), expect.objectContaining({
       action: 'form.response.submit', entityType: 'form', entityId: 'form-lab', metadata: { formId: 'form-lab', runId: 'run-1' },

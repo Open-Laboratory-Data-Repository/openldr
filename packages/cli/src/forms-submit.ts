@@ -23,7 +23,8 @@ async function submitterOf(ctx: AppCtx): Promise<FormSubmitter | null> {
     // A local run has no user id, so the entry records `cli:<OS user>`, which the entries service
     // names `<OS user> (CLI)` without a users lookup.
     const marker = `${CLI_MARKER_PREFIX}${name}`;
-    return { id: marker, name, authorDisplay: marker, dataScope: EVERYTHING, access: 'local' };
+    // The entries list shows `name` as it is stored, so it carries the same ` (CLI)` the marker gets.
+    return { id: marker, name: `${name} (CLI)`, authorDisplay: marker, dataScope: EVERYTHING, access: 'local' };
   }
   if (!caller) return null;
   const username = servedHandoff()?.caller.username ?? caller.id;
@@ -69,7 +70,7 @@ export async function runFormsSubmit(formId: string, answersFile: string, opts: 
     const submitter = await submitterOf(ctx);
     // As the route: a caller who cannot be found may not submit.
     if (!submitter) return refuse('you may not submit this form');
-    const result = await submitFormEntry(ctx, { formId, body: { answers }, submitter, log: ctx.logger });
+    const result = await submitFormEntry(ctx, { formId, body: { answers }, submitter, log: ctx.logger, refuseUnknownFields: true });
     if (result.audit) {
       await recordAuditEvent(ctx, cliActor(), {
         action: 'form.response.submit', entityType: 'form', entityId: result.audit.formId,
