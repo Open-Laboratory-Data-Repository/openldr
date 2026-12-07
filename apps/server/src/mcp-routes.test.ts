@@ -173,6 +173,36 @@ describe('POST /api/mcp', () => {
   });
 });
 
+describe('POST /api/mcp, output in characters and no caching', () => {
+  it('keeps multibyte output whole below the limit, and cuts at 200,000 characters above it', async () => {
+    const h = await harness();
+    const c = await client(h, 'admin');
+    const small = JSON.parse(text(await run(c, 'audit list', ['--big-utf8', '110001']))) as { stdout: string; truncated: boolean };
+    expect(small.stdout).toBe('é'.repeat(110_001));
+    expect(small.truncated).toBe(false);
+    const big = JSON.parse(text(await run(c, 'audit list', ['--big-utf8', '200001']))) as { stdout: string; truncated: boolean };
+    expect(big.stdout).toBe('é'.repeat(200_000));
+    expect(big.truncated).toBe(true);
+  });
+
+  it('answers with Cache-Control: no-store, for a tool call and for a refusal', async () => {
+    const h = await harness();
+    const init = (user?: string) => ({
+      method: 'POST',
+      headers: { ...(user ? { 'x-test-user': user } : {}), 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'run_command', arguments: { path: 'audit list', args: [] } } }),
+    });
+    const ok = await fetch(`${h.url}/api/mcp`, init('admin'));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe('no-store');
+    expect(await ok.text()).toContain('exitCode');
+    const no = await fetch(`${h.url}/api/mcp`, init());
+    expect([no.status, no.headers.get('cache-control')]).toEqual([401, 'no-store']);
+    const get = await fetch(`${h.url}/api/mcp`, { headers: { 'x-test-user': 'admin' } });
+    expect([get.status, get.headers.get('cache-control')]).toEqual([405, 'no-store']);
+  });
+});
+
 describe('loadCommandList', () => {
   it('reads the real command list from the CLI entry', async () => {
     const cli = resolveCliEntry(undefined);

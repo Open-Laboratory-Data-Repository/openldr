@@ -10,6 +10,7 @@
 // Stateless: one MCP server per request, no session id. Only the command path is ever logged.
 
 import { execFile } from 'node:child_process';
+import { StringDecoder } from 'node:string_decoder';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -57,14 +58,21 @@ export function loadCommandList(entry: string): Promise<CommandEntry[]> {
   });
 }
 
-/** Adds bytes to one stream's buffer, up to OUTPUT_LIMIT bytes. True when some were dropped. */
-function keep(into: Buffer[], size: { n: number }, buf: Buffer): boolean {
-  const room = OUTPUT_LIMIT - size.n;
-  if (room <= 0) return buf.length > 0;
-  const part = buf.length > room ? buf.subarray(0, room) : buf;
-  into.push(part);
-  size.n += part.length;
-  return part.length < buf.length;
+/** One output stream, decoded as it arrives and kept up to OUTPUT_LIMIT characters (the unit
+ *  capOutput and the laptop version use). A character split across two frames stays whole. */
+function textSink() {
+  const decoder = new StringDecoder('utf8');
+  let text = '';
+  let cut = false;
+  const add = (part: string) => {
+    if (cut || part === '') { cut = cut || part !== ''; return; }
+    const room = OUTPUT_LIMIT - text.length;
+    if (part.length > room) { text += part.slice(0, room); cut = true; } else text += part;
+  };
+  return {
+    write(buf: Buffer) { add(decoder.write(buf)); },
+    end(): { text: string; cut: boolean } { add(decoder.end()); return { text, cut }; },
+  };
 }
 
 /** Sends one command to this server's own /api/cli/run and reads its answer. */
@@ -93,24 +101,21 @@ export async function runThroughCliRoute(
     } catch { /* not JSON: the status alone */ }
     return { exitCode: 1, stdout: '', stderr: '', truncated: false, refused: serverRefusalText(res.statusCode, body) };
   }
-  const out: Buffer[] = [];
-  const err: Buffer[] = [];
-  const outSize = { n: 0 };
-  const errSize = { n: 0 };
-  let cut = false;
+  const out = textSink();
+  const err = textSink();
   let exitCode = 1;
   const notes: string[] = [];
   for await (const f of decodeFrames<ServerFrame>(stream as AsyncIterable<Uint8Array>)) {
-    if (f.t === 'out') cut = keep(out, outSize, Buffer.from(f.d, 'base64')) || cut;
-    else if (f.t === 'err') cut = keep(err, errSize, Buffer.from(f.d, 'base64')) || cut;
+    if (f.t === 'out') out.write(Buffer.from(f.d, 'base64'));
+    else if (f.t === 'err') err.write(Buffer.from(f.d, 'base64'));
     else if (f.t === 'exit') {
       exitCode = f.code;
       if (f.stopped) notes.push('OpenLDR stopped while the command ran.\n');
     } else if (f.t === 'error') notes.push(`OpenLDR: ${f.message}\n`);
   }
-  // Decoded once at the end, so a character split across two frames stays whole.
-  const stderr = Buffer.concat(err).toString('utf8') + notes.join('');
-  return { exitCode, stdout: Buffer.concat(out).toString('utf8'), stderr, truncated: cut };
+  const o = out.end();
+  const e = err.end();
+  return { exitCode, stdout: o.text, stderr: e.text + notes.join(''), truncated: o.cut || e.cut };
 }
 
 export function registerMcpRoutes(app: FastifyInstance<any, any, any, any>, ctx: McpRouteContext, opts: McpRouteOptions = {}): void {
@@ -128,6 +133,8 @@ export function registerMcpRoutes(app: FastifyInstance<any, any, any, any>, ctx:
   });
 
   const handle = async (req: FastifyRequest, reply: FastifyReply) => {
+    // Command output can hold patient data: no cache may keep it (as /api/cli/run, cli-routes.ts).
+    reply.header('cache-control', 'no-store');
     if (!req.user) {
       reply.code(401);
       return reply.send({ error: 'authentication required' });
@@ -148,6 +155,7 @@ export function registerMcpRoutes(app: FastifyInstance<any, any, any, any>, ctx:
     });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     reply.hijack();
+    reply.raw.setHeader('cache-control', 'no-store');
     reply.raw.on('close', () => { void transport.close(); void server.close(); });
     await server.connect(transport);
     await transport.handleRequest(req.raw, reply.raw, req.body);
@@ -155,6 +163,7 @@ export function registerMcpRoutes(app: FastifyInstance<any, any, any, any>, ctx:
 
   app.post('/api/mcp', { compress: false }, handle);
   const notAllowed = async (_req: FastifyRequest, reply: FastifyReply) => {
+    reply.header('cache-control', 'no-store');
     reply.code(405);
     reply.header('allow', 'POST');
     return reply.send({ error: 'Use POST. This MCP server keeps no session.' });
