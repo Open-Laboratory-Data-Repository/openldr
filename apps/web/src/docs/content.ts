@@ -83,7 +83,7 @@ export const NAV_SECTIONS: Array<{ id: string; label: Record<DocLocale, string>;
     id: 'tools',
     label: { en: 'Command line and development', fr: 'Ligne de commande et développement', pt: 'Linha de comandos e desenvolvimento' },
     items: [
-      { slug: 'cli', children: ['cli-access'] },
+      { slug: 'cli', children: ['cli-access', 'ai-access'] },
       { slug: 'standalone' },
       { slug: 'development' },
       { slug: 'profile-packs' },

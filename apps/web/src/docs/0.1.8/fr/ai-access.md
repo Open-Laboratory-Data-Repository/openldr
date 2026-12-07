@@ -1,0 +1,122 @@
+# Accès IA avec MCP
+
+MCP (Model Context Protocol) est la façon dont une application d'IA comme Claude ou Codex appelle des outils. OpenLDR offre sa ligne de commande comme outils MCP. Vous pouvez alors demander à l'IA en langage courant, par exemple « crée un rôle qui peut seulement voir les tableaux de bord et donne-le à tech1 », et elle lance les commandes `openldr` pour vous.
+
+L'IA ne peut faire que ce que le compte connecté peut faire. Chaque commande qu'elle lance passe par les mêmes contrôles et le même journal d'audit qu'une commande que vous tapez. Lisez d'abord [Connexion du CLI et clés d'accès](/docs/cli-access).
+
+Les tests ont lancé les deux versions sous Linux, avec un client MCP de test. Les réglages des clients ci-dessous n'ont pas été lancés à la main. Ils sont marqués « Non lancé ».
+
+## Deux façons de se connecter
+
+| | Sur votre ordinateur | Sur le serveur |
+| --- | --- | --- |
+| Comment | `openldr mcp`, lancé par l'application d'IA | L'adresse `https://<votre serveur>/api/mcp` |
+| Connexion | Votre `openldr login`, ou `OPENLDR_KEY_FILE` | Une clé d'accès, envoyée comme `Authorization: Bearer <clé>` |
+| Commandes | Commandes `app` et `local` | Commandes `app` seulement |
+| Fichiers | Les commandes peuvent lire et écrire des fichiers sur votre ordinateur | Une commande qui nomme un fichier est refusée |
+
+Utilisez votre ordinateur quand vous le pouvez. Cela marche avec toute installation que votre CLI peut joindre, et les imports et exports de fichiers fonctionnent.
+
+## Les trois outils
+
+| Outil | Ce qu'il fait |
+| --- | --- |
+| `search_commands` | Trouve des commandes par des mots de leur nom ou de leur description. |
+| `describe_command` | Montre une commande : ses arguments, ses options, la permission qu'elle demande, et si elle est destructive. |
+| `run_command` | Lance une commande et rend son code de sortie et sa sortie. |
+
+Une sortie de plus de 200 000 caractères est coupée, et le résultat le dit.
+
+## Ce que l'IA ne peut pas faire
+
+- **Les commandes de récupération.** `db reset`, `auth setup-code`, `user reset-password` et les autres commandes de récupération ne sont pas offertes. Elles se passent de connexion, donc vous les lancez à la main sur le serveur.
+- **Les commandes destructives sans le demander.** Une commande destructive, qui supprime des données, les écrase sans retour possible, ou coupe un accès, est refusée sauf si l'appel dit `confirm: true`. Dites clairement à l'IA quand vous voulez un tel changement.
+- **Les commandes au-delà de son compte.** Une commande que le compte ne peut pas lancer répond `This account lacks the capability <name>.`, comme au terminal.
+- **Se connecter ou se déconnecter.** `login` et `logout` ne sont pas offertes. L'IA utilise la connexion qui existe déjà.
+
+## Les mots de passe et les clés arrivent à l'IA
+
+`user create` et `user key create` affichent une fois un nouveau mot de passe ou une nouvelle clé. Par MCP, ce texte arrive dans la conversation de l'IA, et l'application d'IA peut le garder. Utilisez un compte de test pour une démonstration, et changez ou révoquez ensuite tout ce que l'IA a vu.
+
+## Se connecter sur votre ordinateur
+
+1. Connectez-vous une fois, comme vous-même ou avec une clé d'un compte fait pour l'IA (voir [Donner accès à un agent IA](/docs/cli-access)) :
+
+   ```sh
+   openldr login
+   ```
+
+2. Ajoutez le serveur à votre application d'IA.
+
+   Claude Code (Non lancé) :
+
+   ```sh
+   claude mcp add openldr -- openldr mcp
+   ```
+
+   Codex, dans `~/.codex/config.toml` (Non lancé) :
+
+   ```toml
+   [mcp_servers.openldr]
+   command = "openldr"
+   args = ["mcp"]
+   ```
+
+   Claude Desktop, dans `claude_desktop_config.json` (Non lancé) :
+
+   ```json
+   {
+     "mcpServers": {
+       "openldr": { "command": "openldr", "args": ["mcp"] }
+     }
+   }
+   ```
+
+   Pour joindre un serveur qui n'est pas sur la même machine, ajoutez `OPENLDR_URL` à l'environnement de ce serveur dans l'application, par exemple `"env": { "OPENLDR_URL": "https://lab.example.org" }`.
+
+3. Demandez à l'IA ce qu'elle peut faire, par exemple « cherche les commandes openldr pour les rôles ».
+
+## Se connecter au serveur
+
+1. Créez un compte et une clé pour l'IA, comme le dit [Donner accès à un agent IA](/docs/cli-access). Donnez au compte le rôle le plus étroit qui fait le travail.
+
+2. Ajoutez l'adresse avec la clé.
+
+   Claude Code (Non lancé) :
+
+   ```sh
+   claude mcp add --transport http openldr https://lab.example.org/api/mcp --header "Authorization: Bearer <key>"
+   ```
+
+Le serveur ne garde pas de session. Chaque requête est connectée à part.
+
+La page de connecteurs de Claude.ai ne peut pas encore ajouter OpenLDR. Cette page demande un parcours de connexion (OAuth) qu'OpenLDR n'offre pas. Utilisez plutôt Claude Code, Codex ou Claude Desktop avec `openldr mcp`.
+
+## Montrer aussi Studio
+
+Les outils OpenLDR lancent des commandes. Ils n'ouvrent pas Studio. Pour montrer le résultat à l'écran, par exemple la connexion comme nouvel utilisateur, ajoutez un outil de navigateur à la même application d'IA. Playwright MCP en est un.
+
+Claude Code (Non lancé) :
+
+```sh
+claude mcp add playwright -- npx @playwright/mcp@latest --ignore-https-errors
+```
+
+`--ignore-https-errors` sert pour une installation avec un certificat auto-signé. Enlevez-le pour un serveur avec un certificat de confiance.
+
+Une seule demande peut alors faire les deux, par exemple : « crée un rôle demo-viewer qui peut seulement voir les tableaux de bord, crée l'utilisateur demo1 avec ce rôle, puis ouvre Studio et connecte-toi comme demo1 ».
+
+## Messages possibles
+
+| Message | Ce qu'il veut dire |
+| --- | --- |
+| `<command> works on the database itself. Run it by hand on the server.` | Une commande de récupération. MCP ne les lance pas. |
+| `<command> changes or removes data. Call again with confirm: true if the user asked for it.` | Une commande destructive sans `confirm: true`. |
+| `<command> runs on your own machine. Use openldr mcp on your laptop.` | Une commande `local` envoyée à l'adresse du serveur. |
+| `<command> with a file runs only from openldr mcp on your laptop.` | Une commande qui nomme un fichier, envoyée à l'adresse du serveur. |
+| `This account lacks the capability <name>.` | Le rôle du compte ne permet pas cette commande. |
+
+## Guides liés
+
+- [Connexion du CLI et clés d'accès](/docs/cli-access)
+- [Interface en ligne de commande (CLI)](/docs/cli)

@@ -247,6 +247,8 @@ Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` 
 
 Dê à IA a chave e o endereço do servidor. Só pode correr os comandos que o seu papel permite. Não pode correr os comandos que trabalham na própria base de dados, nem registar o trabalho em nome de outra pessoa. Cada comando que corre fica no registo Audit com a sua conta e o nome da chave. A página do site **Início de sessão do CLI e chaves de acesso** mostra como um programa usa a chave. Estes passos não foram verificados no ecrã. As etiquetas vêm dos textos do Studio.
 
+A mesma chave serve também para uma aplicação de IA que fala com o OpenLDR através do MCP, no endereço `/api/mcp` do servidor. A página do site **Acesso de IA com MCP** mostra como a configurar.
+
 ## Revogar uma chave de acesso
 
 Use isto quando o trabalho da IA terminar, ou quando uma chave possa ter sido divulgada.
