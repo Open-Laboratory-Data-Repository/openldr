@@ -28,6 +28,10 @@ import {
 } from './report-schedules';
 import { runAuditList } from './audit';
 import { runWorkflowReceiptsList, runWorkflowReceiptShow, runWorkflowSetEnabled, runWorkflowRunContinue } from './workflows';
+import {
+  runWorkflowsCopy, runWorkflowsDelete, runWorkflowsExport, runWorkflowsImport, runWorkflowsList, runWorkflowsReset, runWorkflowsRun,
+  runWorkflowsRunsList, runWorkflowsRunsShow, runWorkflowsSetSecret,
+} from './workflows-admin';
 import { runWorkflowMapTest } from './workflow-map';
 import {
   runUserDirectoryList, runUserList, runUsersList, runUserShow, runUserCreate, runUserSetRole, runUserSetStatus, runUserPreferencesShow, runUserPreferencesSet,
@@ -119,7 +123,50 @@ export function buildProgram(): Command {
   program.name('openldr').description('OpenLDR CE operator CLI');
   program.option('--actor <name>', 'audit actor name for this invocation (defaults to the OS user)');
 
-  const workflows = program.command('workflows').description('Inspect workflows, and turn them on or off');
+  const workflows = program.command('workflows').description('List, add, copy, run and remove workflows, and turn them on or off');
+  const wfFail = (command: string) => (err: unknown) => { process.stderr.write(`workflows ${command} failed: ${redactError(err)}\n`); process.exitCode = 1; };
+  workflows.command('list').description('List workflows with their state. Secrets are hidden, as in the studio list.')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => { process.exitCode = await runWorkflowsList(opts).catch(wfFail('list')) ?? 1; });
+  workflows.command('export <workflowId>').description('Write a workflow to a file that import reads. Secrets are left out.')
+    .requiredOption('--out <file>', 'the file to write')
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, opts: { out: string; json: boolean }) => { process.exitCode = await runWorkflowsExport(workflowId, opts).catch(wfFail('export')) ?? 1; });
+  workflows.command('import <file>').description('Add a workflow from a file, as Import in the studio')
+    .option('--json', 'emit JSON', false)
+    .action(async (file: string, opts: { json: boolean }) => { process.exitCode = await runWorkflowsImport(file, opts).catch(wfFail('import')) ?? 1; });
+  workflows.command('copy <workflowId>').description('Make a disabled copy with a new webhook secret, as Duplicate in the studio')
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, opts: { json: boolean }) => { process.exitCode = await runWorkflowsCopy(workflowId, opts).catch(wfFail('copy')) ?? 1; });
+  workflows.command('delete <workflowId>').description('Delete a workflow with its secrets and schedules. Refuses without --force.')
+    .option('--force', 'delete it', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, opts: { force: boolean; json: boolean }) => { process.exitCode = await runWorkflowsDelete(workflowId, opts).catch(wfFail('delete')) ?? 1; });
+  workflows.command('reset <workflowId>').description('Put a system workflow back to its default. Refuses without --force.')
+    .option('--force', 'reset it', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, opts: { force: boolean; json: boolean }) => { process.exitCode = await runWorkflowsReset(workflowId, opts).catch(wfFail('reset')) ?? 1; });
+  workflows.command('run <workflowId>').description('Run a saved workflow now, as Run in the studio. Its steps save and send as they always do.')
+    .option('--input <file>', 'a JSON file to pass as the trigger input')
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, opts: { input?: string; json: boolean }) => { process.exitCode = await runWorkflowsRun(workflowId, opts).catch(wfFail('run')) ?? 1; });
+  workflows.command('set-secret <workflowId> <secretFile>')
+    .description("Give a webhook trigger a new secret read from a file. Senders using the old one are refused. Refuses without --force.")
+    .option('--node <nodeId>', 'the webhook trigger, when the workflow has more than one')
+    .option('--force', 'set it', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, secretFile: string, opts: { node?: string; force: boolean; json: boolean }) => {
+      process.exitCode = await runWorkflowsSetSecret(workflowId, secretFile, opts).catch(wfFail('set-secret')) ?? 1;
+    });
+  const wfRuns = workflows.command('runs').description('Recorded workflow runs');
+  wfRuns.command('list <workflowId>').description('List a workflow\'s runs, newest first')
+    .option('--limit <n>', 'page size, 1 to 100', '25')
+    .option('--offset <n>', 'zero-based offset', '0')
+    .option('--json', 'emit JSON', false)
+    .action(async (workflowId: string, opts: { limit: string; offset: string; json: boolean }) => { process.exitCode = await runWorkflowsRunsList(workflowId, opts).catch(wfFail('runs list')) ?? 1; });
+  wfRuns.command('show <runId>').description('Show one run with each step\'s result')
+    .option('--json', 'emit JSON', false)
+    .action(async (runId: string, opts: { json: boolean }) => { process.exitCode = await runWorkflowsRunsShow(runId, opts).catch(wfFail('runs show')) ?? 1; });
   workflows.command('map-test <workflowId> <nodeId> <file>')
     .description('Run a Map to FHIR node\'s saved mapping on a .json list or .csv file. Prints counts and reasons; with --json, each row\'s result including its records. A CSV cell is read as text with the spaces around it cut, and a blank cell is left out. Extract from File with \'Read every cell as text\' on gives the same rows but keeps those spaces.')
     .option('--json', 'emit the full per-row results, records included', false)

@@ -2721,10 +2721,11 @@ export { duplicateWorkflow, newWorkflowId } from './workflow-duplicate';
 export { setWorkflowEnabled } from './workflow-enabled';
 export { isProtectedWorkflowId, rebuildSystemWorkflow, PROTECTED_WORKFLOW_IDS } from './system-workflows';
 export {
-  redactWorkflowSecrets, stripWorkflowSecrets, listWorkflowsRedacted, workflowErrorResult, createWorkflow, updateWorkflow,
+  redactWorkflowSecrets, stripWorkflowSecrets, dropSecretRefs, listWorkflowsRedacted, workflowErrorResult, createWorkflow, updateWorkflow,
   setWorkflowWebhookSecret, duplicateWorkflowById, deleteWorkflowById, resetSystemWorkflow, runSavedWorkflow,
   type WorkflowAdminResult, type ManualRunOutcome,
 } from './workflow-admin';
+export { workflowCreateFromImport, type WorkflowCreateInput } from '@openldr/workflows/import';
 export { syncWorkflowSchedules } from './workflow-schedules';
 export { migrateWorkflowSecrets } from './workflow-secret-migrate';
 export { mergePatients } from './patient-merge';

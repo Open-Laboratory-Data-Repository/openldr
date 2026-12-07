@@ -55,6 +55,17 @@ export function stripWorkflowSecrets(definition: unknown): { definition: unknown
   return { definition: out, removed };
 }
 
+/**
+ * Drop every `{ secretRef }` from a definition read from a file. A ref names a row in the store of
+ * the workflow it came from, so an imported copy would share, and lose, that workflow's secret.
+ * Plaintext secrets stay and are sealed on save. Returns the fields dropped.
+ */
+export function dropSecretRefs<T>(definition: T): { definition: T; dropped: string[] } {
+  const dropped: string[] = [];
+  const out = mapSecretFields(definition, (f) => { if (isSecretRef(f.value)) { dropped.push(f.path); f.set(undefined); } }) as T;
+  return { definition: out, dropped };
+}
+
 /** GET /api/workflows: every workflow, its secrets redacted, with whether it is a system workflow. */
 export async function listWorkflowsRedacted(ctx: Pick<AppContext, 'workflows'>): Promise<Array<Record<string, unknown>>> {
   const all = await ctx.workflows.store.list();
