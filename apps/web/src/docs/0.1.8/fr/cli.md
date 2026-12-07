@@ -565,16 +565,16 @@ Usage: openldr terminology valueset import [options] <file>
 
 ```
 ./openldr terminology term add <system> <code> --display "<name>"
-./openldr terminology term set <system> <code> --status DEPRECATED --unit none
+./openldr terminology term set <system> <code> --status DEPRECATED --unit none --force
 ./openldr terminology term import <system> <file.csv> --force
-./openldr terminology valueset import <valueset.json> --publisher <publisher id>
+./openldr terminology valueset import <valueset.json> --publisher <publisher id> --force
 ```
 
 - `<system>` est l'identifiant du système de codes, tel que la page Terminologie le liste, ou son URL canonique.
 - `term add` ajoute un terme seulement si le système n'a pas encore ce code. Il ne modifie jamais un terme déjà présent, et le dit. `--status` vaut `ACTIVE` par défaut. `--short-name`, `--class`, `--unit` et `--replaced-by` sont facultatifs.
-- `term set` ne change que les options données. `none` efface `--short-name`, `--class`, `--unit` ou `--replaced-by`. Les autres champs, et les changements faits entre-temps par quelqu'un d'autre, restent tels quels.
+- `term set` ne change que les options données. `none` efface `--short-name`, `--class`, `--unit` ou `--replaced-by`. Les autres champs, et les changements faits entre-temps par quelqu'un d'autre, restent tels quels. La commande modifie un terme enregistré : elle refuse donc sans `--force`.
 - `term import` lit les fichiers que la page Terminologie importe : un CSV avec les colonnes `code` et `display`, ou un fichier LOINC, SNOMED ou RxNorm. Une ligne ajoute un terme ou remplace le terme de même code : la commande refuse donc sans `--force`. Elle affiche le nombre de termes importés.
-- `valueset import` lit un fichier FHIR ValueSet, ou un catalogue avec une liste `valueSets`. Le value set apparaît ensuite sur la page Terminologie. `--publisher` le range sous cet éditeur. Un catalogue saute les value sets déjà présents. Un value set seul dont l'URL est déjà présente n'est remplacé qu'avec `--force`.
+- `valueset import` lit un fichier FHIR ValueSet, ou un catalogue avec une liste `valueSets`. Le value set apparaît ensuite sur la page Terminologie. `--publisher` le range sous cet éditeur. Un catalogue saute les value sets déjà présents. Un value set seul remplace celui de même URL, s'il existe : la commande refuse donc sans `--force`.
 - Chaque commande est inscrite au journal d'audit sous le compte connecté, avec la même entrée que le même changement dans Studio.
 
 ## Relier un terme à un autre code

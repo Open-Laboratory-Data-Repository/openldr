@@ -1511,6 +1511,7 @@ export function buildProgram(): Command {
     .option('--class <text>', 'a class, or none')
     .option('--unit <text>', 'a unit, or none')
     .option('--replaced-by <code>', 'the code that replaces this one, or none')
+    .option('--force', 'write the change', false)
     .option('--json', 'emit JSON', false)
     .action(async (system: string, code: string, opts: TermSetOpts) => {
       process.exitCode = await runTermSet(system, code, opts);
@@ -1527,7 +1528,7 @@ export function buildProgram(): Command {
   tvs.command('import <file>')
     .description('Import a FHIR ValueSet, or a catalog of them, into the value sets the Terminology page lists')
     .option('--publisher <id>', 'list it under this publisher')
-    .option('--force', 'replace a value set that has the same url', false)
+    .option('--force', 'needed for a single value set, which replaces one with the same url', false)
     .option('--json', 'emit JSON', false)
     .action(async (file: string, opts: { publisher?: string; force?: boolean; json: boolean }) => {
       process.exitCode = await runValueSetImport(file, opts);

@@ -8,6 +8,7 @@ import {
   createTerminologyContext, importValueSetFile, recordAuditEvent, resolveCodingSystem, shapeTermRows, termCreateAudit,
   termImportAudit, termInputSchema, termUpdateAudit, TERM_STATUSES, ValueSetExistsError, valueSetImportAudit,
 } from '@openldr/bootstrap';
+import { isFhirValueSetCatalog } from '@openldr/db';
 import { parseTerminologyTermsStream } from '@openldr/terminology';
 import { cliActor } from './cli-actor';
 import { redactError } from './redact-error';
@@ -67,11 +68,12 @@ export interface TermSetOpts {
   class?: string;
   unit?: string;
   replacedBy?: string;
+  force?: boolean;
   json: boolean;
 }
 
 /** Changes only the fields given, in one locked write, so a field left out or changed meanwhile by
- *  someone else stays. `none` clears an optional field. */
+ *  someone else stays. `none` clears an optional field. It changes stored data, so it needs --force. */
 export async function runTermSet(system: string, code: string, opts: TermSetOpts): Promise<number> {
   const refuse = (msg: string): number => { process.stderr.write(`terminology term set refused: ${msg}\n`); return 1; };
   const fields: Record<string, string | null> = {};
@@ -89,6 +91,7 @@ export async function runTermSet(system: string, code: string, opts: TermSetOpts
     if (v !== undefined) fields[key] = v.trim().toLowerCase() === 'none' ? null : v;
   }
   if (Object.keys(fields).length === 0) return refuse('give at least one of --display, --status, --short-name, --class, --unit or --replaced-by');
+  if (!opts.force) return refuse('it changes a stored term. Run it again with --force.');
   const ctx = await createTerminologyContext(loadConfig());
   try {
     const { url } = await resolveCodingSystem(ctx.admin, system);
@@ -129,11 +132,17 @@ export async function runTermImport(system: string, path: string, opts: { force?
 }
 
 /** Imports a FHIR ValueSet, or a catalog of them, into the value sets the Terminology page lists.
- *  Replacing a value set with the same url needs --force. A catalog skips the ones already here. */
+ *  A single value set needs --force, as it replaces one with the same url. A catalog skips the ones
+ *  already here and needs none. */
 export async function runValueSetImport(path: string, opts: { publisher?: string; force?: boolean; json: boolean }): Promise<number> {
   const refuse = (msg: string): number => { process.stderr.write(`terminology valueset import refused: ${msg}\n`); return 1; };
   let resource: unknown;
   try { resource = JSON.parse(readFileSync(path, 'utf8')); } catch { return refuse(`${path} is not a JSON file`); }
+  // A single value set replaces the one with the same url inside the store's own write, so a check
+  // here could go stale. Every single import needs --force. A catalog only skips existing sets.
+  if (!isFhirValueSetCatalog(resource) && !opts.force) {
+    return refuse('a value set replaces the one with the same url, if there is one. Run it again with --force.');
+  }
   const ctx = await createTerminologyContext(loadConfig());
   try {
     let out;

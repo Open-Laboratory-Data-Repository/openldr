@@ -590,16 +590,16 @@ Usage: openldr terminology valueset import [options] <file>
 
 ```
 ./openldr terminology term add <system> <code> --display "<name>"
-./openldr terminology term set <system> <code> --status DEPRECATED --unit none
+./openldr terminology term set <system> <code> --status DEPRECATED --unit none --force
 ./openldr terminology term import <system> <file.csv> --force
-./openldr terminology valueset import <valueset.json> --publisher <publisher id>
+./openldr terminology valueset import <valueset.json> --publisher <publisher id> --force
 ```
 
 - `<system>` é o id do sistema de códigos, como a página Terminologia o lista, ou o seu URL canónico.
 - `term add` só adiciona um termo quando o sistema ainda não tem o código. Nunca altera um termo que já existe, e di-lo. `--status` é `ACTIVE` quando omitido. `--short-name`, `--class`, `--unit` e `--replaced-by` são opcionais.
-- `term set` só muda as opções que der. `none` apaga `--short-name`, `--class`, `--unit` ou `--replaced-by`. Os outros campos, e as alterações feitas entretanto por outra pessoa, ficam como estão.
+- `term set` só muda as opções que der. `none` apaga `--short-name`, `--class`, `--unit` ou `--replaced-by`. Os outros campos, e as alterações feitas entretanto por outra pessoa, ficam como estão. Altera um termo guardado, por isso recusa sem `--force`.
 - `term import` lê os ficheiros que a página Terminologia importa: um CSV com as colunas `code` e `display`, ou um ficheiro LOINC, SNOMED ou RxNorm. Uma linha adiciona um termo ou substitui o termo com o mesmo código, por isso recusa sem `--force`. Mostra quantos termos importou.
-- `valueset import` lê um ficheiro FHIR ValueSet, ou um catálogo com uma lista `valueSets`. O value set aparece depois na página Terminologia. `--publisher` coloca-o sob esse editor. Um catálogo salta os value sets que já existem. Um value set isolado com um URL que já existe só é substituído com `--force`.
+- `valueset import` lê um ficheiro FHIR ValueSet, ou um catálogo com uma lista `valueSets`. O value set aparece depois na página Terminologia. `--publisher` coloca-o sob esse editor. Um catálogo salta os value sets que já existem. Um value set isolado substitui o que tem o mesmo URL, se existir, por isso recusa sem `--force`.
 - Cada comando fica no registo de auditoria com a conta com sessão iniciada, com a mesma entrada que a mesma alteração no Studio.
 
 ## Ligar um termo a outro código

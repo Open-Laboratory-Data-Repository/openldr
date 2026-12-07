@@ -583,16 +583,16 @@ Usage: openldr terminology valueset import [options] <file>
 
 ```
 ./openldr terminology term add <system> <code> --display "<name>"
-./openldr terminology term set <system> <code> --status DEPRECATED --unit none
+./openldr terminology term set <system> <code> --status DEPRECATED --unit none --force
 ./openldr terminology term import <system> <file.csv> --force
-./openldr terminology valueset import <valueset.json> --publisher <publisher id>
+./openldr terminology valueset import <valueset.json> --publisher <publisher id> --force
 ```
 
 - `<system>` is the code system's id, as the Terminology page lists it, or its canonical URL.
 - `term add` adds a term only when the system does not hold the code yet. It never changes a term that is already there, and says so. `--status` is `ACTIVE` when left out. `--short-name`, `--class`, `--unit` and `--replaced-by` are optional.
-- `term set` changes only the options you give. `none` clears `--short-name`, `--class`, `--unit` or `--replaced-by`. Other fields, and changes made meanwhile by someone else, stay as they are.
+- `term set` changes only the options you give. `none` clears `--short-name`, `--class`, `--unit` or `--replaced-by`. Other fields, and changes made meanwhile by someone else, stay as they are. It changes a stored term, so it refuses without `--force`.
 - `term import` reads the files the Terminology page imports: a CSV with `code` and `display` columns, or a LOINC, SNOMED or RxNorm file. A row adds a term or replaces the term with the same code, so it refuses without `--force`. It prints how many terms it imported.
-- `valueset import` reads a FHIR ValueSet file, or a catalog with a `valueSets` list. The value set then shows on the Terminology page. `--publisher` lists it under that publisher. A catalog skips the value sets already here. A single value set with a URL already here is replaced only with `--force`.
+- `valueset import` reads a FHIR ValueSet file, or a catalog with a `valueSets` list. The value set then shows on the Terminology page. `--publisher` lists it under that publisher. A catalog skips the value sets already here. A single value set replaces the one with the same URL, if there is one, so it refuses without `--force`.
 - Each is recorded in the audit log as the signed-in account, with the same entry as the same change in Studio.
 
 ## Map a term to another code

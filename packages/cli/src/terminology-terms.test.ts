@@ -79,9 +79,15 @@ describe('terminology term and valueset writes', () => {
 
   describe('term set', () => {
     it('sends only the fields given, reads none as clearing, and audits term.update', async () => {
-      expect(await runTermSet('cs-x', 'A1', { display: 'Alpha 2', unit: 'none', status: 'deprecated', json: false })).toBe(0);
+      expect(await runTermSet('cs-x', 'A1', { display: 'Alpha 2', unit: 'none', status: 'deprecated', force: true, json: false })).toBe(0);
       expect(admin.terms.patch).toHaveBeenCalledWith('http://x', 'A1', { display: 'Alpha 2', status: 'DEPRECATED', unit: null });
       expect(mocks.recordAuditEvent.mock.calls[0][2]).toMatchObject({ action: 'term.update', entityId: 'A1' });
+    });
+
+    it('refuses without --force before opening the database', async () => {
+      expect(await runTermSet('cs-x', 'A1', { display: 'x', json: false })).toBe(1);
+      expect(err).toBe('terminology term set refused: it changes a stored term. Run it again with --force.\n');
+      expect(mocks.createTerminologyContext).not.toHaveBeenCalled();
     });
 
     it('refuses nothing to change, and a bad status, before opening the database', async () => {
@@ -94,7 +100,7 @@ describe('terminology term and valueset writes', () => {
 
     it('reports a term that is not there', async () => {
       admin.terms.patch.mockRejectedValue(Object.assign(new Error('term not found: http://x|NOPE'), { kind: 'not-found' }));
-      expect(await runTermSet('cs-x', 'NOPE', { display: 'x', json: false })).toBe(1);
+      expect(await runTermSet('cs-x', 'NOPE', { display: 'x', force: true, json: false })).toBe(1);
       expect(err).toBe('terminology term set failed: term not found: http://x|NOPE\n');
     });
   });
@@ -122,19 +128,24 @@ describe('terminology term and valueset writes', () => {
     it('imports a new value set under a publisher and audits it', async () => {
       const file = join(dir, 'vs.json');
       writeFileSync(file, JSON.stringify({ resourceType: 'ValueSet', url: 'http://vs' }));
-      expect(await runValueSetImport(file, { publisher: 'pub-1', json: false })).toBe(0);
+      expect(await runValueSetImport(file, { publisher: 'pub-1', force: true, json: false })).toBe(0);
       expect(admin.valueSets.importFhir).toHaveBeenCalledWith({ resourceType: 'ValueSet', url: 'http://vs' }, { publisherId: 'pub-1' });
       expect(out).toBe('imported value set vs-1 (http://vs)\n');
       expect(mocks.recordAuditEvent.mock.calls[0][2]).toMatchObject({ action: 'value_set.import', entityId: 'vs-1' });
     });
 
-    it('refuses to replace a value set with the same url without --force, and replaces it with --force', async () => {
-      admin.valueSets.getByUrl.mockResolvedValue({ id: 'vs-0', url: 'http://vs' });
+    it('refuses every single value set without --force, before opening the database', async () => {
       const file = join(dir, 'vs2.json');
       writeFileSync(file, JSON.stringify({ resourceType: 'ValueSet', url: 'http://vs' }));
       expect(await runValueSetImport(file, { json: false })).toBe(1);
-      expect(err).toBe('terminology valueset import refused: a value set with url http://vs is already here. Run it again with --force to replace it.\n');
-      expect(admin.valueSets.importFhir).not.toHaveBeenCalled();
+      expect(err).toBe('terminology valueset import refused: a value set replaces the one with the same url, if there is one. Run it again with --force.\n');
+      expect(mocks.createTerminologyContext).not.toHaveBeenCalled();
+    });
+
+    it('says it replaced a value set with the same url, with --force', async () => {
+      admin.valueSets.getByUrl.mockResolvedValue({ id: 'vs-0', url: 'http://vs' });
+      const file = join(dir, 'vs3.json');
+      writeFileSync(file, JSON.stringify({ resourceType: 'ValueSet', url: 'http://vs' }));
       expect(await runValueSetImport(file, { force: true, json: false })).toBe(0);
       expect(out).toBe('replaced value set vs-1 (http://vs)\n');
     });
