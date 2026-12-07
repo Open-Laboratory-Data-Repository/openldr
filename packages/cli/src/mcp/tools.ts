@@ -70,8 +70,16 @@ export function refuseRun(list: CommandEntry[], call: { path: string; args: stri
   return null;
 }
 
+/** The first `max` UTF-16 units of `text`, one fewer when the cut would split a surrogate pair, so
+ *  no half character is left at the end. Both versions cut output with this. */
+export function cutText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const last = text.charCodeAt(max - 1);
+  return text.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 1 : max);
+}
+
 export function capOutput(text: string): { text: string; cut: boolean } {
-  return text.length > OUTPUT_LIMIT ? { text: text.slice(0, OUTPUT_LIMIT), cut: true } : { text, cut: false };
+  return text.length > OUTPUT_LIMIT ? { text: cutText(text, OUTPUT_LIMIT), cut: true } : { text, cut: false };
 }
 
 const asText = (value: unknown) => ({ content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value) }] });

@@ -185,6 +185,14 @@ describe('POST /api/mcp, output in characters and no caching', () => {
     expect(big.truncated).toBe(true);
   });
 
+  it('never leaves half a surrogate pair at the cut', async () => {
+    const h = await harness();
+    const c = await client(h, 'admin');
+    const r = JSON.parse(text(await run(c, 'audit list', ['--emoji-at-cut']))) as { stdout: string; truncated: boolean };
+    expect(r.stdout).toBe('a'.repeat(199_999));
+    expect(r.truncated).toBe(true);
+  });
+
   it('answers with Cache-Control: no-store, for a tool call and for a refusal', async () => {
     const h = await harness();
     const init = (user?: string) => ({

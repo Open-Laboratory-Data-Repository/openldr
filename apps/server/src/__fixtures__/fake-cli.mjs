@@ -256,6 +256,7 @@ switch (mode) {
     // For the /api/mcp tests: the words after `audit list`, then the caller. --big prints 300,000
     // characters; --fail exits 4.
     if (rest.includes('--big')) process.stdout.write('x'.repeat(300_000));
+    else if (rest.includes('--emoji-at-cut')) process.stdout.write(`${'a'.repeat(199_999)}\u{1F600}`);
     else if (rest.includes('--big-utf8')) process.stdout.write('é'.repeat(Number(rest[rest.indexOf('--big-utf8') + 1])));
     else process.stdout.write(`${JSON.stringify(rest)}\n`);
     process.stderr.write(`${handoff.caller.username}\n`);

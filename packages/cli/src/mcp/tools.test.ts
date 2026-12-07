@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CommandEntry } from '../command-list';
-import { capOutput, describeCommand, offered, OUTPUT_LIMIT, refuseRun, registerOpenldrTools, searchCommands, type RunResult } from './tools';
+import { capOutput, cutText, describeCommand, offered, OUTPUT_LIMIT, refuseRun, registerOpenldrTools, searchCommands, type RunResult } from './tools';
 
 const entry = (path: string, kind: CommandEntry['kind'], extra: Partial<CommandEntry> = {}): CommandEntry => ({
   path, description: `${path} description`, arguments: [], options: [], kind,
@@ -106,6 +106,18 @@ describe('capOutput', () => {
     expect(cut.text.length).toBe(OUTPUT_LIMIT);
     expect(cut.cut).toBe(true);
     expect(capOutput('short')).toEqual({ text: 'short', cut: false });
+  });
+});
+
+describe('cutText', () => {
+  it('never leaves half a surrogate pair at the cut', () => {
+    const text = `${'a'.repeat(OUTPUT_LIMIT - 1)}\u{1F600}`;
+    const cut = capOutput(text);
+    expect(cut.cut).toBe(true);
+    expect(cut.text).toBe('a'.repeat(OUTPUT_LIMIT - 1));
+    expect(cutText('ab\u{1F600}', 4)).toBe('ab\u{1F600}');
+    expect(cutText('ab\u{1F600}c', 4)).toBe('ab\u{1F600}');
+    expect(cutText('ab\u{1F600}c', 3)).toBe('ab');
   });
 });
 

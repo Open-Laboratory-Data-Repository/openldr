@@ -15,7 +15,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Logger } from '@openldr/core';
-import { OUTPUT_LIMIT, registerOpenldrTools, type CommandEntry, type RunResult } from '@openldr/cli/mcp';
+import { cutText, OUTPUT_LIMIT, registerOpenldrTools, type CommandEntry, type RunResult } from '@openldr/cli/mcp';
 import { decodeFrames, encodeFrame, serverRefusalText, type ClientFrame, type ServerFrame } from '@openldr/cli/wire';
 import { resolveCliEntry } from './cli-runner';
 import { readAppVersion } from './version';
@@ -67,7 +67,7 @@ function textSink() {
   const add = (part: string) => {
     if (cut || part === '') { cut = cut || part !== ''; return; }
     const room = OUTPUT_LIMIT - text.length;
-    if (part.length > room) { text += part.slice(0, room); cut = true; } else text += part;
+    if (part.length > room) { text += cutText(part, room); cut = true; } else text += part;
   };
   return {
     write(buf: Buffer) { add(decoder.write(buf)); },
