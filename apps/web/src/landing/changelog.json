@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "335c6c52d",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Query run hides secrets in run errors and reads parameter names safely"
+        },
+        {
+          "hash": "e6a27a9c6",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Query run runs a saved query the way the Query page does"
+        },
+        {
           "hash": "f03accdbd",
           "type": "fix",
           "scope": "cli",
