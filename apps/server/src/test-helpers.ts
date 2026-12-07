@@ -97,6 +97,11 @@ function buildFakeAdmin(): FakeAdmin {
         systems.push(s);
         return s;
       },
+      async activate(id) {
+        const s = systems.find((x) => x.id === id);
+        if (!s) throw adminErr(`coding system not found: ${id}`, 'not-found');
+        s.active = true;
+      },
       async update(id, input) {
         const s = systems.find((x) => x.id === id);
         if (!s) throw adminErr(`not found: ${id}`, 'not-found');

@@ -23,6 +23,7 @@ function deps(over: Partial<any> = {}) {
       blob: { getStream: vi.fn(), delete: vi.fn(async (k: string) => { state.deleted.push(k); }) },
       runIngest: vi.fn(async (_j, onP) => { onP({ phase: 'concepts', processed: 5, total: 5 }); return { conceptsLoaded: 5 }; }),
       audit: { record: vi.fn(async (e: any) => { state.audited.push(e); return { ...e, id: 'a', occurredAt: '' }; }) },
+      codingSystems: { activate: vi.fn(async () => {}) },
       workDirBase: '/tmp',
       logger: { info() {}, error() {} },
       ...over,
@@ -38,6 +39,7 @@ describe('terminology ingest worker', () => {
     expect(d.runIngest).toHaveBeenCalledTimes(1);
     expect(state.finished).toEqual([{ id: 'j1', s: 'ready', e: null }]);
     expect(state.audited[0]).toMatchObject({ action: 'terminology.import.completed', actorType: 'system' });
+    expect(d.codingSystems.activate).toHaveBeenCalledWith('cs1');
     expect(state.deleted).toEqual(['terminology-dist/loinc/j0.zip']); // prior retained blob removed
     await w.stop();
   });

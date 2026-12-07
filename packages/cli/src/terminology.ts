@@ -251,7 +251,7 @@ export async function runDistributionImport(system: string, opts: { file?: strin
     }
     const runIngest = createRunIngest({ blob: ctx.blob, terminology: ctx, workDirBase: cfg.TERMINOLOGY_WORK_DIR ?? tmpdir() });
     const result = await runIngestJob({
-      job, jobs: ctx.jobs, blob: ctx.blob, runIngest, audit: ctx.audit, logger: ctx.logger,
+      job, jobs: ctx.jobs, blob: ctx.blob, runIngest, audit: ctx.audit, codingSystems: ctx.admin.codingSystems, logger: ctx.logger,
       onProgress: (p) => process.stderr.write(`${p.phase}: ${p.processed}${p.total != null ? `/${p.total}` : ''}\r`),
     });
     if (result.status === 'ready') {

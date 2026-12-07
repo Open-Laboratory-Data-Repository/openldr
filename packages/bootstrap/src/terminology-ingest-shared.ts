@@ -81,6 +81,8 @@ export interface RunIngestJobDeps {
   blob: Pick<BlobStoragePort, 'delete'>;
   runIngest(job: TerminologyIngestJob, onProgress: (p: IngestProgress) => void): Promise<{ conceptsLoaded: number }>;
   audit: Pick<AuditStore, 'record'>;
+  /** Switches the imported code system on when the import is ready. */
+  codingSystems: Pick<TerminologyAdminStore['codingSystems'], 'activate'>;
   logger: { info(o: unknown, m?: string): void; error(o: unknown, m?: string): void };
   onProgress?: (p: IngestProgress) => void;
 }
@@ -102,6 +104,14 @@ export async function runIngestJob(deps: RunIngestJobDeps): Promise<{ status: 'r
       void deps.jobs.updateProgress(job.id, p).catch((err) => deps.logger.error({ err, jobId: job.id }, 'ingest progress write failed'));
     });
     await deps.jobs.finish(job.id, 'ready', null);
+    // The FHIR catalog seeds systems such as SNOMED CT switched off, and a mapping offers only
+    // active systems, so an imported SNOMED could not be mapped to (F14, 0.1.19 rerun). The import
+    // itself worked, so a failure here is logged and the job stays ready.
+    try {
+      await deps.codingSystems.activate(job.codingSystemId);
+    } catch (err) {
+      deps.logger.error({ err, codingSystemId: job.codingSystemId }, 'imported code system could not be switched on');
+    }
     await deps.audit.record({
       actorType: 'system', actorName: 'System', action: 'terminology.import.completed',
       entityType: 'coding_system', entityId: job.codingSystemId,

@@ -397,6 +397,8 @@ Sélectionnez **Import distribution...**.
 
 ![Capture de Studio : Choisir Import distribution...](terminology-guide-distribution-importer.png)
 
+À la fin de l'import, OpenLDR active le système de codes, pour que les correspondances puissent le proposer. Un système importé avant cette version peut encore être inactif. Si SNOMED CT manque dans la liste System d'une correspondance, ouvrez les points de la ligne SNOMED CT, choisissez **Edit coding system**, cochez **Active** et enregistrez.
+
 Vous fournissez le paquet de distribution et gérez sa licence.
 
 ## Choisir un éditeur sur téléphone

@@ -101,6 +101,18 @@ describe('terminology admin store', () => {
     expect(rows[0].systemName).toBe('LOINC v2');
   });
 
+  it('activate switches on an inactive system and leaves the rest of the row alone', async () => {
+    // F14, 0.1.19 rerun: the FHIR catalog seeds SNOMED CT inactive, and a mapping offers only
+    // active systems, so after a SNOMED import nothing could be mapped to it.
+    const { s } = await store();
+    const sys = await s.codingSystems.create({ systemCode: 'SCT', systemName: 'SNOMED CT', url: 'http://snomed.info/sct', systemVersion: '2026', active: false, publisherId: null });
+    await s.codingSystems.activate(sys.id);
+    const row = (await s.codingSystems.list()).find((c) => c.id === sys.id)!;
+    expect(row).toMatchObject({ active: true, systemName: 'SNOMED CT', url: 'http://snomed.info/sct', systemVersion: '2026' });
+    await s.codingSystems.activate(sys.id); // already on: no error
+    await expect(s.codingSystems.activate('cs-missing')).rejects.toThrow(/not found/);
+  });
+
   it('delete(id,{cascade}) removes an upload-created system + its concepts; protects a true seed', async () => {
     const { db, s } = await store();
     // upsertByUrl marks seeded=true (mirrors an uploaded system); give it a concept + an ingest job
@@ -842,6 +854,17 @@ describe('terminology admin store', () => {
       rows = await logRows(db, 'publisher');
       expect(rows).toHaveLength(3);
       expect(rows[2]).toMatchObject({ entity_id: p.id, op: 'delete', content_hash: null });
+    });
+
+    it('captures activate once, and not again when the system is already on', async () => {
+      const { db, s } = await capturingStore();
+      const sys = await s.codingSystems.create({ systemCode: 'SCT', systemName: 'SNOMED CT', url: 'http://snomed.info/sct', active: false, publisherId: null });
+      const before = (await logRows(db, 'coding_system')).length;
+      await s.codingSystems.activate(sys.id);
+      await s.codingSystems.activate(sys.id);
+      const rows = await logRows(db, 'coding_system');
+      expect(rows).toHaveLength(before + 1);
+      expect(rows.at(-1)).toMatchObject({ entity_id: sys.id, op: 'upsert' });
     });
 
     it('is idempotent: re-writing identical publisher content does not append a row', async () => {
