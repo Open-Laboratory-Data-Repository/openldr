@@ -611,3 +611,4 @@ PostgreSQL, MySQL, MariaDB et SQL Server arrêtent tous le travail de la base au
 - [Flux de travail](/docs/workflows), qui peuvent publier des jeux de données lus par les tableaux de bord
 - [Exposition des données](/docs/data-exposure)
 - [Paramètres](/docs/settings)
+- La page CLI du site web, pour `openldr dashboards list`, `export` et `import` en ligne de commande

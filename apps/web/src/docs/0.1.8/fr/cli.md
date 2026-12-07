@@ -129,7 +129,7 @@ Ces cas ont été reproduits sous Linux avec le lanceur installé et la véritab
 | `settings` | `flags list` / `flags set` pour les fonctionnalités, `danger <action>`, `sync show` / `sync set` (configuration de la synchronisation laboratoire⇄central), et `lab show` / `lab set` pour l'identité du laboratoire, avec son pays (`--country`). `update-check on` ou `off` active ou coupe la vérification automatique des mises à jour de cette installation. |
 | `terminology` | Importe et interroge des CodeSystems, ValueSets, ConceptMaps et ontologies. `mapping add` relie un terme à un code d'un autre système. `term add`, `term set` et `term import` ajoutent, modifient et importent des termes. `valueset import` charge un value set FHIR que la page Terminologie liste. |
 | `fhir` | Valide des ressources FHIR R4. |
-| `dashboards` | Affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
+| `dashboards` | `list` liste les tableaux de bord que vous pouvez voir avec leurs ids, `export` en écrit un dans un fichier JSON, `import` en ajoute un depuis un fichier, et `share` affiche ou choisit les rôles qui peuvent voir un tableau de bord et ses données. |
 | `forms` | Liste les définitions de formulaires ; extrait les réponses d'une QuestionnaireResponse ; choisit les rôles qui peuvent ouvrir et soumettre un formulaire. |
 | `ingest` | Ingère un fichier par le pipeline (en option via un plugin). |
 | `facilities` | Ajoute ou modifie un établissement : `add`, `set`. Importe un registre national d'établissements : `suggest-map`, `suggest-values`, `import` (correspondance des colonnes et des valeurs, voir **Établissements** dans la documentation du studio). |
@@ -719,6 +719,25 @@ openldr forms access form-sample-order
 openldr forms access form-sample-order --open lab_technician,lab_manager --submit lab_manager
 openldr forms access form-sample-order --clear
 ```
+
+## Lister, exporter et importer des tableaux de bord
+
+```text
+Usage: openldr dashboards list [options]
+Usage: openldr dashboards export [options] <id>
+Usage: openldr dashboards import [options] <file>
+```
+
+```
+openldr dashboards list
+openldr dashboards export "<id du tableau de bord>" --out general.json
+openldr dashboards import general.json
+```
+
+- `dashboards list` affiche les tableaux de bord que vous pouvez voir : l'id, le nom et le nombre de widgets. Le tableau de bord par défaut est marqué. L'id est ce que prennent `dashboards share` et `dashboards export`. Exécutée en local sur le serveur, la commande liste tous les tableaux de bord.
+- `dashboards export <id> --out <fichier>` écrit un tableau de bord dans un fichier JSON, le même fichier que **Exporter** sur la page du tableau de bord. Le fichier contient le nom, la disposition, les widgets, les filtres et le délai d'actualisation. Il ne contient ni l'id, ni le propriétaire, ni qui peut le voir. Un tableau de bord que vous ne pouvez pas voir est refusé comme absent.
+- `dashboards import <fichier>` ajoute un tableau de bord depuis un tel fichier, comme **Importer** sur la page du tableau de bord. Il reçoit un nouvel id. Si vous voyez déjà un tableau de bord de ce nom, il reçoit « (2) » ou le numéro libre suivant. La commande ne remplace jamais un tableau de bord. Un fichier exporté depuis Corlix est lu aussi.
+- Connecté, vous êtes propriétaire du tableau de bord importé. Exécuté en local sur le serveur, il n'a pas de propriétaire. L'import exige la permission `dashboards.create`. Tant que le drapeau `dashboard.raw_sql` est désactivé, un fichier avec des widgets SQL ou du SQL d'options de filtre est refusé, comme dans Studio. Chaque import est audité comme `dashboard.create`.
 
 ## Qui peut voir un tableau de bord
 
