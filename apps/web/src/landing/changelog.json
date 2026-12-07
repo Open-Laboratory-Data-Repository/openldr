@@ -6,6 +6,54 @@
       "version": null,
       "entries": [
         {
+          "hash": "39ae9b7ea",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Every facility mapping from terminology mapping add needs --force"
+        },
+        {
+          "hash": "707cbd29c",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Terminology mapping add needs --force to replace an active facility mapping"
+        },
+        {
+          "hash": "48206354e",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Terminology mapping add"
+        },
+        {
+          "hash": "43aee8af2",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Test-catalog lab --specimens none saves an empty list"
+        },
+        {
+          "hash": "b0eecdf51",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Test-catalog lab, and add --specimens"
+        },
+        {
+          "hash": "bb93bf33e",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Test-catalog add"
+        },
+        {
+          "hash": "e41f858aa",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Market registry list, add and set"
+        },
+        {
+          "hash": "88bea794f",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Settings update-check turns the automatic update check on or off"
+        },
+        {
           "hash": "e86689582",
           "type": "fix",
           "scope": "cli",
