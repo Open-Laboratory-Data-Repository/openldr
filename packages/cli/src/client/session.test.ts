@@ -693,6 +693,17 @@ describe('the Docker wrapper: login --session-out and OPENLDR_SESSION', () => {
     expect(w.err()).not.toContain(COOKIE_B);
   });
 
+  it('under the MCP server, a handed-in session for another server keeps the ordinary sign-in hint', async () => {
+    const app = await startApp();
+    app.live.add(COOKIE_B);
+    // Codex review of Task 1: no entry for this server is not a refusal, so no restart hint.
+    const viaMcp = { ...env(), OPENLDR_SESSION: handed('http://127.0.0.1:1', COOKIE_B), OPENLDR_VIA_MCP: '1' };
+    expect(await findCredential(viaMcp, app.url, place())).toEqual({ kind: 'none', authorization: null });
+    const w = makeIo({ env: viaMcp });
+    expect(await runWhoami({ url: app.url, json: false }, w.io)).toBe(1);
+    expect(w.err()).toBe('Sign in first: openldr login, or set OPENLDR_KEY.\n');
+  });
+
   it('an empty OPENLDR_SESSION is no session, and the file is still not read', async () => {
     const app = await startApp();
     expect((await login(app.url)).code).toBe(0);
