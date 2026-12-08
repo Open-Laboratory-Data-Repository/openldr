@@ -1,4 +1,5 @@
-import { type Kysely, sql } from 'kysely';
+import { type Kysely, type Migrator, sql } from 'kysely';
+import { createMigrator, internalMigrations, migrateAllDown } from '@openldr/db';
 import type { InternalSchema } from '@openldr/db';
 import { PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
 
@@ -54,4 +55,48 @@ export async function wipeTables(db: Kysely<InternalSchema>, tables: string[]): 
 /** Clear the audit log + workflow run history only. */
 export async function clearAuditAndRunHistory(db: Kysely<InternalSchema>): Promise<void> {
   await truncateTables(db, ['audit_events', 'workflow_runs']);
+}
+
+/** Runs every migration down to nothing, and up again. In production this wraps kysely's Migrator
+ *  (`migratorRunner`); a test can run each migration's own up and down. */
+export interface MigrationRunner {
+  downAll(): Promise<void>;
+  upAll(): Promise<void>;
+}
+
+export function migratorRunner(migrator: Migrator): MigrationRunner {
+  return {
+    downAll: () => migrateAllDown(migrator),
+    async upAll() {
+      const { error } = await migrator.migrateToLatest();
+      if (error) throw error;
+    },
+  };
+}
+
+/** Factory reset (U4 of the Dec 8 CLI run): rebuild the internal database from the migrations, so
+ *  the reference rows they write (publishers, code systems, value sets, role capabilities) are back
+ *  as on a fresh install. A truncate removed them and nothing wrote them back. Keeps
+ *  RESET_KEPT_SETTING_KEYS. If going down fails part way, it still goes up again before throwing,
+ *  so the server is never left without its tables. */
+export async function rebuildInternalDatabase(db: Kysely<InternalSchema>, runner: MigrationRunner): Promise<void> {
+  const kept = await db.selectFrom('app_settings').selectAll().where('key', 'in', [...RESET_KEPT_SETTING_KEYS]).execute();
+  try {
+    await runner.downAll();
+  } finally {
+    await runner.upAll();
+  }
+  if (kept.length) {
+    // A migration may write a default for a kept key: the kept value wins.
+    await db.deleteFrom('app_settings').where('key', 'in', kept.map((r) => r.key)).execute();
+    await db.insertInto('app_settings').values(kept).execute();
+  }
+}
+
+/** The factory reset's database step: empty every table (some are not made by a migration), then
+ *  rebuild from the migrations so their reference rows are back. Returns the tables emptied. */
+export async function resetInternalData(db: Kysely<InternalSchema>): Promise<string[]> {
+  const wiped = await wipeInternalDatabase(db);
+  await rebuildInternalDatabase(db, migratorRunner(createMigrator(db, internalMigrations)));
+  return wiped;
 }

@@ -40,7 +40,7 @@ import { renderReportPdf } from '@openldr/report-pdf';
 import { createWebhookReceiptService } from './workflow-receipts';
 import { createDbContext } from './db-context';
 import { seedDatabase } from './seed';
-import { wipeInternalDatabase, clearAuditAndRunHistory } from './danger';
+import { resetInternalData, clearAuditAndRunHistory } from './danger';
 import type { SampleDataDeps } from './sample-data';
 import { createReportScheduler, type ReportScheduler } from './report-scheduler';
 import { createReportScheduleService, type ReportScheduleService } from './report-schedules';
@@ -2935,7 +2935,7 @@ export * from './plugin-broker';
 export * from './crash-audit';
 export * from './crash-loop';
 export * from './policy';
-export { wipeInternalDatabase, clearAuditAndRunHistory, listInternalDataTables, buildTruncateSql } from './danger';
+export { wipeInternalDatabase, resetInternalData, rebuildInternalDatabase, clearAuditAndRunHistory, listInternalDataTables, buildTruncateSql } from './danger';
 export { recordAuditEvent } from './record-audit';
 export {
   createReportScheduleService, ScheduleRuleError, ScheduleNotFoundError,
@@ -2969,8 +2969,10 @@ export async function dangerClearAudit(ctx: AppContext): Promise<void> {
 /** Wipe ALL internal-DB data and reseed factory defaults. Never touches the external target
  *  store or Keycloak. Reseed uses a fresh DbContext exactly like the SEED_ON_START boot path. */
 export async function dangerFactoryReset(ctx: AppContext): Promise<void> {
-  const wiped = await wipeInternalDatabase(ctx.internalDb);
-  ctx.logger.warn({ tables: wiped.length }, 'factory reset: internal DB wiped, reseeding');
+  // U4 of the Dec 8 CLI run: after the wipe, the migrations run down and up again, so the reference
+  // rows they write (publishers, code systems, value sets) are back as on a fresh install.
+  const wiped = await resetInternalData(ctx.internalDb);
+  ctx.logger.warn({ tables: wiped.length }, 'factory reset: internal DB wiped and rebuilt from the migrations, reseeding');
   // Admin-lockout guard: wipeInternalDatabase() TRUNCATEs roles/role_capabilities/user_roles
   // along with everything else, and seedDatabase() deliberately does NOT reseed roles (that
   // seed is routed through createAppContext's unconditional boot-time call — see the comment
