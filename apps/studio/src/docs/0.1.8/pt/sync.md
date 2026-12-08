@@ -253,7 +253,7 @@ Aceitar um certificado autoassinado no navegador não o torna fiável para o ser
 
 No laboratório, abra **Definições** e depois **Rede**, e adicione o certificado do central. Compare a impressão digital com a que o administrador do central lhe der, depois guarde e reinicie o OpenLDR. O guia [Rede](/docs/network) tem os passos.
 
-O certificado deve corresponder ao nome ou IP central, incluindo o Subject Alternative Nome. Mantenha a validação normal de certificados.
+O certificado deve corresponder ao nome ou IP central, incluindo o Subject Alternative Name. Mantenha a validação normal de certificados.
 
 Uma instalação feita antes da página Rede pode mostrar a lista como definida fora do OpenLDR. Nesse caso continua a confiar no ficheiro que a definição `NODE_EXTRA_CA_CERTS` indica, como antes. O guia de ambiente do site explica como a mover.
 

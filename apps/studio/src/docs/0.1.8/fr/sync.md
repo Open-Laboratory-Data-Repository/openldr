@@ -253,7 +253,7 @@ Accepter un certificat autosigné dans le navigateur ne le rend pas fiable pour 
 
 Au laboratoire, ouvrez **Paramètres**, puis **Réseau**, et ajoutez le certificat du central. Comparez son empreinte avec celle que vous donne l'administrateur du central, puis enregistrez et redémarrez OpenLDR. Le guide [Réseau](/docs/network) donne les étapes.
 
-Le certificat doit correspondre au nom d'hôte ou à l'IP centrale, y compris son Subject Alternative Nom. Gardez la validation normale des certificats.
+Le certificat doit correspondre au nom d'hôte ou à l'IP centrale, y compris son Subject Alternative Name. Gardez la validation normale des certificats.
 
 Une installation faite avant la page Réseau peut afficher la liste comme définie hors d'OpenLDR. Elle fait alors toujours confiance au fichier que désigne son réglage `NODE_EXTRA_CA_CERTS`, comme avant. Le guide d'environnement du site web explique comment la déplacer.
 
