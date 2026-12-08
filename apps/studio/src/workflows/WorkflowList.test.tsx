@@ -49,6 +49,18 @@ describe('WorkflowList', () => {
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith('Failed to load workflows: list workflows failed: 403');
   });
+  it('imports a file without the stored secrets of the workflow it came from, and says to set a new one', async () => {
+    render(<MemoryRouter><WorkflowList /></MemoryRouter>);
+    await screen.findByText('AMR sync');
+    const node = { id: 't1', type: 'webhook', position: { x: 0, y: 0 }, data: { path: 'orders', secret: { secretRef: 'wsec_source' } } };
+    const file = new File([JSON.stringify({ name: 'Orders', definition: { nodes: [node], edges: [] } })], 'o.json', { type: 'application/json' });
+    fireEvent.change(screen.getByLabelText('Import workflow JSON'), { target: { files: [file] } });
+    await waitFor(() => expect(api.createWorkflow).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(api.createWorkflow).mock.calls[0]![0] as { definition: { nodes: Array<{ data: Record<string, unknown> }> } };
+    expect(sent.definition.nodes[0]!.data).toEqual({ path: 'orders' });
+    expect(toast.warning).toHaveBeenCalledWith('Imported Orders without its secrets. Open it and set a new webhook secret before senders use it.');
+  });
+
   it('shows a refused import as a toast, not a box in the page', async () => {
     render(<MemoryRouter><WorkflowList /></MemoryRouter>);
     await screen.findByText('AMR sync');

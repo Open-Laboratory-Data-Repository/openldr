@@ -806,7 +806,7 @@ openldr forms import lab-order.form.json
 openldr forms publish form-sample-order --label v2
 openldr forms set-status form-sample-order archived --force
 openldr forms copy form-sample-order
-openldr forms delete <form id> --force
+openldr forms delete FORM_ID --force
 openldr forms export form-sample-order --out lab-order.questionnaire.json
 openldr forms export-bundle form-sample-order --out lab-order.zip
 ```

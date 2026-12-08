@@ -372,6 +372,8 @@ Examples you can import are in [examples/workflows](https://github.com/Open-Labo
 
 ![Import reads a previously exported definition.](workflows-guide-import.png)
 
+Secrets saved in this installation are not carried over by an import, because each belongs to the workflow it came from. If the file had one, a message says so. Open the imported workflow and set a new webhook secret, as in Set the Ingest webhook secret, before senders use it.
+
 **Expected result:** The imported custom workflow appears in the list. Import does not run it.
 
 ![Import adds another custom definition. It does not run it.](workflows-guide-import-result.png)

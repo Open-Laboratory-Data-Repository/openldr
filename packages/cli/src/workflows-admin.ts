@@ -57,6 +57,9 @@ function redactRun<T extends { error?: unknown; result?: unknown }>(run: T): T {
   };
 }
 
+/** A stored time as ISO 8601. The run store returns a Date from Postgres and a string from pg-mem. */
+const isoTime = (t: unknown): string => { const d = new Date(t as string); return Number.isNaN(d.getTime()) ? String(t) : d.toISOString(); };
+
 const refuse = (command: string, msg: string): number => { process.stderr.write(`workflows ${command} refused: ${msg}\n`); return 1; };
 
 /** Read a JSON file, or say why it cannot be read. */
@@ -190,7 +193,7 @@ export async function runWorkflowsRunsList(workflowId: string, opts: { json: boo
   try {
     const rows = (await ctx.workflows.runs.list(workflowId, { limit, offset })).map(redactRun);
     if (opts.json) process.stdout.write(JSON.stringify(rows, null, 2) + '\n');
-    else process.stdout.write((rows.map((r) => `${r.id}\t${r.status}\t${r.triggerSource}\t${r.startedAt}${r.error ? `\t${r.error}` : ''}`).join('\n') || '(no runs)') + '\n');
+    else process.stdout.write((rows.map((r) => `${r.id}\t${r.status}\t${r.triggerSource}\t${isoTime(r.startedAt)}${r.error ? `\t${r.error}` : ''}`).join('\n') || '(no runs)') + '\n');
     return 0;
   } finally {
     await ctx.close();

@@ -372,6 +372,8 @@ Des exemples à importer se trouvent dans [examples/workflows](https://github.co
 
 ![Import lit une définition précédemment exportée.](workflows-guide-import.png)
 
+Un import ne reprend pas les secrets enregistrés dans cette installation, car chacun appartient au workflow d'origine. Si le fichier en contenait, un message le signale. Ouvrez le workflow importé et définissez un nouveau secret de webhook, comme dans Définir le secret webhook d'Ingest, avant que les expéditeurs ne l'utilisent.
+
 **Résultat attendu :** le workflow personnalisé importé apparaît dans la liste. Import ne l'exécute pas.
 
 ![Import ajoute une autre définition personnalisée sans l'exécuter.](workflows-guide-import-result.png)

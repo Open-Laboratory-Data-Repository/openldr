@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadFailed, LoadStale, useLoadErrorToast } from '@/components/ui/load-failed';
 import { LoadingState } from '@/components/ui/spinner';
 import { fetchWorkflows, createWorkflow, deleteWorkflow, duplicateWorkflow, resetWorkflow, setWorkflowEnabled, type Workflow } from '@/api';
-import { workflowCreateFromImport } from './workflow-import';
+import { dropSecretRefs, workflowCreateFromImport } from './workflow-import';
 
 function newWorkflowId(): string {
   return `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -69,7 +69,12 @@ export function WorkflowList() {
         toast.error('Import JSON must include a name and a definition with nodes/edges arrays.');
         return;
       }
-      await createWorkflow(input);
+      // A stored secret in the file belongs to the workflow it came from, so it is not carried over.
+      const { definition, dropped } = dropSecretRefs(input.definition);
+      await createWorkflow({ ...input, definition });
+      if (dropped.length > 0) {
+        toast.warning(`Imported ${input.name} without its secrets. Open it and set a new webhook secret before senders use it.`);
+      }
       await load();
       setPage(0);
     } catch (e) {

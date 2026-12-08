@@ -233,6 +233,19 @@ describe('workflow routes', () => {
     expect(body.name).toBe('Test Workflow');
   });
 
+  it('POST /api/workflows refuses a stored secret of another workflow and stores nothing', async () => {
+    const app = Fastify();
+    app.addHook('onRequest', async (req: any) => { req.user = MANAGER_USER; });
+    const ctx = fakeCtx();
+    registerWorkflowRoutes(app, ctx);
+
+    const node = { id: 't1', type: 'webhook', position: { x: 0, y: 0 }, data: { path: 'copied', secret: { secretRef: 'wsec_other' } } };
+    const res = await app.inject({ method: 'POST', url: '/api/workflows', payload: { ...SAMPLE_WORKFLOW, definition: { nodes: [node], edges: [] } } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('a new workflow cannot use a stored secret of another workflow; set its secrets again');
+    expect((await app.inject({ method: 'GET', url: '/api/workflows' })).json()).toEqual([]);
+  });
+
   it('GET /api/workflows → 200 and array length 1 after create', async () => {
     const app = Fastify();
     app.addHook('onRequest', async (req: any) => { req.user = MANAGER_USER; });

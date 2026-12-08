@@ -1,3 +1,5 @@
+import { isSecretRef, mapSecretFields } from './secret-fields';
+
 /** The create body studio sends when a workflow file is imported. */
 export interface WorkflowCreateInput {
   id: string;
@@ -30,4 +32,16 @@ export function workflowCreateFromImport(raw: unknown, id: string): WorkflowCrea
     enabled: raw.enabled ?? true,
     createdBy: null,
   };
+}
+
+/**
+ * Drop every stored-secret reference (`{ secretRef }`) from a definition read from a file. A
+ * reference names a row of the workflow it was exported from, so an imported copy would use, and
+ * lose, that workflow's secret. Plaintext secrets stay and are sealed on save. Studio's Import and
+ * `openldr workflows import` both call this. Returns the fields dropped, as `<nodeId>.data.secret`.
+ */
+export function dropSecretRefs<T>(definition: T): { definition: T; dropped: string[] } {
+  const dropped: string[] = [];
+  const out = mapSecretFields(definition, (f) => { if (isSecretRef(f.value)) { dropped.push(f.path); f.set(undefined); } }) as T;
+  return { definition: out, dropped };
 }
