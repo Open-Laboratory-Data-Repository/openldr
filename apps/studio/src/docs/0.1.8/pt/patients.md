@@ -154,7 +154,7 @@ Selecione **Adicionar filtro**.
 
 ### 3. Verificar a regra Status
 
-Use **Status** como coluna e mantenha **Igual a**.
+Use **Estado** como coluna e mantenha **Igual a**.
 
 ![Escolha Status e mantenha o operador Equals.](patients-guide-filter-status.png)
 
@@ -280,7 +280,7 @@ Anule assim uma decisão anterior Not duplicates e devolva o grupo à revisão.
 
 ### 1. Escolher Not duplicates
 
-Em Duplicates, abra **Status** e escolha **Não são duplicados**.
+Em Duplicates, abra **Estado** e escolha **Não são duplicados**.
 
 ![Use Status para encontrar grupos marcados como não duplicados.](patients-guide-duplicate-status.png)
 
@@ -302,7 +302,7 @@ Abra os pontos do grupo e selecione **Mostrar de novo**.
 
 ### 4. Voltar a Open
 
-Use **Status** para escolher **Abertos**.
+Use **Estado** para escolher **Abertos**.
 
 ![Escolha Open para voltar aos grupos de duplicados por resolver.](patients-guide-duplicate-status-open.png)
 
