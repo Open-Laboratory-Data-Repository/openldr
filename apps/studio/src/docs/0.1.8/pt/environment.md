@@ -2,7 +2,7 @@
 
 O OpenLDR lê as variáveis de ambiente quando o servidor inicia. Numa instalação Docker, edite o `.env` privado junto do ficheiro Compose e recrie os serviços afetados.
 
-Use Settings para valores com controlos na aplicação. Connectors guarda as credenciais dos destinos. Marketplace gere os registos após o primeiro arranque. Distributed sync guarda a configuração da ligação em Settings. Estas definições guardadas não exigem editar o ficheiro de ambiente.
+Use Definições para valores com controlos na aplicação. Conectores guarda as credenciais dos destinos. Marketplace gere os registos após o primeiro arranque. Sincronização distribuída guarda a configuração da ligação em Definições. Estas definições guardadas não exigem editar o ficheiro de ambiente.
 
 Precisa de acesso ao servidor e do projeto Compose, ficheiro de ambiente e ficheiros complementares exatos da instalação. Mantenha essas opções. As imagens de terminal ilustram comandos a adaptar. Não mostram o seu servidor nem comprovam uma alteração da instalação.
 
@@ -12,17 +12,17 @@ Preserve `SECRETS_ENCRYPTION_KEY`. Substituí-la após guardar credenciais torna
 
 Verifique a aplicação antes de escolher um ficheiro de configuração. Um repositório de desenvolvimento e uma instalação Compose usam comandos de arranque diferentes.
 
-### 1. Abrir General
+### 1. Abrir Geral
 
-Abra **Settings** e depois **Geral**.
+Abra **Definições** e depois **Geral**.
 
-![Abra Settings e depois General.](environment-guide-general.png)
+![Abra Definições e depois Geral.](environment-guide-general.png)
 
-### 2. Ler About
+### 2. Ler Sobre
 
-Anote Version e Environment da aplicação em execução. Esta página identifica a aplicação sem expor o ficheiro de ambiente privado.
+Anote Versão e Ambiente da aplicação em execução. Esta página identifica a aplicação sem expor o ficheiro de ambiente privado.
 
-![About identifica a versão e o ambiente da aplicação em execução.](environment-guide-about.png)
+![Sobre identifica a versão e o ambiente da aplicação em execução.](environment-guide-about.png)
 
 ### 3. Encontrar a pasta Compose
 
@@ -90,7 +90,7 @@ O analisador da aplicação e o instalador têm predefinições diferentes. O an
 
 ## Bases de dados e armazenamento de objetos
 
-A base interna usa sempre Postgres. Escolha o motor do armazém através de TARGET_STORE_ADAPTER. Estas variáveis configuram o próprio armazém. As ligações adicionais de relatórios e origens pertencem a Connectors.
+A base interna usa sempre Postgres. Escolha o motor do armazém através de TARGET_STORE_ADAPTER. Estas variáveis configuram o próprio armazém. As ligações adicionais de relatórios e origens pertencem a Conectores.
 
 | Variável | Predefinição ou origem | Significado |
 | --- | --- | --- |
@@ -138,12 +138,12 @@ Consulte [Fornecedores de autenticação](/docs/auth-providers) antes de alterar
 
 ## Limites de workflows, plugins e importações
 
-Ative as capacidades do anfitrião apenas para utilizadores e instalações que precisem delas. WORKFLOW_CODE_ENABLED permite JavaScript com acesso ao anfitrião. Não é um ambiente isolado de segurança. Os limites SQL dos painéis, os recetores de workflow e a publicação de conjuntos de dados têm controlos em Settings.
+Ative as capacidades do anfitrião apenas para utilizadores e instalações que precisem delas. WORKFLOW_CODE_ENABLED permite JavaScript com acesso ao anfitrião. Não é um ambiente isolado de segurança. Os limites SQL dos painéis, os recetores de workflow e a publicação de conjuntos de dados têm controlos em Definições.
 
 | Variável | Predefinição do analisador | Significado |
 | --- | --- | --- |
-| `WORKFLOW_CODE_ENABLED` | false | Permite executar o nó Code com acesso ao anfitrião. |
-| `WORKFLOW_CODE_TIMEOUT_MS`, `WORKFLOW_CODE_MEMORY_MB` | 5000, 128 | Limites de tempo e memória do nó Code. |
+| `WORKFLOW_CODE_ENABLED` | false | Permite executar o nó Código com acesso ao anfitrião. |
+| `WORKFLOW_CODE_TIMEOUT_MS`, `WORKFLOW_CODE_MEMORY_MB` | 5000, 128 | Limites de tempo e memória do nó Código. |
 | `WORKFLOW_HTTP_ALLOWLIST` | Vazio | Nomes de servidor permitidos para pedidos HTTP dos workflows. Definições > Rede acrescenta-lhe a sua própria lista. |
 | `WORKFLOW_FILE_MAX_BYTES` | 52428800 | Limite de ficheiro enviado ao workflow ou webhook. |
 | `WORKFLOW_LOOP_MAX_ITEMS` | 100000 | Máximo de elementos acumulados na saída de um ciclo. |
@@ -162,9 +162,9 @@ Ative as capacidades do anfitrião apenas para utilizadores e instalações que 
 
 ## Configuração do Marketplace e da sincronização
 
-MARKETPLACE_REGISTRY_URL ou MARKETPLACE_REGISTRY_DIR inicia o primeiro registo apenas quando nenhum existe. Depois, use Marketplace, Registries. A publicação exige o token, o repositório e a pasta local de preparação em conjunto.
+MARKETPLACE_REGISTRY_URL ou MARKETPLACE_REGISTRY_DIR inicia o primeiro registo apenas quando nenhum existe. Depois, use Marketplace, Registos. A publicação exige o token, o repositório e a pasta local de preparação em conjunto.
 
-`OPENLDR_SITE_ID` fornece um identificador de site alternativo quando não existe Site ID guardado. As definições de sincronização guardadas têm prioridade. `SYNC_ALLOW_INSECURE_TRANSPORT` é false por predefinição. Use HTTPS para um central em serviço.
+`OPENLDR_SITE_ID` fornece um identificador de site alternativo quando não existe ID do site guardado. As definições de sincronização guardadas têm prioridade. `SYNC_ALLOW_INSECURE_TRANSPORT` é false por predefinição. Use HTTPS para um central em serviço.
 
 | Variável | Predefinição ou origem | Significado |
 | --- | --- | --- |

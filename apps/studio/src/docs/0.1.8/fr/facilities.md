@@ -2,7 +2,7 @@
 
 Donnez aux établissements de vos données des noms, des codes et des localisations cohérents. Ajoutez des établissements, importez un registre, puis reliez les codes reçus aux bons établissements.
 
-**Cette configuration est facultative.** OpenLDR peut recevoir et traiter des données avant la configuration de Facilities. Nous recommandons de la compléter pendant votre utilisation du système pour identifier les établissements dans les rapports.
+**Cette configuration est facultative.** OpenLDR peut recevoir et traiter des données avant la configuration de Établissements. Nous recommandons de la compléter pendant votre utilisation du système pour identifier les établissements dans les rapports.
 
 **Registre** contient les établissements ajoutés ou importés. **Observés** contient les codes reçus et indique leur établissement de destination. Ajouter un établissement et relier un code reçu sont deux tâches distinctes.
 
@@ -10,35 +10,35 @@ Un **registre** est une liste maintenue par un organisme, par exemple un annuair
 
 Utilisez votre propre registre, vos informations et vos fichiers. Les captures montrent des établissements fictifs. Aucune donnée d'exemple n'est nécessaire. Les [fichiers de pratique facultatifs](#pratique-facultative-avec-des-donnees-fictives) sont à la fin.
 
-La lecture nécessite **Voir les établissements**. L'ajout, la modification, l'import et les liens nécessitent **Gérer les établissements**. Add et Edit nécessitent aussi un formulaire publié ciblant Facilities. Ce formulaire détermine les champs et les indications obligatoires.
+La lecture nécessite **Voir les établissements**. L'ajout, la modification, l'import et les liens nécessitent **Gérer les établissements**. Ajouter et Modifier nécessitent aussi un formulaire publié ciblant Établissements. Ce formulaire détermine les champs et les indications obligatoires.
 
 ## Enregistrer la source de votre liste
 
 Faites cette opération une seule fois par registre. Si votre registre apparaît déjà sous **System** ou **Registre national**, utilisez-le et passez cette tâche. Ne créez pas une seconde source pour le même registre.
 
-### 1. Ouvrir Facilities
+### 1. Ouvrir Établissements
 
 Sélectionnez **Établissements** dans le menu principal à gauche.
 
-![Capture de Studio : Ouvrir Facilities](facilities-guide-open-facilities.png)
+![Capture de Studio : Ouvrir Établissements](facilities-guide-open-facilities.png)
 
-### 2. Ouvrir Import facilities
+### 2. Ouvrir Importer des établissements
 
 Dans **Registre**, ouvrez les points à droite des onglets et sélectionnez **Importer des établissements**.
 
-![Capture de Studio : Ouvrir Import facilities](facilities-guide-source-actions.png)
+![Capture de Studio : Ouvrir Importer des établissements](facilities-guide-source-actions.png)
 
-![Capture de Studio : Ouvrir Import facilities](facilities-guide-source-import.png)
+![Capture de Studio : Ouvrir Importer des établissements](facilities-guide-source-import.png)
 
-### 3. Choisir Register a source
+### 3. Choisir Enregistrer un registre
 
 Sélectionnez **Enregistrer un registre**. Vous pouvez enregistrer la source avant de choisir un fichier. Si des sources existent déjà, cette action se trouve dans le menu du panneau d'import.
 
-![Capture de Studio : Choisir Register a source](facilities-guide-register-source-button.png)
+![Capture de Studio : Choisir Enregistrer un registre](facilities-guide-register-source-button.png)
 
-![Capture de Studio : Choisir Register a source](facilities-guide-register-existing-actions.png)
+![Capture de Studio : Choisir Enregistrer un registre](facilities-guide-register-existing-actions.png)
 
-![Capture de Studio : Choisir Register a source](facilities-guide-register-existing-menu.png)
+![Capture de Studio : Choisir Enregistrer un registre](facilities-guide-register-existing-menu.png)
 
 ### 4. Saisir l'URI permanente du registre
 
@@ -60,7 +60,7 @@ Dans **Code**, saisissez un identifiant court pour le registre. L'exemple utilis
 
 ### 7. Enregistrer la source
 
-Ouvrez le menu de ce panneau et sélectionnez **Register**.
+Ouvrez le menu de ce panneau et sélectionnez **Enregistrer**.
 
 ![Capture de Studio : Enregistrer la source](facilities-guide-register-actions.png)
 
@@ -80,13 +80,13 @@ Sélectionnez **Fermer** en haut à droite. Pour importer un fichier, gardez le 
 
 Ajoutez un établissement manuellement pour saisir un seul site. Les étapes suivantes utilisent le formulaire publié dans cette installation. Complétez les champs obligatoires de votre propre formulaire.
 
-### 1. Choisir Add facility
+### 1. Choisir Ajouter un établissement
 
 Dans **Registre**, ouvrez le menu de la page et sélectionnez **Ajouter un établissement**.
 
-![Capture de Studio : Choisir Add facility](facilities-guide-add-actions.png)
+![Capture de Studio : Choisir Ajouter un établissement](facilities-guide-add-actions.png)
 
-![Capture de Studio : Choisir Add facility](facilities-guide-add-menu.png)
+![Capture de Studio : Choisir Ajouter un établissement](facilities-guide-add-menu.png)
 
 ### 2. Choisir System
 
@@ -124,7 +124,7 @@ Ce formulaire exige aussi **District**. Saisissez le district de l'établissemen
 
 ![Capture de Studio : Saisir District et les autres localisations obligatoires](facilities-guide-add-district.png)
 
-**Continuez ci-dessous :** la fiche reste ouverte dans New facility. Elle n'est pas encore enregistrée.
+**Continuez ci-dessous :** la fiche reste ouverte dans Nouvel établissement. Elle n'est pas encore enregistrée.
 
 ## Compléter et enregistrer l'établissement
 
@@ -148,15 +148,15 @@ Sélectionnez les points sous le titre du panneau, vers la droite.
 
 ![Capture de Studio : Ouvrir le menu du panneau](facilities-guide-add-sheet-actions.png)
 
-### 4. Choisir Create
+### 4. Choisir Créer
 
 Sélectionnez **Créer**. Si le formulaire indique des champs manquants, complétez-les et réessayez.
 
-![Capture de Studio : Choisir Create](facilities-guide-add-create.png)
+![Capture de Studio : Choisir Créer](facilities-guide-add-create.png)
 
-**Résultat attendu :** le panneau se ferme et Registry se recharge. L'établissement apparaît avec son code, son nom et sa source. Si un filtre le masque, recherchez son code.
+**Résultat attendu :** le panneau se ferme et Registre se recharge. L'établissement apparaît avec son code, son nom et sa source. Si un filtre le masque, recherchez son code.
 
-![Capture de Studio : Choisir Create](facilities-guide-add-result.png)
+![Capture de Studio : Choisir Créer](facilities-guide-add-result.png)
 
 ## Trouver et modifier un établissement
 
@@ -186,19 +186,19 @@ Sélectionnez les points sous le titre du panneau.
 
 ![Capture de Studio : Ouvrir le menu du panneau](facilities-guide-edit-actions.png)
 
-### 5. Choisir Save
+### 5. Choisir Enregistrer
 
-Sélectionnez **Enregistrer**. Les fiches existantes utilisent Save ; les nouvelles utilisent Create.
+Sélectionnez **Enregistrer**. Les fiches existantes utilisent Enregistrer ; les nouvelles utilisent Créer.
 
-![Capture de Studio : Choisir Save](facilities-guide-edit-save.png)
+![Capture de Studio : Choisir Enregistrer](facilities-guide-edit-save.png)
 
-**Résultat attendu :** Registry affiche les changements. L'exemple conserve le code. System et Facility code peuvent aussi être corrigés. Ne supprimez pas la fiche uniquement pour corriger son code.
+**Résultat attendu :** Registre affiche les changements. L'exemple conserve le code. System et Facility code peuvent aussi être corrigés. Ne supprimez pas la fiche uniquement pour corriger son code.
 
-![Capture de Studio : Choisir Save](facilities-guide-edit-result.png)
+![Capture de Studio : Choisir Enregistrer](facilities-guide-edit-result.png)
 
 ## Consulter les changements
 
-History affiche les changements d'un établissement avec leur date et leur auteur. Vous pouvez le consulter sans modifier la fiche.
+Historique affiche les changements d'un établissement avec leur date et leur auteur. Vous pouvez le consulter sans modifier la fiche.
 
 ### 1. Ouvrir le menu de la ligne
 
@@ -206,21 +206,21 @@ Sélectionnez les points à droite de la ligne de l'établissement.
 
 ![Capture de Studio : Ouvrir le menu de la ligne](facilities-guide-history-row-actions.png)
 
-### 2. Choisir History
+### 2. Choisir Historique
 
 Sélectionnez **Historique**.
 
-![Capture de Studio : Choisir History](facilities-guide-history-menu.png)
+![Capture de Studio : Choisir Historique](facilities-guide-history-menu.png)
 
-**Résultat attendu :** Facility history affiche les changements les plus récents en premier. L'exemple montre le changement de nom et la création initiale.
+**Résultat attendu :** Historique de l’établissement affiche les changements les plus récents en premier. L'exemple montre le changement de nom et la création initiale.
 
-![Capture de Studio : Choisir History](facilities-guide-history-result.png)
+![Capture de Studio : Choisir Historique](facilities-guide-history-result.png)
 
-### 3. Fermer History
+### 3. Fermer Historique
 
-Sélectionnez **Fermer** en haut à droite pour revenir à Registry.
+Sélectionnez **Fermer** en haut à droite pour revenir à Registre.
 
-![Capture de Studio : Fermer History](facilities-guide-history-close.png)
+![Capture de Studio : Fermer Historique](facilities-guide-history-close.png)
 
 ## Choisir le fichier du registre
 
@@ -228,29 +228,29 @@ Importez votre liste existante au format CSV, JSON Lines ou Excel `.xlsx`. Il fa
 
 Utilisez la source enregistrée qui possède les codes du fichier. Les exigences du formulaire manuel ne déterminent pas les colonnes obligatoires de l'import.
 
-### 1. Ouvrir Import facilities
+### 1. Ouvrir Importer des établissements
 
-Dans Registry, ouvrez le menu de la page et sélectionnez **Importer des établissements**.
+Dans Registre, ouvrez le menu de la page et sélectionnez **Importer des établissements**.
 
-![Capture de Studio : Ouvrir Import facilities](facilities-guide-import-actions.png)
+![Capture de Studio : Ouvrir Importer des établissements](facilities-guide-import-actions.png)
 
-![Capture de Studio : Ouvrir Import facilities](facilities-guide-import-menu.png)
+![Capture de Studio : Ouvrir Importer des établissements](facilities-guide-import-menu.png)
 
 Des exemples à importer se trouvent dans [examples/facilities](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/facilities).
 
 ### 2. Choisir le fichier
 
-Sélectionnez la zone File et choisissez votre fichier. Son nom apparaît sous Source. Le format suit le fichier choisi.
+Sélectionnez la zone Fichier et choisissez votre fichier. Son nom apparaît sous Source. Le format suit le fichier choisi.
 
 ![Capture de Studio : Choisir le fichier](facilities-guide-import-file.png)
 
 ![Capture de Studio : Choisir le fichier](facilities-guide-import-format.png)
 
-### 3. Choisir National system
+### 3. Choisir Registre national
 
 Sélectionnez la source enregistrée de ce fichier. Si elle manque, [enregistrez sa source](#enregistrer-la-source-de-votre-liste) d'abord.
 
-![Capture de Studio : Choisir National system](facilities-guide-import-register-step-3.png)
+![Capture de Studio : Choisir Registre national](facilities-guide-import-register-step-3.png)
 
 ### 4. Indiquer si le fichier est une version complète
 
@@ -258,15 +258,15 @@ Cochez **Ce fichier est une publication complète** uniquement si le fichier con
 
 ![Capture de Studio : Indiquer si le fichier est une version complète](facilities-guide-import-complete-release.png)
 
-### 5. Continuer vers Mapping
+### 5. Continuer vers Mappage
 
-Sélectionnez **Continuer**. Le fichier est envoyé et stocké, puis Mapping s'ouvre. Aucun établissement n'a encore été importé.
+Sélectionnez **Continuer**. Le fichier est envoyé et stocké, puis Mappage s'ouvre. Aucun établissement n'a encore été importé.
 
-![Capture de Studio : Continuer vers Mapping](facilities-guide-import-continue.png)
+![Capture de Studio : Continuer vers Mappage](facilities-guide-import-continue.png)
 
 ## Associer les colonnes et les valeurs fixes
 
-Mapping relie les en-têtes du fichier aux champs OpenLDR. Vérifiez les suggestions pour le code et le nom, puis décidez du traitement des autres colonnes.
+Mappage relie les en-têtes du fichier aux champs OpenLDR. Vérifiez les suggestions pour le code et le nom, puis décidez du traitement des autres colonnes.
 
 ### 1. Vérifier les colonnes obligatoires
 
@@ -304,11 +304,11 @@ Sous **Lignes modifiées depuis cet aperçu**, choisissez d'ignorer ces lignes o
 
 ### 6. Valider le fichier
 
-Sélectionnez **Tout valider**. La vérification s'exécute en arrière-plan, puis Review s'ouvre. Corrigez toute colonne obligatoire non associée avant de continuer.
+Sélectionnez **Tout valider**. La vérification s'exécute en arrière-plan, puis Vérification s'ouvre. Corrigez toute colonne obligatoire non associée avant de continuer.
 
 ![Capture de Studio : Valider le fichier](facilities-guide-map-validate.png)
 
-**Résultat attendu :** Review décrit les effets du fichier et des associations actuelles. Si des valeurs n'ont pas d'association canonique, définissez-les comme ci-dessous.
+**Résultat attendu :** Vérification décrit les effets du fichier et des associations actuelles. Si des valeurs n'ont pas d'association canonique, définissez-les comme ci-dessous.
 
 ![Capture de Studio : Valider le fichier](facilities-guide-review-unmapped.png)
 
@@ -316,11 +316,11 @@ Sélectionnez **Tout valider**. La vérification s'exécute en arrière-plan, pu
 
 Le fichier peut utiliser d'autres mots que votre terminologie. Associez-les aux valeurs voulues. L'exemple utilise Operating et Closed comme statuts.
 
-### 1. Revenir à Mapping
+### 1. Revenir à Mappage
 
-Dans Review, sélectionnez **Mapper ces valeurs**. Les choix apparaissent sous la colonne concernée dans Mapping.
+Dans Vérification, sélectionnez **Mapper ces valeurs**. Les choix apparaissent sous la colonne concernée dans Mappage.
 
-![Capture de Studio : Revenir à Mapping](facilities-guide-review-map-values.png)
+![Capture de Studio : Revenir à Mappage](facilities-guide-review-map-values.png)
 
 ### 2. Définir le sens de Operating
 
@@ -340,7 +340,7 @@ Sélectionnez **Tout valider**. Les décisions sont enregistrées pour ce regist
 
 ![Capture de Studio : Vérifier à nouveau](facilities-guide-map-revalidate.png)
 
-**Résultat attendu :** Review reflète les nouvelles décisions. Dans cet exemple, l'avertissement de statut non associé disparaît.
+**Résultat attendu :** Vérification reflète les nouvelles décisions. Dans cet exemple, l'avertissement de statut non associé disparaît.
 
 ## Vérifier et appliquer l'import
 
@@ -348,7 +348,7 @@ Lisez les changements prévus avant de les appliquer. Un fichier peut créer des
 
 ### 1. Lire le résumé
 
-Vérifiez les nombres de lignes nouvelles, modifiées, inchangées et ignorées, ainsi que les avertissements. Si nécessaire, revenez à Mapping et validez à nouveau. Review présente les décisions sans les modifier.
+Vérifiez les nombres de lignes nouvelles, modifiées, inchangées et ignorées, ainsi que les avertissements. Si nécessaire, revenez à Mappage et validez à nouveau. Vérification présente les décisions sans les modifier.
 
 ![Capture de Studio : Lire le résumé](facilities-guide-review-summary.png)
 
@@ -358,25 +358,25 @@ Sélectionnez **Confirmer l’import**. Attendez le panneau de fin.
 
 ![Capture de Studio : Confirmer l'import vérifié](facilities-guide-import-confirm.png)
 
-**Résultat attendu :** Import complete indique les créations, mises à jour, lignes inchangées et lignes ignorées.
+**Résultat attendu :** Importation terminée indique les créations, mises à jour, lignes inchangées et lignes ignorées.
 
 ![Capture de Studio : Confirmer l'import vérifié](facilities-guide-import-complete.png)
 
-### 3. Revenir à Registry
+### 3. Revenir à Registre
 
 Sélectionnez **Fermer** en haut à droite. Le registre se recharge avec les établissements importés.
 
-![Capture de Studio : Revenir à Registry](facilities-guide-import-close.png)
+![Capture de Studio : Revenir à Registre](facilities-guide-import-close.png)
 
-![Capture de Studio : Revenir à Registry](facilities-guide-import-result.png)
+![Capture de Studio : Revenir à Registre](facilities-guide-import-result.png)
 
 ## Actualiser un registre existant
 
-À la prochaine version du fichier, répétez l'import avec le même National system. Le registre et le code identifient les lignes existantes. Inutile de recréer ces établissements manuellement.
+À la prochaine version du fichier, répétez l'import avec le même Registre national. Le registre et le code identifient les lignes existantes. Inutile de recréer ces établissements manuellement.
 
 ### 1. Réutiliser la source enregistrée
 
-Choisissez le même registre dans le nouvel import et répétez les étapes Source et Mapping. Vérifiez à nouveau les colonnes.
+Choisissez le même registre dans le nouvel import et répétez les étapes Source et Mappage. Vérifiez à nouveau les colonnes.
 
 ![Capture de Studio : Réutiliser la source enregistrée](facilities-guide-import-register-step-1.png)
 
@@ -398,23 +398,23 @@ Sélectionnez **Confirmer l’import** quand le résumé correspond à votre int
 
 ## Relier les codes reçus qui correspondent au registre
 
-Faites cette tâche après l'arrivée des données de laboratoire. Observed liste les codes reçus. Si cette liste est vide, vous pouvez construire Registry maintenant et revenir après l'arrivée du flux habituel.
+Faites cette tâche après l'arrivée des données de laboratoire. Observés liste les codes reçus. Si cette liste est vide, vous pouvez construire Registre maintenant et revenir après l'arrivée du flux habituel.
 
 La correspondance exacte relie un code reçu à l'établissement portant le même code dans le registre choisi. Les associations existantes sont conservées.
 
-### 1. Ouvrir Observed
+### 1. Ouvrir Observés
 
-Sélectionnez **Observés** à côté de Registry.
+Sélectionnez **Observés** à côté de Registre.
 
-![Capture de Studio : Ouvrir Observed](facilities-guide-observed-tab.png)
+![Capture de Studio : Ouvrir Observés](facilities-guide-observed-tab.png)
 
-### 2. Choisir Link matching codes
+### 2. Choisir Lier les codes correspondants
 
-Ouvrez le menu de la page Observed et sélectionnez **Lier les codes correspondants**.
+Ouvrez le menu de la page Observés et sélectionnez **Lier les codes correspondants**.
 
-![Capture de Studio : Choisir Link matching codes](facilities-guide-observed-actions.png)
+![Capture de Studio : Choisir Lier les codes correspondants](facilities-guide-observed-actions.png)
 
-![Capture de Studio : Choisir Link matching codes](facilities-guide-matching-menu.png)
+![Capture de Studio : Choisir Lier les codes correspondants](facilities-guide-matching-menu.png)
 
 ### 3. Choisir le registre
 
@@ -428,11 +428,11 @@ Vérifiez les nombres et les noms. L'exemple comporte trois codes à relier et u
 
 ![Capture de Studio : Lire les correspondances proposées](facilities-guide-matching-preview.png)
 
-### 5. Ouvrir Link actions
+### 5. Ouvrir Actions de liaison
 
 Sélectionnez les points en haut à droite de ce panneau.
 
-![Capture de Studio : Ouvrir Link actions](facilities-guide-matching-actions.png)
+![Capture de Studio : Ouvrir Actions de liaison](facilities-guide-matching-actions.png)
 
 ### 6. Appliquer les correspondances
 
@@ -440,21 +440,21 @@ Sélectionnez **Link N codes**, N étant le nombre de votre aperçu. L'exemple a
 
 ![Capture de Studio : Appliquer les correspondances](facilities-guide-matching-apply.png)
 
-**Résultat attendu :** les codes correspondants affichent l'établissement sous Resolves to. Report facilities peut afficher Updating pendant la reconstruction des liens de rapports, puis Current.
+**Résultat attendu :** les codes correspondants affichent l'établissement sous Résout vers. Report facilities peut afficher Mise à jour en cours pendant la reconstruction des liens de rapports, puis À jour.
 
 ![Capture de Studio : Appliquer les correspondances](facilities-guide-matching-result.png)
 
 ## Relier un code différent utilisé par la source
 
-Utilisez cette tâche quand une source emploie un autre code pour le même établissement. Choisissez sa véritable fiche Registry. L'exemple relie EXTERNAL-CLINIC à la clinique nord existante.
+Utilisez cette tâche quand une source emploie un autre code pour le même établissement. Choisissez sa véritable fiche Registre. L'exemple relie EXTERNAL-CLINIC à la clinique nord existante.
 
-### 1. Choisir Map sur la ligne reçue
+### 1. Choisir Associer sur la ligne reçue
 
-Ouvrez le menu de cette ligne et sélectionnez **Associer**. Une ligne déjà associée propose Edit mapping.
+Ouvrez le menu de cette ligne et sélectionnez **Associer**. Une ligne déjà associée propose Modifier l’association.
 
-![Capture de Studio : Choisir Map sur la ligne reçue](facilities-guide-mapping-row-actions.png)
+![Capture de Studio : Choisir Associer sur la ligne reçue](facilities-guide-mapping-row-actions.png)
 
-![Capture de Studio : Choisir Map sur la ligne reçue](facilities-guide-mapping-menu.png)
+![Capture de Studio : Choisir Associer sur la ligne reçue](facilities-guide-mapping-menu.png)
 
 ### 2. Rechercher l'établissement de destination
 
@@ -480,31 +480,31 @@ Sélectionnez les points en haut à droite du panneau d'association.
 
 ![Capture de Studio : Ouvrir le menu de l'association](facilities-guide-mapping-sheet-actions.png)
 
-### 6. Choisir Create
+### 6. Choisir Créer
 
-Sélectionnez **Créer** pour une nouvelle association. Une association existante utilise Save.
+Sélectionnez **Créer** pour une nouvelle association. Une association existante utilise Enregistrer.
 
-![Capture de Studio : Choisir Create](facilities-guide-mapping-create.png)
+![Capture de Studio : Choisir Créer](facilities-guide-mapping-create.png)
 
-**Résultat attendu :** Resolves to affiche l'établissement choisi à côté du code différent de la source.
+**Résultat attendu :** Résout vers affiche l'établissement choisi à côté du code différent de la source.
 
-![Capture de Studio : Choisir Create](facilities-guide-mapping-result.png)
+![Capture de Studio : Choisir Créer](facilities-guide-mapping-result.png)
 
-## Utiliser Facilities sur un téléphone
+## Utiliser Établissements sur un téléphone
 
-Les tâches Registry et Observed restent disponibles sur téléphone. L'en-tête passe à la ligne pour laisser de la place au statut des rapports.
+Les tâches Registre et Observés restent disponibles sur téléphone. L'en-tête passe à la ligne pour laisser de la place au statut des rapports.
 
-### 1. Choisir Registry
+### 1. Choisir Registre
 
 Sélectionnez **Registre** en haut pour consulter la liste des établissements.
 
-![Capture de Studio : Choisir Registry](facilities-guide-phone-registry.png)
+![Capture de Studio : Choisir Registre](facilities-guide-phone-registry.png)
 
-### 2. Choisir Observed
+### 2. Choisir Observés
 
 Sélectionnez **Observés** pour consulter les codes reçus.
 
-![Capture de Studio : Choisir Observed](facilities-guide-phone-observed.png)
+![Capture de Studio : Choisir Observés](facilities-guide-phone-observed.png)
 
 ### 3. Ouvrir le menu de cet onglet
 
@@ -544,13 +544,13 @@ cd ~/Downloads/openldr_ce
 pnpm openldr ingest data/example-observed-data.json
 ```
 
-Ces dossiers sont des exemples. Remplacez-les par votre vrai dossier, comme expliqué dans Start here. Revenez à Observed après l'import, puis suivez les tâches de liaison.
+Ces dossiers sont des exemples. Remplacez-les par votre vrai dossier, comme expliqué dans Start here. Revenez à Observés après l'import, puis suivez les tâches de liaison.
 
 ## Dépannage
 
-### Create signale des champs obligatoires
+### Créer signale des champs obligatoires
 
-Complétez les champs indiqués. Pour un champ de terminologie, sélectionnez un résultat au lieu de laisser le texte de recherche seul. Choisissez ensuite Create à nouveau.
+Complétez les champs indiqués. Pour un champ de terminologie, sélectionnez un résultat au lieu de laisser le texte de recherche seul. Choisissez ensuite Créer à nouveau.
 
 ![Capture de Studio : Dépannage](facilities-guide-required-error.png)
 
@@ -568,13 +568,13 @@ Associez la colonne de codes à `national_code` et celle des noms à `name`, ou 
 
 ![Capture de Studio : Dépannage](facilities-guide-missing-code-fix.png)
 
-### Un code reçu indique encore Not mapped
+### Un code reçu indique encore Non associé
 
-Importer un registre ne relie pas les codes reçus. Utilisez Link matching codes pour les codes exacts, ou Map sur la ligne quand la source utilise un code différent.
+Importer un registre ne relie pas les codes reçus. Utilisez Lier les codes correspondants pour les codes exacts, ou Associer sur la ligne quand la source utilise un code différent.
 
-### Add ou Edit est indisponible
+### Ajouter ou Modifier est indisponible
 
-Ces actions nécessitent Manage facilities et un formulaire publié ciblant Facilities. La page indique le formulaire manquant. Ouvrez Forms pour le publier ou le corriger. L'import d'un registre ne nécessite pas ce formulaire.
+Ces actions nécessitent Gérer les établissements et un formulaire publié ciblant Établissements. La page indique le formulaire manquant. Ouvrez Formulaires pour le publier ou le corriger. L'import d'un registre ne nécessite pas ce formulaire.
 
 ### Un établissement enregistré est absent de la liste visible
 
@@ -582,13 +582,13 @@ La recherche, les filtres et la page restent appliqués après l'enregistrement.
 
 ## Distinguer ces opérations
 
-Les saisies manuelles suivent votre formulaire Facilities. Les imports utilisent leurs associations de colonnes. Une source de registre, un établissement Registry et une association de code Observed sont des enregistrements distincts.
+Les saisies manuelles suivent votre formulaire Établissements. Les imports utilisent leurs associations de colonnes. Une source de registre, un établissement Registre et une association de code Observés sont des enregistrements distincts.
 
-Un fichier partiel n'évalue pas les établissements absents du fichier. Indiquez une version complète uniquement pour le registre entier, puis lisez les décisions supplémentaires dans Mapping et le résultat dans Review.
+Un fichier partiel n'évalue pas les établissements absents du fichier. Indiquez une version complète uniquement pour le registre entier, puis lisez les décisions supplémentaires dans Mappage et le résultat dans Vérification.
 
 ## Guides associés
 
-[Terminology](/docs/terminology) explique les listes et les codes. [Start here](/docs/start-here) explique la CLI. Un établissement peut aussi être ajouté ou modifié en ligne de commande avec `openldr facilities add` et `facilities set`. La page CLI du site les décrit. [Dashboards](/docs/dashboard) traite des graphiques et de la pratique facultative. [Your preferences](/docs/user-preferences) traite des réglages personnels.
+[Terminologie](/docs/terminology) explique les listes et les codes. [Start here](/docs/start-here) explique la CLI. Un établissement peut aussi être ajouté ou modifié en ligne de commande avec `openldr facilities add` et `facilities set`. La page CLI du site les décrit. [Dashboards](/docs/dashboard) traite des graphiques et de la pratique facultative. [Your preferences](/docs/user-preferences) traite des réglages personnels.
 
 ## Quand un import de registre est interrompu
 

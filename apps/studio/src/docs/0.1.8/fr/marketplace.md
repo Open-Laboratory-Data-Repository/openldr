@@ -16,13 +16,13 @@ Vérifiez sa source et son usage avant de le choisir. Installer un plugin lui ac
 
 Ouvrez **Paramètres**, puis **Marketplace**.
 
-![Ouvrez Settings, puis Marketplace.](marketplace-guide-open.png)
+![Ouvrez Paramètres, puis Marketplace.](marketplace-guide-open.png)
 
-### 2. Choisir Browse
+### 2. Choisir Parcourir
 
 Utilisez **Parcourir** pour voir les paquets des registres activés.
 
-![Browse liste les paquets proposés par les registres activés.](marketplace-guide-browse.png)
+![Parcourir liste les paquets proposés par les registres activés.](marketplace-guide-browse.png)
 
 ### 3. Rechercher le paquet
 
@@ -62,7 +62,7 @@ Lisez ce que fait le paquet et les réglages nécessaires. Ce paquet d'entraîne
 
 ### 3. Lire les droits et exigences
 
-Vérifiez l'éditeur, la version sélectionnée, les droits et la compatibilité. Loading permissions ou Permissions unavailable ne signifie pas qu'aucun droit n'est demandé. Attendez des détails confirmés.
+Vérifiez l'éditeur, la version sélectionnée, les droits et la compatibilité. Chargement permissions ou Permissions unavailable ne signifie pas qu'aucun droit n'est demandé. Attendez des détails confirmés.
 
 Un paquet fait pour une version plus récente de CE indique la version de CE qu'il demande, et Install reste désactivé. Mettez d'abord CE à jour, puis installez-le.
 
@@ -88,15 +88,15 @@ Vérifiez la version et **Capacités demandées**. Un pack de contenu montre plu
 
 ### 3. Approuver cette installation
 
-Sélectionnez **Approuver et installer** pour continuer. Cancel ferme l'approbation sans installer.
+Sélectionnez **Approuver et installer** pour continuer. Annuler ferme l'approbation sans installer.
 
-![Approve & install autorise uniquement cette installation examinée.](marketplace-guide-approve.png)
+![Approuver et installer autorise uniquement cette installation examinée.](marketplace-guide-approve.png)
 
-### 4. Vérifier Installed
+### 4. Vérifier Installés
 
-Utilisez les points du détail puis Back, et choisissez **Installés**. Vérifiez l'identifiant installé et l'état Active.
+Utilisez les points du détail puis Retour, et choisissez **Installés**. Vérifiez l'identifiant installé et l'état Actif.
 
-![Installed liste le plugin enregistré avec son état actif.](marketplace-guide-installed.png)
+![Installés liste le plugin enregistré avec son état actif.](marketplace-guide-installed.png)
 
 **Résultat attendu :** le paquet est installé dans cette instance OpenLDR. L'installation ne configure pas toutes les dépendances externes et ne prouve pas que le plugin importe vos données.
 
@@ -104,17 +104,17 @@ Utilisez les points du détail puis Back, et choisissez **Installés**. Vérifie
 
 La désactivation conserve les fichiers et la fiche installés. Elle arrête le chargement du plugin.
 
-### 1. Choisir Disable
+### 1. Choisir Désactiver
 
-Dans Installed, ouvrez le plugin. Ouvrez ses points et sélectionnez **Désactiver**.
+Dans Installés, ouvrez le plugin. Ouvrez ses points et sélectionnez **Désactiver**.
 
-![Disable garde le plugin installé, mais arrête son chargement.](marketplace-guide-disable.png)
+![Désactiver garde le plugin installé, mais arrête son chargement.](marketplace-guide-disable.png)
 
 ### 2. Le réactiver si nécessaire
 
 Après désactivation, ouvrez les mêmes points du panneau et sélectionnez **Activer**. L'action est actualisée après chaque modification réussie ; le panneau peut rester ouvert.
 
-![Enable autorise à nouveau le chargement du plugin installé.](marketplace-guide-enable.png)
+![Activer autorise à nouveau le chargement du plugin installé.](marketplace-guide-enable.png)
 
 **Résultat attendu :** le plugin installé peut se charger à nouveau après activation. Ses paramètres de connexion externes ne changent pas.
 
@@ -150,11 +150,11 @@ Ouvrez les points du détail et sélectionnez **Rollback**.
 
 Vérifiez les workflows et importations dépendants avant de retirer un plugin.
 
-### 1. Choisir Remove
+### 1. Choisir Supprimer
 
 Ouvrez les points du détail du plugin installé et sélectionnez **Supprimer**.
 
-![Remove désinstalle ce plugin.](marketplace-guide-remove.png)
+![Supprimer désinstalle ce plugin.](marketplace-guide-remove.png)
 
 ### 2. Choisir que garder
 
@@ -178,17 +178,17 @@ Ouvrez les points de la fiche et sélectionnez **Supprimer**.
 
 Utilisez l'URL de registre ou le dossier serveur fourni par votre organisation. Un dossier de registre local contient des répertoires de paquets. Le serveur OpenLDR doit pouvoir y accéder.
 
-### 1. Ouvrir Registries
+### 1. Ouvrir Registres
 
 Choisissez l'onglet **Registres**. Vérifiez les sources existantes pour éviter un doublon.
 
-![Registries liste les sources de paquets.](marketplace-guide-registries.png)
+![Registres liste les sources de paquets.](marketplace-guide-registries.png)
 
-### 2. Choisir Add registry
+### 2. Choisir Ajouter un registre
 
 Ouvrez les points de la barre d'onglets et sélectionnez **Ajouter un registre**.
 
-![Choisissez Add registry dans les points de la barre d'onglets.](marketplace-guide-add-registry.png)
+![Choisissez Ajouter un registre dans les points de la barre d'onglets.](marketplace-guide-add-registry.png)
 
 ### 3. Nommer la source
 
@@ -212,9 +212,9 @@ Remplissez **Location** avec le dossier serveur ou l'URL de base du registre. L'
 
 Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
-![Save ajoute le registre.](marketplace-guide-registry-save.png)
+![Enregistrer ajoute le registre.](marketplace-guide-registry-save.png)
 
-**Résultat attendu :** le registre activé apparaît dans la liste. Ses paquets disponibles apparaissent dans Browse. Un dossier de votre ordinateur n'est pas automatiquement visible par un serveur ou un conteneur.
+**Résultat attendu :** le registre activé apparaît dans la liste. Ses paquets disponibles apparaissent dans Parcourir. Un dossier de votre ordinateur n'est pas automatiquement visible par un serveur ou un conteneur.
 
 ![Le registre local est listé et activé.](marketplace-guide-registry-saved.png)
 
@@ -222,17 +222,17 @@ Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
 Un registre désactivé ne fournit plus de paquets disponibles. Il ne désinstalle pas les paquets déjà installés.
 
-### 1. Choisir Edit
+### 1. Choisir Modifier
 
 Ouvrez les points de la ligne du registre et sélectionnez **Modifier**.
 
-![Edit modifie le nom, le type, l'emplacement ou l'activation d'un registre.](marketplace-guide-registry-edit.png)
+![Modifier modifie le nom, le type, l'emplacement ou l'activation d'un registre.](marketplace-guide-registry-edit.png)
 
-### 2. Vérifier les paramètres et Enabled
+### 2. Vérifier les paramètres et Activé
 
-Modifiez le nom, le type, l'emplacement ou l'état Enabled. Enregistrez par les points du panneau. Fermez sans Save pour abandonner les modifications.
+Modifiez le nom, le type, l'emplacement ou l'état Activé. Enregistrez par les points du panneau. Fermez sans Enregistrer pour abandonner les modifications.
 
-![Vérifiez l'emplacement enregistré et Enabled avant de modifier un registre.](marketplace-guide-registry-settings.png)
+![Vérifiez l'emplacement enregistré et Activé avant de modifier un registre.](marketplace-guide-registry-settings.png)
 
 ## Examiner les paquets sur un téléphone
 
@@ -240,9 +240,9 @@ Les mêmes onglets et actions de paquet sont disponibles sur un téléphone.
 
 ### 1. Lire une carte de paquet
 
-Recherchez dans Browse et ouvrez la bonne carte. Les cartes s'empilent verticalement.
+Recherchez dans Parcourir et ouvrez la bonne carte. Les cartes s'empilent verticalement.
 
-![Les cartes de Browse s'empilent à la largeur du téléphone.](marketplace-guide-phone.png)
+![Les cartes de Parcourir s'empilent à la largeur du téléphone.](marketplace-guide-phone.png)
 
 ### 2. Examiner la version et les droits
 
@@ -256,7 +256,7 @@ Un pack applique ses étapes dans l'ordre déclaré. Examinez leur liste et leur
 
 Si l'application d'un pack échoue, les étapes précédentes peuvent rester enregistrées. Lisez Failed at step N et l'erreur, corrigez la cause, puis choisissez de nouveau Install. Un pack refuse les signatures invalides et les contrôles préalables en échec avant toute écriture.
 
-**Détacher** oublie la fiche d'un modèle de formulaire installé en conservant les données créées. Ce n'est pas une désinstallation. Un pack de contenu installé propose plutôt **Supprimer**. Cela supprime les rôles et les dispositions créés par le pack, et conserve ses formulaires et ses données de référence. Les plugins proposent Remove. Une ancienne version de plugin installée peut proposer Rollback. Ces options dépendent du type choisi et des versions installées.
+**Détacher** oublie la fiche d'un modèle de formulaire installé en conservant les données créées. Ce n'est pas une désinstallation. Un pack de contenu installé propose plutôt **Supprimer**. Cela supprime les rôles et les dispositions créés par le pack, et conserve ses formulaires et ses données de référence. Les plugins proposent Supprimer. Une ancienne version de plugin installée peut proposer Rollback. Ces options dépendent du type choisi et des versions installées.
 
 Un paquet dont les détails ne chargent pas garde l'installation désactivée. Vérifiez la disponibilité du registre avant de réessayer. Le test documenté a suivi le parcours plugin. Il n'a appliqué aucun pack et n'a restauré aucune ancienne version de plugin.
 
@@ -288,7 +288,7 @@ Les images utilisent un dossier d'exercice généré distinct. Ne considérez pa
 
 ## Résolution des problèmes
 
-**Browse est vide.** Effacez Search et le filtre de type. Vérifiez les registres activés et l'accès du serveur API au dossier ou à l'URL. Utilisez les points de la barre d'onglets puis Refresh après modification des sources.
+**Parcourir est vide.** Effacez Search et le filtre de type. Vérifiez les registres activés et l'accès du serveur API au dossier ou à l'URL. Utilisez les points de la barre d'onglets puis Actualiser après modification des sources.
 
 **Un paquet local manque.** Indiquez le répertoire dont les enfants directs sont les dossiers lisibles des paquets, chacun avec son manifeste et son contenu.
 

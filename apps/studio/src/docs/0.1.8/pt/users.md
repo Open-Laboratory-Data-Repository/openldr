@@ -1,10 +1,10 @@
 # Utilizadores
 
-Use Users para encontrar contas, atualizar perfis, atribuir um papel e controlar o acesso. Os papéis definem as permissões da conta. O painel Users seleciona um papel por pessoa.
+Use Utilizadores para encontrar contas, atualizar perfis, atribuir um papel e controlar o acesso. Os papéis definem as permissões da conta. O painel Utilizadores seleciona um papel por pessoa.
 
 Use as contas reais da equipa e decisões de acesso aprovadas. As imagens usam uma conta fictícia numa instalação de teste isolada. Não precisa de dados de exemplo.
 
-View users permite consultar o diretório. Manage users permite criar contas, alterar perfis e ativar ou desativar o acesso. Manage roles permite atribuir papéis. Reset passwords e Force logout permitem as respetivas ações de segurança.
+Ver utilizadores permite consultar o diretório. Gerir utilizadores permite criar contas, alterar perfis e ativar ou desativar o acesso. Gerir funções permite atribuir papéis. Repor palavras-passe e Forçar o fim de sessão permitem as respetivas ações de segurança.
 
 Criar contas, editar perfis do fornecedor, repor palavras-passe e terminar sessões do fornecedor exige administração de identidade configurada. Quando não está disponível, a página pede para contactar o administrador do fornecedor de identidade. Os controlos de papéis e acesso OpenLDR continuam disponíveis. Com o início de sessão próprio do OpenLDR, estas ações estão sempre disponíveis. Veja [Início de sessão e palavras-passe](/docs/sign-in).
 
@@ -14,19 +14,19 @@ Para instalação e linha de comandos, leia [Começar aqui](/docs/start-here). P
 
 Faça esta tarefa quando uma pessoa precisa do seu próprio acesso. Verifique o papel necessário antes de criar a conta.
 
-### 1. Abrir Users
+### 1. Abrir Utilizadores
 
 Selecione **Utilizadores** no menu principal.
 
-![Selecione Users no menu principal.](users-guide-open-users.png)
+![Selecione Utilizadores no menu principal.](users-guide-open-users.png)
 
-### 2. Escolher New user
+### 2. Escolher Novo utilizador
 
 Abra os pontos da página acima do diretório e selecione **Novo utilizador**. Se não estiver disponível, contacte o administrador do fornecedor de identidade.
 
-![Abra o menu de pontos de Users.](users-guide-page-actions.png)
+![Abra o menu de pontos de Utilizadores.](users-guide-page-actions.png)
 
-![Escolha New user.](users-guide-new-user.png)
+![Escolha Novo utilizador.](users-guide-new-user.png)
 
 ### 3. Introduzir o nome de utilizador
 
@@ -54,21 +54,21 @@ Selecione o papel que permite as ações necessárias à pessoa. As novas contas
 
 ### 7. Completar o perfil
 
-Preencha os campos do formulário Users publicado. O formulário mostrado pede nome próprio, apelido e email. O seu pode ter outros campos. Um formulário publicado é opcional para criar contas.
+Preencha os campos do formulário Utilizadores publicado. O formulário mostrado pede nome próprio, apelido e email. O seu pode ter outros campos. Um formulário publicado é opcional para criar contas.
 
-![Complete o formulário Users publicado. Este formulário de teste pede nome e email.](users-guide-profile.png)
+![Complete o formulário Utilizadores publicado. Este formulário de teste pede nome e email.](users-guide-profile.png)
 
 ### 8. Criar a conta
 
 Abra os pontos do painel e selecione **Criar**. Se a atribuição do papel falhar após guardar a conta, escolha um papel válido e tente novamente no mesmo painel.
 
-![Abra os pontos do painel New user.](users-guide-sheet-actions.png)
+![Abra os pontos do painel Novo utilizador.](users-guide-sheet-actions.png)
 
-![Escolha Create para guardar a conta e o papel.](users-guide-create-user.png)
+![Escolha Criar para guardar a conta e o papel.](users-guide-create-user.png)
 
-**Resultado esperado:** o painel fecha e a conta aparece Active no diretório.
+**Resultado esperado:** o painel fecha e a conta aparece Ativo no diretório.
 
-![A conta aparece Active com o nome e o email.](users-guide-created-result.png)
+![A conta aparece Ativo com o nome e o email.](users-guide-created-result.png)
 
 ## Editar um perfil ou atribuir outro papel
 
@@ -86,111 +86,111 @@ Selecione os pontos da conta certa.
 
 ![Abra os pontos do utilizador certo.](users-guide-row-actions.png)
 
-### 3. Escolher Edit
+### 3. Escolher Editar
 
 Selecione **Editar**. Selecionar a linha abre o mesmo painel. Sem administração de identidade, o menu mostra **Editar função**.
 
-![Escolha Edit para abrir o perfil e o papel.](users-guide-edit-user.png)
+![Escolha Editar para abrir o perfil e o papel.](users-guide-edit-user.png)
 
 ### 4. Atualizar o perfil
 
-Edite os campos fornecidos pelo formulário Users. Não pode alterar o nome de utilizador aqui.
+Edite os campos fornecidos pelo formulário Utilizadores. Não pode alterar o nome de utilizador aqui.
 
-![Atualize os campos de perfil fornecidos pelo formulário Users.](users-guide-edit-profile.png)
+![Atualize os campos de perfil fornecidos pelo formulário Utilizadores.](users-guide-edit-profile.png)
 
 ### 5. Escolher o papel
 
 Abra **Função** e selecione o papel necessário. O exemplo escolhe **Auditor do sistema**.
 
-![Escolha outro papel. O exemplo muda para System Auditor.](users-guide-change-role.png)
+![Escolha outro papel. O exemplo muda para Sistema Auditor.](users-guide-change-role.png)
 
 ### 6. Guardar a conta
 
 Abra os pontos do painel e selecione **Guardar**.
 
-![Escolha Save no menu de pontos do painel.](users-guide-save-user.png)
+![Escolha Guardar no menu de pontos do painel.](users-guide-save-user.png)
 
 **Resultado esperado:** o painel fecha e o diretório mostra o perfil guardado. Reabra a conta para consultar o papel guardado.
 
-![O perfil guardado aparece na tabela Users.](users-guide-edited-result.png)
+![O perfil guardado aparece na tabela Utilizadores.](users-guide-edited-result.png)
 
 ## Desativar o acesso de uma conta
 
 Faça esta tarefa quando uma pessoa já não deve entrar. Não pode desativar a própria conta pelo menu da sua linha.
 
-### 1. Escolher Disable
+### 1. Escolher Desativar
 
 Encontre a conta. Abra os pontos da linha e selecione **Desativar**.
 
-![Escolha Disable para o utilizador certo.](users-guide-disable-menu.png)
+![Escolha Desativar para o utilizador certo.](users-guide-disable-menu.png)
 
 ### 2. Confirmar a conta
 
 Verifique o nome de utilizador na confirmação. Selecione **Desativar** para continuar.
 
-![Confirme o nome da conta antes de selecionar Disable.](users-guide-disable-confirm.png)
+![Confirme o nome da conta antes de selecionar Desativar.](users-guide-disable-confirm.png)
 
-### 3. Abrir Status
+### 3. Abrir Estado
 
-As contas desativadas desaparecem da lista Active predefinida. Abra **Estado**.
+As contas desativadas desaparecem da lista Ativo predefinida. Abra **Estado**.
 
-![Use Status para encontrar uma conta desativada.](users-guide-status-filter.png)
+![Use Estado para encontrar uma conta desativada.](users-guide-status-filter.png)
 
-### 4. Escolher Disabled
+### 4. Escolher Desativado
 
 Selecione **Desativado**.
 
-![Escolha Disabled.](users-guide-disabled-option.png)
+![Escolha Desativado.](users-guide-disabled-option.png)
 
-**Resultado esperado:** a conta aparece com estado Disabled. Desativar o acesso mantém a conta e o perfil.
+**Resultado esperado:** a conta aparece com estado Desativado. Desativar o acesso mantém a conta e o perfil.
 
-![A conta aparece com estado Disabled.](users-guide-disabled-result.png)
+![A conta aparece com estado Desativado.](users-guide-disabled-result.png)
 
 ## Restaurar o acesso de uma conta
 
 Faça esta tarefa quando uma pessoa desativada deve voltar a entrar.
 
-### 1. Escolher Enable
+### 1. Escolher Ativar
 
-Encontre a conta com Status em Disabled ou All statuses. Abra os pontos da linha e selecione **Ativar**.
+Encontre a conta com Estado em Desativado ou Todos os estados. Abra os pontos da linha e selecione **Ativar**.
 
-![Escolha Enable para restaurar o acesso da conta.](users-guide-enable-menu.png)
+![Escolha Ativar para restaurar o acesso da conta.](users-guide-enable-menu.png)
 
 ### 2. Confirmar a conta
 
 Verifique o nome de utilizador e selecione **Ativar**.
 
-![Verifique a conta e confirme Enable.](users-guide-enable-confirm.png)
+![Verifique a conta e confirme Ativar.](users-guide-enable-confirm.png)
 
-### 3. Voltar a Active
+### 3. Voltar a Ativo
 
 Abra **Estado** e escolha **Ativo**.
 
-![Escolha Active para encontrar a conta ativada.](users-guide-active-option.png)
+![Escolha Ativo para encontrar a conta ativada.](users-guide-active-option.png)
 
-**Resultado esperado:** a conta volta à lista Active.
+**Resultado esperado:** a conta volta à lista Ativo.
 
-![A conta volta à lista Active.](users-guide-enabled-result.png)
+![A conta volta à lista Ativo.](users-guide-enabled-result.png)
 
 ## Repor uma palavra-passe
 
-Faça esta tarefa quando uma conta precisa de uma nova palavra-passe. Exige administração de identidade e Reset passwords.
+Faça esta tarefa quando uma conta precisa de uma nova palavra-passe. Exige administração de identidade e Repor palavras-passe.
 
-### 1. Abrir Reset password
+### 1. Abrir Repor palavra-passe
 
 Encontre a conta. Abra os pontos da linha e selecione **Repor palavra-passe**.
 
-![Escolha Reset password para a conta certa.](users-guide-reset-menu.png)
+![Escolha Repor palavra-passe para a conta certa.](users-guide-reset-menu.png)
 
 ### 2. Introduzir uma nova palavra-passe
 
 Introduza **Nova palavra-passe**. **Gerar** cria uma palavra-passe e preenche ambos os campos. O olho revela-a e Copy copia-a.
 
-![Introduza uma nova palavra-passe. Generate pode preencher ambos os campos.](users-guide-reset-new-password.png)
+![Introduza uma nova palavra-passe. Gerar pode preencher ambos os campos.](users-guide-reset-new-password.png)
 
 ### 3. Confirmar a nova palavra-passe
 
-Introduza a mesma palavra-passe em **Confirmar palavra-passe**. Generate já preencheu este campo.
+Introduza a mesma palavra-passe em **Confirmar palavra-passe**. Gerar já preencheu este campo.
 
 ![Introduza novamente a mesma nova palavra-passe.](users-guide-reset-confirm-password.png)
 
@@ -204,7 +204,7 @@ Mantenha **Exigir alteração da palavra-passe no próximo início de sessão** 
 
 Selecione **Repor palavra-passe**. Partilhe a palavra-passe de forma segura pelo processo aprovado.
 
-![Selecione Reset password após verificar a escolha de alteração da palavra-passe.](users-guide-reset-submit.png)
+![Selecione Repor palavra-passe após verificar a escolha de alteração da palavra-passe.](users-guide-reset-submit.png)
 
 **Resultado esperado:** a página confirma a reposição. Com a opção temporária predefinida, a pessoa tem de a alterar no próximo acesso.
 
@@ -212,19 +212,19 @@ Selecione **Repor palavra-passe**. Partilhe a palavra-passe de forma segura pelo
 
 ## Terminar as sessões do fornecedor de um utilizador
 
-Faça esta tarefa quando as sessões existentes do fornecedor devem terminar. Exige administração de identidade e Force logout. Com o início de sessão próprio do OpenLDR, termina as sessões OpenLDR da pessoa.
+Faça esta tarefa quando as sessões existentes do fornecedor devem terminar. Exige administração de identidade e Forçar o fim de sessão. Com o início de sessão próprio do OpenLDR, termina as sessões OpenLDR da pessoa.
 
-### 1. Escolher Force sign-out
+### 1. Escolher Forçar término de sessão
 
 Encontre a conta. Abra os pontos da linha e selecione **Forçar término de sessão**. Não pode aplicar esta ação à própria conta aqui.
 
-![Escolha Force sign-out para terminar as sessões do fornecedor deste utilizador.](users-guide-logout-menu.png)
+![Escolha Forçar término de sessão para terminar as sessões do fornecedor deste utilizador.](users-guide-logout-menu.png)
 
 ### 2. Confirmar a conta
 
 Verifique o nome de utilizador e selecione **Forçar término de sessão**.
 
-![Confirme Force sign-out para a conta certa.](users-guide-logout-confirm.png)
+![Confirme Forçar término de sessão para a conta certa.](users-guide-logout-confirm.png)
 
 **Resultado esperado:** a página confirma o fim de todas as sessões. Esta ação não desativa a conta.
 
@@ -232,7 +232,7 @@ Verifique o nome de utilizador e selecione **Forçar término de sessão**.
 
 ## Criar uma chave de acesso para uma IA
 
-Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` com a sua própria conta. Age com a chave, sem nenhuma pessoa iniciar sessão. Isto exige Manage users. Crie primeiro a conta da IA com **Criar uma conta de operador** acima. Deixe **Palavra-passe** em branco, e escolha o papel mais restrito que chega para o trabalho.
+Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` com a sua própria conta. Age com a chave, sem nenhuma pessoa iniciar sessão. Isto exige Gerir utilizadores. Crie primeiro a conta da IA com **Criar uma conta de operador** acima. Deixe **Palavra-passe** em branco, e escolha o papel mais restrito que chega para o trabalho.
 
 1. Selecione **Utilizadores** no menu principal.
 2. Pesquise a conta da IA pelo nome de utilizador.
@@ -245,7 +245,7 @@ Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` 
 
 **Resultado esperado:** a chave aparece uma só vez, com "Esta chave não pode voltar a ser mostrada. Copie-a agora." A tabela lista a chave como Ativa, com o nome e os primeiros caracteres da chave.
 
-Dê à IA a chave e o endereço do servidor. Só pode correr os comandos que o seu papel permite. Não pode correr os comandos que trabalham na própria base de dados, nem registar o trabalho em nome de outra pessoa. Cada comando que corre fica no registo Audit com a sua conta e o nome da chave. A página do site **Início de sessão do CLI e chaves de acesso** mostra como um programa usa a chave. Estes passos não foram verificados no ecrã. As etiquetas vêm dos textos do Studio.
+Dê à IA a chave e o endereço do servidor. Só pode correr os comandos que o seu papel permite. Não pode correr os comandos que trabalham na própria base de dados, nem registar o trabalho em nome de outra pessoa. Cada comando que corre fica no registo Auditoria com a sua conta e o nome da chave. A página do site **Início de sessão do CLI e chaves de acesso** mostra como um programa usa a chave. Estes passos não foram verificados no ecrã. As etiquetas vêm dos textos do Studio.
 
 A mesma chave serve também para uma aplicação de IA que fala com o OpenLDR através do MCP, no endereço `/api/mcp` do servidor. A página do site **Acesso de IA com MCP** mostra como a configurar.
 
@@ -278,7 +278,7 @@ Os locais vêm do registo de unidades, por isso são escolhidos, nunca escritos.
 
 Um utilizador limitado perde estas permissões, seja qual for a sua função: relatórios, pacientes, consultas, exportações, fluxos de trabalho, conectores, auditoria, atividade, correções retidas, o registo de unidades e a sincronização. Não pode criar nem editar painéis, e um widget escrito em SQL mostra **Não disponível com o seu limite de dados**. Mantém os formulários. Num formulário, o limite decide a unidade que pode indicar e os registos que vê. Leia [Formulários](/docs/forms). O limite não cobre a pesquisa de pacientes dentro de um formulário. Nos pacientes, perde **Ver o índice de pacientes** (`patients.view`), **Ver identificadores de pacientes** (`patients.view_identifiers`) e **Gerir o índice de pacientes** (`patients.manage`). Mantém **Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, quando a sua função lha dá. Uma página de plugin, como uma página de laboratório, pode então encontrar um paciente nas suas próprias unidades, por um identificador exato, ou pelo nome com a data de nascimento completa. Não pode percorrer a lista de pacientes. Leia [Funções](/docs/roles).
 
-## Usar Users num telemóvel
+## Usar Utilizadores num telemóvel
 
 Use o mesmo diretório e painel de conta no telemóvel. Colunas largas podem exigir deslocamento horizontal.
 
@@ -290,9 +290,9 @@ Pesquise por nome de utilizador, nome ou email.
 
 ### 2. Abrir a conta
 
-Selecione a linha. Desloque o painel User para ler o perfil e o papel. Selecione **Fechar** no canto superior direito para voltar.
+Selecione a linha. Desloque o painel Utilizador para ler o perfil e o papel. Selecione **Fechar** no canto superior direito para voltar.
 
-![O painel User usa a largura do telemóvel. Desloque para ler os campos do perfil.](users-guide-phone-profile.png)
+![O painel Utilizador usa a largura do telemóvel. Desloque para ler os campos do perfil.](users-guide-phone-profile.png)
 
 ## Enviar email de reposição quando o correio está configurado
 
@@ -304,19 +304,19 @@ Use uma instalação de teste e um operador fictício. Siga as tarefas com o seu
 
 ## Limites
 
-Users não permite eliminar contas. Desative o acesso quando uma conta já não deve entrar. Os campos abaixo de Role dependem do formulário Users publicado. O OpenLDR não configura aqui o envio de email do fornecedor.
+Utilizadores não permite eliminar contas. Desative o acesso quando uma conta já não deve entrar. Os campos abaixo de Função dependem do formulário Utilizadores publicado. O OpenLDR não configura aqui o envio de email do fornecedor.
 
-Uma chave só é mostrada uma vez, quando a cria. O Studio não guarda nenhuma cópia. Uma data de expiração significa o fim desse dia no fuso horário do seu navegador. Numa instalação Keycloak ou OIDC, dê os papéis à conta da IA aqui, em Users. Desativar a conta só no fornecedor de identidade não bloqueia as suas chaves. Desative-a aqui, ou revogue a chave.
+Uma chave só é mostrada uma vez, quando a cria. O Studio não guarda nenhuma cópia. Uma data de expiração significa o fim desse dia no fuso horário do seu navegador. Numa instalação Keycloak ou OIDC, dê os papéis à conta da IA aqui, em Utilizadores. Desativar a conta só no fornecedor de identidade não bloqueia as suas chaves. Desative-a aqui, ou revogue a chave.
 
 ## Resolução de problemas
 
-**New user ou as ações de palavra-passe não aparecem.** Leia o aviso acima do diretório. Peça ao administrador do fornecedor de identidade para configurar a administração de contas.
+**Novo utilizador ou as ações de palavra-passe não aparecem.** Leia o aviso acima do diretório. Peça ao administrador do fornecedor de identidade para configurar a administração de contas.
 
-**A conta desaparece após mudar o estado.** Mude Status para Active, Disabled ou All statuses para a encontrar.
+**A conta desaparece após mudar o estado.** Mude Estado para Ativo, Desativado ou Todos os estados para a encontrar.
 
 **A conta foi guardada, mas a atribuição do papel falhou.** Mantenha o painel aberto, escolha um papel válido e guarde novamente. Não retire a última pessoa capaz de gerir papéis.
 
-**Chaves de acesso não aparece nos pontos da linha.** Exige Manage users. Peça a um administrador.
+**Chaves de acesso não aparece nos pontos da linha.** Exige Gerir utilizadores. Peça a um administrador.
 
 **O botão de cópia não copia.** Por HTTP simples noutro endereço, o navegador pode bloquear a cópia. Selecione a chave em **Chave** e copie-a à mão.
 

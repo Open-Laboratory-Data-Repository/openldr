@@ -2,43 +2,43 @@
 
 Dê nomes, códigos e localizações consistentes às unidades dos seus dados. Adicione unidades, importe um registo e ligue os códigos recebidos às unidades certas.
 
-**Esta configuração é opcional.** O OpenLDR pode receber e processar dados antes de configurar Facilities. Recomendamos completar a configuração durante a utilização do sistema para identificar as unidades nos relatórios.
+**Esta configuração é opcional.** O OpenLDR pode receber e processar dados antes de configurar Unidades. Recomendamos completar a configuração durante a utilização do sistema para identificar as unidades nos relatórios.
 
-**Registo** contém as unidades adicionadas ou importadas. **Observed** contém os códigos recebidos e mostra a unidade correspondente. Adicionar uma unidade e ligar um código recebido são tarefas distintas.
+**Registo** contém as unidades adicionadas ou importadas. **Observadas** contém os códigos recebidos e mostra a unidade correspondente. Adicionar uma unidade e ligar um código recebido são tarefas distintas.
 
 Um **registo** é uma lista mantida por uma organização, como um diretório nacional ou a lista da sua organização. **System** seleciona esse registo. O URI e o **Facility code** identificam a unidade em conjunto.
 
 Use o seu próprio registo, os seus dados e ficheiros. As capturas mostram unidades fictícias. Não precisa de dados de exemplo. Os [ficheiros de prática opcionais](#pratica-opcional-com-dados-ficticios) estão no fim.
 
-A consulta exige **Ver unidades**. Adicionar, editar, importar e ligar exige **Gerir unidades**. Add e Edit também exigem um formulário publicado destinado a Facilities. Esse formulário define os campos e as indicações obrigatórias.
+A consulta exige **Ver unidades**. Adicionar, editar, importar e ligar exige **Gerir unidades**. Adicionar e Editar também exigem um formulário publicado destinado a Unidades. Esse formulário define os campos e as indicações obrigatórias.
 
 ## Registar a origem da lista de unidades
 
 Faça isto uma vez por registo. Se o registo já aparece em **System** ou **Registo nacional**, use-o e passe esta tarefa. Não crie outra origem para o mesmo registo.
 
-### 1. Abrir Facilities
+### 1. Abrir Unidades
 
 Selecione **Unidades** no menu principal à esquerda.
 
-![Captura do Studio: Abrir Facilities](facilities-guide-open-facilities.png)
+![Captura do Studio: Abrir Unidades](facilities-guide-open-facilities.png)
 
-### 2. Abrir Import facilities
+### 2. Abrir Importar unidades
 
 Em **Registo**, abra os pontos à direita dos separadores e selecione **Importar unidades**.
 
-![Captura do Studio: Abrir Import facilities](facilities-guide-source-actions.png)
+![Captura do Studio: Abrir Importar unidades](facilities-guide-source-actions.png)
 
-![Captura do Studio: Abrir Import facilities](facilities-guide-source-import.png)
+![Captura do Studio: Abrir Importar unidades](facilities-guide-source-import.png)
 
-### 3. Escolher Register a source
+### 3. Escolher Registar uma fonte
 
 Selecione **Registar uma fonte**. Pode registar a origem antes de escolher um ficheiro. Quando já existem origens, esta ação está no menu do painel de importação.
 
-![Captura do Studio: Escolher Register a source](facilities-guide-register-source-button.png)
+![Captura do Studio: Escolher Registar uma fonte](facilities-guide-register-source-button.png)
 
-![Captura do Studio: Escolher Register a source](facilities-guide-register-existing-actions.png)
+![Captura do Studio: Escolher Registar uma fonte](facilities-guide-register-existing-actions.png)
 
-![Captura do Studio: Escolher Register a source](facilities-guide-register-existing-menu.png)
+![Captura do Studio: Escolher Registar uma fonte](facilities-guide-register-existing-menu.png)
 
 ### 4. Introduzir o URI permanente do registo
 
@@ -48,19 +48,19 @@ Em **URI canónico**, use o identificador fornecido pela organização responsá
 
 ### 5. Introduzir o nome
 
-Em **Display name**, introduza o nome que as pessoas devem escolher. O exemplo usa `Example facility register`.
+Em **Nome de exibição**, introduza o nome que as pessoas devem escolher. O exemplo usa `Example facility register`.
 
 ![Captura do Studio: Introduzir o nome](facilities-guide-register-name.png)
 
 ### 6. Introduzir um código curto
 
-Em **Código**, introduza um identificador curto para o registo. O exemplo usa `EXAMPLE`. Version, jurisdiction e contact são opcionais.
+Em **Código**, introduza um identificador curto para o registo. O exemplo usa `EXAMPLE`. Versão, jurisdiction e contact são opcionais.
 
 ![Captura do Studio: Introduzir um código curto](facilities-guide-register-code.png)
 
 ### 7. Registar a origem
 
-Abra o menu deste painel e selecione **Register**.
+Abra o menu deste painel e selecione **Registar**.
 
 ![Captura do Studio: Registar a origem](facilities-guide-register-actions.png)
 
@@ -80,13 +80,13 @@ Selecione **Fechar** no canto superior direito. Para importar um ficheiro, mante
 
 Adicione manualmente quando precisa de introduzir um único local. Os passos seguintes usam o formulário publicado nesta instalação. Preencha os campos obrigatórios do seu formulário.
 
-### 1. Escolher Add facility
+### 1. Escolher Adicionar unidade
 
 Em **Registo**, abra o menu da página e selecione **Adicionar unidade**.
 
-![Captura do Studio: Escolher Add facility](facilities-guide-add-actions.png)
+![Captura do Studio: Escolher Adicionar unidade](facilities-guide-add-actions.png)
 
-![Captura do Studio: Escolher Add facility](facilities-guide-add-menu.png)
+![Captura do Studio: Escolher Adicionar unidade](facilities-guide-add-menu.png)
 
 ### 2. Escolher System
 
@@ -124,11 +124,11 @@ Este formulário também exige **District**. Preencha o distrito da unidade. Com
 
 ![Captura do Studio: Introduzir District e outras localizações obrigatórias](facilities-guide-add-district.png)
 
-**Continue abaixo:** a ficha continua aberta em New facility. Ainda não foi guardada.
+**Continuar abaixo:** a ficha continua aberta em Nova unidade. Ainda não foi guardada.
 
 ## Completar e guardar a unidade
 
-Continue no painel **Nova unidade** aberto. Escolha o estado e o tipo na terminologia configurada e guarde.
+Continuar no painel **Nova unidade** aberto. Escolha o estado e o tipo na terminologia configurada e guarde.
 
 ### 1. Escolher Status
 
@@ -148,15 +148,15 @@ Selecione os pontos abaixo do título do painel, perto do canto superior direito
 
 ![Captura do Studio: Abrir o menu do painel](facilities-guide-add-sheet-actions.png)
 
-### 4. Escolher Create
+### 4. Escolher Criar
 
 Selecione **Criar**. Se o formulário indicar campos em falta, preencha-os e tente novamente.
 
-![Captura do Studio: Escolher Create](facilities-guide-add-create.png)
+![Captura do Studio: Escolher Criar](facilities-guide-add-create.png)
 
-**Resultado esperado:** o painel fecha e Registry volta a carregar. A unidade aparece com código, nome e origem. Se um filtro a esconder, pesquise pelo código.
+**Resultado esperado:** o painel fecha e Registo volta a carregar. A unidade aparece com código, nome e origem. Se um filtro a esconder, pesquise pelo código.
 
-![Captura do Studio: Escolher Create](facilities-guide-add-result.png)
+![Captura do Studio: Escolher Criar](facilities-guide-add-result.png)
 
 ## Encontrar e alterar uma unidade
 
@@ -186,19 +186,19 @@ Selecione os pontos abaixo do título do painel.
 
 ![Captura do Studio: Abrir o menu do painel](facilities-guide-edit-actions.png)
 
-### 5. Escolher Save
+### 5. Escolher Guardar
 
-Selecione **Guardar**. As fichas existentes usam Save; as novas usam Create.
+Selecione **Guardar**. As fichas existentes usam Guardar; as novas usam Criar.
 
-![Captura do Studio: Escolher Save](facilities-guide-edit-save.png)
+![Captura do Studio: Escolher Guardar](facilities-guide-edit-save.png)
 
-**Resultado esperado:** Registry mostra as alterações. O exemplo mantém o código. System e Facility code também podem ser corrigidos. Não elimine a ficha apenas para corrigir o código.
+**Resultado esperado:** Registo mostra as alterações. O exemplo mantém o código. System e Facility code também podem ser corrigidos. Não elimine a ficha apenas para corrigir o código.
 
-![Captura do Studio: Escolher Save](facilities-guide-edit-result.png)
+![Captura do Studio: Escolher Guardar](facilities-guide-edit-result.png)
 
 ## Consultar as alterações
 
-History mostra as alterações de uma unidade, com a data e o autor. Pode consultar sem alterar a ficha.
+Histórico mostra as alterações de uma unidade, com a data e o autor. Pode consultar sem alterar a ficha.
 
 ### 1. Abrir o menu da linha
 
@@ -206,21 +206,21 @@ Selecione os pontos à direita da linha da unidade.
 
 ![Captura do Studio: Abrir o menu da linha](facilities-guide-history-row-actions.png)
 
-### 2. Escolher History
+### 2. Escolher Histórico
 
 Selecione **Histórico**.
 
-![Captura do Studio: Escolher History](facilities-guide-history-menu.png)
+![Captura do Studio: Escolher Histórico](facilities-guide-history-menu.png)
 
-**Resultado esperado:** Facility history mostra primeiro as alterações mais recentes. O exemplo mostra a alteração do nome e a criação inicial.
+**Resultado esperado:** Histórico da unidade mostra primeiro as alterações mais recentes. O exemplo mostra a alteração do nome e a criação inicial.
 
-![Captura do Studio: Escolher History](facilities-guide-history-result.png)
+![Captura do Studio: Escolher Histórico](facilities-guide-history-result.png)
 
-### 3. Fechar History
+### 3. Fechar Histórico
 
-Selecione **Fechar** no canto superior direito para regressar a Registry.
+Selecione **Fechar** no canto superior direito para regressar a Registo.
 
-![Captura do Studio: Fechar History](facilities-guide-history-close.png)
+![Captura do Studio: Fechar Histórico](facilities-guide-history-close.png)
 
 ## Escolher o ficheiro do registo
 
@@ -228,29 +228,29 @@ Importe uma lista existente em CSV, JSON Lines ou Excel `.xlsx`. Precisa de uma 
 
 Use a origem registada que detém os códigos deste ficheiro. Os requisitos do formulário manual não definem as colunas obrigatórias da importação.
 
-### 1. Abrir Import facilities
+### 1. Abrir Importar unidades
 
-Em Registry, abra o menu da página e selecione **Importar unidades**.
+Em Registo, abra o menu da página e selecione **Importar unidades**.
 
-![Captura do Studio: Abrir Import facilities](facilities-guide-import-actions.png)
+![Captura do Studio: Abrir Importar unidades](facilities-guide-import-actions.png)
 
-![Captura do Studio: Abrir Import facilities](facilities-guide-import-menu.png)
+![Captura do Studio: Abrir Importar unidades](facilities-guide-import-menu.png)
 
 Há exemplos para importar em [examples/facilities](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/facilities).
 
 ### 2. Escolher o ficheiro
 
-Selecione a área File e escolha o seu ficheiro. O nome aparece em Source. O formato acompanha o ficheiro escolhido.
+Selecione a área Ficheiro e escolha o seu ficheiro. O nome aparece em Origem. O formato acompanha o ficheiro escolhido.
 
 ![Captura do Studio: Escolher o ficheiro](facilities-guide-import-file.png)
 
 ![Captura do Studio: Escolher o ficheiro](facilities-guide-import-format.png)
 
-### 3. Escolher National system
+### 3. Escolher Registo nacional
 
 Selecione a origem registada deste ficheiro. Se faltar, [registe a origem](#registar-a-origem-da-lista-de-unidades) primeiro.
 
-![Captura do Studio: Escolher National system](facilities-guide-import-register-step-3.png)
+![Captura do Studio: Escolher Registo nacional](facilities-guide-import-register-step-3.png)
 
 ### 4. Indicar se é uma versão completa
 
@@ -258,15 +258,15 @@ Marque **Este ficheiro é uma publicação completa** apenas se o ficheiro cont�
 
 ![Captura do Studio: Indicar se é uma versão completa](facilities-guide-import-complete-release.png)
 
-### 5. Continuar para Mapping
+### 5. Continuar para Mapeamento
 
-Selecione **Continuar**. O ficheiro é enviado e guardado e abre Mapping. Ainda não foi importada nenhuma unidade.
+Selecione **Continuar**. O ficheiro é enviado e guardado e abre Mapeamento. Ainda não foi importada nenhuma unidade.
 
-![Captura do Studio: Continuar para Mapping](facilities-guide-import-continue.png)
+![Captura do Studio: Continuar para Mapeamento](facilities-guide-import-continue.png)
 
 ## Associar colunas e valores fixos
 
-Mapping liga os cabeçalhos do ficheiro aos campos do OpenLDR. Verifique as sugestões para código e nome e decida como tratar as restantes colunas.
+Mapeamento liga os cabeçalhos do ficheiro aos campos do OpenLDR. Verifique as sugestões para código e nome e decida como tratar as restantes colunas.
 
 ### 1. Verificar as colunas obrigatórias
 
@@ -304,11 +304,11 @@ Em **Linhas alteradas desde esta pré-visualização**, escolha ignorar essas li
 
 ### 6. Validar o ficheiro
 
-Selecione **Validar tudo**. A verificação decorre em segundo plano e depois abre Review. Corrija qualquer associação obrigatória em falta antes de continuar.
+Selecione **Validar tudo**. A verificação decorre em segundo plano e depois abre Revisão. Corrija qualquer associação obrigatória em falta antes de continuar.
 
 ![Captura do Studio: Validar o ficheiro](facilities-guide-map-validate.png)
 
-**Resultado esperado:** Review descreve os efeitos do ficheiro e das associações atuais. Se houver valores sem associação canónica, defina-os como abaixo.
+**Resultado esperado:** Revisão descreve os efeitos do ficheiro e das associações atuais. Se houver valores sem associação canónica, defina-os como abaixo.
 
 ![Captura do Studio: Validar o ficheiro](facilities-guide-review-unmapped.png)
 
@@ -316,11 +316,11 @@ Selecione **Validar tudo**. A verificação decorre em segundo plano e depois ab
 
 O ficheiro pode usar palavras diferentes da terminologia configurada. Associe-as aos valores pretendidos. O exemplo usa Operating e Closed como estados.
 
-### 1. Regressar a Mapping
+### 1. Regressar a Mapeamento
 
-Em Review, selecione **Mapear estes valores**. As opções aparecem abaixo da coluna correspondente em Mapping.
+Em Revisão, selecione **Mapear estes valores**. As opções aparecem abaixo da coluna correspondente em Mapeamento.
 
-![Captura do Studio: Regressar a Mapping](facilities-guide-review-map-values.png)
+![Captura do Studio: Regressar a Mapeamento](facilities-guide-review-map-values.png)
 
 ### 2. Definir o significado de Operating
 
@@ -340,7 +340,7 @@ Selecione **Validar tudo**. As decisões ficam guardadas para este registo e o f
 
 ![Captura do Studio: Verificar novamente](facilities-guide-map-revalidate.png)
 
-**Resultado esperado:** Review reflete as novas decisões. Neste exemplo, desaparece o aviso de estado sem associação.
+**Resultado esperado:** Revisão reflete as novas decisões. Neste exemplo, desaparece o aviso de estado sem associação.
 
 ## Rever e aplicar a importação
 
@@ -348,7 +348,7 @@ Leia as alterações previstas antes de as aplicar. Um ficheiro pode criar linha
 
 ### 1. Ler o resumo
 
-Verifique os números de linhas novas, alteradas, inalteradas e ignoradas, além dos avisos. Se necessário, volte a Mapping e valide novamente. Review apresenta as decisões sem as editar.
+Verifique os números de linhas novas, alteradas, inalteradas e ignoradas, além dos avisos. Se necessário, volte a Mapeamento e valide novamente. Revisão apresenta as decisões sem as editar.
 
 ![Captura do Studio: Ler o resumo](facilities-guide-review-summary.png)
 
@@ -358,25 +358,25 @@ Selecione **Confirmar importação**. Aguarde o painel de conclusão.
 
 ![Captura do Studio: Confirmar a importação revista](facilities-guide-import-confirm.png)
 
-**Resultado esperado:** Import complete indica as criações, atualizações e linhas inalteradas ou ignoradas.
+**Resultado esperado:** Importação concluída indica as criações, atualizações e linhas inalteradas ou ignoradas.
 
 ![Captura do Studio: Confirmar a importação revista](facilities-guide-import-complete.png)
 
-### 3. Regressar a Registry
+### 3. Regressar a Registo
 
 Selecione **Fechar** no canto superior direito. O registo volta a carregar com as unidades importadas.
 
-![Captura do Studio: Regressar a Registry](facilities-guide-import-close.png)
+![Captura do Studio: Regressar a Registo](facilities-guide-import-close.png)
 
-![Captura do Studio: Regressar a Registry](facilities-guide-import-result.png)
+![Captura do Studio: Regressar a Registo](facilities-guide-import-result.png)
 
 ## Atualizar um registo existente
 
-Quando chegar a próxima versão do ficheiro, repita a importação com o mesmo National system. O registo e o código identificam as linhas existentes. Não precisa de recriar essas unidades manualmente.
+Quando chegar a próxima versão do ficheiro, repita a importação com o mesmo Registo nacional. O registo e o código identificam as linhas existentes. Não precisa de recriar essas unidades manualmente.
 
 ### 1. Reutilizar a origem registada
 
-Escolha o mesmo registo na nova importação e repita Source e Mapping. Verifique novamente as colunas.
+Escolha o mesmo registo na nova importação e repita Origem e Mapeamento. Verifique novamente as colunas.
 
 ![Captura do Studio: Reutilizar a origem registada](facilities-guide-import-register-step-1.png)
 
@@ -398,23 +398,23 @@ Selecione **Confirmar importação** quando o resumo corresponde à sua intenç�
 
 ## Ligar códigos recebidos que correspondem ao registo
 
-Faça esta tarefa após a chegada dos dados laboratoriais. Observed lista os códigos recebidos. Se estiver vazio, pode criar Registry agora e regressar após a chegada do fluxo habitual.
+Faça esta tarefa após a chegada dos dados laboratoriais. Observadas lista os códigos recebidos. Se estiver vazio, pode criar Registo agora e regressar após a chegada do fluxo habitual.
 
 A correspondência exata liga um código recebido à unidade com o mesmo código no registo escolhido. As associações existentes são mantidas.
 
-### 1. Abrir Observed
+### 1. Abrir Observadas
 
-Selecione **Observed** ao lado de Registry.
+Selecione **Observadas** ao lado de Registo.
 
-![Captura do Studio: Abrir Observed](facilities-guide-observed-tab.png)
+![Captura do Studio: Abrir Observadas](facilities-guide-observed-tab.png)
 
-### 2. Escolher Link matching codes
+### 2. Escolher Ligar códigos correspondentes
 
-Abra o menu da página Observed e selecione **Ligar códigos correspondentes**.
+Abra o menu da página Observadas e selecione **Ligar códigos correspondentes**.
 
-![Captura do Studio: Escolher Link matching codes](facilities-guide-observed-actions.png)
+![Captura do Studio: Escolher Ligar códigos correspondentes](facilities-guide-observed-actions.png)
 
-![Captura do Studio: Escolher Link matching codes](facilities-guide-matching-menu.png)
+![Captura do Studio: Escolher Ligar códigos correspondentes](facilities-guide-matching-menu.png)
 
 ### 3. Escolher o registo
 
@@ -428,11 +428,11 @@ Confira os números e nomes. O exemplo tem três códigos para ligar e um sem co
 
 ![Captura do Studio: Ler as correspondências propostas](facilities-guide-matching-preview.png)
 
-### 5. Abrir Link actions
+### 5. Abrir Ações de ligação
 
 Selecione os pontos no canto superior direito deste painel.
 
-![Captura do Studio: Abrir Link actions](facilities-guide-matching-actions.png)
+![Captura do Studio: Abrir Ações de ligação](facilities-guide-matching-actions.png)
 
 ### 6. Aplicar as correspondências
 
@@ -440,21 +440,21 @@ Selecione **Link N codes**, sendo N o número da sua pré-visualização. O exem
 
 ![Captura do Studio: Aplicar as correspondências](facilities-guide-matching-apply.png)
 
-**Resultado esperado:** os códigos correspondentes mostram a unidade em Resolves to. Report facilities pode mostrar Updating durante a reconstrução das ligações dos relatórios e depois Current.
+**Resultado esperado:** os códigos correspondentes mostram a unidade em Resolve para. Report facilities pode mostrar A atualizar durante a reconstrução das ligações dos relatórios e depois Atual.
 
 ![Captura do Studio: Aplicar as correspondências](facilities-guide-matching-result.png)
 
 ## Ligar um código diferente usado pela origem
 
-Use esta tarefa quando uma origem usa outro código para a mesma unidade física. Escolha a ficha Registry que a representa. O exemplo liga EXTERNAL-CLINIC à clínica norte existente.
+Use esta tarefa quando uma origem usa outro código para a mesma unidade física. Escolha a ficha Registo que a representa. O exemplo liga EXTERNAL-CLINIC à clínica norte existente.
 
-### 1. Escolher Map na linha recebida
+### 1. Escolher Associar na linha recebida
 
-Abra o menu dessa linha e selecione **Associar**. Uma linha já associada oferece Edit mapping.
+Abra o menu dessa linha e selecione **Associar**. Uma linha já associada oferece Editar associação.
 
-![Captura do Studio: Escolher Map na linha recebida](facilities-guide-mapping-row-actions.png)
+![Captura do Studio: Escolher Associar na linha recebida](facilities-guide-mapping-row-actions.png)
 
-![Captura do Studio: Escolher Map na linha recebida](facilities-guide-mapping-menu.png)
+![Captura do Studio: Escolher Associar na linha recebida](facilities-guide-mapping-menu.png)
 
 ### 2. Pesquisar a unidade de destino
 
@@ -480,31 +480,31 @@ Selecione os pontos no canto superior direito do painel de associação.
 
 ![Captura do Studio: Abrir o menu da associação](facilities-guide-mapping-sheet-actions.png)
 
-### 6. Escolher Create
+### 6. Escolher Criar
 
-Selecione **Criar** para a nova associação. Uma associação existente usa Save.
+Selecione **Criar** para a nova associação. Uma associação existente usa Guardar.
 
-![Captura do Studio: Escolher Create](facilities-guide-mapping-create.png)
+![Captura do Studio: Escolher Criar](facilities-guide-mapping-create.png)
 
-**Resultado esperado:** Resolves to mostra a unidade escolhida junto do código diferente da origem.
+**Resultado esperado:** Resolve para mostra a unidade escolhida junto do código diferente da origem.
 
-![Captura do Studio: Escolher Create](facilities-guide-mapping-result.png)
+![Captura do Studio: Escolher Criar](facilities-guide-mapping-result.png)
 
-## Usar Facilities num telemóvel
+## Usar Unidades num telemóvel
 
-As tarefas Registry e Observed continuam disponíveis no telemóvel. O cabeçalho muda de linha para deixar espaço ao estado dos relatórios.
+As tarefas Registo e Observadas continuam disponíveis no telemóvel. O cabeçalho muda de linha para deixar espaço ao estado dos relatórios.
 
-### 1. Escolher Registry
+### 1. Escolher Registo
 
 Selecione **Registo** no topo para consultar a lista de unidades.
 
-![Captura do Studio: Escolher Registry](facilities-guide-phone-registry.png)
+![Captura do Studio: Escolher Registo](facilities-guide-phone-registry.png)
 
-### 2. Escolher Observed
+### 2. Escolher Observadas
 
-Selecione **Observed** para consultar os códigos recebidos.
+Selecione **Observadas** para consultar os códigos recebidos.
 
-![Captura do Studio: Escolher Observed](facilities-guide-phone-observed.png)
+![Captura do Studio: Escolher Observadas](facilities-guide-phone-observed.png)
 
 ### 3. Abrir o menu desse separador
 
@@ -544,13 +544,13 @@ cd ~/Downloads/openldr_ce
 pnpm openldr ingest data/example-observed-data.json
 ```
 
-Estas pastas são exemplos. Substitua-as pela pasta real, como explicado em Start here. Regresse a Observed após a importação e siga as tarefas de ligação.
+Estas pastas são exemplos. Substitua-as pela pasta real, como explicado em Start here. Regresse a Observadas após a importação e siga as tarefas de ligação.
 
 ## Resolução de problemas
 
-### Create indica campos obrigatórios
+### Criar indica campos obrigatórios
 
-Preencha os campos assinalados. Num campo de terminologia, selecione um resultado em vez de deixar apenas o texto da pesquisa. Escolha Create novamente.
+Preencha os campos assinalados. Num campo de terminologia, selecione um resultado em vez de deixar apenas o texto da pesquisa. Escolha Criar novamente.
 
 ![Captura do Studio: Resolução de problemas](facilities-guide-required-error.png)
 
@@ -568,13 +568,13 @@ Associe a coluna de códigos a `national_code` e a de nomes a `name`, ou forneç
 
 ![Captura do Studio: Resolução de problemas](facilities-guide-missing-code-fix.png)
 
-### Um código recebido ainda indica Not mapped
+### Um código recebido ainda indica Não associada
 
-Importar um registo não liga os códigos recebidos. Use Link matching codes para códigos exatos ou Map na linha quando a origem usa um código diferente.
+Importar um registo não liga os códigos recebidos. Use Ligar códigos correspondentes para códigos exatos ou Associar na linha quando a origem usa um código diferente.
 
-### Add ou Edit está indisponível
+### Adicionar ou Editar está indisponível
 
-Estas ações exigem Manage facilities e um formulário publicado destinado a Facilities. A página indica o formulário em falta. Abra Forms para o publicar ou corrigir. A importação de um registo não exige esse formulário.
+Estas ações exigem Gerir unidades e um formulário publicado destinado a Unidades. A página indica o formulário em falta. Abra Formulários para o publicar ou corrigir. A importação de um registo não exige esse formulário.
 
 ### Uma unidade guardada não aparece na lista visível
 
@@ -582,13 +582,13 @@ A pesquisa, os filtros e a página continuam aplicados após guardar. Pesquise p
 
 ## Distinguir estas operações
 
-A introdução manual segue o formulário Facilities publicado. As importações usam as associações de colunas. Uma origem de registo, uma unidade Registry e uma associação de código Observed são registos distintos.
+A introdução manual segue o formulário Unidades publicado. As importações usam as associações de colunas. Uma origem de registo, uma unidade Registo e uma associação de código Observadas são registos distintos.
 
-Um ficheiro parcial não avalia as unidades ausentes. Marque uma versão completa apenas para o registo inteiro e leia as decisões adicionais em Mapping e o resultado em Review.
+Um ficheiro parcial não avalia as unidades ausentes. Marque uma versão completa apenas para o registo inteiro e leia as decisões adicionais em Mapeamento e o resultado em Revisão.
 
 ## Guias relacionados
 
-[Terminology](/docs/terminology) explica as listas e os códigos. [Start here](/docs/start-here) explica a CLI. Uma unidade também pode ser adicionada ou alterada na linha de comandos com `openldr facilities add` e `facilities set`. A página da CLI no site descreve-os. [Dashboards](/docs/dashboard) trata de gráficos e prática opcional. [Your preferences](/docs/user-preferences) trata das definições pessoais.
+[Terminologia](/docs/terminology) explica as listas e os códigos. [Start here](/docs/start-here) explica a CLI. Uma unidade também pode ser adicionada ou alterada na linha de comandos com `openldr facilities add` e `facilities set`. A página da CLI no site descreve-os. [Dashboards](/docs/dashboard) trata de gráficos e prática opcional. [Your preferences](/docs/user-preferences) trata das definições pessoais.
 
 ## Quando uma importação de registo é interrompida
 

@@ -12,7 +12,7 @@ Use um plugin já instalado pela sua organização. As capturas usam o Reference
 
 Um plugin tem de declarar um cartão antes de este aparecer. O conteúdo vem do plugin.
 
-### 1. Abrir Dashboard
+### 1. Abrir Painel
 
 Leia o cartão por baixo dos widgets. Os cartões aparecem fora do editor normal de widgets. Não pode movê-los nem redimensioná-los nesse editor.
 
@@ -24,11 +24,11 @@ Leia o cartão por baixo dos widgets. Os cartões aparecem fora do editor normal
 
 Um painel só está disponível quando um plugin ativo o declara e tem acesso a esse plugin.
 
-### 1. Abrir Side panels
+### 1. Abrir Painéis laterais
 
 Selecione **Painéis laterais** junto do sino de notificações. O botão aparece apenas quando existe um painel disponível.
 
-![Side panels aparece quando um plugin disponível declara um painel.](plugin-sites-guide-panel-button.png)
+![Painéis laterais aparece quando um plugin disponível declara um painel.](plugin-sites-guide-panel-button.png)
 
 ### 2. Escolher um painel
 
@@ -44,7 +44,7 @@ O painel abre à direita. No computador, a página principal continua disponíve
 
 ### 4. Mudar para outra página
 
-Escolha outra página no menu principal. O painel permanece aberto com o conteúdo atual. O exemplo muda para Forms.
+Escolha outra página no menu principal. O painel permanece aberto com o conteúdo atual. O exemplo muda para Formulários.
 
 ![O painel permanece aberto enquanto muda de página.](plugin-sites-guide-navigate.png)
 
@@ -52,25 +52,25 @@ Escolha outra página no menu principal. O painel permanece aberto com o conteú
 
 Selecione **Fechar** no canto superior direito do painel.
 
-![Close devolve o espaço à página principal.](plugin-sites-guide-close.png)
+![Fechar devolve o espaço à página principal.](plugin-sites-guide-close.png)
 
 **Resultado esperado:** fechar devolve o espaço à página principal. Terminar sessão ou desativar o plugin ou o painel também o fecha.
 
 ## Ocultar um cartão ou painel
 
-Estes interruptores aplicam-se a todo o laboratório. Cada alteração guarda imediatamente. Não existe uma ação Save separada.
+Estes interruptores aplicam-se a todo o laboratório. Cada alteração guarda imediatamente. Não existe uma ação Guardar separada.
 
 ### 1. Abrir Marketplace
 
-Abra **Settings** e depois **Marketplace**.
+Abra **Definições** e depois **Marketplace**.
 
-![Abrir Settings e depois Marketplace.](plugin-sites-guide-marketplace.png)
+![Abrir Definições e depois Marketplace.](plugin-sites-guide-marketplace.png)
 
-### 2. Escolher Installed
+### 2. Escolher Instalados
 
-Use o separador **Installed**.
+Use o separador **Instalados**.
 
-![Escolher Installed para encontrar o plugin.](plugin-sites-guide-installed.png)
+![Escolher Instalados para encontrar o plugin.](plugin-sites-guide-installed.png)
 
 ### 3. Abrir o plugin
 
@@ -84,21 +84,21 @@ Selecione os pontos nos detalhes do plugin.
 
 ![Abrir os pontos nos detalhes do plugin.](plugin-sites-guide-actions.png)
 
-### 5. Escolher Places
+### 5. Escolher Locais
 
 Selecione **Locais**. Esta ação aparece apenas quando o plugin declara um cartão ou painel.
 
-![Places aparece apenas para um plugin que declara um cartão ou painel.](plugin-sites-guide-places.png)
+![Locais aparece apenas para um plugin que declara um cartão ou painel.](plugin-sites-guide-places.png)
 
-### 6. Alterar Dashboard card
+### 6. Alterar Cartão do painel
 
 Desligue **Cartão do painel** para ocultar o cartão. Ligue para o repor.
 
-![Dashboard card guarda cada alteração imediatamente.](plugin-sites-guide-card-switch.png)
+![Cartão do painel guarda cada alteração imediatamente.](plugin-sites-guide-card-switch.png)
 
 ## Controlar o painel separadamente
 
-Continue em Places. Cada interruptor controla o respetivo local. Não desativa o plugin inteiro.
+Continue em Locais. Cada interruptor controla o respetivo local. Não desativa o plugin inteiro.
 
 ### 1. Verificar o estado guardado
 
@@ -106,19 +106,19 @@ Um interruptor desligado significa que o cartão está oculto. Uma falha ao guar
 
 ![O interruptor do cartão está agora desligado para todo o laboratório.](plugin-sites-guide-card-off.png)
 
-### 2. Alterar Side panel separadamente
+### 2. Alterar Painel lateral separadamente
 
 Desligue **Painel lateral** para ocultar o painel. Tem um interruptor separado.
 
-![Side panel pode ser alterado separadamente.](plugin-sites-guide-panel-switch.png)
+![Painel lateral pode ser alterado separadamente.](plugin-sites-guide-panel-switch.png)
 
 ### 3. Verificar o resultado
 
-Feche Places e regresse a Dashboard. O exemplo oculta os dois locais, mas Reference Plugin permanece no menu principal.
+Feche Locais e regresse a Painel. O exemplo oculta os dois locais, mas Reference Plugin permanece no menu principal.
 
 ![Os locais desativados desaparecem e a página do plugin continua disponível.](plugin-sites-guide-hidden.png)
 
-**Resultado esperado:** a página do plugin e as outras funções permanecem ativas. Cada alteração aparece em Audit como plugin.sites.update.
+**Resultado esperado:** a página do plugin e as outras funções permanecem ativas. Cada alteração aparece em Auditoria como plugin.sites.update.
 
 ## Usar um painel num telemóvel
 
@@ -126,9 +126,9 @@ No telemóvel, o painel cobre a página principal por baixo do cabeçalho da apl
 
 ### 1. Escolher o painel
 
-Abra Side panels no cabeçalho e escolha o painel.
+Abra Painéis laterais no cabeçalho e escolha o painel.
 
-![Usar Side panels no cabeçalho no telemóvel.](plugin-sites-guide-phone-menu.png)
+![Usar Painéis laterais no cabeçalho no telemóvel.](plugin-sites-guide-phone-menu.png)
 
 ### 2. Ler o painel
 
@@ -146,7 +146,7 @@ Selecione **Fechar** no canto superior direito do painel.
 
 ## Consultar ou alterar locais pela linha de comandos
 
-Leia [Começar aqui](/docs/start-here) para configurar a CLI. A partir de `openldr_ce`, use o identificador do plugin. `widget` designa Dashboard card e `panel` designa Side panel.
+Leia [Começar aqui](/docs/start-here) para configurar a CLI. A partir de `openldr_ce`, use o identificador do plugin. `widget` designa Cartão do painel e `panel` designa Painel lateral.
 
 ```shell
 pnpm openldr market sites <plugin-id>
@@ -160,17 +160,17 @@ pnpm openldr market sites <plugin-id> panel on
 
 Use o seu plugin instalado para o trabalho normal. Numa instalação de teste, o plugin de referência demonstra um cartão, um painel e uma página separada.
 
-Em **Marketplace**, abra **ui-reference** a partir de Default registry. A sua única permissão é Read and run reports. Instale-o e depois recarregue Studio. Dashboard mostra Reference card e Side panels oferece Reference panel. Está assinado pelo OpenLDR Reference Publisher e continua a ser apenas para uma instalação de teste.
+Em **Marketplace**, abra **ui-reference** a partir de Default registry. A sua única permissão é Ler e executar relatórios. Instale-o e depois recarregue Studio. Painel mostra Reference card e Painéis laterais oferece Reference panel. Está assinado pelo OpenLDR Reference Editor e continua a ser apenas para uma instalação de teste.
 
 A captura indica Drawn in: widget ou Drawn in: panel conforme o local. A nota de teste é fictícia. Remova-o depois com `openldr plugin remove ui-reference`.
 
 ## Resolução de problemas
 
-**Falta o botão Side panels.** Verifique que um plugin ativo e autorizado declara um painel e tem Side panel ligado.
+**Falta o botão Painéis laterais.** Verifique que um plugin ativo e autorizado declara um painel e tem Painel lateral ligado.
 
-**Falta a ação Places.** O plugin pode não declarar cartão ou painel. Places não acrescenta funções ao plugin.
+**Falta a ação Locais.** O plugin pode não declarar cartão ou painel. Locais não acrescenta funções ao plugin.
 
-**Falta o cartão.** Verifique Dashboard card em Places, o estado ativo do plugin e o acesso do seu papel.
+**Falta o cartão.** Verifique Cartão do painel em Locais, o estado ativo do plugin e o acesso do seu papel.
 
 **O exemplo de referência mantém as cores antigas.** Compile e reinstale o exemplo a partir da sua cópia atual e recarregue o Studio. Os pacotes instalados mantêm o HTML incluído no pacote.
 

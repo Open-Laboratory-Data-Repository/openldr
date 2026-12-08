@@ -1,26 +1,26 @@
 # Rôles
 
-Un rôle regroupe des capacités, les permissions pour des actions précises. Attribuez les rôles dans Users. Le panneau Users attribue un seul rôle par personne.
+Un rôle regroupe des capacités, les permissions pour des actions précises. Attribuez les rôles dans Utilisateurs. Le panneau Utilisateurs attribue un seul rôle par personne.
 
 Utilisez vos propres noms de rôles et besoins d'accès. Les images montrent un rôle temporaire Documentation reader dans une installation de test isolée. Aucune donnée d'entraînement n'est requise.
 
-View roles permet de consulter les rôles. Manage roles permet de les créer, modifier, supprimer ou attribuer. Ouvrir Users exige aussi View users. Créer ou modifier les identités exige Manage users. Administrator est verrouillé. Les autres rôles système sont modifiables mais ne peuvent pas être supprimés.
+Voir les rôles permet de consulter les rôles. Gérer les rôles permet de les créer, modifier, supprimer ou attribuer. Ouvrir Utilisateurs exige aussi Voir les utilisateurs. Créer ou modifier les identités exige Gérer les utilisateurs. Administrator est verrouillé. Les autres rôles système sont modifiables mais ne peuvent pas être supprimés.
 
-Pour l'installation et la CLI, lisez [Commencer ici](/docs/start-here). Ce guide couvre la page Roles.
+Pour l'installation et la CLI, lisez [Commencer ici](/docs/start-here). Ce guide couvre la page Rôles.
 
 ## Inspecter un rôle avant de modifier les accès
 
 Vérifiez ainsi les actions autorisées par un rôle existant.
 
-### 1. Ouvrir Settings et Roles
+### 1. Ouvrir Paramètres et Rôles
 
 Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Rôles**.
 
 ![Ouvrez votre menu utilisateur en bas à gauche.](roles-guide-open-user-menu.png)
 
-![Choisissez Settings dans votre menu utilisateur.](roles-guide-settings-menu.png)
+![Choisissez Paramètres dans votre menu utilisateur.](roles-guide-settings-menu.png)
 
-![Sélectionnez Roles dans la liste des sections de Settings.](roles-guide-roles-page.png)
+![Sélectionnez Rôles dans la liste des sections de Paramètres.](roles-guide-roles-page.png)
 
 ### 2. Ouvrir le rôle
 
@@ -42,15 +42,15 @@ Utilisez cette tâche si les rôles existants ne correspondent pas aux besoins d
 
 ### 1. Ouvrir les actions de la page
 
-Sélectionnez les points au-dessus de la table Roles.
+Sélectionnez les points au-dessus de la table Rôles.
 
-![Ouvrez le menu de points de Roles.](roles-guide-create-actions.png)
+![Ouvrez le menu de points de Rôles.](roles-guide-create-actions.png)
 
-### 2. Choisir Create role
+### 2. Choisir Créer un rôle
 
 Sélectionnez **Créer un rôle**.
 
-![Choisissez Create role.](roles-guide-create-menu.png)
+![Choisissez Créer un rôle.](roles-guide-create-menu.png)
 
 ### 3. Saisir le nom
 
@@ -78,7 +78,7 @@ Activez chaque permission nécessaire. Lisez la description près de chaque inte
 
 ### 7. Ouvrir les actions du panneau
 
-Sélectionnez les points en haut du panneau Create role.
+Sélectionnez les points en haut du panneau Créer un rôle.
 
 ![Ouvrez le menu de points du panneau de rôle.](roles-guide-sheet-actions.png)
 
@@ -86,9 +86,9 @@ Sélectionnez les points en haut du panneau Create role.
 
 Sélectionnez **Créer**.
 
-![Choisissez Create pour enregistrer le rôle.](roles-guide-create-save.png)
+![Choisissez Créer pour enregistrer le rôle.](roles-guide-create-save.png)
 
-**Résultat attendu :** le panneau se ferme et le rôle apparaît dans la liste. Le créer ne l'attribue à personne. Utilisez Users pour l'attribuer.
+**Résultat attendu :** le panneau se ferme et le rôle apparaît dans la liste. Le créer ne l'attribue à personne. Utilisez Utilisateurs pour l'attribuer.
 
 ![Le rôle créé apparaît avec sa description et son nombre de membres.](roles-guide-created-result.png)
 
@@ -100,7 +100,7 @@ Utilisez cette tâche lorsque les responsabilités des titulaires changent. Vér
 
 Saisissez son nom dans **Rechercher des rôles**. L'exemple recherche `Documentation`.
 
-![Utilisez Search roles pour trouver un rôle par son nom.](roles-guide-search.png)
+![Utilisez Rechercher des rôles pour trouver un rôle par son nom.](roles-guide-search.png)
 
 ### 2. Ouvrir les actions de la ligne
 
@@ -108,15 +108,15 @@ Sélectionnez les points de la ligne correspondante.
 
 ![Ouvrez les points du rôle correspondant.](roles-guide-row-actions.png)
 
-### 3. Choisir Edit
+### 3. Choisir Modifier
 
 Sélectionnez **Modifier**. Sélectionner la ligne ouvre le même panneau.
 
-![Choisissez Edit pour modifier sa description ou ses permissions.](roles-guide-edit-menu.png)
+![Choisissez Modifier pour modifier sa description ou ses permissions.](roles-guide-edit-menu.png)
 
 ### 4. Mettre à jour la description
 
-Modifiez **Description** si l'objectif a changé. Vous pouvez aussi modifier Name. Slug reste en lecture seule.
+Modifiez **Description** si l'objectif a changé. Vous pouvez aussi modifier Nom. Identifiant reste en lecture seule.
 
 ![Mettez à jour la description. Le slug reste en lecture seule.](roles-guide-edit-description.png)
 
@@ -130,7 +130,7 @@ Activez ou désactivez les capacités. L'exemple ajoute **Voir les rapports**.
 
 Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
-![Choisissez Save pour conserver les modifications.](roles-guide-edit-save.png)
+![Choisissez Enregistrer pour conserver les modifications.](roles-guide-edit-save.png)
 
 **Résultat attendu :** la liste affiche la description enregistrée. Les utilisateurs de ce rôle reçoivent ses permissions.
 
@@ -156,11 +156,11 @@ Utilisez cette tâche seulement pour retirer les permissions accordées par ce r
 
 Une installation qui a exécuté une version de développement peut afficher un rôle **Reception**. C'est maintenant un rôle ordinaire. Vous pouvez donc le supprimer ici quand personne n'en a plus besoin.
 
-### 1. Choisir Delete
+### 1. Choisir Supprimer
 
 Trouvez le rôle, ouvrez les points de sa ligne et sélectionnez **Supprimer**.
 
-![Delete est disponible pour un rôle personnalisé.](roles-guide-delete-menu.png)
+![Supprimer est disponible pour un rôle personnalisé.](roles-guide-delete-menu.png)
 
 ### 2. Confirmer le rôle et les effets
 
@@ -174,7 +174,7 @@ Lisez la confirmation. Les membres perdent les capacités accordées par ce rôl
 
 ## Consulter les rôles sur téléphone
 
-Utilisez la même page Roles sur téléphone. Les colonnes larges peuvent nécessiter un défilement horizontal.
+Utilisez la même page Rôles sur téléphone. Les colonnes larges peuvent nécessiter un défilement horizontal.
 
 ### 1. Rechercher le rôle
 
@@ -190,7 +190,7 @@ Sélectionnez la ligne du rôle. Faites défiler le panneau pour lire sa descrip
 
 ## Exercice facultatif
 
-Dans une installation de test, créez le rôle `Documentation reader`. Sélectionnez uniquement View dashboards. Ajoutez View reports avec la tâche de modification, puis supprimez le rôle d'exercice. Ne l'attribuez pas au personnel réel.
+Dans une installation de test, créez le rôle `Documentation reader`. Sélectionnez uniquement Voir les tableaux de bord. Ajoutez Voir les rapports avec la tâche de modification, puis supprimez le rôle d'exercice. Ne l'attribuez pas au personnel réel.
 
 ## Avant de modifier les accès
 
@@ -198,24 +198,24 @@ Administrator est verrouillé. Les autres rôles système sont modifiables mais 
 
 Un rôle personnalisé créé avec le slug d'un rôle système, comme `lab_technician`, bloque ce rôle système. CE ne crée pas le rôle système tant que le slug est pris. `openldr roles doctor` signale ce rôle comme BLOCKED et se termine avec le code 1. Déplacez ses personnes vers un autre rôle et supprimez-le. Le démarrage suivant crée le rôle système.
 
-Créer un rôle ne l'attribue à personne. Les attributions se gèrent dans Users. Vérifiez les personnes concernées avant de modifier ou supprimer un rôle attribué.
+Créer un rôle ne l'attribue à personne. Les attributions se gèrent dans Utilisateurs. Vérifiez les personnes concernées avant de modifier ou supprimer un rôle attribué.
 
 ## Permissions des plugins et Trouver un patient
 
-Les permissions d'un plugin restent sur les rôles qui les ont quand le plugin est désactivé ou retiré. Son groupe quitte la page Roles, et les permissions n'ouvrent plus rien. Enregistrer le rôle les garde. Quand le plugin est réinstallé, son groupe revient avec les mêmes interrupteurs activés. Pour retirer une permission, désactivez-la pendant que le plugin est installé. `openldr roles doctor` liste comme conservées les permissions laissées par un plugin retiré.
+Les permissions d'un plugin restent sur les rôles qui les ont quand le plugin est désactivé ou retiré. Son groupe quitte la page Rôles, et les permissions n'ouvrent plus rien. Enregistrer le rôle les garde. Quand le plugin est réinstallé, son groupe revient avec les mêmes interrupteurs activés. Pour retirer une permission, désactivez-la pendant que le plugin est installé. `openldr roles doctor` liste comme conservées les permissions laissées par un plugin retiré.
 
 **Trouver un patient** (`patients.find`), c'est-à-dire trouver un patient, est dans le groupe **Patients**. Elle permet à une page de plugin de trouver un patient dans les établissements de la personne, par un identifiant exact, ou par son nom avec la date de naissance complète. Elle n'ouvre pas l'index des patients. Une personne dont les données sont limitées à certains lieux la garde, et perd **Voir l’index des patients** (`patients.view`). Parmi les rôles système, seul Administrator l'a.
 
 ## Dépannage
 
-**Le rôle est en lecture seule.** Vérifiez s'il s'agit du rôle Administrator verrouillé et si votre compte possède Manage roles.
+**Le rôle est en lecture seule.** Vérifiez s'il s'agit du rôle Administrator verrouillé et si votre compte possède Gérer les rôles.
 
-**Un nouveau rôle ne change aucun accès.** Créer le rôle enregistre seulement ses permissions. Utilisez Users pour l'attribuer à la personne voulue.
+**Un nouveau rôle ne change aucun accès.** Créer le rôle enregistre seulement ses permissions. Utilisez Utilisateurs pour l'attribuer à la personne voulue.
 
 **Le groupe d'un plugin manque.** Le plugin est désactivé ou retiré, ou il n'ajoute aucune permission. Vérifiez Marketplace.
 
-**Une personne ne voit pas un plugin dans le menu principal.** Ses rôles n'ont pas la permission que demande le plugin, ou sa mise en page ne liste pas la page du plugin. Vérifiez ses rôles, puis la case du plugin sous **Pages des plugins** dans sa mise en page (voir [Layouts](/docs/layouts)).
+**Une personne ne voit pas un plugin dans le menu principal.** Ses rôles n'ont pas la permission que demande le plugin, ou sa mise en page ne liste pas la page du plugin. Vérifiez ses rôles, puis la case du plugin sous **Pages des plugins** dans sa mise en page (voir [Dispositions](/docs/layouts)).
 
 ## Guides associés
 
-[Commencer ici](/docs/start-here) explique la CLI installée et de développement. Users explique l'attribution des rôles.
+[Commencer ici](/docs/start-here) explique la CLI installée et de développement. Utilisateurs explique l'attribution des rôles.

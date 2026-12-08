@@ -1,6 +1,6 @@
 # Diagnosticar ligações
 
-Use Diagnose quando um conector de anfitrião guardado não consegue ligar. Verifica as definições, o nome do servidor, a porta, a autenticação e a versão do servidor, por ordem.
+Use Diagnosticar quando um conector de anfitrião guardado não consegue ligar. Verifica as definições, o nome do servidor, a porta, a autenticação e a versão do servidor, por ordem.
 
 Precisa de **Gerir conectores**. O diagnóstico parte do servidor OpenLDR com as credenciais guardadas. Abre uma ligação de teste sem importar dados.
 
@@ -10,17 +10,17 @@ Use a sua ligação guardada. As imagens mostram uma ligação Postgres real e i
 
 Comece por uma ligação que já usa, ou pelo conector do armazém numa instalação nova.
 
-### 1. Abrir Connectors
+### 1. Abrir Conectores
 
-Abra **Settings** e depois **Conectores**.
+Abra **Definições** e depois **Conectores**.
 
-![Abra Settings e depois Connectors.](connector-diagnose-guide-open.png)
+![Abra Definições e depois Conectores.](connector-diagnose-guide-open.png)
 
-### 2. Escolher Diagnose
+### 2. Escolher Diagnosticar
 
 Abra os pontos da linha do conector de anfitrião e selecione **Diagnosticar**. As verificações começam quando o painel abre.
 
-![Escolha Diagnose na linha de um conector de anfitrião.](connector-diagnose-guide-diagnose.png)
+![Escolha Diagnosticar na linha de um conector de anfitrião.](connector-diagnose-guide-diagnose.png)
 
 ### 3. Ler o resultado das definições
 
@@ -32,13 +32,13 @@ Leia o estado e a mensagem de cada passo. Um aviso dá orientação sem parar as
 
 Verifique **Porta**, **Início de sessão** e **Versão do servidor**. O exemplo Postgres local passa todas as verificações.
 
-![Port, Login e Server version confirmam a ligação testada.](connector-diagnose-guide-login.png)
+![Porta, Início de sessão e Versão do servidor confirmam a ligação testada.](connector-diagnose-guide-login.png)
 
 ### 5. Repetir quando necessário
 
 Abra os pontos do painel de diagnóstico e selecione **Executar de novo**. Usa as definições atualmente guardadas.
 
-![Run again repete as verificações com as definições guardadas.](connector-diagnose-guide-again.png)
+![Executar de novo repete as verificações com as definições guardadas.](connector-diagnose-guide-again.png)
 
 **Resultado esperado:** uma execução bem-sucedida termina com All checks passed. Prova a ligação testada. Não prova uma consulta específica de relatório, o esquema de origem ou uma permissão da conta.
 
@@ -48,9 +48,9 @@ Pergunte ao operador da base de dados se tem uma instância com nome, uma porta 
 
 ### 1. Adicionar um conector de anfitrião
 
-Feche o diagnóstico. Abra os pontos de Connectors e escolha **Adicionar conector**. Introduza um nome útil e defina Category como **Host**.
+Feche o diagnóstico. Abra os pontos de Conectores e escolha **Adicionar conector**. Introduza um nome útil e defina Categoria como **Host**.
 
-![Escolha Add connector para uma ligação SQL Server.](connector-diagnose-guide-add.png)
+![Escolha Adicionar conector para uma ligação SQL Server.](connector-diagnose-guide-add.png)
 
 ### 2. Escolher Microsoft SQL
 
@@ -60,27 +60,27 @@ Defina **Tipo de base de dados** como **Microsoft SQL**.
 
 ### 3. Introduzir o servidor e a instância
 
-Introduza **Host**. Um valor colado `SERVER\INSTANCE` divide-se entre Host e Instance name quando sai do campo. Use uma Port fixa apenas quando Instance name está vazio.
+Introduza **Host**. Um valor colado `SERVER\INSTANCE` divide-se entre Host e Nome da instância quando sai do campo. Use uma Porta fixa apenas quando Nome da instância está vazio.
 
 ![O servidor e a instância colados ficam em campos separados.](connector-diagnose-guide-split.png)
 
 ### 4. Introduzir a base de dados e a conta
 
-Preencha **Base de dados**, **Utilizador** e **Palavra-passe**. Para uma conta Windows, preencha Windows domain e use o nome de utilizador sem domínio. Deixe o domínio vazio para uma conta SQL.
+Preencha **Base de dados**, **Utilizador** e **Palavra-passe**. Para uma conta Windows, preencha Domínio Windows e use o nome de utilizador sem domínio. Deixe o domínio vazio para uma conta SQL.
 
-![Introduza a base e a conta. Windows domain aplica-se apenas a contas Windows.](connector-diagnose-guide-login-fields.png)
+![Introduza a base e a conta. Domínio Windows aplica-se apenas a contas Windows.](connector-diagnose-guide-login-fields.png)
 
 ### 5. Verificar a encriptação
 
-**Encriptar** começa ligado. Siga os requisitos de encriptação e certificado do operador do servidor. Trust server certificate aceita um certificado sem a validação habitual.
+**Encriptar** começa ligado. Siga os requisitos de encriptação e certificado do operador do servidor. Confiar no certificado do servidor aceita um certificado sem a validação habitual.
 
-![Encrypt começa ligado. Adapte a encriptação e o certificado ao servidor.](connector-diagnose-guide-encryption.png)
+![Encriptar começa ligado. Adapte a encriptação e o certificado ao servidor.](connector-diagnose-guide-encryption.png)
 
 ### 6. Guardar o conector
 
 Abra os pontos do painel e escolha **Guardar**.
 
-![Save guarda as definições antes do diagnóstico.](connector-diagnose-guide-save.png)
+![Guardar guarda as definições antes do diagnóstico.](connector-diagnose-guide-save.png)
 
 **Resultado esperado:** pode agora diagnosticar o conector guardado. O exemplo indica de propósito uma instância inexistente.
 
@@ -92,7 +92,7 @@ O diagnóstico para na primeira verificação com falha. Os passos seguintes fic
 
 Abra os pontos da linha e escolha **Diagnosticar**.
 
-![Escolha Diagnose na instância com nome guardada.](connector-diagnose-guide-bad-diagnose.png)
+![Escolha Diagnosticar na instância com nome guardada.](connector-diagnose-guide-bad-diagnose.png)
 
 ### 2. Ler a primeira falha
 
@@ -102,15 +102,15 @@ Leia o passo com falha e a mensagem de correção. Este exemplo não recebe resp
 
 ### 3. Verificar os passos ignorados
 
-Aqui Port, Login e Server version não foram tentados. Uma autenticação ignorada não significa que a palavra-passe foi aceite.
+Aqui Porta, Início de sessão e Versão do servidor não foram tentados. Uma autenticação ignorada não significa que a palavra-passe foi aceite.
 
 ![Os passos seguintes ficam ignorados após a primeira falha.](connector-diagnose-guide-skipped.png)
 
 ### 4. Corrigir as definições guardadas
 
-Feche o diagnóstico, abra os pontos da linha e escolha **Editar**. Verifique Host e Instance name. Se o operador fornecer uma porta TCP fixa, limpe Instance name e introduza essa porta. Guarde a alteração e volte a diagnosticar.
+Feche o diagnóstico, abra os pontos da linha e escolha **Editar**. Verifique Host e Nome da instância. Se o operador fornecer uma porta TCP fixa, limpe Nome da instância e introduza essa porta. Guarde a alteração e volte a diagnosticar.
 
-![Verifique o servidor e a instância. Em alternativa, limpe Instance name e introduza a porta TCP fixa real.](connector-diagnose-guide-correction.png)
+![Verifique o servidor e a instância. Em alternativa, limpe Nome da instância e introduza a porta TCP fixa real.](connector-diagnose-guide-correction.png)
 
 **Resultado esperado:** siga o passo que falhou. A correção pode exigir alterações do serviço, da firewall ou da resolução de nomes fora do OpenLDR. A instância ausente não foi reparada.
 
@@ -120,7 +120,7 @@ O mesmo menu de linha abre o diagnóstico na largura do telemóvel.
 
 ### 1. Ler as mensagens das verificações
 
-Abra Diagnose e desloque dentro do painel para ler cada resultado. As mensagens passam para a linha seguinte abaixo do nome do passo.
+Abra Diagnosticar e desloque dentro do painel para ler cada resultado. As mensagens passam para a linha seguinte abaixo do nome do passo.
 
 ![O painel do telemóvel adapta cada mensagem à largura disponível.](connector-diagnose-guide-phone.png)
 
@@ -128,19 +128,19 @@ Abra Diagnose e desloque dentro do painel para ler cada resultado. As mensagens 
 
 **Settings.** Existe um anfitrião e a porta é válida. O aviso localhost lembra que os contentores Docker têm o seu próprio endereço de retorno local.
 
-**Server name.** O servidor OpenLDR resolve o nome para um endereço. Uma resolução bem-sucedida não prova que a porta da base responde.
+**Nome do servidor.** O servidor OpenLDR resolve o nome para um endereço. Uma resolução bem-sucedida não prova que a porta da base responde.
 
 **SQL Server Browser.** Numa instância SQL Server com nome, UDP 1434 indica a porta TCP. Peça ao operador para iniciar Browser e permitir UDP. Em alternativa, use a porta TCP fixa real sem nome de instância.
 
-**Port.** Abre uma ligação TCP. Um serviço incorreto também pode responder nessa porta.
+**Porta.** Abre uma ligação TCP. Um serviço incorreto também pode responder nessa porta.
 
-**Login.** A conta guardada abre a base de dados. Se falhar, verifique o utilizador, a palavra-passe, o domínio e o acesso à base.
+**Início de sessão.** A conta guardada abre a base de dados. Se falhar, verifique o utilizador, a palavra-passe, o domínio e o acesso à base.
 
-**Server version.** O servidor responde a uma pequena consulta. Isto ainda não prova que existem as tabelas e colunas exigidas pelo importador.
+**Versão do servidor.** O servidor responde a uma pequena consulta. Isto ainda não prova que existem as tabelas e colunas exigidas pelo importador.
 
 ## Executar a mesma verificação pela CLI
 
-Siga [Começar aqui](/docs/start-here) para configurar a CLI. Em `openldr_ce`, liste os conectores para obter o identificador. Diagnose termina com código 1 quando um passo falha. Adicione `--json` para resultados estruturados.
+Siga [Começar aqui](/docs/start-here) para configurar a CLI. Em `openldr_ce`, liste os conectores para obter o identificador. Diagnosticar termina com código 1 quando um passo falha. Adicione `--json` para resultados estruturados.
 
 ```shell
 pnpm openldr connectors list
@@ -156,7 +156,7 @@ As verificações documentadas testaram uma ligação Postgres real com sucesso 
 
 ## Resolução de problemas
 
-**A primeira verificação falha.** Leia-a antes dos resultados ignorados. Corrija as definições guardadas em Edit e execute Diagnose novamente.
+**A primeira verificação falha.** Leia-a antes dos resultados ignorados. Corrija as definições guardadas em Editar e execute Diagnosticar novamente.
 
 **Browser expira numa instância SQL Server com nome.** Verifique os nomes do servidor e da instância e o acesso ao SQL Server Browser. Os passos seguintes ficam ignorados até a descoberta ter sucesso.
 

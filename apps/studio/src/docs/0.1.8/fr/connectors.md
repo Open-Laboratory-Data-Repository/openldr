@@ -20,29 +20,29 @@ Sélectionnez votre menu de compte en bas de la barre principale.
 
 ![Ouvrir le menu utilisateur en bas à gauche.](connectors-guide-open-user-menu.png)
 
-### 2. Ouvrir Settings
+### 2. Ouvrir Paramètres
 
 Choisissez **Paramètres** dans le menu du compte.
 
-![Choisir Settings dans le menu utilisateur.](connectors-guide-settings-menu.png)
+![Choisir Paramètres dans le menu utilisateur.](connectors-guide-settings-menu.png)
 
-### 3. Ouvrir Connectors
+### 3. Ouvrir Connecteurs
 
-Sélectionnez **Connecteurs** dans Settings.
+Sélectionnez **Connecteurs** dans Paramètres.
 
-![Ouvrir Settings puis Connectors.](connectors-guide-open.png)
+![Ouvrir Paramètres puis Connecteurs.](connectors-guide-open.png)
 
 ### 4. Ouvrir les actions de la page
 
 Sélectionnez les points au-dessus du tableau.
 
-![Le menu à points de la page contient Add connector.](connectors-guide-actions.png)
+![Le menu à points de la page contient Ajouter un connecteur.](connectors-guide-actions.png)
 
-### 5. Choisir Add connector
+### 5. Choisir Ajouter un connecteur
 
 Sélectionnez **Ajouter un connecteur**.
 
-![Choisir Add connector.](connectors-guide-add.png)
+![Choisir Ajouter un connecteur.](connectors-guide-add.png)
 
 ### 6. Nommer la connexion
 
@@ -50,11 +50,11 @@ Saisissez un nom reconnaissable dans le sélecteur. L'exemple utilise `Example r
 
 ![Utiliser un nom qui identifie la base et son usage.](connectors-guide-name.png)
 
-### 7. Choisir Host
+### 7. Choisir Hôte
 
 Définissez **Catégorie** sur **Hôte** pour une connexion intégrée de base, de messagerie ou de fichiers.
 
-![Choisir Host pour les connexions intégrées de base, de messagerie ou de fichiers.](connectors-guide-host-option.png)
+![Choisir Hôte pour les connexions intégrées de base, de messagerie ou de fichiers.](connectors-guide-host-option.png)
 
 ### 8. Choisir le type de service
 
@@ -82,7 +82,7 @@ Remplissez **Utilisateur** et **Mot de passe** avec le compte de base. Un test d
 
 Réglez **Utiliser SSL** selon les exigences de la base. L'exemple local le désactive. Les autres types ont leurs propres paramètres de transport.
 
-![Régler Use SSL selon la base. L'exemple isolé n'utilise pas SSL.](connectors-guide-ssl.png)
+![Régler Utiliser SSL selon la base. L'exemple isolé n'utilise pas SSL.](connectors-guide-ssl.png)
 
 ### 4. Ouvrir les actions du panneau
 
@@ -94,9 +94,9 @@ Sélectionnez les points dans l'en-tête du panneau.
 
 Sélectionnez **Enregistrer**.
 
-![Save conserve le connecteur et les identifiants chiffrés.](connectors-guide-save.png)
+![Enregistrer conserve le connecteur et les identifiants chiffrés.](connectors-guide-save.png)
 
-**Résultat attendu :** le connecteur apparaît dans la liste, activé. Allowed plugin host limite le réseau des plugins. Cette colonne n'indique pas l'adresse enregistrée de la base.
+**Résultat attendu :** le connecteur apparaît dans la liste, activé. Hôte autorisé du plugin limite le réseau des plugins. Cette colonne n'indique pas l'adresse enregistrée de la base.
 
 ![La ligne montre le nom, le type, l'hôte autorisé aux plugins et l'état activé.](connectors-guide-created.png)
 
@@ -114,7 +114,7 @@ Ouvrez les points de la ligne et choisissez **Test**.
 
 Attendez **Connexion réussie** ou un échec sous le menu de ligne. Une connexion réussie ne prouve pas la réussite d'une requête ou d'un envoi de courriel.
 
-![Connection OK confirme que ce serveur peut se connecter avec le compte enregistré.](connectors-guide-test-result.png)
+![Connexion réussie confirme que ce serveur peut se connecter avec le compte enregistré.](connectors-guide-test-result.png)
 
 **Résultat attendu :** le serveur OpenLDR teste les identifiants enregistrés. Les résultats apparaissent dans Audit.
 
@@ -122,11 +122,11 @@ Attendez **Connexion réussie** ou un échec sous le menu de ligne. Une connexio
 
 Modifiez directement les paramètres ordinaires. Les mots de passe restent vides après l'enregistrement. Laissez un mot de passe vide pour le conserver.
 
-### 1. Ouvrir Edit
+### 1. Ouvrir Modifier
 
 Sur la bonne ligne, ouvrez les points et choisissez **Modifier**.
 
-![Edit ouvre les paramètres ordinaires enregistrés.](connectors-guide-edit.png)
+![Modifier ouvre les paramètres ordinaires enregistrés.](connectors-guide-edit.png)
 
 ### 2. Vérifier les champs enregistrés
 
@@ -152,11 +152,11 @@ Recherchez par nom, type ou hôte autorisé aux plugins.
 
 ![La recherche trouve le nom, le type et l'hôte du connecteur.](connectors-guide-search.png)
 
-### 2. Désactiver Enabled
+### 2. Désactiver Activé
 
 Désactivez **Activé** sur la bonne ligne. Les requêtes et workflows qui en dépendent peuvent échouer pendant sa désactivation.
 
-![Enabled peut empêcher temporairement l'utilisation du connecteur.](connectors-guide-toggle.png)
+![Activé peut empêcher temporairement l'utilisation du connecteur.](connectors-guide-toggle.png)
 
 ### 3. Vérifier l'interrupteur
 
@@ -172,13 +172,13 @@ Vérifiez les workflows, requêtes et rapports dépendants avant toute suppressi
 
 ### 1. Choisir Remove
 
-Ouvrez les points de la ligne et choisissez **Remove**.
+Ouvrez les points de la ligne et choisissez **Supprimer**.
 
 ![Remove supprime le connecteur et ses identifiants enregistrés.](connectors-guide-remove.png)
 
 ### 2. Vérifier la confirmation
 
-Vérifiez le nom. Choisissez **Remove** pour supprimer ou **Annuler** pour conserver. La capture conserve l'exemple pour les tâches suivantes.
+Vérifiez le nom. Choisissez **Supprimer** pour supprimer ou **Annuler** pour conserver. La capture conserve l'exemple pour les tâches suivantes.
 
 ![Vérifier le nom du connecteur avant de confirmer la suppression.](connectors-guide-remove-confirm.png)
 
@@ -202,13 +202,13 @@ Activez l'interrupteur du plugin. Il s'enregistre aussitôt. Désactivez-le pour
 
 **Résultat attendu :** Seul un plugin activé ici peut utiliser ce connecteur. Un plugin qui l'utilise comme connecteur n'atteint que l'adresse de ce connecteur et ne voit jamais son mot de passe. Chaque changement apparaît dans Audit.
 
-## Utiliser Connectors sur téléphone
+## Utiliser Connecteurs sur téléphone
 
-La colonne Host est masquée sur téléphone. Ouvrez Edit pour lire l'adresse de connexion.
+La colonne Hôte est masquée sur téléphone. Ouvrez Modifier pour lire l'adresse de connexion.
 
 ### 1. Trouver la ligne
 
-Utilisez la recherche, puis les points de la ligne ou Enabled.
+Utilisez la recherche, puis les points de la ligne ou Activé.
 
 ![Sur téléphone, le nom, le type, l'interrupteur et les points tiennent dans la largeur.](connectors-guide-phone-list.png)
 
@@ -224,13 +224,13 @@ Choisissez **Modifier** dans les points de la ligne. Le panneau remplit l'écran
 
 **Autres services hôtes.** MongoDB, Redis, SMTP Email, IMAP Email, Gmail, Microsoft Outlook et SFTP affichent leurs champs spécifiques. Utilisez les identifiants fournis par votre opérateur. Gmail et Outlook exigent une application déjà enregistrée et un jeton de renouvellement. SMTP utilise le compte d'envoi et les paramètres du relais.
 
-**Destinations de plugin.** Choisissez **Plugin** dans Category, un plugin de sortie installé, puis remplissez ensemble Base URL, Username et Password. En modification, laissez les trois vides pour les conserver ou remplacez les trois. Installez un plugin de sortie dans [Marché](/docs/marketplace) si la liste est vide.
+**Destinations de plugin.** Choisissez **Extension** dans Catégorie, un plugin de sortie installé, puis remplissez ensemble URL de base, Nom d'utilisateur et Mot de passe. En modification, laissez les trois vides pour les conserver ou remplacez les trois. Installez un plugin de sortie dans [Marché](/docs/marketplace) si la liste est vide.
 
 Un nœud propose les connecteurs actifs du type requis. Un connecteur absent peut être désactivé ou d'un autre type. Ne mettez pas les mots de passe dans les noms de workflow ou le texte SQL.
 
 ## Utiliser la ligne de commande
 
-Consultez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, utilisez les commandes suivantes. Prenez l'identifiant dans la liste. Les commandes d'ajout, de consultation, de modification, de test et de suppression prennent en charge les connecteurs Host. Les destinations de plugin passent par Studio.
+Consultez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, utilisez les commandes suivantes. Prenez l'identifiant dans la liste. Les commandes d'ajout, de consultation, de modification, de test et de suppression prennent en charge les connecteurs Hôte. Les destinations de plugin passent par Studio.
 
 Un fichier d'ajout contient `name`, `type` et `config`. Un fichier de modification contient seulement les champs à changer. Les champs omis restent conservés. Les secrets vides gardent les valeurs existantes. Protégez les fichiers d'identifiants et supprimez-les après usage.
 
@@ -254,11 +254,11 @@ Ne copiez pas l'adresse ni le mot de passe des captures dans une vraie connexion
 
 ## Résolution de problèmes
 
-**Connexion refusée ou délai dépassé.** Vérifiez l'adresse depuis le serveur OpenLDR et le pare-feu de la base. Ouvrez les points de la ligne, puis Diagnose pour les connexions Host.
+**Connexion refusée ou délai dépassé.** Vérifiez l'adresse depuis le serveur OpenLDR et le pare-feu de la base. Ouvrez les points de la ligne, puis Diagnostiquer pour les connexions Hôte.
 
-**Échec d'authentification.** Vérifiez le compte et la base. Remplacez le mot de passe dans Edit et testez à nouveau.
+**Échec d'authentification.** Vérifiez le compte et la base. Remplacez le mot de passe dans Modifier et testez à nouveau.
 
-**Erreur SSL ou de certificat.** Demandez à l'opérateur les paramètres de transport requis. SQL Server affiche Encrypt et Trust server certificate.
+**Erreur SSL ou de certificat.** Demandez à l'opérateur les paramètres de transport requis. SQL Server affiche Chiffrer et Faire confiance au certificat serveur.
 
 **Le test réussit mais une requête échoue.** Lisez l'erreur ou l'exécution du workflow. Le compte peut manquer d'accès, le SQL utiliser un autre dialecte ou la requête dépasser son délai. Les requêtes des connecteurs SQL ont une limite de 30 secondes.
 
@@ -266,4 +266,4 @@ Ne copiez pas l'adresse ni le mot de passe des captures dans une vraie connexion
 
 ## Guides associés
 
-[Diagnostiquer les connexions](/docs/connector-diagnose) explique les vérifications. [Commencer ici](/docs/start-here) explique la CLI. Workflows et Custom Queries utilisent les connecteurs enregistrés.
+[Diagnostiquer les connexions](/docs/connector-diagnose) explique les vérifications. [Commencer ici](/docs/start-here) explique la CLI. Flux de travail et Custom Queries utilisent les connecteurs enregistrés.

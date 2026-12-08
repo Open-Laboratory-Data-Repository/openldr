@@ -1,8 +1,8 @@
 # Verificações da configuração
 
-Setup checks verifica os serviços e definições necessários nesta instalação. Use a página após instalar ou alterar a configuração e siga as indicações de cada aviso ou falha.
+Verificações de instalação verifica os serviços e definições necessários nesta instalação. Use a página após instalar ou alterar a configuração e siga as indicações de cada aviso ou falha.
 
-Precisa de View settings. Alterar uma definição ligada pode exigir outra permissão. Estas verificações usam a mesma lista que `openldr doctor`, com uma diferença. O comando não vê se o último ciclo de sincronização falhou, porque esse histórico está no servidor em execução. Mostra a verificação de sincronização como SKIP com uma nota, e esta página mostra o resultado. Leia [Começar aqui](/docs/start-here) para configurar a linha de comandos.
+Precisa de Ver definições. Alterar uma definição ligada pode exigir outra permissão. Estas verificações usam a mesma lista que `openldr doctor`, com uma diferença. O comando não vê se o último ciclo de sincronização falhou, porque esse histórico está no servidor em execução. Mostra a verificação de sincronização como SKIP com uma nota, e esta página mostra o resultado. Leia [Começar aqui](/docs/start-here) para configurar a linha de comandos.
 
 Consulte os resultados da sua instalação. As capturas mostram uma instalação de desenvolvimento isolada com configuração em falta intencional. Não são necessários dados de exemplo.
 
@@ -10,15 +10,15 @@ Consulte os resultados da sua instalação. As capturas mostram uma instalação
 
 Faça estas verificações antes de disponibilizar a instalação ao pessoal. Executam-se ao abrir a página.
 
-### 1. Abrir Settings e Setup checks
+### 1. Abrir Definições e Verificações de instalação
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **Verificações de instalação**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e depois **Verificações de instalação**.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](setup-checks-guide-user-menu.png)
 
-![Escolher Settings.](setup-checks-guide-settings-menu.png)
+![Escolher Definições.](setup-checks-guide-settings-menu.png)
 
-![Selecionar Setup checks em Settings.](setup-checks-guide-setup-page.png)
+![Selecionar Verificações de instalação em Definições.](setup-checks-guide-setup-page.png)
 
 ### 2. Ler o resumo
 
@@ -34,7 +34,7 @@ Leia os detalhes do serviço e a ação sugerida. Esta instalação de teste ind
 
 ### 4. Ler os avisos
 
-Um aviso exige revisão mesmo quando o serviço está disponível. O exemplo avisa que Laboratory name ainda usa o valor fornecido por predefinição.
+Um aviso exige revisão mesmo quando o serviço está disponível. O exemplo avisa que Nome do laboratório ainda usa o valor fornecido por predefinição.
 
 ![Ler cada aviso antes de considerar a instalação pronta.](setup-checks-guide-warning.png)
 
@@ -42,7 +42,7 @@ Um aviso exige revisão mesmo quando o serviço está disponível. O exemplo avi
 
 **Ignorado** significa que a verificação não se aplicava. Não significa que uma função não utilizada foi configurada.
 
-![Skipped indica uma verificação não aplicável, não uma configuração aprovada.](setup-checks-guide-skipped.png)
+![Ignorado indica uma verificação não aplicável, não uma configuração aprovada.](setup-checks-guide-skipped.png)
 
 **Resultado esperado:** sabe que verificações exigem atenção e que indicações se aplicam à instalação.
 
@@ -52,7 +52,7 @@ Use a página ligada para corrigir um problema. Este exemplo corrige o nome do l
 
 ### 1. Abrir a página ligada
 
-Selecione **Open Laboratory** junto do aviso Laboratory name.
+Selecione **Open Laboratory** junto do aviso Nome do laboratório.
 
 ![Seguir a ligação para a definição que exige atenção.](setup-checks-guide-open-laboratory.png)
 
@@ -70,19 +70,19 @@ No PostgreSQL ou MySQL, introduza o nome do fuso horário local. O exemplo usa `
 
 ### 4. Guardar a correção
 
-Abra o menu de pontos de Laboratory e escolha **Guardar**.
+Abra o menu de pontos de Laboratório e escolha **Guardar**.
 
-![Abrir o menu de pontos de Laboratory.](setup-checks-guide-laboratory-actions.png)
+![Abrir o menu de pontos de Laboratório.](setup-checks-guide-laboratory-actions.png)
 
-![Escolher Save para guardar as correções.](setup-checks-guide-laboratory-save.png)
+![Escolher Guardar para guardar as correções.](setup-checks-guide-laboratory-save.png)
 
-### 5. Regressar a Setup checks
+### 5. Regressar a Verificações de instalação
 
-Selecione **Verificações de instalação** em Settings. A abertura executa novamente as verificações.
+Selecione **Verificações de instalação** em Definições. A abertura executa novamente as verificações.
 
-![Laboratory name e Time zone indicam agora Passed.](setup-checks-guide-corrected-result.png)
+![Nome do laboratório e Fuso horário indicam agora Passou.](setup-checks-guide-corrected-result.png)
 
-**Resultado esperado:** as verificações Laboratory name e Time zone corrigidas indicam Passed. Os restantes avisos e falhas ainda exigem atenção.
+**Resultado esperado:** as verificações Nome do laboratório e Fuso horário corrigidas indicam Passou. Os restantes avisos e falhas ainda exigem atenção.
 
 ## Executar novamente as verificações
 
@@ -90,15 +90,15 @@ Use esta ação após alterar a configuração ou recuperar um serviço.
 
 ### 1. Abrir as ações da página
 
-Selecione os pontos no canto superior direito de Setup checks.
+Selecione os pontos no canto superior direito de Verificações de instalação.
 
-![Abrir o menu de pontos de Setup checks.](setup-checks-guide-setup-actions.png)
+![Abrir o menu de pontos de Verificações de instalação.](setup-checks-guide-setup-actions.png)
 
-### 2. Escolher Run again
+### 2. Escolher Executar de novo
 
 Selecione **Executar de novo**. Aguarde o fim das verificações.
 
-![Escolher Run again após uma correção.](setup-checks-guide-run-again.png)
+![Escolher Executar de novo após uma correção.](setup-checks-guide-run-again.png)
 
 **Resultado esperado:** o novo resumo mostra o resultado atual. Leia as falhas e avisos restantes.
 
@@ -128,7 +128,7 @@ Use a mesma página no telemóvel. Cada verificação inclui o estado e as indic
 
 ### 1. Ler o resumo
 
-Abra Setup checks e leia o resumo no topo.
+Abra Verificações de instalação e leia o resumo no topo.
 
 ![Ler o resumo no topo no telemóvel.](setup-checks-guide-phone-summary.png)
 
@@ -148,7 +148,7 @@ O relatório descreve as verificações no momento da execução. All checks pas
 
 ## Resolução de problemas
 
-**As verificações não puderam executar-se.** Verifique a ligação à API e o registo do servidor e tente Run again.
+**As verificações não puderam executar-se.** Verifique a ligação à API e o registo do servidor e tente Executar de novo.
 
 **Os serviços falharam.** Siga as indicações da ferramenta de diagnóstico apresentada e examine o serviço indicado.
 

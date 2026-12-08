@@ -1,8 +1,8 @@
 # Sincronização distribuída
 
-Distributed sync liga uma instalação de laboratório a uma instalação central do OpenLDR. O laboratório envia os registos clínicos. O central fornece a configuração e a terminologia partilhadas para leitura no laboratório.
+Sincronização distribuída liga uma instalação de laboratório a uma instalação central do OpenLDR. O laboratório envia os registos clínicos. O central fornece a configuração e a terminologia partilhadas para leitura no laboratório.
 
-Precisa de **Ver a sincronização** para ler estados e eventos. **Gerir a sincronização** permite configurar, gerir sites e decidir sobre divergências. O central inscreve laboratórios em Settings, Sites. O laboratório configura a ligação em Settings, Distributed sync.
+Precisa de **Ver a sincronização** para ler estados e eventos. **Gerir a sincronização** permite configurar, gerir sites e decidir sobre divergências. O central inscreve laboratórios em Settings, Sites. O laboratório configura a ligação em Settings, Sincronização distribuída.
 
 Para uma ligação real, obtenha o identificador do site, URL central, emissor OIDC, identificador do cliente e segredo único na inscrição central. Esta exige administração de clientes Keycloak. Mantenha os valores privados e use HTTPS.
 
@@ -14,9 +14,9 @@ O administrador central tem de inscrever o laboratório antes de o operador conf
 
 ### 1. Abrir Sites no central
 
-Abra **Settings** e depois **Sites**.
+Abra **Definições** e depois **Sites**.
 
-![O central gere os laboratórios inscritos em Settings, Sites.](sync-guide-sites.png)
+![O central gere os laboratórios inscritos em Definições, Sites.](sync-guide-sites.png)
 
 ### 2. Verificar a administração do fornecedor
 
@@ -24,43 +24,43 @@ A inscrição exige administração de clientes Keycloak. Esta instalação isol
 
 ![Esta instalação isolada não tem administração de clientes do fornecedor. A inscrição está indisponível.](sync-guide-admin-unavailable.png)
 
-**Resultado esperado:** um central configurado oferece Enroll site. O exemplo para antes da inscrição porque a administração de clientes está indisponível.
+**Resultado esperado:** um central configurado oferece Inscrever site. O exemplo para antes da inscrição porque a administração de clientes está indisponível.
 
 ## Introduzir os valores de inscrição no laboratório
 
 Use os valores emitidos pelo administrador central. Os valores das capturas apontam apenas para um serviço local de teste inexistente.
 
-### 1. Abrir Distributed sync
+### 1. Abrir Sincronização distribuída
 
-No laboratório, abra **Settings** e depois **Sincronização distribuída**.
+No laboratório, abra **Definições** e depois **Sincronização distribuída**.
 
-![O laboratório configura a ligação em Settings, Distributed sync.](sync-guide-open.png)
+![O laboratório configura a ligação em Definições, Sincronização distribuída.](sync-guide-open.png)
 
-### 2. Escolher Settings
+### 2. Escolher Configurações
 
-Mantenha o separador **Settings**.
+Mantenha o separador **Configurações**.
 
-![Mantenha Settings para configurar o laboratório.](sync-guide-settings.png)
+![Mantenha Configurações para configurar o laboratório.](sync-guide-settings.png)
 
-### 3. Verificar Enable sync
+### 3. Verificar Ativar sincronização
 
 Mantenha **Ativar sincronização** desligado enquanto introduz os valores. Ative-o quando estiverem prontos. Desligado, mantém ambos os processos inativos.
 
-![Enable sync controla a execução dos processos de envio e receção.](sync-guide-enabled.png)
+![Ativar sincronização controla a execução dos processos de envio e receção.](sync-guide-enabled.png)
 
-### 4. Escolher Direction
+### 4. Escolher Direção
 
-Use Push to central apenas para dados do laboratório, Pull from central apenas para configuração partilhada ou **Bidirecional** para ambos.
+Use Enviar para a central apenas para dados do laboratório, Obter da central apenas para configuração partilhada ou **Bidirecional** para ambos.
 
-![Escolha Push to central, Pull from central ou Bidirectional.](sync-guide-direction.png)
+![Escolha Enviar para a central, Obter da central ou Bidirecional.](sync-guide-direction.png)
 
-### 5. Introduzir Central URL
+### 5. Introduzir URL da central
 
 Use o endereço público HTTPS fornecido na inscrição. A imagem usa um endereço local HTTP ausente e não representa uma configuração de produção.
 
 ![Use o endereço central acessível fornecido na inscrição. Esta imagem usa um endereço local de teste ausente.](sync-guide-central.png)
 
-### 6. Introduzir Site ID
+### 6. Introduzir ID do site
 
 Use o identificador estável atribuído pelo central. Não invente outro identificador para um cliente inscrito.
 
@@ -68,7 +68,7 @@ Use o identificador estável atribuído pelo central. Não invente outro identif
 
 ## Introduzir as credenciais do site e guardar
 
-Continue no separador Sync Settings. Use as credenciais fornecidas pelo central para este laboratório. Deixe um segredo existente vazio apenas para o manter.
+Continue no separador Configurações. Use as credenciais fornecidas pelo central para este laboratório. Deixe um segredo existente vazio apenas para o manter.
 
 ### 1. Introduzir o emissor e o identificador do cliente
 
@@ -92,15 +92,15 @@ Por baixo, ative **Manter uma ligação direta ao central** se este site tiver u
 
 ### 4. Abrir as ações do separador
 
-Ative Enable sync quando estiver pronto e abra os pontos da barra de separadores.
+Ative Ativar sincronização quando estiver pronto e abra os pontos da barra de separadores.
 
-![Os pontos da barra de separadores contêm Save.](sync-guide-actions.png)
+![Os pontos da barra de separadores contêm Guardar.](sync-guide-actions.png)
 
 ### 5. Guardar a configuração
 
 Selecione **Guardar**. As alterações iniciam, param ou reconfiguram os processos de imediato, sem reiniciar a API.
 
-![Save aplica a configuração sem reiniciar a API.](sync-guide-save.png)
+![Guardar aplica a configuração sem reiniciar a API.](sync-guide-save.png)
 
 **Resultado esperado:** uma ligação válida consegue autenticar e transferir dados. Uma notificação de gravação prova que as definições foram aceites, não que o central foi alcançado.
 
@@ -108,19 +108,19 @@ Se o laboratório foi usado antes de ser ligado, a gravação dá o identificado
 
 ## Ler a atividade real de sincronização
 
-Use Activity para determinar se a ligação guardada funciona.
+Use Atividade para determinar se a ligação guardada funciona.
 
-### 1. Abrir Activity
+### 1. Abrir Atividade
 
-Selecione o separador **Atividade**. Leia os estados de envio e receção, Pending push, Last checked e Last success.
+Selecione o separador **Atividade**. Leia os estados de envio e receção, Envios pendentes, Última verificação e Último sucesso.
 
-![Activity mostra o estado atual dos processos e os eventos.](sync-guide-activity.png)
+![Atividade mostra o estado atual dos processos e os eventos.](sync-guide-activity.png)
 
 ### 2. Pedir um ciclo
 
 Abra os pontos do separador e escolha **Sincronizar agora** para pedir um ciclo imediato. Não executa um ciclo com a sincronização desligada.
 
-![Sync now pede um ciclo imediato.](sync-guide-now.png)
+![Sincronizar agora pede um ciclo imediato.](sync-guide-now.png)
 
 ### 3. Ler a linha do evento
 
@@ -146,15 +146,15 @@ Leia o erro e os metadados. Corrija o problema específico de ligação, identid
 
 Use o interruptor geral para suspender ambos os processos sem remover os valores de ligação guardados.
 
-### 1. Guardar com Enable sync desligado
+### 1. Guardar com Ativar sincronização desligado
 
-Feche o evento, regresse a Settings, desligue Enable sync e abra os pontos para escolher Save.
+Feche o evento, regresse a Configurações, desligue Ativar sincronização e abra os pontos para escolher Guardar.
 
-![Guardar com Enable sync desligado para ambos os processos.](sync-guide-disable-save.png)
+![Guardar com Ativar sincronização desligado para ambos os processos.](sync-guide-disable-save.png)
 
 ### 2. Manter o segredo guardado ao editar
 
-Reabra ou recarregue Settings. O segredo continua vazio com a indicação de segredo guardado. Deixe-o vazio para o manter ao alterar outros campos.
+Reabra ou recarregue Configurações. O segredo continua vazio com a indicação de segredo guardado. Deixe-o vazio para o manter ao alterar outros campos.
 
 ![Um segredo guardado continua vazio ao editar outros campos.](sync-guide-secret-kept.png)
 
@@ -166,21 +166,21 @@ O formulário desloca-se verticalmente à largura de um telemóvel. Tabelas larg
 
 ### 1. Ler os campos de ligação
 
-Abra Distributed sync, Settings e desloque até ao campo necessário.
+Abra Sincronização distribuída, Configurações e desloque até ao campo necessário.
 
 ![Os campos de definições ficam empilhados à largura do telemóvel.](sync-guide-phone-settings.png)
 
-### 2. Consultar Activity
+### 2. Consultar Atividade
 
-Use Activity para o estado atual e os eventos. Abra uma linha para ler o detalhe completo.
+Use Atividade para o estado atual e os eventos. Abra uma linha para ler o detalhe completo.
 
-![Activity continua disponível num telemóvel.](sync-guide-phone-activity.png)
+![Atividade continua disponível num telemóvel.](sync-guide-phone-activity.png)
 
 ## Valores fornecidos pela inscrição central
 
-Num central com administração de clientes Keycloak configurada, abra Sites, os pontos e Enroll site. Indique um Site ID estável em minúsculas, um Name opcional e a Central URL pública. A inscrição cria um cliente sync-<siteId> e a associação site_id do token.
+Num central com administração de clientes Keycloak configurada, abra Sites, os pontos e Inscrever site. Indique um ID do site estável em minúsculas, um Nome opcional e a URL central pública. A inscrição cria um cliente sync-<siteId> e a associação site_id do token.
 
-O resultado mostra o identificador e segredo do cliente, o emissor OIDC e a URL central. Copie o segredo em privado antes de fechar. Aparece apenas uma vez. Um segredo perdido exige Rotate secret na linha do site e atualização no laboratório. Revoke elimina o cliente e marca o site como revogado.
+O resultado mostra o identificador e segredo do cliente, o emissor OIDC e a URL central. Copie o segredo em privado antes de fechar. Aparece apenas uma vez. Um segredo perdido exige Rodar segredo na linha do site e atualização no laboratório. Revogar elimina o cliente e marca o site como revogado.
 
 A conta de serviço central precisa de manage-clients e view-clients no realm Keycloak. Estas operações não foram testadas na instalação isolada. A administração de identidades está desativada de propósito.
 
@@ -271,7 +271,7 @@ Uma instalação feita antes de este nome existir pode não o conhecer no Linux,
 
 Siga [Começar aqui](/docs/start-here) para configurar a CLI. Em `openldr_ce`, o central usa sync enroll, list, rotate e revoke. Estas credenciais são segredos reais. Não coloque os resultados em registos partilhados ou capturas.
 
-No laboratório, settings sync show oculta o segredo guardado. Defina um campo de cada vez com settings sync set. Sync status e sync now consultam ou pedem processamento real.
+No laboratório, settings sync show oculta o segredo guardado. Defina um campo de cada vez com settings sync set. Sincronização status e sync now consultam ou pedem processamento real.
 
 ```shell
 pnpm openldr settings sync show
@@ -315,9 +315,9 @@ pnpm openldr sync job password lab-a 7f0b2c1e-3a4d-4b5c-8d9e-0f1a2b3c4d5e
 
 **Erro de certificado.** Confira a confiança no servidor da API do laboratório e a correspondência do endereço do certificado. A exceção do navegador não configura o servidor.
 
-**Activity contém eventos failed, quarantined ou diverged.** Abra o evento e leia o motivo completo. Nem todas as falhas são problemas de rede. Resolva a condição indicada antes de repetir alterações.
+**Atividade contém eventos failed, quarantined ou diverged.** Abra o evento e leia o motivo completo. Nem todas as falhas são problemas de rede. Resolva a condição indicada antes de repetir alterações.
 
-**Pending push continua elevado.** Leia Last success e as falhas recentes. Sync now pede um ciclo sem provar o sucesso.
+**Envios pendentes continua elevado.** Leia Último sucesso e as falhas recentes. Sincronizar agora pede um ciclo sem provar o sucesso.
 
 **Um site mostra Sem notícias.** Verifique no site que a sincronização está ativa e que a última sincronização correu bem. Um site numa versão mais antiga do OpenLDR não envia relatório, por isso mostra Nunca reportou.
 

@@ -1,12 +1,12 @@
 # Formulaires
 
-Forms permet au personnel de saisir des données dans des formulaires publiés. Les auteurs utilisent le créateur pour choisir les champs, prévisualiser et publier les versions.
+Formulaires permet au personnel de saisir des données dans des formulaires publiés. Les auteurs utilisent le créateur pour choisir les champs, prévisualiser et publier les versions.
 
 Utilisez vos patients, les tests activés du catalogue et un formulaire approuvé. Les images montrent des dossiers fictifs et Example request form dans une installation de test isolée. Aucun fichier d'exemple documentaire n'est requis.
 
-Use forms permet de lire les définitions. Submit forms permet la saisie. Edit forms permet de modifier le modèle et Publish forms de le publier. Pour écrire des données, le formulaire doit aussi avoir une configuration d'envoi valide et un workflow activé pour les données entrantes.
+Utiliser les formulaires permet de lire les définitions. Soumettre des formulaires permet la saisie. Modifier les formulaires permet de modifier le modèle et Publier des formulaires de le publier. Pour écrire des données, le formulaire doit aussi avoir une configuration d'envoi valide et un workflow activé pour les données entrantes.
 
-Les formulaires Draft et Archived s'ouvrent encore avec View/Run. Submit reste désactivé jusqu'à l'état Published. Preview dans le créateur permet d'essayer le modèle sans enregistrer de réponse.
+Les formulaires Brouillon et Archivé s'ouvrent encore avec View/Run. Envoyer reste désactivé jusqu'à l'état Publié. Aperçu dans le créateur permet d'essayer le modèle sans enregistrer de réponse.
 
 Les numéros de version des images sont des exemples. Chaque publication enregistre un instantané et prend le numéro suivant. Vos numéros dépendent de votre historique. Lisez [Commencer ici](/docs/start-here) pour l'installation et la CLI.
 
@@ -14,11 +14,11 @@ Les numéros de version des images sont des exemples. Chaque publication enregis
 
 Utilisez cette tâche pour enregistrer une demande voulue dans votre formulaire publié Lab order. Choisissez le patient et les tests adaptés à cette demande.
 
-### 1. Ouvrir Forms
+### 1. Ouvrir Formulaires
 
 Sélectionnez **Formulaires** dans le menu principal.
 
-![Forms se trouve dans le menu principal à gauche.](forms-guide-open-page.png)
+![Formulaires se trouve dans le menu principal à gauche.](forms-guide-open-page.png)
 
 ### 2. Ouvrir Lab order
 
@@ -74,7 +74,7 @@ Continuez après avoir choisi le patient, les tests et les détails de prélève
 
 Sélectionnez **Fermer** en haut à droite du panneau des détails.
 
-![Close revient à la demande avec le prélèvement choisi.](forms-guide-order-details-close.png)
+![Fermer revient à la demande avec le prélèvement choisi.](forms-guide-order-details-close.png)
 
 ### 2. Choisir la priorité
 
@@ -92,9 +92,9 @@ Vérifiez le patient, les tests et les prélèvements, puis ouvrez les points en
 
 Sélectionnez **Envoyer** une seule fois. Attendez le résultat. Ne renvoyez pas simplement pour confirmer la réussite.
 
-![Submit écrit une réponse de formulaire. Utilisez-le une fois pour cette demande voulue.](forms-guide-order-submit.png)
+![Envoyer écrit une réponse de formulaire. Utilisez-le une fois pour cette demande voulue.](forms-guide-order-submit.png)
 
-**Résultat attendu :** **Réponse enregistrée.** confirme la réponse enregistrée. Les réponses restent affichées. Un autre Submit est une autre écriture. Utilisez-le uniquement pour un envoi voulu.
+**Résultat attendu :** **Réponse enregistrée.** confirme la réponse enregistrée. Les réponses restent affichées. Un autre Envoyer est une autre écriture. Utilisez-le uniquement pour un envoi voulu.
 
 ![Response captured confirme la réponse envoyée. Ne renvoyez que pour une autre demande voulue.](forms-guide-order-result.png)
 
@@ -182,13 +182,13 @@ La colonne **Résumé** affiche jusqu'à trois réponses de chaque saisie. Si au
 
 Utilisez cette tâche si un formulaire existant ne recueille pas les informations nécessaires au workflow. Le créateur choisit une version du format de données de santé FHIR et un type de ressource.
 
-### 1. Choisir New
+### 1. Choisir Nouveau
 
-Dans Forms, ouvrez les points en haut à droite et sélectionnez **Nouveau**.
+Dans Formulaires, ouvrez les points en haut à droite et sélectionnez **Nouveau**.
 
-![Le menu de points de Forms contient New.](forms-guide-page-actions.png)
+![Le menu de points de Formulaires contient Nouveau.](forms-guide-page-actions.png)
 
-![New ouvre Form Builder.](forms-guide-new-menu.png)
+![Nouveau ouvre Générateur de formulaires.](forms-guide-new-menu.png)
 
 ### 2. Nommer le formulaire
 
@@ -258,11 +258,11 @@ Ouvrez les points du pack et sélectionnez **Add 5 fields**.
 
 Ouvrez les points du créateur en haut à droite et sélectionnez **Enregistrer le brouillon**.
 
-![Ouvrez Builder actions pour prévisualiser et enregistrer.](forms-guide-builder-actions-step-7.png)
+![Ouvrez Actions du générateur pour prévisualiser et enregistrer.](forms-guide-builder-actions-step-7.png)
 
-![Save draft conserve le modèle actuel sans le publier.](forms-guide-draft-save.png)
+![Enregistrer le brouillon conserve le modèle actuel sans le publier.](forms-guide-draft-save.png)
 
-**Résultat attendu :** la définition est enregistrée en Draft. Enregistrer le modèle n'envoie aucune réponse et ne le publie pas.
+**Résultat attendu :** la définition est enregistrée en Brouillon. Enregistrer le modèle n'envoie aucune réponse et ne le publie pas.
 
 ![Le créateur liste les champs ajoutés depuis le pack.](forms-guide-builder-fields.png)
 
@@ -272,89 +272,89 @@ Utilisez cette tâche pour employer les mots reconnus par le personnel. L'exempl
 
 ### 1. Ouvrir l'éditeur de champ
 
-Sélectionnez Edit du champ **Reference Number** dans le créateur.
+Sélectionnez Modifier du champ **Reference Number** dans le créateur.
 
 ![Ouvrez Reference Number pour modifier son libellé.](forms-guide-field-open.png)
 
-### 2. Modifier Display Label
+### 2. Modifier Libellé affiché
 
 Dans **Libellé affiché**, saisissez `Requisition reference`.
 
-![Display Label change le texte visible pour la personne qui saisit.](forms-guide-field-label.png)
+![Libellé affiché change le texte visible pour la personne qui saisit.](forms-guide-field-label.png)
 
 ### 3. Saisir une indication
 
 Dans **Texte indicatif**, saisissez `Enter the requisition number`. Cette indication apparaît dans le champ vide.
 
-![Placeholder donne une courte indication dans un champ vide.](forms-guide-field-placeholder.png)
+![Texte indicatif donne une courte indication dans un champ vide.](forms-guide-field-placeholder.png)
 
-### 4. Vérifier Required
+### 4. Vérifier Obligatoire
 
 Gardez **Obligatoire** désactivé si la réponse est facultative. Activez-le seulement si votre workflow exige une réponse.
 
-![Required rend la réponse obligatoire. Laissez-le désactivé pour un champ facultatif.](forms-guide-field-required.png)
+![Obligatoire rend la réponse obligatoire. Laissez-le désactivé pour un champ facultatif.](forms-guide-field-required.png)
 
-### 5. Vérifier Enabled
+### 5. Vérifier Activé
 
 Gardez **Activé** activé pour afficher le champ et recueillir une réponse.
 
-![Enabled contrôle l'affichage du champ et la saisie d'une réponse.](forms-guide-field-enabled.png)
+![Activé contrôle l'affichage du champ et la saisie d'une réponse.](forms-guide-field-enabled.png)
 
 ### 6. Appliquer la modification du champ
 
 Ouvrez les points de l'éditeur de champ et sélectionnez **Enregistrer**. La modification s'applique au modèle actuel du créateur.
 
-![Field actions contient Save et Cancel.](forms-guide-field-actions.png)
+![Actions du champ contient Enregistrer et Annuler.](forms-guide-field-actions.png)
 
-![Save applique les modifications du champ au modèle actuel.](forms-guide-field-save.png)
+![Enregistrer applique les modifications du champ au modèle actuel.](forms-guide-field-save.png)
 
-**Résultat attendu :** la liste affiche Requisition reference. Utilisez Save draft ou Publish du créateur pour enregistrer le formulaire modifié.
+**Résultat attendu :** la liste affiche Requisition reference. Utilisez Enregistrer le brouillon ou Publier du créateur pour enregistrer le formulaire modifié.
 
 ![La liste des champs utilise le nouveau libellé.](forms-guide-field-updated.png)
 
 ## Essayer le modèle sans enregistrer de réponse
 
-Utilisez Preview pour inspecter le modèle actuel avant publication. Ses réponses d'exemple ne deviennent pas des réponses envoyées.
+Utilisez Aperçu pour inspecter le modèle actuel avant publication. Ses réponses d'exemple ne deviennent pas des réponses envoyées.
 
-### 1. Ouvrir Preview
+### 1. Ouvrir Aperçu
 
 Ouvrez les points du créateur et sélectionnez **Aperçu**.
 
-![Ouvrez Builder actions pour prévisualiser et enregistrer.](forms-guide-builder-actions-step-1.png)
+![Ouvrez Actions du générateur pour prévisualiser et enregistrer.](forms-guide-builder-actions-step-1.png)
 
-![Preview ouvre le modèle actuel sans envoyer de données.](forms-guide-preview-menu.png)
+![Aperçu ouvre le modèle actuel sans envoyer de données.](forms-guide-preview-menu.png)
 
-### 2. Ouvrir Preview actions
+### 2. Ouvrir Actions de l'aperçu
 
-Sélectionnez les points dans l'en-tête du panneau Preview.
+Sélectionnez les points dans l'en-tête du panneau Aperçu.
 
-![Preview actions contient Fill example et Reset.](forms-guide-preview-actions.png)
+![Actions de l'aperçu contient Remplir un exemple et Réinitialiser.](forms-guide-preview-actions.png)
 
 ### 3. Remplir les réponses d'exemple
 
 Sélectionnez **Remplir un exemple**.
 
-![Fill example fournit des réponses de démonstration sans enregistrer de réponse.](forms-guide-preview-fill.png)
+![Remplir un exemple fournit des réponses de démonstration sans enregistrer de réponse.](forms-guide-preview-fill.png)
 
 ### 4. Lire l'aperçu
 
 Vérifiez le texte, les champs et les réponses d'exemple. L'exemple montre le champ Requisition reference.
 
-![Preview montre le formulaire avec des réponses d'exemple.](forms-guide-preview-filled.png)
+![Aperçu montre le formulaire avec des réponses d'exemple.](forms-guide-preview-filled.png)
 
 ### 5. Effacer les réponses d'exemple
 
-Ouvrez à nouveau Preview actions et sélectionnez **Réinitialiser**.
+Ouvrez à nouveau Actions de l'aperçu et sélectionnez **Réinitialiser**.
 
-![Reset efface les réponses de démonstration.](forms-guide-preview-reset.png)
+![Réinitialiser efface les réponses de démonstration.](forms-guide-preview-reset.png)
 
-### 6. Fermer Preview
+### 6. Fermer Aperçu
 
 Sélectionnez **Fermer** en haut à droite pour revenir au créateur.
 
-![Close revient au créateur.](forms-guide-preview-close.png)
+![Fermer revient au créateur.](forms-guide-preview-close.png)
 
-**Résultat attendu :** vous retrouvez le même modèle. Fill example et Reset n'ont envoyé aucune réponse ni enregistré la définition.
+**Résultat attendu :** vous retrouvez le même modèle. Remplir un exemple et Réinitialiser n'ont envoyé aucune réponse ni enregistré la définition.
 
 ## Enregistrer et publier le modèle vérifié
 
@@ -364,13 +364,13 @@ Utilisez cette tâche quand le modèle est prêt. Publier conserve le modèle ac
 
 Ouvrez les points du créateur et sélectionnez **Enregistrer le brouillon**.
 
-![Save draft conserve le modèle modifié sans le publier.](forms-guide-draft-save-edited.png)
+![Enregistrer le brouillon conserve le modèle modifié sans le publier.](forms-guide-draft-save-edited.png)
 
 ### 2. Publier le modèle
 
 Ouvrez à nouveau les points du créateur et sélectionnez **Publier**.
 
-![Publish enregistre le modèle et crée une version publiée.](forms-guide-publish-menu.png)
+![Publier enregistre le modèle et crée une version publiée.](forms-guide-publish-menu.png)
 
 ### 3. Lire la version publiée
 
@@ -378,9 +378,9 @@ Vérifiez l'état publié et le numéro d'instantané généré dans l'en-tête.
 
 ![L'en-tête affiche l'état publié et le numéro de version.](forms-guide-published-version.png)
 
-**Résultat attendu :** la liste Forms indique Published. L'envoi exige encore des réponses valides et un workflow de saisie configuré.
+**Résultat attendu :** la liste Formulaires indique Publié. L'envoi exige encore des réponses valides et un workflow de saisie configuré.
 
-![Le nouveau formulaire apparaît en Published dans la liste.](forms-guide-published-row.png)
+![Le nouveau formulaire apparaît en Publié dans la liste.](forms-guide-published-row.png)
 
 ## Comparer une indication modifiée à une version publiée
 
@@ -388,21 +388,21 @@ Utilisez cette tâche avant de publier une modification ultérieure. L'exemple c
 
 ### 1. Modifier l'indication
 
-Ouvrez l'éditeur Requisition reference. Remplacez **Texte indicatif** par `Enter the reference from the paper form`, puis utilisez les points du champ pour Save.
+Ouvrez l'éditeur Requisition reference. Remplacez **Texte indicatif** par `Enter the reference from the paper form`, puis utilisez les points du champ pour Enregistrer.
 
 ![Faites la modification à comparer. L'exemple change l'indication du champ.](forms-guide-version-draft-change.png)
 
-### 2. Ouvrir Compare
+### 2. Ouvrir Comparer
 
 Ouvrez les points du créateur et sélectionnez **Comparer**.
 
-![Compare lit les différences entre versions et brouillon actuel.](forms-guide-compare-menu.png)
+![Comparer lit les différences entre versions et brouillon actuel.](forms-guide-compare-menu.png)
 
 ### 3. Choisir la version de gauche
 
 Ouvrez le sélecteur gauche et choisissez l'instantané publié à comparer. L'exemple sélectionne **v1**.
 
-![Choisissez la version publiée du côté From.](forms-guide-compare-from.png)
+![Choisissez la version publiée du côté De.](forms-guide-compare-from.png)
 
 ![Sélectionnez la version de référence pour la comparaison.](forms-guide-compare-from-version.png)
 
@@ -410,7 +410,7 @@ Ouvrez le sélecteur gauche et choisissez l'instantané publié à comparer. L'e
 
 Gardez **Brouillon actuel** dans le sélecteur droit pour comparer le modèle actuel du créateur. Vous pouvez aussi choisir une autre version publiée.
 
-![Le côté To peut être Current draft ou une autre version publiée.](forms-guide-compare-to.png)
+![Le côté To peut être Brouillon actuel ou une autre version publiée.](forms-guide-compare-to.png)
 
 ### 5. Lire la différence signalée
 
@@ -418,9 +418,9 @@ L'exemple indique une propriété de champ modifiée, **Field reference-number �
 
 ![Lisez les différences avant de décider de publier ou restaurer.](forms-guide-compare-result.png)
 
-### 6. Fermer Compare avec Escape
+### 6. Fermer Comparer avec Escape
 
-Appuyez sur Escape pour revenir au créateur. Fermer Compare n'enregistre ni ne publie le modèle modifié.
+Appuyez sur Escape pour revenir au créateur. Fermer Comparer n'enregistre ni ne publie le modèle modifié.
 
 ![Escape revient au créateur sans modifier une version enregistrée.](forms-guide-compare-close.png)
 
@@ -436,11 +436,11 @@ Ouvrez les points du créateur et sélectionnez **Enregistrer le brouillon**.
 
 ![Enregistrez la modification vérifiée en brouillon avant publication.](forms-guide-changed-save-draft.png)
 
-### 2. Vérifier l'état Draft
+### 2. Vérifier l'état Brouillon
 
-Si le contenu enregistré diffère du contenu publié, le formulaire devient **Brouillon**. View/Run l'ouvre encore, mais Submit reste désactivé jusqu'à publication.
+Si le contenu enregistré diffère du contenu publié, le formulaire devient **Brouillon**. View/Run l'ouvre encore, mais Envoyer reste désactivé jusqu'à publication.
 
-![Modifier le contenu publié enregistré remet le formulaire en Draft.](forms-guide-changed-draft-status.png)
+![Modifier le contenu publié enregistré remet le formulaire en Brouillon.](forms-guide-changed-draft-status.png)
 
 ### 3. Publier la modification vérifiée
 
@@ -448,7 +448,7 @@ Ouvrez les points du créateur et sélectionnez **Publier** lorsque la modificat
 
 ![Publiez le brouillon modifié vérifié pour créer la version suivante.](forms-guide-changed-publish.png)
 
-**Résultat attendu :** le formulaire devient Published avec le numéro suivant. Un enregistrement sans changement ne remet pas à lui seul un formulaire Published en Draft.
+**Résultat attendu :** le formulaire devient Publié avec le numéro suivant. Un enregistrement sans changement ne remet pas à lui seul un formulaire Publié en Brouillon.
 
 ## Restaurer le contenu d'un instantané publié
 
@@ -472,35 +472,35 @@ Sélectionnez les points de l'instantané à restaurer. L'image utilise la versi
 
 ![Chaque version publiée a son propre menu de points.](forms-guide-version-row-actions.png)
 
-### 4. Choisir Restore
+### 4. Choisir Restaurer
 
 Sélectionnez **Restaurer**.
 
-![Restore remplace le formulaire modifiable par l'instantané choisi.](forms-guide-restore-menu.png)
+![Restaurer remplace le formulaire modifiable par l'instantané choisi.](forms-guide-restore-menu.png)
 
 ### 5. Confirmer l'instantané
 
-Lisez la confirmation et sélectionnez **Restaurer** pour remplacer le modèle actuel. Cancel le conserve.
+Lisez la confirmation et sélectionnez **Restaurer** pour remplacer le modèle actuel. Annuler le conserve.
 
-![Vérifiez la version choisie. Restaurer un contenu différent remet en Draft et désactive l'envoi jusqu'à publication.](forms-guide-restore-confirm.png)
+![Vérifiez la version choisie. Restaurer un contenu différent remet en Brouillon et désactive l'envoi jusqu'à publication.](forms-guide-restore-confirm.png)
 
 ### 6. Vérifier l'état résultant
 
-La restauration illustrée modifie le contenu publié. Le formulaire devient donc **Brouillon**. Restaurer un contenu identique peut laisser un formulaire Published en Published.
+La restauration illustrée modifie le contenu publié. Le formulaire devient donc **Brouillon**. Restaurer un contenu identique peut laisser un formulaire Publié en Publié.
 
-![Le formulaire restauré est Draft. Ne le republiez qu'après vérification.](forms-guide-restore-result.png)
+![Le formulaire restauré est Brouillon. Ne le republiez qu'après vérification.](forms-guide-restore-result.png)
 
-**Résultat attendu :** le créateur contient le contenu restauré. Un Draft restauré reste visible avec View/Run, avec Submit désactivé jusqu'à publication.
+**Résultat attendu :** le créateur contient le contenu restauré. Un Brouillon restauré reste visible avec View/Run, avec Envoyer désactivé jusqu'à publication.
 
 ## Publier le contenu restauré vérifié
 
-Utilisez cette tâche après avoir vérifié que le Draft restauré est bien le modèle destiné au personnel.
+Utilisez cette tâche après avoir vérifié que le Brouillon restauré est bien le modèle destiné au personnel.
 
 ### 1. Publier le formulaire restauré
 
 Ouvrez les points du créateur et sélectionnez **Publier**.
 
-![Publish rend à nouveau disponible le formulaire restauré vérifié.](forms-guide-republish-menu.png)
+![Publier rend à nouveau disponible le formulaire restauré vérifié.](forms-guide-republish-menu.png)
 
 ### 2. Vérifier le nouveau numéro d'instantané
 
@@ -508,7 +508,7 @@ Lisez la version publiée dans l'en-tête. Republier crée l'instantané suivant
 
 ![Le formulaire restauré vérifié est republié avec le numéro suivant.](forms-guide-republished-version.png)
 
-**Résultat attendu :** le modèle restauré est de nouveau Published. L'installation d'exemple a les instantanés 1 à 4. Ces numéros sont illustratifs.
+**Résultat attendu :** le modèle restauré est de nouveau Publié. L'installation d'exemple a les instantanés 1 à 4. Ces numéros sont illustratifs.
 
 ## Choisir qui peut ouvrir et soumettre un formulaire
 
@@ -542,17 +542,17 @@ Utilisez cette tâche pour obtenir un fichier JSON FHIR Questionnaire. Cet expor
 
 ### 1. Ouvrir les actions de la ligne du formulaire
 
-Revenez dans Forms et ouvrez les points du formulaire à exporter.
+Revenez dans Formulaires et ouvrez les points du formulaire à exporter.
 
 ![Le menu de ligne contient les actions de cycle de vie et d'export.](forms-guide-list-actions.png)
 
-### 2. Choisir Export
+### 2. Choisir Exporter
 
 Sélectionnez **Exporter**. Le navigateur télécharge le fichier JSON Questionnaire.
 
-![Export télécharge le formulaire en fichier JSON Questionnaire.](forms-guide-export-menu.png)
+![Exporter télécharge le formulaire en fichier JSON Questionnaire.](forms-guide-export-menu.png)
 
-**Résultat attendu :** le fichier contient la définition du formulaire. Export ne l'envoie ni ne le modifie.
+**Résultat attendu :** le fichier contient la définition du formulaire. Exporter ne l'envoie ni ne le modifie.
 
 ## Importer un formulaire depuis un fichier
 
@@ -560,7 +560,7 @@ Utilisez cette tâche pour ajouter un formulaire depuis un fichier `.form.json`,
 
 ### 1. Ouvrir le menu de la page
 
-Dans Forms, ouvrez les points au bout de la barre d'outils, à droite.
+Dans Formulaires, ouvrez les points au bout de la barre d'outils, à droite.
 
 ### 2. Choisir Importer
 
@@ -576,69 +576,69 @@ Des exemples à importer se trouvent dans [examples/forms](https://github.com/Op
 
 ## Créer un brouillon distinct et vérifier son état d'envoi
 
-Utilisez Duplicate pour adapter un formulaire existant tout en conservant sa définition d'origine.
+Utilisez Dupliquer pour adapter un formulaire existant tout en conservant sa définition d'origine.
 
-### 1. Choisir Duplicate
+### 1. Choisir Dupliquer
 
 Dans les points du formulaire d'origine, sélectionnez **Dupliquer**.
 
-![Duplicate crée un brouillon distinct pour adapter un formulaire existant.](forms-guide-duplicate-menu.png)
+![Dupliquer crée un brouillon distinct pour adapter un formulaire existant.](forms-guide-duplicate-menu.png)
 
 ### 2. Vérifier la copie distincte
 
-Trouvez la nouvelle copie dans Forms. Elle commence en **Brouillon**. L'original reste présent.
+Trouvez la nouvelle copie dans Formulaires. Elle commence en **Brouillon**. L'original reste présent.
 
-![Duplicate crée un Draft distinct en conservant l'original.](forms-guide-duplicate-result.png)
+![Dupliquer crée un Brouillon distinct en conservant l'original.](forms-guide-duplicate-result.png)
 
-### 3. Ouvrir View/Run sur le Draft
+### 3. Ouvrir View/Run sur le Brouillon
 
 Ouvrez les points de la copie et sélectionnez **View/Run**. La page avertit que l'envoi est désactivé jusqu'à publication.
 
-![Un Draft peut être ouvert pour consultation, mais l'envoi reste désactivé jusqu'à publication.](forms-guide-draft-run-warning.png)
+![Un Brouillon peut être ouvert pour consultation, mais l'envoi reste désactivé jusqu'à publication.](forms-guide-draft-run-warning.png)
 
-### 4. Vérifier Submit
+### 4. Vérifier Envoyer
 
 Ouvrez les points de la page. **Envoyer** est désactivé sur ce formulaire non publié.
 
-![Submit est désactivé sur ce formulaire non publié.](forms-guide-draft-submit-disabled.png)
+![Envoyer est désactivé sur ce formulaire non publié.](forms-guide-draft-submit-disabled.png)
 
-**Résultat attendu :** la copie reste un Draft distinct. Ouvrir View/Run ne publie rien et n'envoie aucune réponse.
+**Résultat attendu :** la copie reste un Brouillon distinct. Ouvrir View/Run ne publie rien et n'envoie aucune réponse.
 
 ## Archiver ou supprimer une copie inutilisée
 
-Archive conserve la définition en arrêtant son usage pour les envois. Delete supprime définitivement la définition choisie. Les images retirent uniquement la copie de démonstration distincte.
+Archiver conserve la définition en arrêtant son usage pour les envois. Supprimer supprime définitivement la définition choisie. Les images retirent uniquement la copie de démonstration distincte.
 
-### 1. Revenir dans Forms
+### 1. Revenir dans Formulaires
 
 Sélectionnez **Formulaires** dans le menu principal. Trouvez la copie à retirer.
 
-![Forms se trouve dans le menu principal à gauche.](forms-guide-open-page.png)
+![Formulaires se trouve dans le menu principal à gauche.](forms-guide-open-page.png)
 
 ### 2. Archiver la copie
 
 Ouvrez les points de sa ligne et sélectionnez **Archiver**.
 
-![Archive arrête l'usage normal pour les envois tout en conservant la définition.](forms-guide-archive-menu.png)
+![Archiver arrête l'usage normal pour les envois tout en conservant la définition.](forms-guide-archive-menu.png)
 
-### 3. Vérifier Archived
+### 3. Vérifier Archivé
 
-La copie reste dans la liste de gestion avec l'état **Archivé**. Elle n'est plus Published pour l'envoi.
+La copie reste dans la liste de gestion avec l'état **Archivé**. Elle n'est plus Publié pour l'envoi.
 
 ![Le formulaire archivé reste dans la liste avec son état.](forms-guide-archive-result.png)
 
-### 4. Choisir Delete pour une suppression voulue
+### 4. Choisir Supprimer pour une suppression voulue
 
 Pour une suppression définitive, ouvrez les points de cette même copie et sélectionnez **Supprimer**. Vérifiez qu'il s'agit de la copie et non de l'original.
 
-![Delete supprime définitivement la définition choisie. Il s'agit uniquement de la copie de démonstration prévue.](forms-guide-delete-menu.png)
+![Supprimer supprime définitivement la définition choisie. Il s'agit uniquement de la copie de démonstration prévue.](forms-guide-delete-menu.png)
 
 ### 5. Confirmer le formulaire nommé
 
-Lisez le nom dans la confirmation. Sélectionnez **Supprimer** pour supprimer ou Cancel pour conserver.
+Lisez le nom dans la confirmation. Sélectionnez **Supprimer** pour supprimer ou Annuler pour conserver.
 
-![Lisez le nom avant confirmation. Cancel conserve le formulaire.](forms-guide-delete-confirm.png)
+![Lisez le nom avant confirmation. Annuler conserve le formulaire.](forms-guide-delete-confirm.png)
 
-**Résultat attendu :** la copie supprimée disparaît de Forms. L'exemple a conservé son formulaire original.
+**Résultat attendu :** la copie supprimée disparaît de Formulaires. L'exemple a conservé son formulaire original.
 
 ## Consulter les formulaires et aperçus sur téléphone
 
@@ -648,25 +648,25 @@ Utilisez les mêmes actions de liste et de créateur sur téléphone. Une table 
 
 Utilisez **Search forms** dans la liste à largeur de téléphone.
 
-![Forms est disponible sur téléphone. Les colonnes larges peuvent défiler horizontalement.](forms-guide-phone-list.png)
+![Formulaires est disponible sur téléphone. Les colonnes larges peuvent défiler horizontalement.](forms-guide-phone-list.png)
 
-### 2. Ouvrir Builder actions
+### 2. Ouvrir Actions du générateur
 
 Ouvrez le formulaire dans le créateur et sélectionnez ses points en haut à droite.
 
-![Builder actions reste disponible sur téléphone.](forms-guide-phone-builder-actions.png)
+![Actions du générateur reste disponible sur téléphone.](forms-guide-phone-builder-actions.png)
 
-### 3. Choisir Preview
+### 3. Choisir Aperçu
 
 Sélectionnez **Aperçu** dans le menu du créateur.
 
-![Ouvrez Preview depuis le même menu du créateur.](forms-guide-phone-preview-menu.png)
+![Ouvrez Aperçu depuis le même menu du créateur.](forms-guide-phone-preview-menu.png)
 
 ### 4. Inspecter l'aperçu sur téléphone
 
-Lisez l'aperçu et faites défiler ses champs. Preview actions reste dans les points de l'en-tête.
+Lisez l'aperçu et faites défiler ses champs. Actions de l'aperçu reste dans les points de l'en-tête.
 
-![Preview s'ouvre au-dessus du créateur à largeur de téléphone.](forms-guide-phone-preview.png)
+![Aperçu s'ouvre au-dessus du créateur à largeur de téléphone.](forms-guide-phone-preview.png)
 
 **Résultat attendu :** le modèle reste consultable à largeur de téléphone.
 
@@ -676,9 +676,9 @@ Ce parcours saisit une demande et un choix de prélèvement. Il ne montre ni la 
 
 Les listes d’accès nomment des rôles. Une personne passe quand l’un de ses rôles est listé. Pour soumettre, il faut aussi pouvoir ouvrir le formulaire. Un gestionnaire des rôles ouvre toujours tous les formulaires, et seuls les éditeurs de formulaires voient **Accès**.
 
-Save de l'éditeur de champ applique une modification locale du créateur. Save draft du créateur enregistre la définition. Publish enregistre le modèle et crée une version. Les actions Preview ne font aucune de ces écritures.
+Enregistrer de l'éditeur de champ applique une modification locale du créateur. Enregistrer le brouillon du créateur enregistre la définition. Publier enregistre le modèle et crée une version. Les actions Aperçu ne font aucune de ces écritures.
 
-Enregistrer ou restaurer un contenu différent peut remettre un formulaire Published en Draft. Un contenu identique ne force pas ce changement. View/Run reste disponible, mais l'envoi exige l'état Published.
+Enregistrer ou restaurer un contenu différent peut remettre un formulaire Publié en Brouillon. Un contenu identique ne force pas ce changement. View/Run reste disponible, mais l'envoi exige l'état Publié.
 
 Le panneau d'une saisie affiche chaque réponse sous le libellé actuel du champ. Si vous renommez un champ, les saisies plus anciennes affichent aussi le nouveau libellé.
 
@@ -688,21 +688,21 @@ Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et 
 
 **Aucun patient correspondant.** Vérifiez la recherche et si votre flux habituel a fourni ce patient. Utilisez Patients pour inspecter le dossier reçu.
 
-**Un test manque.** Vérifiez sa présence dans Test catalog et son activation pour ce laboratoire.
+**Un test manque.** Vérifiez sa présence dans Catalogue des examens et son activation pour ce laboratoire.
 
-**Submit est désactivé.** Vérifiez l'état du formulaire et son message de préparation à l'envoi. Publiez un Draft vérifié et contrôlez la configuration de saisie.
+**Envoyer est désactivé.** Vérifiez l'état du formulaire et son message de préparation à l'envoi. Publiez un Brouillon vérifié et contrôlez la configuration de saisie.
 
-**Submit signale des réponses invalides.** Lisez les erreurs de champs et corrigez les valeurs obligatoires ou invalides avant de réessayer. Un message Response captured réussi n'exige pas de second envoi.
+**Envoyer signale des réponses invalides.** Lisez les erreurs de champs et corrigez les valeurs obligatoires ou invalides avant de réessayer. Un message Response captured réussi n'exige pas de second envoi.
 
-**Restore laisse Draft.** Vérifiez le contenu restauré, puis publiez-le avec Publish lorsqu'il doit permettre à nouveau les envois.
+**Restaurer laisse Brouillon.** Vérifiez le contenu restauré, puis publiez-le avec Publier lorsqu'il doit permettre à nouveau les envois.
 
 **Une saisie affiche Pas entièrement enregistrée.** L'enregistrement s'est arrêté après avoir stocké une partie de la saisie. Une demande existe peut-être, donc la saisie garde son numéro de demande. Ouvrez la saisie pour voir ce qu'elle contient. Demandez ensuite à une personne qui a **Marquer des saisies comme erronées** de la marquer, puis saisissez la demande de nouveau.
 
-**Submit affiche `this entry names a facility outside your limit`.** L'établissement choisi est hors de votre limite, ou vous l'avez laissé vide. Choisissez l'un de vos établissements.
+**Envoyer affiche `this entry names a facility outside your limit`.** L'établissement choisi est hors de votre limite, ou vous l'avez laissé vide. Choisissez l'un de vos établissements.
 
-**Submit affiche `this form's facility field is free text, so it cannot be used by a user limited to a site`.** Un utilisateur limité ne peut utiliser qu'un champ d'établissement qui choisit dans le registre des établissements. Demandez à un éditeur de formulaires de changer le champ.
+**Envoyer affiche `this form's facility field is free text, so it cannot be used by a user limited to a site`.** Un utilisateur limité ne peut utiliser qu'un champ d'établissement qui choisit dans le registre des établissements. Demandez à un éditeur de formulaires de changer le champ.
 
-**Submit affiche `your data limit names no facility, so you cannot enter this form`.** Votre limite ne liste aucun établissement. Le champ de l'établissement affiche alors **Votre compte n’est lié à aucun établissement. Demandez à un administrateur.** Demandez à un administrateur d'ajouter votre établissement dans Utilisateurs.
+**Envoyer affiche `your data limit names no facility, so you cannot enter this form`.** Votre limite ne liste aucun établissement. Le champ de l'établissement affiche alors **Votre compte n’est lié à aucun établissement. Demandez à un administrateur.** Demandez à un administrateur d'ajouter votre établissement dans Utilisateurs.
 
 **Après le marquage, un message affiche `The entry is marked in error, but its saved records were not updated.`** La saisie est marquée et son numéro est libre, mais sa demande, ses échantillons et ses résultats ne sont pas marqués. Demandez à un administrateur de vérifier l'exécution nommée dans le message, ou le workflow d'ingestion.
 
@@ -712,7 +712,7 @@ Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et 
 
 ## Guides associés
 
-Lisez [Patients](/docs/patients) pour les dossiers reçus et [Catalogue des tests](/docs/test-catalog) pour les tests activés. Lisez [Workflows](/docs/workflows) pour le workflow de saisie et [Commencer ici](/docs/start-here) pour l'installation et la CLI. Lisez [Utilisateurs](/docs/users) pour limiter une personne à un site, et [Rôles](/docs/roles) pour donner à un rôle **Marquer des saisies comme erronées**.
+Lisez [Patients](/docs/patients) pour les dossiers reçus et [Catalogue des tests](/docs/test-catalog) pour les tests activés. Lisez [Flux de travail](/docs/workflows) pour le workflow de saisie et [Commencer ici](/docs/start-here) pour l'installation et la CLI. Lisez [Utilisateurs](/docs/users) pour limiter une personne à un site, et [Rôles](/docs/roles) pour donner à un rôle **Marquer des saisies comme erronées**.
 
 La page CLI du site web décrit `openldr forms submit`, qui enregistre une saisie depuis un fichier JSON de réponses, avec les mêmes contrôles et messages que cette page. Elle décrit aussi `forms import`, `publish`, `set-status`, `copy`, `delete`, `export` et `export-bundle`, qui font les actions de la page Formulaires.
 
@@ -720,6 +720,6 @@ La page CLI du site web décrit `openldr forms submit`, qui enregistre une saisi
 
 Utilisez une installation de test avec des patients fictifs et des tests activés au laboratoire. Les tâches de saisie utilisent vos dossiers reçus. Aucun fichier d'exemple n'est requis.
 
-Pour concevoir, utilisez un nom distinct et l'exemple ServiceRequest à cinq champs. Essayez Preview, Save draft, Publish, Compare et Versions. Dupliquez cette définition avant de vous exercer à Archive ou Delete.
+Pour concevoir, utilisez un nom distinct et l'exemple ServiceRequest à cinq champs. Essayez Aperçu, Enregistrer le brouillon, Publier, Comparer et Versions. Dupliquez cette définition avant de vous exercer à Archiver ou Supprimer.
 
 Envoyez un Lab order de test seulement pour une écriture voulue. L'exemple documenté a envoyé une réponse. Les captures suivantes n'ont envoyé aucune autre réponse.

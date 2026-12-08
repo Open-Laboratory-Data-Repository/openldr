@@ -1,10 +1,10 @@
 # Utilisateurs
 
-Utilisez Users pour trouver des comptes, modifier leurs profils, attribuer un rôle et contrôler les accès. Les rôles définissent les droits du compte. Le panneau Users sélectionne un rôle par personne.
+Utilisez Utilisateurs pour trouver des comptes, modifier leurs profils, attribuer un rôle et contrôler les accès. Les rôles définissent les droits du compte. Le panneau Utilisateurs sélectionne un rôle par personne.
 
 Utilisez vos comptes de personnel et vos décisions d'accès approuvées. Les images utilisent un compte fictif sur une installation de test isolée. Aucun jeu de données n'est nécessaire.
 
-View users donne accès à l'annuaire. Manage users permet de créer des comptes, modifier les profils et activer ou désactiver l'accès. Manage roles permet d'attribuer les rôles. Reset passwords et Force logout permettent les actions de sécurité correspondantes.
+Voir les utilisateurs donne accès à l'annuaire. Gérer les utilisateurs permet de créer des comptes, modifier les profils et activer ou désactiver l'accès. Gérer les rôles permet d'attribuer les rôles. Réinitialiser les mots de passe et Forcer la déconnexion permettent les actions de sécurité correspondantes.
 
 Créer des comptes, modifier les profils du fournisseur, réinitialiser les mots de passe et terminer les sessions du fournisseur exige une administration d'identité configurée. Sinon, la page demande de contacter l'administrateur du fournisseur d'identité. Les contrôles de rôle et d'accès OpenLDR restent disponibles. Avec la connexion propre à OpenLDR, ces actions sont toujours disponibles. Voir [Connexion et mots de passe](/docs/sign-in).
 
@@ -14,19 +14,19 @@ Pour l'installation et la ligne de commande, lisez [Commencer ici](/docs/start-h
 
 Effectuez cette tâche lorsqu'une personne a besoin de son propre accès. Vérifiez le rôle requis avant de créer le compte.
 
-### 1. Ouvrir Users
+### 1. Ouvrir Utilisateurs
 
 Sélectionnez **Utilisateurs** dans le menu principal.
 
-![Sélectionnez Users dans le menu principal.](users-guide-open-users.png)
+![Sélectionnez Utilisateurs dans le menu principal.](users-guide-open-users.png)
 
-### 2. Choisir New user
+### 2. Choisir Nouvel utilisateur
 
 Ouvrez les points de la page au-dessus de l'annuaire et sélectionnez **Nouvel utilisateur**. Si l'action est indisponible, contactez l'administrateur du fournisseur d'identité.
 
-![Ouvrez le menu à points de Users.](users-guide-page-actions.png)
+![Ouvrez le menu à points de Utilisateurs.](users-guide-page-actions.png)
 
-![Choisissez New user.](users-guide-new-user.png)
+![Choisissez Nouvel utilisateur.](users-guide-new-user.png)
 
 ### 3. Saisir le nom d'utilisateur
 
@@ -54,21 +54,21 @@ Sélectionnez le rôle autorisant les actions nécessaires à cette personne. Le
 
 ### 7. Compléter le profil
 
-Remplissez les champs de votre formulaire Users publié. Le formulaire illustré demande le prénom, le nom et l'adresse électronique. Le vôtre peut proposer d'autres champs. Un formulaire publié est facultatif pour créer un compte.
+Remplissez les champs de votre formulaire Utilisateurs publié. Le formulaire illustré demande le prénom, le nom et l'adresse électronique. Le vôtre peut proposer d'autres champs. Un formulaire publié est facultatif pour créer un compte.
 
-![Complétez le formulaire Users publié. Ce formulaire de test demande le nom et l'adresse électronique.](users-guide-profile.png)
+![Complétez le formulaire Utilisateurs publié. Ce formulaire de test demande le nom et l'adresse électronique.](users-guide-profile.png)
 
 ### 8. Créer le compte
 
 Ouvrez les points du panneau et sélectionnez **Créer**. Si l'attribution du rôle échoue après l'enregistrement du compte, choisissez un rôle valide et réessayez dans le même panneau.
 
-![Ouvrez les points du panneau New user.](users-guide-sheet-actions.png)
+![Ouvrez les points du panneau Nouvel utilisateur.](users-guide-sheet-actions.png)
 
-![Choisissez Create pour enregistrer le compte et le rôle.](users-guide-create-user.png)
+![Choisissez Créer pour enregistrer le compte et le rôle.](users-guide-create-user.png)
 
-**Résultat attendu :** le panneau se ferme et le nouveau compte apparaît Active dans l'annuaire.
+**Résultat attendu :** le panneau se ferme et le nouveau compte apparaît Actif dans l'annuaire.
 
-![Le compte apparaît Active avec son nom et son adresse électronique.](users-guide-created-result.png)
+![Le compte apparaît Actif avec son nom et son adresse électronique.](users-guide-created-result.png)
 
 ## Modifier un profil ou attribuer un autre rôle
 
@@ -86,111 +86,111 @@ Sélectionnez les points du bon compte.
 
 ![Ouvrez les points du bon utilisateur.](users-guide-row-actions.png)
 
-### 3. Choisir Edit
+### 3. Choisir Modifier
 
 Sélectionnez **Modifier**. Sélectionner la ligne ouvre le même panneau. Sans administration d'identité disponible, le menu affiche **Modifier le rôle**.
 
-![Choisissez Edit pour ouvrir le profil et le rôle.](users-guide-edit-user.png)
+![Choisissez Modifier pour ouvrir le profil et le rôle.](users-guide-edit-user.png)
 
 ### 4. Modifier le profil
 
-Modifiez les champs fournis par votre formulaire Users. Le nom d'utilisateur ne peut pas être changé ici.
+Modifiez les champs fournis par votre formulaire Utilisateurs. Le nom d'utilisateur ne peut pas être changé ici.
 
-![Modifiez les champs de profil fournis par votre formulaire Users.](users-guide-edit-profile.png)
+![Modifiez les champs de profil fournis par votre formulaire Utilisateurs.](users-guide-edit-profile.png)
 
 ### 5. Choisir le rôle
 
 Ouvrez **Rôle** et sélectionnez le rôle requis. L'exemple choisit **Auditeur système**.
 
-![Choisissez un autre rôle. L'exemple passe à System Auditor.](users-guide-change-role.png)
+![Choisissez un autre rôle. L'exemple passe à Système Auditor.](users-guide-change-role.png)
 
 ### 6. Enregistrer le compte
 
 Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
-![Choisissez Save dans les points du panneau.](users-guide-save-user.png)
+![Choisissez Enregistrer dans les points du panneau.](users-guide-save-user.png)
 
 **Résultat attendu :** le panneau se ferme et l'annuaire montre le profil enregistré. Rouvrez le compte pour consulter son rôle enregistré.
 
-![Le profil enregistré apparaît dans le tableau Users.](users-guide-edited-result.png)
+![Le profil enregistré apparaît dans le tableau Utilisateurs.](users-guide-edited-result.png)
 
 ## Désactiver l'accès d'un compte
 
 Effectuez cette tâche lorsqu'une personne ne doit plus se connecter. Vous ne pouvez pas désactiver votre propre compte par son menu de ligne.
 
-### 1. Choisir Disable
+### 1. Choisir Désactiver
 
 Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Désactiver**.
 
-![Choisissez Disable pour le bon utilisateur.](users-guide-disable-menu.png)
+![Choisissez Désactiver pour le bon utilisateur.](users-guide-disable-menu.png)
 
 ### 2. Confirmer le compte
 
 Vérifiez le nom d'utilisateur dans la confirmation. Sélectionnez **Désactiver** pour continuer.
 
-![Vérifiez le nom du compte avant de sélectionner Disable.](users-guide-disable-confirm.png)
+![Vérifiez le nom du compte avant de sélectionner Désactiver.](users-guide-disable-confirm.png)
 
-### 3. Ouvrir Status
+### 3. Ouvrir Statut
 
-Les comptes désactivés disparaissent de la liste Active par défaut. Ouvrez **Statut**.
+Les comptes désactivés disparaissent de la liste Actif par défaut. Ouvrez **Statut**.
 
-![Utilisez Status pour trouver un compte désactivé.](users-guide-status-filter.png)
+![Utilisez Statut pour trouver un compte désactivé.](users-guide-status-filter.png)
 
-### 4. Choisir Disabled
+### 4. Choisir Désactivé
 
 Sélectionnez **Désactivé**.
 
-![Choisissez Disabled.](users-guide-disabled-option.png)
+![Choisissez Désactivé.](users-guide-disabled-option.png)
 
-**Résultat attendu :** le compte apparaît avec le statut Disabled. La désactivation de l'accès conserve le compte et son profil.
+**Résultat attendu :** le compte apparaît avec le statut Désactivé. La désactivation de l'accès conserve le compte et son profil.
 
-![Le compte apparaît avec le statut Disabled.](users-guide-disabled-result.png)
+![Le compte apparaît avec le statut Désactivé.](users-guide-disabled-result.png)
 
 ## Rétablir l'accès d'un compte
 
 Effectuez cette tâche lorsqu'une personne désactivée doit pouvoir se reconnecter.
 
-### 1. Choisir Enable
+### 1. Choisir Activer
 
-Trouvez le compte avec Status réglé sur Disabled ou All statuses. Ouvrez les points de sa ligne et sélectionnez **Activer**.
+Trouvez le compte avec Statut réglé sur Désactivé ou Tous les statuts. Ouvrez les points de sa ligne et sélectionnez **Activer**.
 
-![Choisissez Enable pour rétablir l'accès du compte.](users-guide-enable-menu.png)
+![Choisissez Activer pour rétablir l'accès du compte.](users-guide-enable-menu.png)
 
 ### 2. Confirmer le compte
 
 Vérifiez le nom d'utilisateur, puis sélectionnez **Activer**.
 
-![Vérifiez le compte, puis confirmez Enable.](users-guide-enable-confirm.png)
+![Vérifiez le compte, puis confirmez Activer.](users-guide-enable-confirm.png)
 
-### 3. Revenir à Active
+### 3. Revenir à Actif
 
 Ouvrez **Statut** et choisissez **Actif**.
 
-![Choisissez Active pour trouver le compte réactivé.](users-guide-active-option.png)
+![Choisissez Actif pour trouver le compte réactivé.](users-guide-active-option.png)
 
-**Résultat attendu :** le compte revient dans la liste Active.
+**Résultat attendu :** le compte revient dans la liste Actif.
 
-![Le compte revient dans la liste Active.](users-guide-enabled-result.png)
+![Le compte revient dans la liste Actif.](users-guide-enabled-result.png)
 
 ## Réinitialiser un mot de passe
 
-Effectuez cette tâche lorsqu'un compte a besoin d'un nouveau mot de passe. L'administration d'identité et Reset passwords sont requis.
+Effectuez cette tâche lorsqu'un compte a besoin d'un nouveau mot de passe. L'administration d'identité et Réinitialiser les mots de passe sont requis.
 
-### 1. Ouvrir Reset password
+### 1. Ouvrir Réinitialiser le mot de passe
 
 Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Réinitialiser le mot de passe**.
 
-![Choisissez Reset password pour le bon compte.](users-guide-reset-menu.png)
+![Choisissez Réinitialiser le mot de passe pour le bon compte.](users-guide-reset-menu.png)
 
 ### 2. Saisir un nouveau mot de passe
 
 Saisissez **Nouveau mot de passe**. **Générer** crée un mot de passe et remplit les deux champs. L'œil le révèle et Copy le copie.
 
-![Saisissez un nouveau mot de passe. Generate peut remplir les deux champs.](users-guide-reset-new-password.png)
+![Saisissez un nouveau mot de passe. Générer peut remplir les deux champs.](users-guide-reset-new-password.png)
 
 ### 3. Confirmer le nouveau mot de passe
 
-Saisissez le même mot de passe dans **Confirmer le mot de passe**. Generate l'a déjà rempli.
+Saisissez le même mot de passe dans **Confirmer le mot de passe**. Générer l'a déjà rempli.
 
 ![Saisissez de nouveau le même nouveau mot de passe.](users-guide-reset-confirm-password.png)
 
@@ -204,7 +204,7 @@ Gardez **Exiger le changement du mot de passe à la prochaine connexion** coché
 
 Sélectionnez **Réinitialiser le mot de passe**. Transmettez le mot de passe de manière sûre selon votre procédure approuvée.
 
-![Sélectionnez Reset password après avoir vérifié le choix de changement de mot de passe.](users-guide-reset-submit.png)
+![Sélectionnez Réinitialiser le mot de passe après avoir vérifié le choix de changement de mot de passe.](users-guide-reset-submit.png)
 
 **Résultat attendu :** la page confirme la réinitialisation. Avec l'option temporaire par défaut, la personne doit le changer à sa prochaine connexion.
 
@@ -212,19 +212,19 @@ Sélectionnez **Réinitialiser le mot de passe**. Transmettez le mot de passe de
 
 ## Terminer les sessions du fournisseur d'un utilisateur
 
-Effectuez cette tâche lorsque les sessions existantes du fournisseur doivent se terminer. L'administration d'identité et Force logout sont requis. Avec la connexion propre à OpenLDR, elle termine les sessions OpenLDR de la personne.
+Effectuez cette tâche lorsque les sessions existantes du fournisseur doivent se terminer. L'administration d'identité et Forcer la déconnexion sont requis. Avec la connexion propre à OpenLDR, elle termine les sessions OpenLDR de la personne.
 
-### 1. Choisir Force sign-out
+### 1. Choisir Forcer la déconnexion
 
 Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Forcer la déconnexion**. Vous ne pouvez pas utiliser cette action sur vous-même ici.
 
-![Choisissez Force sign-out pour terminer les sessions du fournisseur de cet utilisateur.](users-guide-logout-menu.png)
+![Choisissez Forcer la déconnexion pour terminer les sessions du fournisseur de cet utilisateur.](users-guide-logout-menu.png)
 
 ### 2. Confirmer le compte
 
 Vérifiez le nom d'utilisateur et sélectionnez **Forcer la déconnexion**.
 
-![Confirmez Force sign-out pour le bon compte.](users-guide-logout-confirm.png)
+![Confirmez Forcer la déconnexion pour le bon compte.](users-guide-logout-confirm.png)
 
 **Résultat attendu :** la page confirme la fermeture de toutes les sessions. Cette action ne désactive pas le compte.
 
@@ -232,7 +232,7 @@ Vérifiez le nom d'utilisateur et sélectionnez **Forcer la déconnexion**.
 
 ## Créer une clé d'accès pour une IA
 
-Effectuez cette tâche lorsqu'un agent IA ou un script doit lancer des commandes `openldr` sous son propre compte. Il agit avec la clé, sans qu'une personne se connecte. Cela exige Manage users. Créez d'abord le compte de l'IA avec **Créer un compte opérateur** plus haut. Laissez **Mot de passe** vide, et choisissez le rôle le plus restreint qui suffit au travail.
+Effectuez cette tâche lorsqu'un agent IA ou un script doit lancer des commandes `openldr` sous son propre compte. Il agit avec la clé, sans qu'une personne se connecte. Cela exige Gérer les utilisateurs. Créez d'abord le compte de l'IA avec **Créer un compte opérateur** plus haut. Laissez **Mot de passe** vide, et choisissez le rôle le plus restreint qui suffit au travail.
 
 1. Sélectionnez **Utilisateurs** dans le menu principal.
 2. Recherchez le compte de l'IA par son nom d'utilisateur.
@@ -278,7 +278,7 @@ Les lieux viennent du registre des établissements : on les choisit, on ne les t
 
 Un utilisateur limité perd ces droits, quel que soit son rôle : rapports, patients, requêtes, exports, workflows, connecteurs, audit, activité, corrections en attente, registre des établissements et synchronisation. Il ne peut ni créer ni modifier de tableau de bord, et un widget écrit en SQL affiche **Non disponible avec votre limite de données**. Il garde les formulaires. Sur un formulaire, la limite décide de l'établissement qu'il peut saisir et des saisies qu'il voit. Lisez [Formulaires](/docs/forms). La limite ne couvre pas la recherche de patients dans un formulaire. Pour les patients, il perd **Voir l’index des patients** (`patients.view`), **Voir les identifiants des patients** (`patients.view_identifiers`) et **Gérer l’index des patients** (`patients.manage`). Il garde **Trouver un patient** (`patients.find`), c'est-à-dire trouver un patient, quand son rôle le lui donne. Une page de plugin, comme une page de laboratoire, peut alors trouver un patient dans ses propres établissements, par un identifiant exact, ou par son nom avec la date de naissance complète. Il ne peut pas parcourir la liste des patients. Lisez [Rôles](/docs/roles).
 
-## Utiliser Users sur un téléphone
+## Utiliser Utilisateurs sur un téléphone
 
 Utilisez le même annuaire et le même panneau de compte sur un téléphone. Les colonnes larges peuvent nécessiter un défilement horizontal.
 
@@ -290,9 +290,9 @@ Recherchez par nom d'utilisateur, nom ou adresse électronique.
 
 ### 2. Ouvrir le compte
 
-Sélectionnez sa ligne. Faites défiler le panneau User pour lire le profil et le rôle. Sélectionnez **Fermer** en haut à droite pour revenir.
+Sélectionnez sa ligne. Faites défiler le panneau Utilisateur pour lire le profil et le rôle. Sélectionnez **Fermer** en haut à droite pour revenir.
 
-![Le panneau User utilise la largeur du téléphone. Faites défiler pour lire les champs du profil.](users-guide-phone-profile.png)
+![Le panneau Utilisateur utilise la largeur du téléphone. Faites défiler pour lire les champs du profil.](users-guide-phone-profile.png)
 
 ## Envoyer un courriel de réinitialisation si la messagerie est configurée
 
@@ -304,19 +304,19 @@ Utilisez une installation de test et un opérateur fictif. Suivez les tâches av
 
 ## Limites
 
-Users ne permet pas de supprimer un compte. Désactivez l'accès lorsqu'il ne doit plus se connecter. Les champs sous Role dépendent de votre formulaire Users publié. OpenLDR ne peut pas configurer l'envoi des courriels du fournisseur ici.
+Utilisateurs ne permet pas de supprimer un compte. Désactivez l'accès lorsqu'il ne doit plus se connecter. Les champs sous Rôle dépendent de votre formulaire Utilisateurs publié. OpenLDR ne peut pas configurer l'envoi des courriels du fournisseur ici.
 
-Une clé n'est affichée qu'une fois, à sa création. Studio n'en garde aucune copie. Une date d'expiration désigne la fin de ce jour dans le fuseau horaire de votre navigateur. Sur une installation Keycloak ou OIDC, donnez ses rôles au compte de l'IA ici, dans Users. Désactiver le compte seulement dans le fournisseur d'identité n'arrête pas ses clés. Désactivez-le ici, ou révoquez la clé.
+Une clé n'est affichée qu'une fois, à sa création. Studio n'en garde aucune copie. Une date d'expiration désigne la fin de ce jour dans le fuseau horaire de votre navigateur. Sur une installation Keycloak ou OIDC, donnez ses rôles au compte de l'IA ici, dans Utilisateurs. Désactiver le compte seulement dans le fournisseur d'identité n'arrête pas ses clés. Désactivez-le ici, ou révoquez la clé.
 
 ## Résolution des problèmes
 
-**New user ou les actions de mot de passe manquent.** Lisez l'avis au-dessus de l'annuaire. Demandez à l'administrateur du fournisseur d'identité de configurer l'administration des comptes.
+**Nouvel utilisateur ou les actions de mot de passe manquent.** Lisez l'avis au-dessus de l'annuaire. Demandez à l'administrateur du fournisseur d'identité de configurer l'administration des comptes.
 
-**Le compte disparaît après un changement de statut.** Réglez Status sur Active, Disabled ou All statuses pour le retrouver.
+**Le compte disparaît après un changement de statut.** Réglez Statut sur Actif, Désactivé ou Tous les statuts pour le retrouver.
 
 **Le compte est enregistré, mais l'attribution du rôle échoue.** Gardez le panneau ouvert, choisissez un rôle valide et enregistrez de nouveau. Ne retirez pas la dernière personne capable de gérer les rôles.
 
-**Clés d'accès manque dans les points de la ligne.** Cela exige Manage users. Demandez à un administrateur.
+**Clés d'accès manque dans les points de la ligne.** Cela exige Gérer les utilisateurs. Demandez à un administrateur.
 
 **Le bouton de copie ne copie pas.** En HTTP simple sur une autre adresse, le navigateur peut bloquer la copie. Sélectionnez la clé dans **Clé** et copiez-la à la main.
 

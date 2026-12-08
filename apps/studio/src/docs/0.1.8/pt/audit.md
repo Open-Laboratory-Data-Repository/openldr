@@ -1,44 +1,44 @@
 # Auditoria
 
-Audit regista quem executou uma ação, quando ocorreu e que elemento afetou. Os administradores e revisores usam-no para investigar alterações e acessos.
+Auditoria regista quem executou uma ação, quando ocorreu e que elemento afetou. Os administradores e revisores usam-no para investigar alterações e acessos.
 
-Precisa de View audit log. Use os eventos já registados na instalação. As capturas mostram alterações a contas e disposições fictícias numa instalação de teste. Não são necessários dados de exemplo.
+Precisa de Ver o registo de auditoria. Use os eventos já registados na instalação. As capturas mostram alterações a contas e disposições fictícias numa instalação de teste. Não são necessários dados de exemplo.
 
-Audit é só de leitura. Ler um evento não o altera. Before, After e Metadata aparecem apenas quando a ação registou esses valores.
+Auditoria é só de leitura. Ler um evento não o altera. Antes, Depois e Metadados aparecem apenas quando a ação registou esses valores.
 
 ## Encontrar eventos de uma ação
 
 Use esta tarefa quando conhece o tipo de ação a investigar. Também pode filtrar por autor, elemento ou hora.
 
-### 1. Abrir Audit
+### 1. Abrir Auditoria
 
 Selecione **Auditoria** no menu principal.
 
-![Selecionar Audit no menu principal.](audit-guide-open-audit.png)
+![Selecionar Auditoria no menu principal.](audit-guide-open-audit.png)
 
 ### 2. Ler as colunas
 
 Leia **Quando**, **Ator**, **Ação**, **Tipo de entidade** e **ID da entidade**. Uma ação como user.update descreve a operação registada.
 
-![Ler When, Actor, Action e os detalhes do elemento antes de abrir um evento.](audit-guide-read-event-row.png)
+![Ler Quando, Ator, Ação e os detalhes do elemento antes de abrir um evento.](audit-guide-read-event-row.png)
 
-### 3. Abrir Filter
+### 3. Abrir Filtrar
 
 Selecione **Filtrar** acima da tabela.
 
-![Usar Filter para encontrar uma ação ou autor.](audit-guide-filter-open.png)
+![Usar Filtrar para encontrar uma ação ou autor.](audit-guide-filter-open.png)
 
 ### 4. Adicionar uma regra
 
 Selecione **Adicionar filtro**.
 
-![Escolher Add filter.](audit-guide-filter-add.png)
+![Escolher Adicionar filtro.](audit-guide-filter-add.png)
 
-### 5. Escolher Action
+### 5. Escolher Ação
 
 Abra o seletor de coluna e escolha **Ação**. Mantenha **Igual a** para um nome de ação exato.
 
-![Escolher Action como coluna do filtro.](audit-guide-filter-action.png)
+![Escolher Ação como coluna do filtro.](audit-guide-filter-action.png)
 
 ### 6. Introduzir a ação
 
@@ -50,7 +50,7 @@ Introduza a ação a inspecionar. O exemplo usa `user.update` para alterações 
 
 Selecione **Aplicar**.
 
-![Escolher Apply para pedir os eventos correspondentes.](audit-guide-filter-apply.png)
+![Escolher Aplicar para pedir os eventos correspondentes.](audit-guide-filter-apply.png)
 
 **Resultado esperado:** a lista mostra os eventos correspondentes. Um resultado vazio significa que nenhum evento corresponde às regras atuais.
 
@@ -64,25 +64,25 @@ Use esta tarefa para identificar a ficha afetada e comparar alterações. Açõe
 
 Selecione a linha correspondente. No painel, leia o identificador do evento, a data e hora, o autor, a ação e o elemento afetado.
 
-![Verificar Event ID, Timestamp, Actor e o elemento afetado.](audit-guide-event-identifiers.png)
+![Verificar ID do evento, Data e hora, Ator e o elemento afetado.](audit-guide-event-identifiers.png)
 
-### 2. Ler Before
+### 2. Ler Antes
 
 Desloque até **Antes**. Contém os valores anteriores quando a ação os forneceu. **Nada registado.** significa que não foi registada uma cópia desses valores.
 
-![Before regista os valores anteriores quando a ação os fornece.](audit-guide-event-before.png)
+![Antes regista os valores anteriores quando a ação os fornece.](audit-guide-event-before.png)
 
-### 3. Ler After
+### 3. Ler Depois
 
-Desloque até **Depois**. Compare os valores guardados com Before. São cópias registadas, não um editor.
+Desloque até **Depois**. Compare os valores guardados com Antes. São cópias registadas, não um editor.
 
-![After regista os valores guardados quando a ação os fornece.](audit-guide-event-after.png)
+![Depois regista os valores guardados quando a ação os fornece.](audit-guide-event-after.png)
 
-### 4. Ler Metadata
+### 4. Ler Metadados
 
 Desloque até **Metadados** para consultar o contexto adicional registado.
 
-![Metadata contém contexto adicional quando a ação o regista.](audit-guide-event-metadata.png)
+![Metadados contém contexto adicional quando a ação o regista.](audit-guide-event-metadata.png)
 
 ### 5. Copiar uma referência quando necessário
 
@@ -94,25 +94,25 @@ Use **Copy Event ID** junto do identificador para guardar uma referência na inv
 
 Selecione **Fechar** no canto superior direito.
 
-![Close regressa à lista filtrada.](audit-guide-event-close.png)
+![Fechar regressa à lista filtrada.](audit-guide-event-close.png)
 
 **Resultado esperado:** regressa à mesma lista filtrada. O registo de auditoria permanece inalterado.
 
 ## Percorrer mais eventos e atualizar a lista
 
-Use esta tarefa para consultar eventos noutra página ou alterações registadas após abrir Audit.
+Use esta tarefa para consultar eventos noutra página ou alterações registadas após abrir Auditoria.
 
 ### 1. Limpar o filtro quando necessário
 
-Abra Filter e escolha **Limpar** para regressar a todos os eventos.
+Abra Filtrar e escolha **Limpar** para regressar a todos os eventos.
 
-![Clear remove as regras de filtro ativas.](audit-guide-filter-clear.png)
+![Limpar remove as regras de filtro ativas.](audit-guide-filter-clear.png)
 
 ### 2. Escolher o tamanho da página
 
 Abra **Linhas por página** em baixo e escolha um tamanho. O exemplo escolhe **10**.
 
-![Usar Rows per page para alterar o número de eventos apresentados.](audit-guide-page-size.png)
+![Usar Linhas por página para alterar o número de eventos apresentados.](audit-guide-page-size.png)
 
 ![Escolher o tamanho da página. O exemplo escolhe 10.](audit-guide-ten-rows.png)
 
@@ -120,33 +120,33 @@ Abra **Linhas por página** em baixo e escolha um tamanho. O exemplo escolhe **1
 
 Selecione **Página seguinte** quando estiver disponível.
 
-![Next page lê o grupo seguinte de eventos.](audit-guide-next-page.png)
+![Página seguinte lê o grupo seguinte de eventos.](audit-guide-next-page.png)
 
 ### 4. Regressar à página anterior
 
 Selecione **Página anterior**.
 
-![Previous page regressa ao grupo anterior.](audit-guide-previous-page.png)
+![Página anterior regressa ao grupo anterior.](audit-guide-previous-page.png)
 
 ### 5. Atualizar a lista
 
 Abra o menu de pontos da página e escolha **Atualizar**. Os filtros atuais continuam aplicados.
 
-![Abrir o menu de pontos de Audit.](audit-guide-refresh-actions.png)
+![Abrir o menu de pontos de Auditoria.](audit-guide-refresh-actions.png)
 
-![Escolher Refresh para pedir novamente a lista filtrada atual.](audit-guide-refresh-menu.png)
+![Escolher Atualizar para pedir novamente a lista filtrada atual.](audit-guide-refresh-menu.png)
 
 **Resultado esperado:** a tabela lê do servidor a página pedida ou os eventos atualizados.
 
 ## Ler eventos num telemóvel
 
-Use a mesma página Audit no telemóvel. A tabela pode deslocar-se horizontalmente.
+Use a mesma página Auditoria no telemóvel. A tabela pode deslocar-se horizontalmente.
 
 ### 1. Usar os filtros
 
 Use **Filtrar** acima da tabela para reduzir os resultados antes de ler linhas largas.
 
-![Filter continua disponível acima da tabela no telemóvel.](audit-guide-phone-filter.png)
+![Filtrar continua disponível acima da tabela no telemóvel.](audit-guide-phone-filter.png)
 
 ### 2. Abrir o painel do evento
 
@@ -156,7 +156,7 @@ Selecione uma linha. Desloque o painel para ler os identificadores e as cópias 
 
 ## Prática opcional
 
-Numa instalação de teste, faça uma alteração aprovada de perfil ou disposição e encontre o respetivo evento. Compare Before e After quando existirem. Não é necessário importar dados de auditoria.
+Numa instalação de teste, faça uma alteração aprovada de perfil ou disposição e encontre o respetivo evento. Compare Antes e Depois quando existirem. Não é necessário importar dados de auditoria.
 
 ## Limites
 
@@ -164,11 +164,11 @@ Esta página não edita, elimina ou exporta eventos. A ausência de uma cópia n
 
 ## Resolução de problemas
 
-**Nenhum evento corresponde.** Reveja os filtros ativos ou escolha Filter e depois Clear.
+**Nenhum evento corresponde.** Reveja os filtros ativos ou escolha Filtrar e depois Limpar.
 
-**Falta um evento recente.** Escolha Refresh e verifique os filtros e a página atuais.
+**Falta um evento recente.** Escolha Atualizar e verifique os filtros e a página atuais.
 
-**Before ou After indica None recorded.** Use o autor, a ação, os detalhes do elemento e os metadados disponíveis. Não pode recuperar essa cópia através desta página.
+**Antes ou Depois indica Nenhum recorded.** Use o autor, a ação, os detalhes do elemento e os metadados disponíveis. Não pode recuperar essa cópia através desta página.
 
 ## Guias relacionados
 

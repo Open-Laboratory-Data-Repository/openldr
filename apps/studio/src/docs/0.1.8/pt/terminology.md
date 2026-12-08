@@ -6,7 +6,7 @@ Um **publicador** agrupa listas pela entidade que as mantém. Um **sistema de c�
 
 Não precisa dos dados de exemplo da documentação. As capturas usam uma lista integrada e um exemplo temporário chamado `DOCS-GUIDE-REVIEW`. Use os seus nomes, códigos e URLs ao criar listas para o laboratório.
 
-A leitura exige permissão para consultar terminologia. Criar, alterar e importar exige permissão para gerir terminologia. Outras páginas também leem códigos: formulários, Facilities, Settings e o mapeamento de workflows. Uma pessoa que não pode abrir nenhuma dessas páginas não pode ler códigos.
+A leitura exige permissão para consultar terminologia. Criar, alterar e importar exige permissão para gerir terminologia. Outras páginas também leem códigos: formulários, Unidades, Definições e o mapeamento de workflows. Uma pessoa que não pode abrir nenhuma dessas páginas não pode ler códigos.
 
 ## Abrir o navegador de ontologia
 
@@ -70,11 +70,11 @@ Selecione o publicador que mantém a lista. Neste exemplo, escolha **Sistema**.
 
 ![Captura do Studio: Escolher o publicador](terminology-guide-choose-publisher.png)
 
-### 3. Selecionar Code systems
+### 3. Selecionar Sistemas de códigos
 
 Se o publicador oferecer os dois tipos de lista, selecione **Sistemas de códigos** junto ao nome.
 
-![Captura do Studio: Selecionar Code systems](terminology-guide-code-systems-tab.png)
+![Captura do Studio: Selecionar Sistemas de códigos](terminology-guide-code-systems-tab.png)
 
 ### 4. Abrir um sistema de códigos
 
@@ -108,7 +108,7 @@ Selecione **Fechar** no canto superior direito para sair sem guardar alteraçõe
 
 ## Criar um sistema de códigos para a sua lista
 
-Crie um sistema de códigos quando a lista necessária ainda não existir. Escolha primeiro o publicador. As capturas usam System e mantêm Active selecionado.
+Crie um sistema de códigos quando a lista necessária ainda não existir. Escolha primeiro o publicador. As capturas usam Sistema e mantêm Ativo selecionado.
 
 **Código do sistema** é o identificador curto e não pode mudar depois da criação. **Nome do sistema** é o nome legível. **URL canónico** identifica a lista nas trocas com outros sistemas. Pode ficar vazio numa lista personalizada. O OpenLDR preenche então `urn:openldr:cs:` seguido do código do sistema, para que a lista possa conter termos.
 
@@ -118,17 +118,17 @@ Selecione os três pontos à direita do percurso do publicador, acima da tabela.
 
 ![Captura do Studio: Abrir o menu da página](terminology-guide-system-actions.png)
 
-### 2. Abrir Code system
+### 2. Abrir Sistema de códigos
 
 Selecione **Sistema de códigos** no menu.
 
-![Captura do Studio: Abrir Code system](terminology-guide-code-system-menu.png)
+![Captura do Studio: Abrir Sistema de códigos](terminology-guide-code-system-menu.png)
 
-### 3. Escolher New
+### 3. Escolher Novo
 
 Selecione **Novo**. Abre-se o painel **Novo sistema de codificação**.
 
-![Captura do Studio: Escolher New](terminology-guide-new-code-system.png)
+![Captura do Studio: Escolher Novo](terminology-guide-new-code-system.png)
 
 ### 4. Introduzir o código do sistema
 
@@ -160,7 +160,7 @@ Selecione **Criar** na parte inferior deste painel.
 
 ## Adicionar um termo
 
-Adicione um código e o seu nome legível a um sistema existente. O código deve ser único nesse sistema. Os novos termos começam como Active. O nome curto, a classe, a unidade e os metadados são opcionais.
+Adicione um código e o seu nome legível a um sistema existente. O código deve ser único nesse sistema. Os novos termos começam como Ativo. O nome curto, a classe, a unidade e os metadados são opcionais.
 
 ### 1. Abrir o sistema de destino
 
@@ -174,11 +174,11 @@ Selecione os três pontos junto de **Pesquisar termos…** e do filtro de estado
 
 ![Captura do Studio: Abrir o menu dos termos](terminology-guide-term-actions-step-2.png)
 
-### 3. Escolher New term
+### 3. Escolher Novo termo
 
 Selecione **Novo termo**.
 
-![Captura do Studio: Escolher New term](terminology-guide-new-term.png)
+![Captura do Studio: Escolher Novo termo](terminology-guide-new-term.png)
 
 ### 4. Introduzir o código
 
@@ -198,15 +198,15 @@ Selecione os três pontos junto dos separadores **Detalhes** e **Mapeamentos**.
 
 ![Captura do Studio: Abrir o menu do editor de termos](terminology-guide-term-sheet-actions-step-6.png)
 
-### 7. Escolher Create
+### 7. Escolher Criar
 
 Selecione **Criar** para guardar o novo termo.
 
-![Captura do Studio: Escolher Create](terminology-guide-create-term.png)
+![Captura do Studio: Escolher Criar](terminology-guide-create-term.png)
 
 **Resultado esperado:** o painel fecha e o termo aparece no sistema de códigos.
 
-![Captura do Studio: Escolher Create](terminology-guide-term-created.png)
+![Captura do Studio: Escolher Criar](terminology-guide-term-created.png)
 
 ## Alterar o nome apresentado de um termo
 
@@ -218,11 +218,11 @@ Selecione a linha do termo no sistema de códigos.
 
 ![Captura do Studio: Abrir o termo](terminology-guide-edit-term-row.png)
 
-### 2. Alterar Display name
+### 2. Alterar Nome apresentado
 
 Substitua o texto de **Nome apresentado**. O exemplo usa `Updated example label`.
 
-![Captura do Studio: Alterar Display name](terminology-guide-edit-term-name.png)
+![Captura do Studio: Alterar Nome apresentado](terminology-guide-edit-term-name.png)
 
 ### 3. Abrir o menu do editor de termos
 
@@ -230,15 +230,15 @@ Selecione os três pontos junto de **Detalhes** e **Mapeamentos**.
 
 ![Captura do Studio: Abrir o menu do editor de termos](terminology-guide-term-sheet-actions-step-3.png)
 
-### 4. Escolher Save
+### 4. Escolher Guardar
 
-Selecione **Guardar**. Os termos existentes usam Save e os novos termos usam Create.
+Selecione **Guardar**. Os termos existentes usam Guardar e os novos termos usam Criar.
 
-![Captura do Studio: Escolher Save](terminology-guide-save-term.png)
+![Captura do Studio: Escolher Guardar](terminology-guide-save-term.png)
 
 **Resultado esperado:** a lista apresenta o novo nome junto do mesmo código.
 
-![Captura do Studio: Escolher Save](terminology-guide-term-updated.png)
+![Captura do Studio: Escolher Guardar](terminology-guide-term-updated.png)
 
 ## Importar vários termos de um ficheiro
 
@@ -265,11 +265,11 @@ Selecione **Transferir o modelo**. Prepare o ficheiro com os campos e exemplos d
 
 ![Captura do Studio: Descarregar o modelo, se necessário](terminology-guide-download-template.png)
 
-### 3. Escolher Import terms
+### 3. Escolher Importar termos
 
 Abra novamente o menu dos termos e selecione **Importar termos**.
 
-![Captura do Studio: Escolher Import terms](terminology-guide-import-terms.png)
+![Captura do Studio: Escolher Importar termos](terminology-guide-import-terms.png)
 
 Há exemplos para importar em [examples/terminology](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/terminology).
 
@@ -291,11 +291,11 @@ Se estiver aberta uma lista de termos, selecione **← Code systems**.
 
 ![Captura do Studio: Voltar à lista de sistemas](terminology-guide-back-to-systems.png)
 
-### 2. Selecionar Value sets
+### 2. Selecionar Conjuntos de valores
 
-Selecione **Conjuntos de valores** junto ao nome do publicador. Este exemplo usa System.
+Selecione **Conjuntos de valores** junto ao nome do publicador. Este exemplo usa Sistema.
 
-![Captura do Studio: Selecionar Value sets](terminology-guide-value-sets-tab.png)
+![Captura do Studio: Selecionar Conjuntos de valores](terminology-guide-value-sets-tab.png)
 
 ### 3. Abrir um conjunto de valores
 
@@ -313,7 +313,7 @@ Desloque-se até **Expansão** para consultar os códigos produzidos pelas regra
 
 ## Criar uma lista de códigos permitidos
 
-Crie um conjunto de valores para oferecer uma lista controlada de códigos. Este exemplo inclui todos os códigos de um sistema. Deixe a lista de conceitos vazia para incluir o sistema inteiro. O exemplo permanece Draft enquanto é preparado.
+Crie um conjunto de valores para oferecer uma lista controlada de códigos. Este exemplo inclui todos os códigos de um sistema. Deixe a lista de conceitos vazia para incluir o sistema inteiro. O exemplo permanece Rascunho enquanto é preparado.
 
 ### 1. Abrir o menu da página
 
@@ -321,17 +321,17 @@ Feche primeiro qualquer painel de edição. Selecione os três pontos junto ao p
 
 ![Captura do Studio: Abrir o menu da página](terminology-guide-value-set-page-actions.png)
 
-### 2. Abrir Value set
+### 2. Abrir Conjunto de valores
 
 Selecione **Conjunto de valores** no menu.
 
-![Captura do Studio: Abrir Value set](terminology-guide-value-set-menu.png)
+![Captura do Studio: Abrir Conjunto de valores](terminology-guide-value-set-menu.png)
 
-### 3. Escolher New
+### 3. Escolher Novo
 
 Selecione **Novo** para abrir o editor.
 
-![Captura do Studio: Escolher New](terminology-guide-new-value-set.png)
+![Captura do Studio: Escolher Novo](terminology-guide-new-value-set.png)
 
 ### 4. Introduzir o URL do conjunto
 
@@ -359,15 +359,15 @@ Selecione os três pontos no canto superior direito do editor do conjunto de val
 
 ![Captura do Studio: Abrir o menu do editor](terminology-guide-value-set-actions.png)
 
-### 8. Escolher Save
+### 8. Escolher Guardar
 
 Selecione **Guardar**. O editor calcula a expansão depois de guardar.
 
-![Captura do Studio: Escolher Save](terminology-guide-save-value-set.png)
+![Captura do Studio: Escolher Guardar](terminology-guide-save-value-set.png)
 
 **Resultado esperado:** Expansion apresenta os códigos ativos do sistema escolhido. O exemplo contém dois códigos.
 
-![Captura do Studio: Escolher Save](terminology-guide-value-set-created.png)
+![Captura do Studio: Escolher Guardar](terminology-guide-value-set-created.png)
 
 Um conjunto de valores também pode incluir conceitos específicos, excluir códigos ou importar outro conjunto. Criá-lo não o associa automaticamente a um formulário. Consulte o [guia de Formulários](/docs/forms) para configurar os campos.
 
@@ -387,17 +387,17 @@ Selecione os três pontos à direita do percurso do publicador.
 
 ![Captura do Studio: Abrir o menu da página](terminology-guide-standard-actions.png)
 
-### 3. Escolher Import distribution...
+### 3. Escolher Importar distribuição...
 
 Selecione **Importar distribuição...**.
 
-![Captura do Studio: Escolher Import distribution...](terminology-guide-import-distribution.png)
+![Captura do Studio: Escolher Importar distribuição...](terminology-guide-import-distribution.png)
 
 **Resultado esperado:** abre-se o painel de importação. Inclui um campo ZIP, uma versão opcional e a confirmação da licença. A importação decorre em segundo plano depois do envio.
 
-![Captura do Studio: Escolher Import distribution...](terminology-guide-distribution-importer.png)
+![Captura do Studio: Escolher Importar distribuição...](terminology-guide-distribution-importer.png)
 
-Quando a importação termina, o OpenLDR ativa o sistema de códigos, para que as correspondências o possam propor. Um sistema importado antes desta versão pode continuar inativo. Se o SNOMED CT faltar na lista System de uma correspondência, abra os pontos da linha do SNOMED CT, escolha **Editar sistema de codificação**, marque **Ativo** e guarde.
+Quando a importação termina, o OpenLDR ativa o sistema de códigos, para que as correspondências o possam propor. Um sistema importado antes desta versão pode continuar inativo. Se o SNOMED CT faltar na lista Sistema de uma correspondência, abra os pontos da linha do SNOMED CT, escolha **Editar sistema de codificação**, marque **Ativo** e guarde.
 
 Forneça o pacote de distribuição e trate da respetiva licença.
 
@@ -447,7 +447,7 @@ O erro identifica a linha sem nome legível. Adicione `displayName` ao termo e e
 
 ![Captura do Studio: A importação indica displayName required](terminology-guide-import-error.png)
 
-### As opções Term estão desativadas
+### As opções Termo estão desativadas
 
 Abra primeiro um sistema de códigos. As ações sobre termos precisam de uma lista de destino.
 
@@ -461,7 +461,7 @@ Alguns conjuntos padrão são apenas de leitura. O editor explica que precisam d
 
 ### O conjunto de valores tem uma expansão vazia
 
-Verifique as regras Include, o sistema escolhido e o estado dos termos. Um conjunto de testes deste laboratório também depende dos testes ativados.
+Verifique as regras Incluir, o sistema escolhido e o estado dos termos. Um conjunto de testes deste laboratório também depende dos testes ativados.
 
 ## Guias relacionados
 

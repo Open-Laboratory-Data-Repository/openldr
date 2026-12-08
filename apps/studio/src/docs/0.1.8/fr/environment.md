@@ -2,7 +2,7 @@
 
 OpenLDR lit les variables d'environnement au démarrage du serveur. Dans une installation Docker, modifiez le fichier privé `.env` près du fichier Compose, puis recréez les services concernés.
 
-Utilisez Settings pour les valeurs disposant de commandes dans l'application. Connectors conserve les identifiants des destinations. Marketplace gère les registres après leur premier démarrage. Distributed sync conserve sa configuration dans Settings. Ces paramètres enregistrés ne nécessitent aucune modification du fichier d'environnement.
+Utilisez Paramètres pour les valeurs disposant de commandes dans l'application. Connecteurs conserve les identifiants des destinations. Marketplace gère les registres après leur premier démarrage. Synchronisation distribuée conserve sa configuration dans Paramètres. Ces paramètres enregistrés ne nécessitent aucune modification du fichier d'environnement.
 
 Vous devez accéder au serveur et connaître le projet Compose, le fichier d'environnement et les fichiers complémentaires exacts. Gardez les mêmes options. Les images de terminal ci-dessous illustrent des commandes à adapter. Elles ne montrent pas votre serveur et ne prouvent aucune modification du déploiement.
 
@@ -12,17 +12,17 @@ Conservez `SECRETS_ENCRYPTION_KEY`. La remplacer après l'enregistrement d'ident
 
 Vérifiez l'application avant de choisir un fichier de configuration. Un dépôt source et un déploiement Compose installé utilisent des commandes de démarrage différentes.
 
-### 1. Ouvrir General
+### 1. Ouvrir Général
 
 Ouvrez **Paramètres**, puis **Général**.
 
-![Ouvrez Settings, puis General.](environment-guide-general.png)
+![Ouvrez Paramètres, puis Général.](environment-guide-general.png)
 
-### 2. Lire About
+### 2. Lire À propos
 
-Notez Version et Environment de l'application en cours. Cette page identifie l'application sans exposer son fichier d'environnement privé.
+Notez Version et Environnement de l'application en cours. Cette page identifie l'application sans exposer son fichier d'environnement privé.
 
-![About identifie la version et l'environnement de l'application en cours.](environment-guide-about.png)
+![À propos identifie la version et l'environnement de l'application en cours.](environment-guide-about.png)
 
 ### 3. Trouver son répertoire Compose
 
@@ -90,7 +90,7 @@ L'analyseur de l'application et l'installateur ont des valeurs par défaut diff�
 
 ## Bases de données et stockage objet
 
-La base interne utilise toujours Postgres. Choisissez le moteur d'entrepôt avec TARGET_STORE_ADAPTER. Ces variables configurent l'entrepôt lui-même. Les connexions supplémentaires de rapports et de sources se configurent dans Connectors.
+La base interne utilise toujours Postgres. Choisissez le moteur d'entrepôt avec TARGET_STORE_ADAPTER. Ces variables configurent l'entrepôt lui-même. Les connexions supplémentaires de rapports et de sources se configurent dans Connecteurs.
 
 | Variable | Valeur par défaut ou source | Signification |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ Consultez [Fournisseurs d'authentification](/docs/auth-providers) avant de chang
 
 ## Limites des workflows, plugins et importations
 
-Activez les capacités de l'hôte uniquement pour les utilisateurs et installations qui en ont besoin. WORKFLOW_CODE_ENABLED permet d'exécuter du JavaScript avec accès à l'hôte. Ce n'est pas un environnement isolé de sécurité. Les limites SQL des tableaux de bord, les écouteurs de workflow et la publication de jeux de données ont des commandes dans Settings.
+Activez les capacités de l'hôte uniquement pour les utilisateurs et installations qui en ont besoin. WORKFLOW_CODE_ENABLED permet d'exécuter du JavaScript avec accès à l'hôte. Ce n'est pas un environnement isolé de sécurité. Les limites SQL des tableaux de bord, les écouteurs de workflow et la publication de jeux de données ont des commandes dans Paramètres.
 
 | Variable | Valeur par défaut de l'analyseur | Signification |
 | --- | --- | --- |
@@ -162,9 +162,9 @@ Activez les capacités de l'hôte uniquement pour les utilisateurs et installati
 
 ## Configuration de Marketplace et de la synchronisation
 
-MARKETPLACE_REGISTRY_URL ou MARKETPLACE_REGISTRY_DIR initialise le premier registre seulement si aucun n'existe. Ensuite, utilisez Marketplace, Registries. La publication exige ensemble le jeton, le dépôt et le répertoire local de préparation.
+MARKETPLACE_REGISTRY_URL ou MARKETPLACE_REGISTRY_DIR initialise le premier registre seulement si aucun n'existe. Ensuite, utilisez Marketplace, Registres. La publication exige ensemble le jeton, le dépôt et le répertoire local de préparation.
 
-`OPENLDR_SITE_ID` fournit un identifiant de site de secours si aucun Site ID n'est enregistré. Les paramètres de synchronisation enregistrés ont priorité. `SYNC_ALLOW_INSECURE_TRANSPORT` vaut false par défaut. Utilisez HTTPS pour un central actif.
+`OPENLDR_SITE_ID` fournit un identifiant de site de secours si aucun Identifiant du site n'est enregistré. Les paramètres de synchronisation enregistrés ont priorité. `SYNC_ALLOW_INSECURE_TRANSPORT` vaut false par défaut. Utilisez HTTPS pour un central actif.
 
 | Variable | Valeur par défaut ou source | Signification |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Consultas
 
-Use Query para explorar conectores de bases ativos, consultar conjuntos de dados de workflows e guardar instruções SELECT em Custom Queries. Report Designer pode associar tabelas a essas consultas.
+Use Consulta para explorar conectores de bases ativos, consultar conjuntos de dados de workflows e guardar instruções SELECT em Consultas personalizadas. Designer de relatórios pode associar tabelas a essas consultas.
 
 Comece com o seu conector e os dados recebidos. Não precisa de dados de exemplo. A contagem abaixo também dá um resultado útil num armazém vazio. As imagens usam uma instalação de teste separada.
 
@@ -14,17 +14,17 @@ As consultas integradas guardadas podem alimentar relatórios. Consulte-as, mas 
 
 Consulte o esquema de um conector antes de escrever SQL. Um esquema é o espaço de nomes da base que contém as tabelas.
 
-### 1. Abrir Query
+### 1. Abrir Consulta
 
-Selecione Query no menu principal.
+Selecione Consulta no menu principal.
 
-![Abra Query no menu principal.](query-guide-open-page.png)
+![Abra Consulta no menu principal.](query-guide-open-page.png)
 
-### 2. Expandir Connectors
+### 2. Expandir Conectores
 
-Selecione Connectors no Explorer.
+Selecione Conectores no Explorador.
 
-![Expanda Connectors no Explorer.](query-guide-connectors.png)
+![Expanda Conectores no Explorador.](query-guide-connectors.png)
 
 ### 3. Expandir o conector
 
@@ -72,7 +72,7 @@ Selecione o sinal mais com o nome new query na barra de separadores.
 
 ### 2. Escolher o conector
 
-Abra Connector e selecione a base a consultar.
+Abra Conector e selecione a base a consultar.
 
 ![Escolha a base ativa a consultar.](query-guide-choose-connector.png)
 
@@ -84,9 +84,9 @@ Introduza `SELECT COUNT(*) AS requests FROM lab_requests` no editor.
 
 ### 4. Executar a consulta
 
-Selecione Run. O resultado tem uma coluna requests e uma linha, mesmo quando a contagem é zero.
+Selecione Executar. O resultado tem uma coluna requests e uma linha, mesmo quando a contagem é zero.
 
-![Run executa o SQL no conector escolhido.](query-guide-run-step-4.png)
+![Executar executa o SQL no conector escolhido.](query-guide-run-step-4.png)
 
 **Resultado esperado:** o resultado mostra a contagem atual de pedidos do armazém.
 
@@ -102,49 +102,49 @@ Substitua o SQL por `SELECT COUNT(*) AS requests FROM lab_requests WHERE authore
 
 ![O SQL do período lê os valores associados from e to.](query-guide-parameter-sql.png)
 
-### 2. Abrir Parameters
+### 2. Abrir Parâmetros
 
-Selecione Parameters acima do editor SQL.
+Selecione Parâmetros acima do editor SQL.
 
-![Parameters define os valores pedidos pela consulta.](query-guide-parameters.png)
+![Parâmetros define os valores pedidos pela consulta.](query-guide-parameters.png)
 
 ### 3. Acrescentar um parâmetro
 
-Abra os pontos Parameter actions no painel e escolha Add.
+Abra os pontos Ações dos parâmetros no painel e escolha Adicionar.
 
-![O painel Parameters tem o próprio menu de ações.](query-guide-parameter-actions.png)
+![O painel Parâmetros tem o próprio menu de ações.](query-guide-parameter-actions.png)
 
-![Add cria uma definição de parâmetro.](query-guide-parameter-add.png)
+![Adicionar cria uma definição de parâmetro.](query-guide-parameter-add.png)
 
-### 4. Definir Variable ID
+### 4. Definir ID da variável
 
-Introduza `period` em Variable ID. Os parâmetros de período fornecem os valores especiais from e to usados pelo SQL.
+Introduza `period` em ID da variável. Os parâmetros de período fornecem os valores especiais from e to usados pelo SQL.
 
 ![Use um identificador de variável estável.](query-guide-parameter-id.png)
 
 ### 5. Definir o nome visível
 
-Introduza um Label claro, como Period.
+Introduza um Etiqueta claro, como Period.
 
 ![O nome aparece ao executar a consulta.](query-guide-parameter-label.png)
 
 ### 6. Escolher daterange
 
-Defina Type como **daterange**.
+Defina Tipo como **daterange**.
 
 ![daterange pede duas datas e fornece from e to.](query-guide-parameter-type.png)
 
 ### 7. Exigir os limites de datas
 
-Ative Required porque este SQL exige ambas as datas.
+Ative Obrigatório porque este SQL exige ambas as datas.
 
 ![Exija um valor quando o SQL precisar de ambos os limites.](query-guide-parameter-required.png)
 
 ### 8. Guardar a definição do parâmetro
 
-Abra Parameter actions e selecione Save. Isto atualiza o separador atual. Guarde a própria consulta quando a quiser manter.
+Abra Ações dos parâmetros e selecione Guardar. Isto atualiza o separador atual. Guarde a própria consulta quando a quiser manter.
 
-![Save aplica a definição do parâmetro a este separador.](query-guide-parameter-save.png)
+![Guardar aplica a definição do parâmetro a este separador.](query-guide-parameter-save.png)
 
 ## Executar com as datas escolhidas
 
@@ -152,9 +152,9 @@ Use datas adequadas à pergunta do relatório. O exemplo inclui 2026-01-01 e exc
 
 ### 1. Executar a consulta com parâmetros
 
-Selecione Run. O painel Run parameters pede os valores configurados.
+Selecione Executar. O painel Parâmetros de execução pede os valores configurados.
 
-![Run executa o SQL no conector escolhido.](query-guide-run-step-1.png)
+![Executar executa o SQL no conector escolhido.](query-guide-run-step-1.png)
 
 ### 2. Introduzir os limites de datas
 
@@ -164,17 +164,17 @@ Defina a primeira data como início incluído. Defina a segunda como fim excluí
 
 ![Introduza a data final excluída usada por este SQL de exemplo.](query-guide-to-date.png)
 
-### 3. Abrir Run actions
+### 3. Abrir Ações de execução
 
-Selecione os pontos do painel Run parameters.
+Selecione os pontos do painel Parâmetros de execução.
 
 ![Abra as ações dos parâmetros após conferir as datas.](query-guide-run-values-actions.png)
 
 ### 4. Executar com estes valores
 
-Selecione Run with these values.
+Selecione Executar com estes valores.
 
-![Run with these values executa a consulta com parâmetros.](query-guide-run-values.png)
+![Executar com estes valores executa a consulta com parâmetros.](query-guide-run-values.png)
 
 **Resultado esperado:** o resultado conta apenas os pedidos dentro dos limites SQL. Zero é uma contagem válida.
 
@@ -184,13 +184,13 @@ Selecione Run with these values.
 
 Guarde o SQL, o conector e os parâmetros quando outras tarefas precisarem de os reutilizar.
 
-### 1. Escolher Save
+### 1. Escolher Guardar
 
-Abra Query actions acima do editor e selecione Save.
+Abra Ações da consulta acima do editor e selecione Guardar.
 
-![Use Query actions para guardar este SQL e os parâmetros.](query-guide-query-actions.png)
+![Use Ações da consulta para guardar este SQL e os parâmetros.](query-guide-query-actions.png)
 
-![Save pede um nome na primeira gravação.](query-guide-save-query.png)
+![Guardar pede um nome na primeira gravação.](query-guide-save-query.png)
 
 ### 2. Dar nome à consulta
 
@@ -200,71 +200,71 @@ Introduza um nome único. O exemplo usa Requests in a date range.
 
 ### 3. Guardar a definição com nome
 
-Abra Name actions no painel do nome e escolha Save.
+Abra Ações do nome no painel do nome e escolha Guardar.
 
-![Save neste painel guarda a consulta.](query-guide-name-save.png)
+![Guardar neste painel guarda a consulta.](query-guide-name-save.png)
 
-**Resultado esperado:** a consulta aparece em Custom Queries no Explorer. As gravações seguintes atualizam a mesma definição.
+**Resultado esperado:** a consulta aparece em Consultas personalizadas no Explorador. As gravações seguintes atualizam a mesma definição.
 
-![A consulta guardada está disponível no Explorer.](query-guide-saved-query.png)
+![A consulta guardada está disponível no Explorador.](query-guide-saved-query.png)
 
 ## Mudar o nome de uma consulta guardada
 
-Use Rename para manter o identificador e as ligações dos relatórios. Mudar o nome não guarda alterações pendentes no editor.
+Use Renomear para manter o identificador e as ligações dos relatórios. Mudar o nome não guarda alterações pendentes no editor.
 
 ### 1. Abrir as ações da linha guardada
 
-Expanda Custom Queries e use os pontos junto da consulta guardada.
+Expanda Consultas personalizadas e use os pontos junto da consulta guardada.
 
 ![As consultas guardadas têm as próprias ações de linha.](query-guide-saved-actions.png)
 
-### 2. Escolher Rename
+### 2. Escolher Renomear
 
-Selecione Rename nesse menu de linha.
+Selecione Renomear nesse menu de linha.
 
-![Rename altera o nome guardado mantendo o identificador.](query-guide-rename.png)
+![Renomear altera o nome guardado mantendo o identificador.](query-guide-rename.png)
 
 ### 3. Guardar o novo nome
 
-Introduza o novo nome único, abra Name actions e escolha Save. O exemplo passa a Request count by period.
+Introduza o novo nome único, abra Ações do nome e escolha Guardar. O exemplo passa a Request count by period.
 
 ![Introduza o novo nome único.](query-guide-rename-value.png)
 
-![Save neste painel guarda a consulta.](query-guide-name-save.png)
+![Guardar neste painel guarda a consulta.](query-guide-name-save.png)
 
-**Resultado esperado:** o Explorer mostra o novo nome e a consulta mantém o identificador.
+**Resultado esperado:** o Explorador mostra o novo nome e a consulta mantém o identificador.
 
-![O Explorer mostra o novo nome da consulta.](query-guide-renamed.png)
+![O Explorador mostra o novo nome da consulta.](query-guide-renamed.png)
 
 ## Organizar uma consulta num grupo
 
-Os grupos organizam o Explorer desta instalação. Não alteram o SQL nem as associações dos relatórios.
+Os grupos organizam o Explorador desta instalação. Não alteram o SQL nem as associações dos relatórios.
 
-### 1. Abrir Custom query actions
+### 1. Abrir Ações das consultas personalizadas
 
-Selecione os pontos junto de Custom Queries.
+Selecione os pontos junto de Consultas personalizadas.
 
-![Custom query actions contém New group.](query-guide-custom-actions.png)
+![Ações das consultas personalizadas contém Novo grupo.](query-guide-custom-actions.png)
 
 ### 2. Criar um grupo
 
-Selecione New group.
+Selecione Novo grupo.
 
-![New group cria uma pasta no Explorer para consultas guardadas.](query-guide-new-group.png)
+![Novo grupo cria uma pasta no Explorador para consultas guardadas.](query-guide-new-group.png)
 
 ### 3. Dar nome e guardar o grupo
 
-Introduza um nome útil e use Name actions e Save. O exemplo usa Documentation examples.
+Introduza um nome útil e use Ações do nome e Guardar. O exemplo usa Documentation examples.
 
 ![Escolha um nome útil para o grupo.](query-guide-group-name.png)
 
-![Save neste painel guarda a consulta.](query-guide-name-save.png)
+![Guardar neste painel guarda a consulta.](query-guide-name-save.png)
 
 ### 4. Mover a consulta
 
-Abra os pontos da consulta, aponte para Move to group e escolha o grupo de destino. Expanda o grupo para ver a consulta.
+Abra os pontos da consulta, aponte para Mover para o grupo e escolha o grupo de destino. Expanda o grupo para ver a consulta.
 
-![Move to group altera a organização sem mudar o SQL.](query-guide-move-group.png)
+![Mover para o grupo altera a organização sem mudar o SQL.](query-guide-move-group.png)
 
 ![Escolha o grupo de destino.](query-guide-group-option.png)
 
@@ -276,13 +276,13 @@ Abra os pontos da consulta, aponte para Move to group e escolha o grupo de desti
 
 Uma exportação transfere nomes, SQL, parâmetros e nomes de grupos entre instalações. Reveja o ficheiro antes de partilhar conteúdo específico de uma origem.
 
-### 1. Abrir Export queries
+### 1. Abrir Exportar consultas
 
-Abra Transfer actions no cabeçalho do Explorer e selecione Export queries.
+Abra Ações de transferência no cabeçalho do Explorador e selecione Exportar consultas.
 
-![O Explorer tem ações de transferência separadas.](query-guide-transfer-actions.png)
+![O Explorador tem ações de transferência separadas.](query-guide-transfer-actions.png)
 
-![Export queries abre um painel de seleção.](query-guide-export-open.png)
+![Exportar consultas abre um painel de seleção.](query-guide-export-open.png)
 
 ### 2. Selecionar as definições
 
@@ -292,9 +292,9 @@ Marque apenas as consultas a exportar.
 
 ### 3. Descarregar o ficheiro
 
-Abra os pontos do painel de exportação e escolha Download. Feche o painel quando terminar.
+Abra os pontos do painel de exportação e escolha Transferir. Feche o painel quando terminar.
 
-![Download exporta nomes, SQL, parâmetros e nomes de grupos.](query-guide-export-download.png)
+![Transferir exporta nomes, SQL, parâmetros e nomes de grupos.](query-guide-export-download.png)
 
 **Resultado esperado:** o JSON contém as definições selecionadas. Omite identificadores de consultas e associações de conectores.
 
@@ -304,17 +304,17 @@ Use uma exportação de consultas ou um pacote de conteúdo aprovado. Confira o 
 
 Há exemplos para importar em [examples/queries](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/queries).
 
-### 1. Abrir Import queries
+### 1. Abrir Importar consultas
 
-Abra Transfer actions e selecione Import queries.
+Abra Ações de transferência e selecione Importar consultas.
 
-![Import queries abre a revisão do ficheiro.](query-guide-import-open.png)
+![Importar consultas abre a revisão do ficheiro.](query-guide-import-open.png)
 
 ### 2. Escolher o ficheiro JSON
 
-Abra os pontos do painel de importação, escolha Choose file e selecione a exportação.
+Abra os pontos do painel de importação, escolha Escolher ficheiro e selecione a exportação.
 
-![Choose file abre o seletor de ficheiros.](query-guide-import-choose.png)
+![Escolher ficheiro abre o seletor de ficheiros.](query-guide-import-choose.png)
 
 ### 3. Ler a pré-visualização
 
@@ -332,9 +332,9 @@ Escolha o conector para novos nomes importados. Mantenha Replace existing querie
 
 ### 5. Aplicar a importação revista
 
-Abra os pontos do painel e selecione Import. Uma definição inválida impede a importação do ficheiro.
+Abra os pontos do painel e selecione Importar. Uma definição inválida impede a importação do ficheiro.
 
-![Import aplica o plano revisto. Este exemplo com nome igual é ignorado.](query-guide-import-apply.png)
+![Importar aplica o plano revisto. Este exemplo com nome igual é ignorado.](query-guide-import-apply.png)
 
 **Resultado esperado:** a operação cria, ignora ou substitui os nomes como indicado. A substituição mantém o identificador e o conector existentes.
 
@@ -344,11 +344,11 @@ Use esta tarefa quando um workflow já preparou as linhas necessárias. As outra
 
 Para criar um conjunto de dados a partir de uma consulta guardada, veja **Guardar uma consulta como conjunto de dados** abaixo. Um workflow também pode guardar o seu resultado como conjunto de dados: adicione **Materializar conjunto de dados** depois de um passo **Consulta SQL**, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
 
-### 1. Expandir Datasets
+### 1. Expandir Conjuntos de dados
 
-Selecione Datasets no Explorer.
+Selecione Conjuntos de dados no Explorador.
 
-![Datasets lista os dados guardados pelos workflows.](query-guide-datasets.png)
+![Conjuntos de dados lista os dados guardados pelos workflows.](query-guide-datasets.png)
 
 ### 2. Abrir um conjunto de dados guardado
 
@@ -364,9 +364,9 @@ Use esta tarefa quando um pacote de conteúdo tiver instalado conjuntos de dados
 
 Precisa de **Usar a consola de consultas** para os ver. Reconstruir e Eliminar também exigem **Gerir consultas guardadas**.
 
-### 1. Expandir Datasets
+### 1. Expandir Conjuntos de dados
 
-Selecione **Conjuntos de dados** no Explorer. Os conjuntos de dados de pacote aparecem depois dos de workflow, cada um com o seu número de linhas. Um ícone vermelho assinala aquele cuja última construção falhou.
+Selecione **Conjuntos de dados** no Explorador. Os conjuntos de dados de pacote aparecem depois dos de workflow, cada um com o seu número de linhas. Um ícone vermelho assinala aquele cuja última construção falhou.
 
 ### 2. Abrir um conjunto de dados
 
@@ -384,7 +384,7 @@ Selecione os pontos e depois **Reconstruir**. Uma mensagem indica quando termina
 
 Um conjunto de dados começa num grupo com o nome do pacote que o instalou. A secção **Organizar conectores e conjuntos de dados em grupos** abaixo explica como o mover.
 
-O OpenLDR também reconstrói os conjuntos de dados sozinho, quando o armazém fica atualizado. Durante uma importação grande, nada é reconstruído até a importação terminar. Por isso, um relatório que lê um conjunto de dados pode estar uma reconstrução atrás do armazém. A linha **Armazém** em [Activity](/docs/activity) mostra «a reconstruir conjuntos de dados» enquanto isso decorre.
+O OpenLDR também reconstrói os conjuntos de dados sozinho, quando o armazém fica atualizado. Durante uma importação grande, nada é reconstruído até a importação terminar. Por isso, um relatório que lê um conjunto de dados pode estar uma reconstrução atrás do armazém. A linha **Armazém** em [Atividade](/docs/activity) mostra «a reconstruir conjuntos de dados» enquanto isso decorre.
 
 Num terminal, `openldr db datasets list` mostra a mesma lista e `openldr db datasets rebuild` reconstrói-os.
 
@@ -414,7 +414,7 @@ Num terminal, `openldr query dataset "<nome da consulta>" --name <nome>` faz o m
 
 ## Organizar conectores e conjuntos de dados em grupos
 
-Use grupos quando a lista Connectors ou Datasets ficar longa. Funcionam como os grupos de Custom Queries, exceto que os itens se movem pelo menu e não por arrastar. Precisa de **Gerir consultas guardadas**.
+Use grupos quando a lista Conectores ou Conjuntos de dados ficar longa. Funcionam como os grupos de Consultas personalizadas, exceto que os itens se movem pelo menu e não por arrastar. Precisa de **Gerir consultas guardadas**.
 
 ### 1. Criar um grupo
 
@@ -434,31 +434,31 @@ Um grupo só organiza a lista. Um conector ou um conjunto de dados funciona da m
 
 ## Executar uma consulta guardada num telemóvel
 
-O Explorer começa recolhido para dar mais espaço à área de trabalho. Um ecrã grande facilita a escrita de SQL.
+O Explorador começa recolhido para dar mais espaço à área de trabalho. Um ecrã grande facilita a escrita de SQL.
 
-### 1. Expandir o Explorer
+### 1. Expandir o Explorador
 
-Selecione Expand explorer no topo da barra estreita.
+Selecione Expandir explorador no topo da barra estreita.
 
-![O Explorer começa recolhido num telemóvel.](query-guide-phone-expand.png)
+![O Explorador começa recolhido num telemóvel.](query-guide-phone-expand.png)
 
 ### 2. Abrir a consulta guardada
 
-Expanda Custom Queries e o grupo e selecione o nome da consulta.
+Expanda Consultas personalizadas e o grupo e selecione o nome da consulta.
 
 ![Abra uma consulta guardada no grupo.](query-guide-phone-query.png)
 
-### 3. Recolher o Explorer
+### 3. Recolher o Explorador
 
-Selecione Collapse explorer para alargar o editor.
+Selecione Recolher explorador para alargar o editor.
 
-![Recolha o Explorer para dar mais espaço ao editor.](query-guide-phone-collapse.png)
+![Recolha o Explorador para dar mais espaço ao editor.](query-guide-phone-collapse.png)
 
 ### 4. Introduzir os valores de execução
 
-Selecione Run e preencha o painel dos parâmetros. Use Run actions e Run with these values como no computador.
+Selecione Executar e preencha o painel dos parâmetros. Use Ações de execução e Executar com estes valores como no computador.
 
-![Run abre a introdução dos parâmetros da consulta guardada.](query-guide-phone-run.png)
+![Executar abre a introdução dos parâmetros da consulta guardada.](query-guide-phone-run.png)
 
 ![Introduza os limites de datas no painel do telemóvel.](query-guide-phone-values.png)
 
@@ -472,15 +472,15 @@ Use os pontos junto do nome do grupo.
 
 ![Abra as ações do grupo sem alterar a consulta.](query-guide-group-actions.png)
 
-### 2. Escolher Delete group
+### 2. Escolher Eliminar grupo
 
-Selecione Delete group.
+Selecione Eliminar grupo.
 
-![Delete group remove a pasta e mantém as consultas.](query-guide-group-delete.png)
+![Eliminar grupo remove a pasta e mantém as consultas.](query-guide-group-delete.png)
 
 ### 3. Confirmar a remoção da pasta
 
-Leia a confirmação de que as consultas ficam e selecione Delete group.
+Leia a confirmação de que as consultas ficam e selecione Eliminar grupo.
 
 ![A confirmação mantém explicitamente as consultas.](query-guide-group-delete-confirm.png)
 
@@ -498,21 +498,21 @@ Use os pontos junto da consulta guardada sem uso.
 
 ![Abra as ações de uma consulta personalizada sem uso.](query-guide-delete-query-actions.png)
 
-### 2. Escolher Delete query
+### 2. Escolher Eliminar consulta
 
-Selecione Delete query. Isto remove a definição guardada, não as linhas do armazém.
+Selecione Eliminar consulta. Isto remove a definição guardada, não as linhas do armazém.
 
-![Delete query remove definitivamente esta definição guardada.](query-guide-delete-query.png)
+![Eliminar consulta remove definitivamente esta definição guardada.](query-guide-delete-query.png)
 
 ### 3. Confirmar a remoção
 
-Leia a confirmação e escolha Delete query apenas para a definição que pretende remover.
+Leia a confirmação e escolha Eliminar consulta apenas para a definição que pretende remover.
 
 ![Confirme apenas a consulta guardada que pretende remover.](query-guide-delete-query-confirm.png)
 
-**Resultado esperado:** a definição guardada desaparece do Explorer.
+**Resultado esperado:** a definição guardada desaparece do Explorador.
 
-## O que a página Query recusa
+## O que a página Consulta recusa
 
 Uma consulta que não cumpra uma destas regras é recusada antes de chegar à base de dados.
 
@@ -523,25 +523,25 @@ Uma consulta que não cumpra uma destas regras é recusada antes de chegar à ba
 
 ## Escolher os tipos de parâmetros
 
-Text aceita um valor lido com `{{ param.variableId }}`. Select pede um valor de Options SQL. A primeira coluna devolvida fornece as escolhas. Date range fornece `{{ param.from }}` e `{{ param.to }}`.
+`text` aceita um valor lido com `{{ param.variableId }}`. `select` pede um valor do SQL das opções. A primeira coluna devolvida fornece as escolhas. `daterange` fornece `{{ param.from }}` e `{{ param.to }}`.
 
-Escolha um Variable ID único e não vazio por parâmetro. Os pontos da linha permitem subi-lo, descê-lo ou removê-lo. Remover um parâmetro ainda referido pelo SQL causa um erro de parâmetro não associado.
+Escolha um ID da variável único e não vazio por parâmetro. Os pontos da linha permitem subi-lo, descê-lo ou removê-lo. Remover um parâmetro ainda referido pelo SQL causa um erro de parâmetro não associado.
 
-Um valor opcional vazio torna-se uma cadeia vazia. O SQL tem de a tratar explicitamente quando significa ausência de filtro. Required não cria uma predefinição. Um relatório usa parâmetros do modelo. Faça corresponder a chave à definição da consulta.
+Um valor opcional vazio torna-se uma cadeia vazia. O SQL tem de a tratar explicitamente quando significa ausência de filtro. Obrigatório não cria uma predefinição. Um relatório usa parâmetros do modelo. Faça corresponder a chave à definição da consulta.
 
-Uma consulta guardada com um parâmetro Date range, como `period`, também pode ser executada em Reports. Acrescente um parâmetro de modelo Date range em Report Designer. Reports fornece as datas escolhidas à consulta. As consultas existentes com parâmetros Text chamados `from` e `to` continuam compatíveis.
+Uma consulta guardada com um parâmetro `daterange`, como `period`, também pode ser executada em Relatórios. Acrescente um parâmetro de modelo Intervalo de datas em Designer de relatórios. Relatórios fornece as datas escolhidas à consulta. As consultas existentes com parâmetros `text` chamados `from` e `to` continuam compatíveis.
 
 ## Remover ou reagrupar definições
 
-A linha de uma consulta oferece Rename, Move to group e Delete query. No group devolve a consulta à lista principal. Eliminar uma consulta exige confirmação e pode afetar relatórios que a referenciem.
+A linha de uma consulta oferece Renomear, Mover para o grupo e Eliminar consulta. Sem grupo devolve a consulta à lista principal. Eliminar uma consulta exige confirmação e pode afetar relatórios que a referenciem.
 
-Cada grupo tem Rename group e Delete group. Eliminar um grupo mantém e retira as consultas. Arrastar uma consulta para um grupo também a move. No telemóvel, use Move to group para uma ação direta no menu.
+Cada grupo tem Renomear grupo e Eliminar grupo. Eliminar um grupo mantém e retira as consultas. Arrastar uma consulta para um grupo também a move. No telemóvel, use Mover para o grupo para uma ação direta no menu.
 
-Refresh em Transfer actions recarrega entradas do Explorer alteradas noutros locais, incluindo pela CLI ou importações de pacotes. A organização dos grupos pertence a esta instalação e não é enviada pela sincronização do central para o laboratório.
+Atualizar em Ações de transferência recarrega entradas do Explorador alteradas noutros locais, incluindo pela CLI ou importações de pacotes. A organização dos grupos pertence a esta instalação e não é enviada pela sincronização do central para o laboratório.
 
 ## Manter páginas de resultados consistentes
 
-PostgreSQL e MySQL mostram um total contado. SQL Server pode mostrar total unknown e só ativa Next quando encontra outra linha. Alterar Rows per page regressa à primeira página.
+PostgreSQL e MySQL mostram um total contado. SQL Server pode mostrar total unknown e só ativa Próximo quando encontra outra linha. Alterar Linhas por página regressa à primeira página.
 
 Para páginas estáveis, termine ORDER BY numa chave única. Por exemplo, `ORDER BY authored_at, id` desempata horas iguais quando id é único. As linhas podem mudar durante a navegação porque a ferramenta não mantém um instantâneo da base.
 
@@ -572,7 +572,7 @@ Para um conjunto de dados de prática, siga o workflow opcional de contagem em [
 
 **É indicado um parâmetro não associado.** Faça corresponder cada parâmetro SQL a uma definição configurada. Os períodos usam from e to.
 
-**Uma lista Select está vazia.** Execute o Options SQL num separador separado. Pode legitimamente não devolver linhas.
+**Uma lista Select está vazia.** Execute o SQL das opções num separador separado. Pode legitimamente não devolver linhas.
 
 **Um nome já existe.** Escolha outro nome. O painel mantém o rascunho após recusar um nome duplicado.
 

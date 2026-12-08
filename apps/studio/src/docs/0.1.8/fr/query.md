@@ -1,6 +1,6 @@
 # Requêtes
 
-Utilisez Query pour parcourir les connecteurs de bases activés, inspecter les jeux de données des workflows et enregistrer des instructions SELECT dans Custom Queries. Report Designer peut lier ses tables à ces requêtes.
+Utilisez Requête pour parcourir les connecteurs de bases activés, inspecter les jeux de données des workflows et enregistrer des instructions SELECT dans Requêtes personnalisées. Concepteur de rapports peut lier ses tables à ces requêtes.
 
 Commencez avec votre connecteur et vos données reçues. Aucun exemple de données n'est requis. Le comptage ci-dessous donne aussi un résultat utile dans un entrepôt vide. Les images utilisent une installation de test distincte.
 
@@ -14,17 +14,17 @@ Les requêtes intégrées enregistrées peuvent alimenter des rapports. Consulte
 
 Inspectez le schéma d'un connecteur avant d'écrire du SQL. Un schéma est l'espace de noms qui contient les tables de la base.
 
-### 1. Ouvrir Query
+### 1. Ouvrir Requête
 
-Sélectionnez Query dans le menu principal.
+Sélectionnez Requête dans le menu principal.
 
-![Ouvrez Query depuis le menu principal.](query-guide-open-page.png)
+![Ouvrez Requête depuis le menu principal.](query-guide-open-page.png)
 
-### 2. Développer Connectors
+### 2. Développer Connecteurs
 
-Sélectionnez Connectors dans Explorer.
+Sélectionnez Connecteurs dans Explorateur.
 
-![Développez Connectors dans Explorer.](query-guide-connectors.png)
+![Développez Connecteurs dans Explorateur.](query-guide-connectors.png)
 
 ### 3. Développer votre connecteur
 
@@ -72,7 +72,7 @@ Sélectionnez le plus nommé new query dans la barre d'onglets.
 
 ### 2. Choisir le connecteur
 
-Ouvrez Connector et sélectionnez la base à interroger.
+Ouvrez Connecteur et sélectionnez la base à interroger.
 
 ![Choisissez la base activée à interroger.](query-guide-choose-connector.png)
 
@@ -84,9 +84,9 @@ Saisissez `SELECT COUNT(*) AS requests FROM lab_requests` dans l'éditeur.
 
 ### 4. Exécuter la requête
 
-Sélectionnez Run. Le résultat contient une colonne requests et une ligne, même si le nombre vaut zéro.
+Sélectionnez Exécuter. Le résultat contient une colonne requests et une ligne, même si le nombre vaut zéro.
 
-![Run exécute le SQL sur le connecteur choisi.](query-guide-run-step-4.png)
+![Exécuter exécute le SQL sur le connecteur choisi.](query-guide-run-step-4.png)
 
 **Résultat attendu :** le résultat montre le nombre actuel de demandes de l'entrepôt.
 
@@ -102,29 +102,29 @@ Remplacez le SQL par `SELECT COUNT(*) AS requests FROM lab_requests WHERE author
 
 ![Le SQL de période lit les valeurs liées from et to.](query-guide-parameter-sql.png)
 
-### 2. Ouvrir Parameters
+### 2. Ouvrir Paramètres
 
-Sélectionnez Parameters au-dessus de l'éditeur SQL.
+Sélectionnez Paramètres au-dessus de l'éditeur SQL.
 
-![Parameters définit les valeurs demandées par la requête.](query-guide-parameters.png)
+![Paramètres définit les valeurs demandées par la requête.](query-guide-parameters.png)
 
 ### 3. Ajouter un paramètre
 
-Ouvrez les points Parameter actions dans le panneau et choisissez Add.
+Ouvrez les points Actions des paramètres dans le panneau et choisissez Ajouter.
 
-![Le panneau Parameters a son propre menu d'actions.](query-guide-parameter-actions.png)
+![Le panneau Paramètres a son propre menu d'actions.](query-guide-parameter-actions.png)
 
-![Add crée une définition de paramètre.](query-guide-parameter-add.png)
+![Ajouter crée une définition de paramètre.](query-guide-parameter-add.png)
 
-### 4. Définir Variable ID
+### 4. Définir ID de variable
 
-Saisissez `period` dans Variable ID. Les paramètres de période fournissent les valeurs spéciales from et to utilisées par le SQL.
+Saisissez `period` dans ID de variable. Les paramètres de période fournissent les valeurs spéciales from et to utilisées par le SQL.
 
 ![Utilisez un identifiant de variable stable.](query-guide-parameter-id.png)
 
 ### 5. Définir le libellé visible
 
-Saisissez un Label clair, par exemple Period.
+Saisissez un Libellé clair, par exemple Period.
 
 ![Le libellé apparaît lors de l'exécution de la requête.](query-guide-parameter-label.png)
 
@@ -136,15 +136,15 @@ Définissez Type sur **daterange**.
 
 ### 7. Exiger les bornes de dates
 
-Activez Required car ce SQL nécessite les deux dates.
+Activez Requis car ce SQL nécessite les deux dates.
 
 ![Exigez une valeur lorsque le SQL nécessite les deux bornes.](query-guide-parameter-required.png)
 
 ### 8. Enregistrer la définition du paramètre
 
-Ouvrez Parameter actions et sélectionnez Save. Cela met à jour l'onglet actuel. Enregistrez la requête elle-même pour la conserver.
+Ouvrez Actions des paramètres et sélectionnez Enregistrer. Cela met à jour l'onglet actuel. Enregistrez la requête elle-même pour la conserver.
 
-![Save applique la définition du paramètre à cet onglet.](query-guide-parameter-save.png)
+![Enregistrer applique la définition du paramètre à cet onglet.](query-guide-parameter-save.png)
 
 ## Exécuter avec les dates choisies
 
@@ -152,9 +152,9 @@ Utilisez les dates adaptées à votre question. L'exemple inclut 2026-01-01 et e
 
 ### 1. Exécuter la requête paramétrée
 
-Sélectionnez Run. Le panneau Run parameters demande les valeurs configurées.
+Sélectionnez Exécuter. Le panneau Paramètres d’exécution demande les valeurs configurées.
 
-![Run exécute le SQL sur le connecteur choisi.](query-guide-run-step-1.png)
+![Exécuter exécute le SQL sur le connecteur choisi.](query-guide-run-step-1.png)
 
 ### 2. Saisir les bornes de dates
 
@@ -164,17 +164,17 @@ Définissez la première date comme début inclus. Définissez la seconde comme 
 
 ![Saisissez la date de fin exclue utilisée par ce SQL d'exemple.](query-guide-to-date.png)
 
-### 3. Ouvrir Run actions
+### 3. Ouvrir Actions d’exécution
 
-Sélectionnez les points du panneau Run parameters.
+Sélectionnez les points du panneau Paramètres d’exécution.
 
 ![Ouvrez les actions des paramètres d'exécution après vérification des dates.](query-guide-run-values-actions.png)
 
 ### 4. Exécuter avec ces valeurs
 
-Sélectionnez Run with these values.
+Sélectionnez Exécuter avec ces valeurs.
 
-![Run with these values exécute la requête paramétrée.](query-guide-run-values.png)
+![Exécuter avec ces valeurs exécute la requête paramétrée.](query-guide-run-values.png)
 
 **Résultat attendu :** le résultat compte uniquement les demandes dans les bornes SQL. Zéro est un résultat valide.
 
@@ -184,13 +184,13 @@ Sélectionnez Run with these values.
 
 Enregistrez le SQL, le connecteur et les paramètres lorsque d'autres tâches doivent les réutiliser.
 
-### 1. Choisir Save
+### 1. Choisir Enregistrer
 
-Ouvrez Query actions au-dessus de l'éditeur et sélectionnez Save.
+Ouvrez Actions de la requête au-dessus de l'éditeur et sélectionnez Enregistrer.
 
-![Utilisez Query actions pour enregistrer ce SQL et ses paramètres.](query-guide-query-actions.png)
+![Utilisez Actions de la requête pour enregistrer ce SQL et ses paramètres.](query-guide-query-actions.png)
 
-![Save demande un nom au premier enregistrement.](query-guide-save-query.png)
+![Enregistrer demande un nom au premier enregistrement.](query-guide-save-query.png)
 
 ### 2. Nommer la requête
 
@@ -200,71 +200,71 @@ Saisissez un nom unique. L'exemple utilise Requests in a date range.
 
 ### 3. Enregistrer la définition nommée
 
-Ouvrez Name actions dans le panneau de nommage et choisissez Save.
+Ouvrez Actions du nom dans le panneau de nommage et choisissez Enregistrer.
 
-![Save dans ce panneau conserve la requête.](query-guide-name-save.png)
+![Enregistrer dans ce panneau conserve la requête.](query-guide-name-save.png)
 
-**Résultat attendu :** la requête apparaît dans Custom Queries dans Explorer. Les enregistrements suivants mettent à jour la même définition.
+**Résultat attendu :** la requête apparaît dans Requêtes personnalisées dans Explorateur. Les enregistrements suivants mettent à jour la même définition.
 
-![La requête enregistrée est disponible dans Explorer.](query-guide-saved-query.png)
+![La requête enregistrée est disponible dans Explorateur.](query-guide-saved-query.png)
 
 ## Renommer une requête enregistrée
 
-Utilisez Rename pour conserver l'identifiant et les liens des rapports. Renommer n'enregistre pas les modifications non enregistrées de l'éditeur.
+Utilisez Renommer pour conserver l'identifiant et les liens des rapports. Renommer n'enregistre pas les modifications non enregistrées de l'éditeur.
 
 ### 1. Ouvrir les actions de la ligne enregistrée
 
-Développez Custom Queries et utilisez les points près de la requête.
+Développez Requêtes personnalisées et utilisez les points près de la requête.
 
 ![Les requêtes enregistrées ont leurs propres actions de ligne.](query-guide-saved-actions.png)
 
-### 2. Choisir Rename
+### 2. Choisir Renommer
 
-Sélectionnez Rename dans ce menu de ligne.
+Sélectionnez Renommer dans ce menu de ligne.
 
-![Rename change le nom enregistré en conservant l'identifiant.](query-guide-rename.png)
+![Renommer change le nom enregistré en conservant l'identifiant.](query-guide-rename.png)
 
 ### 3. Enregistrer le nouveau nom
 
-Saisissez le nouveau nom unique, puis ouvrez Name actions et choisissez Save. L'exemple devient Request count by period.
+Saisissez le nouveau nom unique, puis ouvrez Actions du nom et choisissez Enregistrer. L'exemple devient Request count by period.
 
 ![Saisissez le nouveau nom unique.](query-guide-rename-value.png)
 
-![Save dans ce panneau conserve la requête.](query-guide-name-save.png)
+![Enregistrer dans ce panneau conserve la requête.](query-guide-name-save.png)
 
-**Résultat attendu :** Explorer affiche le nouveau nom et la requête garde son identifiant.
+**Résultat attendu :** Explorateur affiche le nouveau nom et la requête garde son identifiant.
 
-![Explorer affiche le nouveau nom de la requête.](query-guide-renamed.png)
+![Explorateur affiche le nouveau nom de la requête.](query-guide-renamed.png)
 
 ## Organiser une requête dans un groupe
 
-Les groupes organisent Explorer sur cette installation. Ils ne changent ni le SQL ni les liaisons des rapports.
+Les groupes organisent Explorateur sur cette installation. Ils ne changent ni le SQL ni les liaisons des rapports.
 
-### 1. Ouvrir Custom query actions
+### 1. Ouvrir Actions des requêtes personnalisées
 
-Sélectionnez les points près de Custom Queries.
+Sélectionnez les points près de Requêtes personnalisées.
 
-![Custom query actions contient New group.](query-guide-custom-actions.png)
+![Actions des requêtes personnalisées contient Nouveau groupe.](query-guide-custom-actions.png)
 
 ### 2. Créer un groupe
 
-Sélectionnez New group.
+Sélectionnez Nouveau groupe.
 
-![New group crée un dossier Explorer pour les requêtes enregistrées.](query-guide-new-group.png)
+![Nouveau groupe crée un dossier Explorateur pour les requêtes enregistrées.](query-guide-new-group.png)
 
 ### 3. Nommer et enregistrer le groupe
 
-Saisissez un nom utile, puis utilisez Name actions et Save. L'exemple utilise Documentation examples.
+Saisissez un nom utile, puis utilisez Actions du nom et Enregistrer. L'exemple utilise Documentation examples.
 
 ![Choisissez un nom de groupe utile.](query-guide-group-name.png)
 
-![Save dans ce panneau conserve la requête.](query-guide-name-save.png)
+![Enregistrer dans ce panneau conserve la requête.](query-guide-name-save.png)
 
 ### 4. Déplacer la requête
 
-Ouvrez les points de la requête, pointez Move to group et choisissez le groupe cible. Développez ce groupe pour voir la requête.
+Ouvrez les points de la requête, pointez Déplacer vers le groupe et choisissez le groupe cible. Développez ce groupe pour voir la requête.
 
-![Move to group change l'organisation sans modifier le SQL.](query-guide-move-group.png)
+![Déplacer vers le groupe change l'organisation sans modifier le SQL.](query-guide-move-group.png)
 
 ![Choisissez le groupe cible.](query-guide-group-option.png)
 
@@ -276,13 +276,13 @@ Ouvrez les points de la requête, pointez Move to group et choisissez le groupe 
 
 Un export transfère noms, SQL, paramètres et noms de groupes entre installations. Vérifiez le fichier avant de partager du contenu propre à une source.
 
-### 1. Ouvrir Export queries
+### 1. Ouvrir Exporter les requêtes
 
-Ouvrez Transfer actions dans l'en-tête Explorer et sélectionnez Export queries.
+Ouvrez Actions de transfert dans l'en-tête Explorateur et sélectionnez Exporter les requêtes.
 
-![Explorer possède des actions de transfert distinctes.](query-guide-transfer-actions.png)
+![Explorateur possède des actions de transfert distinctes.](query-guide-transfer-actions.png)
 
-![Export queries ouvre un panneau de sélection.](query-guide-export-open.png)
+![Exporter les requêtes ouvre un panneau de sélection.](query-guide-export-open.png)
 
 ### 2. Sélectionner les définitions
 
@@ -292,9 +292,9 @@ Cochez uniquement les requêtes à exporter.
 
 ### 3. Télécharger le fichier
 
-Ouvrez les points du panneau d'export et choisissez Download. Fermez le panneau après téléchargement.
+Ouvrez les points du panneau d'export et choisissez Télécharger. Fermez le panneau après téléchargement.
 
-![Download exporte noms, SQL, paramètres et noms de groupes.](query-guide-export-download.png)
+![Télécharger exporte noms, SQL, paramètres et noms de groupes.](query-guide-export-download.png)
 
 **Résultat attendu :** le JSON contient les définitions choisies. Il exclut les identifiants de requêtes et les liaisons de connecteurs.
 
@@ -304,17 +304,17 @@ Utilisez un export de requêtes ou un paquet de contenu approuvé. Vérifiez le 
 
 Des exemples à importer se trouvent dans [examples/queries](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/queries).
 
-### 1. Ouvrir Import queries
+### 1. Ouvrir Importer des requêtes
 
-Ouvrez Transfer actions et sélectionnez Import queries.
+Ouvrez Actions de transfert et sélectionnez Importer des requêtes.
 
-![Import queries ouvre la vérification du fichier.](query-guide-import-open.png)
+![Importer des requêtes ouvre la vérification du fichier.](query-guide-import-open.png)
 
 ### 2. Choisir le fichier JSON
 
-Ouvrez les points du panneau d'import, choisissez Choose file et sélectionnez l'export.
+Ouvrez les points du panneau d'import, choisissez Choisir un fichier et sélectionnez l'export.
 
-![Choose file ouvre le sélecteur de fichiers.](query-guide-import-choose.png)
+![Choisir un fichier ouvre le sélecteur de fichiers.](query-guide-import-choose.png)
 
 ### 3. Lire l'aperçu
 
@@ -332,9 +332,9 @@ Choisissez le connecteur pour les nouveaux noms importés. Gardez Replace existi
 
 ### 5. Appliquer l'import vérifié
 
-Ouvrez les points du panneau et sélectionnez Import. Une seule définition invalide empêche l'import du fichier.
+Ouvrez les points du panneau et sélectionnez Importer. Une seule définition invalide empêche l'import du fichier.
 
-![Import applique le plan vérifié. Cet exemple de même nom est ignoré.](query-guide-import-apply.png)
+![Importer applique le plan vérifié. Cet exemple de même nom est ignoré.](query-guide-import-apply.png)
 
 **Résultat attendu :** l'opération crée, ignore ou remplace les noms comme indiqué. Le remplacement conserve l'identifiant et le connecteur existants.
 
@@ -344,11 +344,11 @@ Utilisez cette tâche si un workflow a déjà préparé les lignes nécessaires.
 
 Pour créer un jeu de données à partir d’une requête enregistrée, voyez **Enregistrer une requête comme jeu de données** plus bas. Un workflow peut aussi garder son résultat comme jeu de données : ajoutez **Matérialiser un jeu de données** après une étape **Requête SQL**, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
 
-### 1. Développer Datasets
+### 1. Développer Jeux de données
 
-Sélectionnez Datasets dans Explorer.
+Sélectionnez Jeux de données dans Explorateur.
 
-![Datasets liste les données enregistrées par les workflows.](query-guide-datasets.png)
+![Jeux de données liste les données enregistrées par les workflows.](query-guide-datasets.png)
 
 ### 2. Ouvrir un jeu de données enregistré
 
@@ -364,9 +364,9 @@ Utilisez cette tâche si un pack de contenu a installé des jeux de données. Un
 
 Vous avez besoin de **Utiliser l’atelier de requêtes** pour les voir. Reconstruire et Supprimer demandent aussi **Gérer les requêtes enregistrées**.
 
-### 1. Développer Datasets
+### 1. Développer Jeux de données
 
-Sélectionnez **Jeux de données** dans Explorer. Les jeux de données de pack suivent ceux des workflows, chacun avec son nombre de lignes. Une icône rouge signale celui dont la dernière construction a échoué.
+Sélectionnez **Jeux de données** dans Explorateur. Les jeux de données de pack suivent ceux des workflows, chacun avec son nombre de lignes. Une icône rouge signale celui dont la dernière construction a échoué.
 
 ### 2. Ouvrir un jeu de données
 
@@ -384,7 +384,7 @@ Sélectionnez les points, puis **Reconstruire**. Un message signale la fin. Sur 
 
 Un jeu de données commence dans un groupe portant le nom du pack qui l'a installé. La section **Ranger les connecteurs et les jeux de données dans des groupes** ci-dessous explique comment le déplacer.
 
-OpenLDR reconstruit aussi les jeux de données lui-même, une fois l'entrepôt à jour. Pendant un import volumineux, rien n'est reconstruit avant la fin de l'import. Un rapport qui lit un jeu de données peut donc avoir une reconstruction de retard sur l'entrepôt. La ligne **Entrepôt** dans [Activity](/docs/activity) affiche « reconstruction des jeux de données » pendant ce temps.
+OpenLDR reconstruit aussi les jeux de données lui-même, une fois l'entrepôt à jour. Pendant un import volumineux, rien n'est reconstruit avant la fin de l'import. Un rapport qui lit un jeu de données peut donc avoir une reconstruction de retard sur l'entrepôt. La ligne **Entrepôt** dans [Activité](/docs/activity) affiche « reconstruction des jeux de données » pendant ce temps.
 
 Dans un terminal, `openldr db datasets list` affiche la même liste et `openldr db datasets rebuild` les reconstruit.
 
@@ -414,7 +414,7 @@ Depuis un terminal, `openldr query dataset "<nom de la requête>" --name <nom>` 
 
 ## Ranger les connecteurs et les jeux de données dans des groupes
 
-Utilisez des groupes quand la liste Connectors ou Datasets devient longue. Ils fonctionnent comme les groupes de Custom Queries, sauf que les éléments se déplacent par le menu et non par glisser-déposer. Il vous faut **Gérer les requêtes enregistrées**.
+Utilisez des groupes quand la liste Connecteurs ou Jeux de données devient longue. Ils fonctionnent comme les groupes de Requêtes personnalisées, sauf que les éléments se déplacent par le menu et non par glisser-déposer. Il vous faut **Gérer les requêtes enregistrées**.
 
 ### 1. Créer un groupe
 
@@ -434,31 +434,31 @@ Un groupe ne fait qu'organiser la liste. Un connecteur ou un jeu de données fon
 
 ## Exécuter une requête enregistrée sur téléphone
 
-Explorer est replié au départ pour laisser plus de place au travail. Un grand écran facilite l'écriture SQL.
+Explorateur est replié au départ pour laisser plus de place au travail. Un grand écran facilite l'écriture SQL.
 
-### 1. Développer Explorer
+### 1. Développer Explorateur
 
-Sélectionnez Expand explorer en haut de sa barre étroite.
+Sélectionnez Développer l’explorateur en haut de sa barre étroite.
 
-![Explorer est replié au départ sur téléphone.](query-guide-phone-expand.png)
+![Explorateur est replié au départ sur téléphone.](query-guide-phone-expand.png)
 
 ### 2. Ouvrir la requête enregistrée
 
-Développez Custom Queries et son groupe, puis sélectionnez le nom de la requête.
+Développez Requêtes personnalisées et son groupe, puis sélectionnez le nom de la requête.
 
 ![Ouvrez une requête enregistrée dans son groupe.](query-guide-phone-query.png)
 
-### 3. Replier Explorer
+### 3. Replier Explorateur
 
-Sélectionnez Collapse explorer pour élargir l'éditeur.
+Sélectionnez Réduire l’explorateur pour élargir l'éditeur.
 
-![Repliez Explorer pour donner plus de place à l'éditeur.](query-guide-phone-collapse.png)
+![Repliez Explorateur pour donner plus de place à l'éditeur.](query-guide-phone-collapse.png)
 
 ### 4. Saisir les valeurs d'exécution
 
-Sélectionnez Run et remplissez le panneau des paramètres. Utilisez Run actions et Run with these values comme sur ordinateur.
+Sélectionnez Exécuter et remplissez le panneau des paramètres. Utilisez Actions d’exécution et Exécuter avec ces valeurs comme sur ordinateur.
 
-![Run ouvre la saisie des paramètres de la requête enregistrée.](query-guide-phone-run.png)
+![Exécuter ouvre la saisie des paramètres de la requête enregistrée.](query-guide-phone-run.png)
 
 ![Saisissez les bornes de dates dans le panneau sur téléphone.](query-guide-phone-values.png)
 
@@ -472,15 +472,15 @@ Utilisez les points près du nom du groupe.
 
 ![Ouvrez les actions du groupe sans modifier la requête.](query-guide-group-actions.png)
 
-### 2. Choisir Delete group
+### 2. Choisir Supprimer le groupe
 
-Sélectionnez Delete group.
+Sélectionnez Supprimer le groupe.
 
-![Delete group supprime le dossier et garde ses requêtes.](query-guide-group-delete.png)
+![Supprimer le groupe supprime le dossier et garde ses requêtes.](query-guide-group-delete.png)
 
 ### 3. Confirmer la suppression du dossier
 
-Lisez la confirmation indiquant que les requêtes restent, puis sélectionnez Delete group.
+Lisez la confirmation indiquant que les requêtes restent, puis sélectionnez Supprimer le groupe.
 
 ![La confirmation conserve explicitement les requêtes.](query-guide-group-delete-confirm.png)
 
@@ -498,21 +498,21 @@ Utilisez les points près de la requête inutile.
 
 ![Ouvrez les actions d'une requête personnalisée inutile.](query-guide-delete-query-actions.png)
 
-### 2. Choisir Delete query
+### 2. Choisir Supprimer la requête
 
-Sélectionnez Delete query. Cela supprime la définition enregistrée, pas les lignes de l'entrepôt.
+Sélectionnez Supprimer la requête. Cela supprime la définition enregistrée, pas les lignes de l'entrepôt.
 
-![Delete query supprime définitivement cette définition enregistrée.](query-guide-delete-query.png)
+![Supprimer la requête supprime définitivement cette définition enregistrée.](query-guide-delete-query.png)
 
 ### 3. Confirmer la suppression
 
-Lisez la confirmation, puis choisissez Delete query uniquement pour la définition à supprimer.
+Lisez la confirmation, puis choisissez Supprimer la requête uniquement pour la définition à supprimer.
 
 ![Confirmez uniquement la requête enregistrée à supprimer.](query-guide-delete-query-confirm.png)
 
-**Résultat attendu :** la définition enregistrée disparaît d'Explorer.
+**Résultat attendu :** la définition enregistrée disparaît d'Explorateur.
 
-## Ce que la page Query refuse
+## Ce que la page Requête refuse
 
 Une requête qui ne respecte pas l'une de ces règles est refusée avant d'atteindre la base.
 
@@ -523,25 +523,25 @@ Une requête qui ne respecte pas l'une de ces règles est refusée avant d'attei
 
 ## Choisir les types de paramètres
 
-Text accepte une valeur lue avec `{{ param.variableId }}`. Select demande une valeur issue d'Options SQL. Sa première colonne fournit les choix. Date range fournit `{{ param.from }}` et `{{ param.to }}`.
+`text` accepte une valeur lue avec `{{ param.variableId }}`. `select` demande une valeur issue du SQL des options. Sa première colonne fournit les choix. `daterange` fournit `{{ param.from }}` et `{{ param.to }}`.
 
-Choisissez un Variable ID unique et non vide par paramètre. Les points de sa ligne permettent de le monter, descendre ou supprimer. Supprimer un paramètre encore référencé dans le SQL provoque une erreur de paramètre non lié.
+Choisissez un ID de variable unique et non vide par paramètre. Les points de sa ligne permettent de le monter, descendre ou supprimer. Supprimer un paramètre encore référencé dans le SQL provoque une erreur de paramètre non lié.
 
-Une valeur facultative vide devient une chaîne vide. Le SQL doit la traiter explicitement si elle signifie aucun filtre. Required ne crée pas de valeur par défaut. Un rapport utilise les paramètres du modèle. Faites correspondre leur clé à la définition de requête.
+Une valeur facultative vide devient une chaîne vide. Le SQL doit la traiter explicitement si elle signifie aucun filtre. Requis ne crée pas de valeur par défaut. Un rapport utilise les paramètres du modèle. Faites correspondre leur clé à la définition de requête.
 
-Une requête enregistrée avec un paramètre Date range, comme `period`, peut aussi être exécutée dans Reports. Ajoutez un paramètre de modèle Date range dans Report Designer. Reports transmet les dates choisies à la requête. Les requêtes existantes avec des paramètres Text nommés `from` et `to` restent compatibles.
+Une requête enregistrée avec un paramètre `daterange`, comme `period`, peut aussi être exécutée dans Rapports. Ajoutez un paramètre de modèle Plage de dates dans Concepteur de rapports. Rapports transmet les dates choisies à la requête. Les requêtes existantes avec des paramètres `text` nommés `from` et `to` restent compatibles.
 
 ## Supprimer ou regrouper les définitions
 
-Une ligne de requête propose Rename, Move to group et Delete query. No group remet la requête à la racine. Supprimer une requête exige confirmation et peut casser les rapports qui la référencent.
+Une ligne de requête propose Renommer, Déplacer vers le groupe et Supprimer la requête. Aucun groupe remet la requête à la racine. Supprimer une requête exige confirmation et peut casser les rapports qui la référencent.
 
-Chaque groupe possède Rename group et Delete group. Supprimer un groupe conserve ses requêtes et les déplace à l'extérieur. Vous pouvez aussi glisser une requête sur un groupe. Sur téléphone, utilisez Move to group pour une action directe.
+Chaque groupe possède Renommer le groupe et Supprimer le groupe. Supprimer un groupe conserve ses requêtes et les déplace à l'extérieur. Vous pouvez aussi glisser une requête sur un groupe. Sur téléphone, utilisez Déplacer vers le groupe pour une action directe.
 
-Refresh dans Transfer actions recharge les entrées Explorer modifiées ailleurs, y compris par la CLI ou l'import de paquets. L'organisation des groupes appartient à cette installation et n'est pas envoyée par la synchronisation central-laboratoire.
+Actualiser dans Actions de transfert recharge les entrées Explorateur modifiées ailleurs, y compris par la CLI ou l'import de paquets. L'organisation des groupes appartient à cette installation et n'est pas envoyée par la synchronisation central-laboratoire.
 
 ## Garder des pages de résultats cohérentes
 
-PostgreSQL et MySQL affichent un total compté. SQL Server peut indiquer total unknown et n'active Next que si une ligne supplémentaire est trouvée. Changer Rows per page revient à la première page.
+PostgreSQL et MySQL affichent un total compté. SQL Server peut indiquer total unknown et n'active Suivant que si une ligne supplémentaire est trouvée. Changer Lignes par page revient à la première page.
 
 Pour des pages stables, terminez ORDER BY par une clé unique. Par exemple, `ORDER BY authored_at, id` départage les heures égales si id est unique. Les lignes peuvent encore changer pendant la navigation car aucun instantané de la base n'est conservé.
 
@@ -572,7 +572,7 @@ Pour un jeu de données d'exercice, suivez le workflow facultatif de comptage da
 
 **Un paramètre non lié est signalé.** Faites correspondre chaque paramètre SQL à une définition configurée. Les périodes utilisent from et to.
 
-**Une liste Select est vide.** Exécutez son Options SQL dans un onglet séparé. Il peut légitimement ne renvoyer aucune ligne.
+**Une liste Select est vide.** Exécutez son SQL des options dans un onglet séparé. Il peut légitimement ne renvoyer aucune ligne.
 
 **Un nom existe déjà.** Choisissez un autre nom. Le panneau conserve le brouillon après le refus d'un doublon.
 

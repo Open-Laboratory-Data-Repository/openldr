@@ -1,4 +1,4 @@
-# Workflows
+# Flux de travail
 
 Créez un workflow lorsque vous devez recevoir, vérifier, transformer, stocker ou livrer des données dans OpenLDR. Un nœud est une étape. Les lignes relient la sortie d'un nœud à l'entrée d'un autre.
 
@@ -6,11 +6,11 @@ Utilisez vos propres enregistrements et requêtes de rapport. Aucun jeu de donn�
 
 **Voir les flux de travail** ouvre les définitions et exécutions. **Modifier les flux de travail** les crée et les modifie. **Exécuter des flux de travail** lance les exécutions manuelles. **Gérer les secrets des flux de travail** modifie les identifiants webhook.
 
-Le workflow fourni **Ingest** traite aussi les soumissions Forms. Sur une nouvelle installation, il fait passer ce qu'il reçoit par [Map to FHIR](/docs/map-to-fhir). Gardez-le activé. Le modifier affecte chaque émetteur utilisant son webhook. Remplacez un secret seulement lorsque vous êtes prêt à mettre ces émetteurs à jour.
+Le workflow fourni **Ingest** traite aussi les soumissions Formulaires. Sur une nouvelle installation, il fait passer ce qu'il reçoit par [Mapper vers FHIR](/docs/map-to-fhir). Gardez-le activé. Le modifier affecte chaque émetteur utilisant son webhook. Remplacez un secret seulement lorsque vous êtes prêt à mettre ces émetteurs à jour.
 
 ## Envoyer une ligne d'essai au workflow Ingest fourni
 
-Vous pouvez utiliser **Ingest** sans créer de workflow ni connaître FHIR. FHIR est le format standard des enregistrements utilisé par OpenLDR. Sur une nouvelle installation, les étapes sont **Ingest received**, **Mapper vers FHIR**, **Persist store**, **Log persisted** et **Log held**. Map to FHIR transforme vos champs en patient, prélèvement, demande et résultat liés. Persist store enregistre ces données. Log held consigne chaque ligne non mappée, avec sa raison.
+Vous pouvez utiliser **Ingest** sans créer de workflow ni connaître FHIR. FHIR est le format standard des enregistrements utilisé par OpenLDR. Sur une nouvelle installation, les étapes sont **Ingest received**, **Mapper vers FHIR**, **Persist store**, **Log persisted** et **Log held**. Mapper vers FHIR transforme vos champs en patient, prélèvement, demande et résultat liés. Persist store enregistre ces données. Journal held consigne chaque ligne non mappée, avec sa raison.
 
 Utilisez la ligne fictive ci-dessous sur une installation de test. Gardez le workflow existant activé. Une ancienne installation peut avoir un autre graphe. Ne réinitialisez pas un workflow opérationnel pour essayer cet exemple.
 
@@ -46,7 +46,7 @@ Vous envoyez déjà du FHIR ? Ingest accepte les enregistrements FHIR pris en ch
 
 Choisissez vos champs source à côté des libellés de laboratoire. Vous n'avez pas à saisir de chemins FHIR.
 
-1. Fermez History si ce panneau est ouvert.
+1. Fermez Historique si ce panneau est ouvert.
 2. Sélectionnez **Mapper vers FHIR**, puis **Configurer**.
 3. Vérifiez que **Chemin source** vaut `body` et que la **Cible** est le résultat de laboratoire.
 4. Ouvrez **Actions du nœud**, les points près du titre, puis **Ouvrir le mappage**.
@@ -67,7 +67,7 @@ Choisissez vos champs source à côté des libellés de laboratoire. Vous n'avez
 | Résultat (nombre) | `result` |
 | Unité | `unit` |
 
-**Résultat attendu :** les trois champs obligatoires sont mappés et la première ligne passe. Tester prévisualise la conversion sans stocker d'enregistrements. [Map to FHIR](/docs/map-to-fhir) explique les règles, les listes et les aperçus des enregistrements générés.
+**Résultat attendu :** les trois champs obligatoires sont mappés et la première ligne passe. Tester prévisualise la conversion sans stocker d'enregistrements. [Mapper vers FHIR](/docs/map-to-fhir) explique les règles, les listes et les aperçus des enregistrements générés.
 
 ## Enregistrer le mappage et renvoyer la ligne
 
@@ -92,19 +92,19 @@ Choisissez vos champs source à côté des libellés de laboratoire. Vous n'avez
 
 **Résultat attendu :** le patient a un identifiant et une demande avec un résultat. Le tableau de bord peut afficher la demande sous son nom d'examen. Une cellule Identifiers vide dans la liste des patients ne signifie pas que la fiche est vide.
 
-La ligne d'essai a une date de prélèvement mais aucune date de demande. Effacez le filtre Period du tableau de bord pour la chercher. Un tableau peut montrer seulement ses examens les plus fréquents. Une nouvelle demande peut donc être absente de **Orders by Test**. Vérifiez d'abord le stockage dans History et la fiche du patient.
+La ligne d'essai a une date de prélèvement mais aucune date de demande. Effacez le filtre Period du tableau de bord pour la chercher. Un tableau peut montrer seulement ses examens les plus fréquents. Une nouvelle demande peut donc être absente de **Orders by Test**. Vérifiez d'abord le stockage dans Historique et la fiche du patient.
 
-Si Map to FHIR retient une ligne, consultez cette étape dans History pour en connaître la raison. Une structure source inconnue demande un mappage enregistré. Un identifiant patient manquant demande des données corrigées. Dans Ingest fourni, **retenus** mène à **Log held**. Les bonnes lignes d'un message sont stockées, et chaque ligne retenue est consignée avec sa raison. Les lignes retenues ne sont pas stockées. Corrigez les données ou le mappage, puis renvoyez ces lignes. [Map to FHIR](/docs/map-to-fhir) explique les raisons, et comment refuser tout le message dès qu'une ligne est retenue.
+Si Mapper vers FHIR retient une ligne, consultez cette étape dans Historique pour en connaître la raison. Une structure source inconnue demande un mappage enregistré. Un identifiant patient manquant demande des données corrigées. Dans Ingest fourni, **retenus** mène à **Log held**. Les bonnes lignes d'un message sont stockées, et chaque ligne retenue est consignée avec sa raison. Les lignes retenues ne sont pas stockées. Corrigez les données ou le mappage, puis renvoyez ces lignes. [Mapper vers FHIR](/docs/map-to-fhir) explique les raisons, et comment refuser tout le message dès qu'une ligne est retenue.
 
 ## Trouver un workflow
 
 Ouvrez une définition existante avant de l'inspecter ou de la modifier.
 
-### 1. Ouvrir Workflows
+### 1. Ouvrir Flux de travail
 
 Sélectionnez **Flux de travail** dans le menu principal.
 
-![Ouvrez Workflows depuis le menu principal.](workflows-guide-open-page.png)
+![Ouvrez Flux de travail depuis le menu principal.](workflows-guide-open-page.png)
 
 ### 2. Trouver le workflow
 
@@ -122,7 +122,7 @@ Sélectionnez le nom du workflow. Cet exemple ouvre le workflow fourni **Ingest*
 
 Sélectionnez **Fit View** en bas à gauche. Utilisez plus et moins pour zoomer. Pan déplace le canevas. Select trace une zone de sélection.
 
-![Fit View affiche les nœuds dans le canevas.](workflows-guide-fit.png)
+![Fit Afficher affiche les nœuds dans le canevas.](workflows-guide-fit.png)
 
 ## Définir le secret webhook d'Ingest
 
@@ -138,17 +138,17 @@ Sélectionnez le premier nœud, **Ingest received**.
 
 Sélectionnez l'engrenage **Configurer** au-dessus du nœud sélectionné.
 
-![Configure ouvre les paramètres du nœud sélectionné.](workflows-guide-configure.png)
+![Configurer ouvre les paramètres du nœud sélectionné.](workflows-guide-configure.png)
 
 ### 3. Générer un nouveau secret
 
 Sous **Secret**, sélectionnez **Remplacer le secret**. Une valeur non enregistrée propose plutôt **Régénérer**.
 
-![Replace secret génère une valeur à copier avant l'enregistrement.](workflows-guide-replace-secret.png)
+![Remplacer le secret génère une valeur à copier avant l'enregistrement.](workflows-guide-replace-secret.png)
 
 ### 4. Copier la nouvelle valeur
 
-Copiez le nouveau secret et gardez-le avec les identifiants de l'émetteur. URL et Header indiquent où et comment l'envoyer.
+Copiez le nouveau secret et gardez-le avec les identifiants de l'émetteur. URL et En-tête indiquent où et comment l'envoyer.
 
 ![Copiez le nouveau secret avant l'enregistrement. La valeur enregistrée ne peut pas être révélée.](workflows-guide-copy-secret.png)
 
@@ -156,27 +156,27 @@ Copiez le nouveau secret et gardez-le avec les identifiants de l'émetteur. URL 
 
 Sélectionnez **Enregistrer** dans la barre d'outils.
 
-![Save enregistre le workflow et son nouveau secret.](workflows-guide-save.png)
+![Enregistrer enregistre le workflow et son nouveau secret.](workflows-guide-save.png)
 
 ### 6. Confirmer la modification système
 
 Lisez l'avertissement du workflow système, puis sélectionnez **Enregistrer quand même** si vous souhaitez cette modification.
 
-![Les workflows système exigent une confirmation explicite Save anyway.](workflows-guide-confirm-save.png)
+![Les workflows système exigent une confirmation explicite Enregistrer quand même.](workflows-guide-confirm-save.png)
 
-**Résultat attendu :** le message Workflow saved confirme l'écriture. Les émetteurs doivent utiliser le nouveau secret enregistré.
+**Résultat attendu :** le message Flux enregistré confirme l'écriture. Les émetteurs doivent utiliser le nouveau secret enregistré.
 
-![Le message Workflow saved confirme cette écriture.](workflows-guide-saved.png)
+![Le message Flux enregistré confirme cette écriture.](workflows-guide-saved.png)
 
 ## Lire une exécution et son reçu webhook
 
 Effectuez cette tâche après un envoi de données. Vous pouvez aussi consulter les exécutions existantes sans nouvel envoi. L'exemple est une vraie exécution webhook contenant un patient fictif.
 
-### 1. Ouvrir History
+### 1. Ouvrir Historique
 
 Dans le canevas, sélectionnez **Historique**.
 
-![History liste les exécutions réelles et les reçus webhook acceptés.](workflows-guide-history.png)
+![Historique liste les exécutions réelles et les reçus webhook acceptés.](workflows-guide-history.png)
 
 ### 2. Choisir l'exécution
 
@@ -186,7 +186,7 @@ Dans **Exécutions**, sélectionnez la ligne correspondant à la source et à l'
 
 ### 3. Lire le résultat
 
-Vérifiez Completed ou Failed, puis le statut de chaque nœud. Les images viennent d'une installation créée avant Map to FHIR. Là, Form Validate est ignoré, car la branche FHIR a traité le Bundle. Sur une nouvelle installation, le Bundle passe plutôt par **Mapper vers FHIR**. Completed veut dire qu'aucune étape n'a échoué. Une étape qui n'a pas tourné apparaît comme skipped. Completed ne veut pas dire que chaque ligne a été stockée. Quand Map to FHIR a mis des lignes en attente, la ligne du run montre un nombre comme **3 en attente** à côté de Completed, et l'en-tête du run montre combien de lignes ont été mappées et mises en attente, et combien d'enregistrements ont été stockés. Les lignes mises en attente dans une boucle comptent aussi, même quand un passage suivant de la boucle échoue. Une étape ignorée montre son nom.
+Vérifiez Terminé ou Échoué, puis le statut de chaque nœud. Les images viennent d'une installation créée avant Mapper vers FHIR. Là, Valider le formulaire est ignoré, car la branche FHIR a traité le Bundle. Sur une nouvelle installation, le Bundle passe plutôt par **Mapper vers FHIR**. Terminé veut dire qu'aucune étape n'a échoué. Une étape qui n'a pas tourné apparaît comme skipped. Terminé ne veut pas dire que chaque ligne a été stockée. Quand Mapper vers FHIR a mis des lignes en attente, la ligne du run montre un nombre comme **3 en attente** à côté de Terminé, et l'en-tête du run montre combien de lignes ont été mappées et mises en attente, et combien d'enregistrements ont été stockés. Les lignes mises en attente dans une boucle comptent aussi, même quand un passage suivant de la boucle échoue. Une étape ignorée montre son nom.
 
 ![L'exécution terminée montre la branche ayant traité ce Bundle.](workflows-guide-run-result.png)
 
@@ -200,13 +200,13 @@ Sélectionnez une ligne de nœud pour voir ses données reçues et produites. L'
 
 Sélectionnez **Sortie**. Utilisez **Résultat** ou **Journaux** pour les autres détails enregistrés. La réussite d'un nœud de stockage ne prouve pas qu'un destinataire en aval a lu les données.
 
-![Output contient les données transmises par le nœud sélectionné.](workflows-guide-run-output.png)
+![Sortie contient les données transmises par le nœud sélectionné.](workflows-guide-run-output.png)
 
 ### 6. Inspecter la requête acceptée
 
 Sélectionnez **Reçus webhook**. Rapprochez l'identifiant de requête et le statut de la réponse à l'émetteur. Un reçu en attente ou en cours n'est pas une exécution terminée.
 
-![Webhook receipts montre la requête acceptée et son statut final.](workflows-guide-receipts.png)
+![Reçus webhook montre la requête acceptée et son statut final.](workflows-guide-receipts.png)
 
 **Résultat attendu :** vous distinguez la requête webhook acceptée de l'exécution du workflow et des résultats de ses nœuds.
 
@@ -214,17 +214,17 @@ Sélectionnez **Reçus webhook**. Rapprochez l'identifiant de requête et le sta
 
 Utilisez ce petit workflow en lecture seule pour apprendre le canevas. Il compte les demandes déjà dans l'entrepôt. Zéro est un résultat valide. Aucun jeu de données ni connecteur de base n'est nécessaire.
 
-### 1. Ouvrir Workflow actions
+### 1. Ouvrir Actions sur les flux
 
-Revenez à la liste Workflows et ouvrez les points **Actions sur les flux**.
+Revenez à la liste Flux de travail et ouvrez les points **Actions sur les flux**.
 
-![Ouvrez Workflow actions pour créer ou importer.](workflows-guide-list-actions.png)
+![Ouvrez Actions sur les flux pour créer ou importer.](workflows-guide-list-actions.png)
 
-### 2. Choisir New
+### 2. Choisir Nouveau
 
 Sélectionnez **Nouveau**.
 
-![New ouvre un canevas vide.](workflows-guide-new.png)
+![Nouveau ouvre un canevas vide.](workflows-guide-new.png)
 
 ### 3. Nommer le workflow
 
@@ -270,13 +270,13 @@ Sélectionnez **Requête SQL**, puis son engrenage **Configurer**. Dans **SQL (S
 
 Sélectionnez **Enregistrer**.
 
-![Save crée le workflow nommé.](workflows-guide-save-new.png)
+![Enregistrer crée le workflow nommé.](workflows-guide-save-new.png)
 
 ### 3. Préparer l'exécution
 
 Sélectionnez **Exécuter**. Le déclencheur manuel attend votre prochaine action.
 
-![Run prépare le déclencheur manuel.](workflows-guide-run.png)
+![Exécuter prépare le déclencheur manuel.](workflows-guide-run.png)
 
 ### 4. Lancer le déclencheur
 
@@ -304,17 +304,17 @@ Revenez à la liste et ouvrez les points de la ligne du workflow.
 
 ![Chaque ligne de workflow a son propre menu d'actions.](workflows-guide-row-actions.png)
 
-### 2. Choisir Export
+### 2. Choisir Exporter
 
-Sélectionnez **Exporter**. Le navigateur télécharge un fichier `.workflow.json`. Le menu d'actions de la liste propose Import pour ce format.
+Sélectionnez **Exporter**. Le navigateur télécharge un fichier `.workflow.json`. Le menu d'actions de la liste propose Importer pour ce format.
 
-![Export télécharge la définition du workflow en JSON.](workflows-guide-export.png)
+![Exporter télécharge la définition du workflow en JSON.](workflows-guide-export.png)
 
-**Résultat attendu :** vous avez une copie JSON de la définition. Export n'exécute pas le workflow.
+**Résultat attendu :** vous avez une copie JSON de la définition. Exporter n'exécute pas le workflow.
 
 ## Créer une copie distincte
 
-Utilisez Duplicate avant d'expérimenter avec un workflow personnalisé enregistré. La copie a sa propre définition.
+Utilisez Dupliquer avant d'expérimenter avec un workflow personnalisé enregistré. La copie a sa propre définition.
 
 ### 1. Ouvrir les actions de la ligne
 
@@ -322,13 +322,13 @@ Ouvrez les points à côté du workflow à copier.
 
 ![Chaque ligne de workflow a son propre menu d'actions.](workflows-guide-row-actions.png)
 
-### 2. Choisir Duplicate
+### 2. Choisir Dupliquer
 
 Sélectionnez **Dupliquer**. Une nouvelle ligne se termine par **(copy)**. Ouvrez-la avant de modifier.
 
 La copie démarre **Désactivé**, avec un nouveau secret de webhook, et ne reçoit donc jamais les messages de l'original. Pour l'utiliser, changez son chemin de webhook et enregistrez, puis ouvrez les points à côté dans la liste et sélectionnez **Activer**. L'enregistrement garde un flux de travail activé ou désactivé comme il l'était. **Désactiver**, dans le même menu, le désactive. Deux workflows activés ne peuvent pas partager un chemin de webhook : l'enregistrement du second est refusé, et le message nomme le premier.
 
-![Duplicate crée une copie distincte du workflow.](workflows-guide-duplicate.png)
+![Dupliquer crée une copie distincte du workflow.](workflows-guide-duplicate.png)
 
 **Résultat attendu :** l'original et la copie apparaissent séparément. La copie affiche **Désactivé**.
 
@@ -336,13 +336,13 @@ La copie démarre **Désactivé**, avec un nouveau secret de webhook, et ne reç
 
 ## Retirer un workflow personnalisé
 
-Effectuez cette tâche seulement si la définition est devenue inutile. Delete retire définitivement le workflow personnalisé sélectionné. L'exemple retire la copie temporaire.
+Effectuez cette tâche seulement si la définition est devenue inutile. Supprimer retire définitivement le workflow personnalisé sélectionné. L'exemple retire la copie temporaire.
 
-### 1. Choisir Delete
+### 1. Choisir Supprimer
 
 Ouvrez les points de la ligne du workflow personnalisé et sélectionnez **Supprimer**.
 
-![Delete est disponible pour les workflows personnalisés.](workflows-guide-delete.png)
+![Supprimer est disponible pour les workflows personnalisés.](workflows-guide-delete.png)
 
 ### 2. Confirmer le workflow nommé
 
@@ -358,25 +358,25 @@ Lisez le nom dans la confirmation. Sélectionnez **Supprimer** uniquement pour l
 
 Ajoutez ainsi un workflow depuis un fichier JSON exporté. Vérifiez la configuration avant d'exécuter une définition importée.
 
-### 1. Ouvrir Workflow actions
+### 1. Ouvrir Actions sur les flux
 
 Ouvrez les points au-dessus de la liste des workflows.
 
-![Ouvrez Workflow actions pour créer ou importer.](workflows-guide-list-actions.png)
+![Ouvrez Actions sur les flux pour créer ou importer.](workflows-guide-list-actions.png)
 
-### 2. Choisir Import et un fichier
+### 2. Choisir Importer et un fichier
 
 Sélectionnez **Importer**, puis le fichier `.workflow.json` exporté dans le sélecteur de fichiers.
 
 Des exemples à importer se trouvent dans [examples/workflows](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/workflows).
 
-![Import lit une définition précédemment exportée.](workflows-guide-import.png)
+![Importer lit une définition précédemment exportée.](workflows-guide-import.png)
 
 Un import ne reprend pas les secrets enregistrés dans cette installation, car chacun appartient au workflow d'origine. Si le fichier en contenait, le workflow est importé **Désactivé** et un message nomme ce qui a été retiré : un secret de webhook, des en-têtes d'authentification HTTP, ou les deux. Ouvrez le workflow, définissez-les à nouveau (un secret de webhook comme dans Définir le secret webhook d'Ingest), enregistrez, puis choisissez **Activer** dans son menu.
 
-**Résultat attendu :** le workflow personnalisé importé apparaît dans la liste. Import ne l'exécute pas.
+**Résultat attendu :** le workflow personnalisé importé apparaît dans la liste. Importer ne l'exécute pas.
 
-![Import ajoute une autre définition personnalisée sans l'exécuter.](workflows-guide-import-result.png)
+![Importer ajoute une autre définition personnalisée sans l'exécuter.](workflows-guide-import-result.png)
 
 ## Trouver les workflows sur un téléphone
 
@@ -390,7 +390,7 @@ Utilisez **Rechercher des flux** pour trouver la définition enregistrée.
 
 ### 2. Ouvrir le workflow
 
-Sélectionnez son nom. Utilisez History pour ses exécutions. Un grand écran convient mieux à l'édition du canevas.
+Sélectionnez son nom. Utilisez Historique pour ses exécutions. Un grand écran convient mieux à l'édition du canevas.
 
 ![Ouvrez un workflow existant depuis sa ligne.](workflows-guide-phone-open.png)
 
@@ -412,27 +412,27 @@ Pour envoyer du FHIR en XML, utilisez `Content-Type: application/fhir+xml` et en
 
 Une réponse terminée contient `ok`, `runId` et `correlationId`. Une réponse 202 signifie accepté, avec un identifiant de requête et une URL de suivi. Consultez cette URL avec le jeton actuel. Respectez Retry-After. Réutilisez la même clé d'idempotence et une entrée identique pour une nouvelle tentative. Une entrée différente avec la même clé retourne 409.
 
-Sur une nouvelle installation, **Ingest** stocke les parties d'un message qu'il sait mapper et retient le reste. Les parties retenues ne sont pas stockées. Elles vont vers l'étape **Log held** avec leur raison. Le webhook répond quand même HTTP 200, et ajoute `held`, `heldReasons` et un `message` qui dit combien ont été retenues. Une saisie de formulaire avec une partie retenue est refusée, avec ses raisons. History montre chaque raison sur le nœud **Mapper vers FHIR**.
+Sur une nouvelle installation, **Ingest** stocke les parties d'un message qu'il sait mapper et retient le reste. Les parties retenues ne sont pas stockées. Elles vont vers l'étape **Log held** avec leur raison. Le webhook répond quand même HTTP 200, et ajoute `held`, `heldReasons` et un `message` qui dit combien ont été retenues. Une saisie de formulaire avec une partie retenue est refusée, avec ses raisons. Historique montre chaque raison sur le nœud **Mapper vers FHIR**.
 
 ## Fichiers fictifs facultatifs d'exercice
 
 Utilisez-les uniquement sur une installation de test. [Téléchargez un Bundle avec un patient fictif](https://openldr.online/docs-samples/user-guide/workflows/example-patient.json) pour pratiquer le webhook. Enregistrez-le dans `data/your-payload.json` du dossier d'installation, par exemple `~/Downloads/openldr_ce` ou `C:\openldr_ce`. Utilisez la commande précédente avec votre hôte et jeton de test.
 
-[Téléchargez le workflow de comptage à deux nœuds](https://openldr.online/docs-samples/user-guide/workflows/warehouse-row-count.workflow.json). Importez-le par Workflow actions si vous voulez une référence après votre propre construction. Aucun fichier n'est nécessaire au fonctionnement normal.
+[Téléchargez le workflow de comptage à deux nœuds](https://openldr.online/docs-samples/user-guide/workflows/warehouse-row-count.workflow.json). Importez-le par Actions sur les flux si vous voulez une référence après votre propre construction. Aucun fichier n'est nécessaire au fonctionnement normal.
 
 ## Choisir d'autres nœuds
 
 **Bibliothèque de nœuds** regroupe déclencheurs, bases de données, communication, fichiers et transformations. Recherchez par nom du nœud. Une entrée grise **Bientôt disponible** ne peut pas s'exécuter.
 
-Utilisez Postgres, MySQL ou Microsoft SQL avec un connecteur correspondant activé. SQL Query lit directement le schéma de rapport. Load Dataset lit les lignes enregistrées d'un workflow. Materialize Dataset remplace les lignes sous un nom de jeu de données.
+Utilisez Postgres, MySQL ou Microsoft SQL avec un connecteur correspondant activé. Requête SQL lit directement le schéma de rapport. Charger un jeu de données lit les lignes enregistrées d'un workflow. Matérialiser un jeu de données remplace les lignes sous un nom de jeu de données.
 
-Utilisez Edit Fields, Filter, Switch, Pivot ou Merge pour transformer les éléments. La plupart des réglages textuels lisent l'élément entrant avec `{{ $json.fieldName }}`. Adaptez les noms des champs à l'entrée réellement inspectée.
+Utilisez Modifier les champs, Filtrer, Aiguillage, Pivoter ou Fusionner pour transformer les éléments. La plupart des réglages textuels lisent l'élément entrant avec `{{ $json.fieldName }}`. Adaptez les noms des champs à l'entrée réellement inspectée.
 
 Les étapes de fichier et de livraison nécessitent leur propre configuration. [Rapports planifiés](/docs/report-pipeline) décrit les jeux de données et modèles Excel. Configurez un connecteur de messagerie approuvé avant d'ajouter une livraison.
 
 ## Traiter les requêtes webhook interrompues
 
-History montre les reçus séparément des exécutions. Le travail en attente peut reprendre après redémarrage. Désactiver, supprimer ou modifier un workflow peut annuler ce travail. Interrupted signifie que le résultat est inconnu.
+Historique montre les reçus séparément des exécutions. Le travail en attente peut reprendre après redémarrage. Désactiver, supprimer ou modifier un workflow peut annuler ce travail. Interrompue signifie que le résultat est inconnu.
 
 OpenLDR ne rejoue pas automatiquement le travail commencé. Vérifiez l'arrêt du premier traitement et rapprochez les effets externes avant d'utiliser une nouvelle clé de requête. Une connexion en échec ne prouve pas qu'aucun traitement n'a eu lieu. Les reçus restent après suppression du workflow.
 
@@ -443,7 +443,7 @@ Utilisez `./openldr` dans votre dossier installé sous Linux ou macOS, `.\openld
 ./openldr workflows receipts show REQUEST_ID --json
 ```
 
-Pour essayer les mappages enregistrés d'un nœud Map to FHIR sur un fichier, lancez `workflows map-test`. La commande ne stocke rien. Enregistrez d'abord le workflow, car la commande lit le nœud enregistré. Dans le workflow fourni Ingest, l'identifiant du nœud est `map-1`.
+Pour essayer les mappages enregistrés d'un nœud Mapper vers FHIR sur un fichier, lancez `workflows map-test`. La commande ne stocke rien. Enregistrez d'abord le workflow, car la commande lit le nœud enregistré. Dans le workflow fourni Ingest, l'identifiant du nœud est `map-1`.
 
 ```shell
 ./openldr workflows map-test wf-ingest map-1 data/your-rows.csv
@@ -466,19 +466,19 @@ Pour lister, exporter, importer, copier, supprimer, réinitialiser ou lancer des
 
 ## Restaurer un workflow fourni
 
-Les workflows système proposent **Rétablir la valeur par défaut** plutôt que Delete. La réinitialisation abandonne le graphe personnalisé et exige une confirmation. Exportez d'abord la définition actuelle si vous devez la conserver.
+Les workflows système proposent **Rétablir la valeur par défaut** plutôt que Supprimer. La réinitialisation abandonne le graphe personnalisé et exige une confirmation. Exportez d'abord la définition actuelle si vous devez la conserver.
 
 La réinitialisation conserve normalement le secret webhook existant. Si l'avertissement dit qu'il n'a pas pu être conservé, définissez un nouveau secret et mettez tous les émetteurs à jour. Ce guide n'a réinitialisé aucun workflow opérationnel.
 
 ## Résolution des problèmes
 
-**Run attend sans démarrer.** Sélectionnez le bouton de lecture du déclencheur après Run.
+**Exécuter attend sans démarrer.** Sélectionnez le bouton de lecture du déclencheur après Exécuter.
 
-**Un secret est rejeté.** Vérifiez la valeur enregistrée et le chemin actuel. Remplacer un secret exige Save et, pour Ingest, Save anyway. Un secret enregistré ne peut pas être révélé.
+**Un secret est rejeté.** Vérifiez la valeur enregistrée et le chemin actuel. Remplacer un secret exige Enregistrer et, pour Ingest, Enregistrer quand même. Un secret enregistré ne peut pas être révélé.
 
 **Le XML est refusé avec 415.** L'élément racine doit être dans l'espace de noms `http://hl7.org/fhir`, et chaque ressource doit être d'un type qu'OpenLDR stocke. La réponse indique le problème. Seul le XML FHIR est lu.
 
-**Un nœud échoue.** Inspectez son entrée, sa configuration et ses journaux dans History. Vérifiez le connecteur requis et les noms des champs entrants.
+**Un nœud échoue.** Inspectez son entrée, sa configuration et ses journaux dans Historique. Vérifiez le connecteur requis et les noms des champs entrants.
 
 **La saisie de formulaire indique un pipeline indisponible.** Vérifiez que le workflow fourni Ingest est activé. N'effacez ni ne supprimez ses nœuds pour diagnostiquer un émetteur.
 
@@ -486,7 +486,7 @@ La réinitialisation conserve normalement le secret webhook existant. Si l'avert
 
 ## Guides associés
 
-[Activité](/docs/activity) suit le parcours du contenu. [Rapports planifiés](/docs/report-pipeline) construit les données enregistrées et les classeurs de sortie. [Connecteurs](/docs/connectors) configure les systèmes externes. [Map to FHIR](/docs/map-to-fhir) mappe les lignes propres à un laboratoire.
+[Activité](/docs/activity) suit le parcours du contenu. [Rapports planifiés](/docs/report-pipeline) construit les données enregistrées et les classeurs de sortie. [Connecteurs](/docs/connectors) configure les systèmes externes. [Mapper vers FHIR](/docs/map-to-fhir) mappe les lignes propres à un laboratoire.
 
 ## Quand une exécution est interrompue
 

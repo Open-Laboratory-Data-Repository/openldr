@@ -1,8 +1,8 @@
 # Vérifications de configuration
 
-Setup checks vérifie les services et les paramètres nécessaires à cette installation. Utilisez cette page après l'installation ou une modification, puis suivez les conseils de chaque avertissement ou échec.
+Vérifications d’installation vérifie les services et les paramètres nécessaires à cette installation. Utilisez cette page après l'installation ou une modification, puis suivez les conseils de chaque avertissement ou échec.
 
-Vous avez besoin de View settings. Modifier un paramètre lié peut exiger une autre permission. Ces vérifications utilisent la même liste que `openldr doctor`, avec une différence. La commande ne voit pas si le dernier cycle de synchronisation a échoué, car cet historique est dans le serveur en marche. Elle affiche la vérification de synchronisation en SKIP avec une note, et cette page affiche le résultat. Consultez [Commencer ici](/docs/start-here) pour configurer la ligne de commande.
+Vous avez besoin de Voir les paramètres. Modifier un paramètre lié peut exiger une autre permission. Ces vérifications utilisent la même liste que `openldr doctor`, avec une différence. La commande ne voit pas si le dernier cycle de synchronisation a échoué, car cet historique est dans le serveur en marche. Elle affiche la vérification de synchronisation en SKIP avec une note, et cette page affiche le résultat. Consultez [Commencer ici](/docs/start-here) pour configurer la ligne de commande.
 
 Consultez les résultats de votre installation. Les captures montrent une installation de développement isolée avec des omissions volontaires. Aucune donnée d'exemple n'est nécessaire.
 
@@ -10,15 +10,15 @@ Consultez les résultats de votre installation. Les captures montrent une instal
 
 Faites ces vérifications avant d'ouvrir l'installation au personnel. Elles s'exécutent à l'ouverture de la page.
 
-### 1. Ouvrir Settings puis Setup checks
+### 1. Ouvrir Paramètres puis Vérifications d’installation
 
 Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Vérifications d’installation**.
 
 ![Ouvrir le menu utilisateur en bas à gauche.](setup-checks-guide-user-menu.png)
 
-![Choisir Settings.](setup-checks-guide-settings-menu.png)
+![Choisir Paramètres.](setup-checks-guide-settings-menu.png)
 
-![Choisir Setup checks dans Settings.](setup-checks-guide-setup-page.png)
+![Choisir Vérifications d’installation dans Paramètres.](setup-checks-guide-setup-page.png)
 
 ### 2. Lire le résumé
 
@@ -34,7 +34,7 @@ Lisez le détail du service et l'action conseillée. Cette installation de test 
 
 ### 4. Lire les avertissements
 
-Un avertissement demande une vérification même si le service est disponible. L'exemple indique que Laboratory name utilise encore le nom fourni par défaut.
+Un avertissement demande une vérification même si le service est disponible. L'exemple indique que Nom du laboratoire utilise encore le nom fourni par défaut.
 
 ![Lire chaque avertissement avant de déclarer l'installation prête.](setup-checks-guide-warning.png)
 
@@ -42,7 +42,7 @@ Un avertissement demande une vérification même si le service est disponible. L
 
 **Ignoré** signifie que la vérification ne s'appliquait pas. Cela ne prouve pas qu'une fonction inutilisée est configurée.
 
-![Skipped indique une vérification non applicable, pas une configuration validée.](setup-checks-guide-skipped.png)
+![Ignoré indique une vérification non applicable, pas une configuration validée.](setup-checks-guide-skipped.png)
 
 **Résultat attendu :** vous savez quelles vérifications demandent une intervention et quels conseils concernent cette installation.
 
@@ -52,7 +52,7 @@ Utilisez la page liée pour corriger un problème. Cet exemple corrige le nom du
 
 ### 1. Ouvrir la page liée
 
-Sélectionnez **Open Laboratory** près de l'avertissement Laboratory name.
+Sélectionnez **Open Laboratory** près de l'avertissement Nom du laboratoire.
 
 ![Suivre le lien vers le paramètre à corriger.](setup-checks-guide-open-laboratory.png)
 
@@ -70,19 +70,19 @@ Sur PostgreSQL ou MySQL, saisissez le nom du fuseau local. L'exemple utilise `Af
 
 ### 4. Enregistrer la correction
 
-Ouvrez le menu à points de Laboratory et choisissez **Enregistrer**.
+Ouvrez le menu à points de Laboratoire et choisissez **Enregistrer**.
 
-![Ouvrir le menu à points de Laboratory.](setup-checks-guide-laboratory-actions.png)
+![Ouvrir le menu à points de Laboratoire.](setup-checks-guide-laboratory-actions.png)
 
-![Choisir Save pour conserver les corrections.](setup-checks-guide-laboratory-save.png)
+![Choisir Enregistrer pour conserver les corrections.](setup-checks-guide-laboratory-save.png)
 
-### 5. Revenir à Setup checks
+### 5. Revenir à Vérifications d’installation
 
-Sélectionnez **Vérifications d’installation** dans Settings. L'ouverture relance les vérifications.
+Sélectionnez **Vérifications d’installation** dans Paramètres. L'ouverture relance les vérifications.
 
-![Laboratory name et Time zone indiquent maintenant Passed.](setup-checks-guide-corrected-result.png)
+![Nom du laboratoire et Fuseau horaire indiquent maintenant Réussi.](setup-checks-guide-corrected-result.png)
 
-**Résultat attendu :** les vérifications Laboratory name et Time zone corrigées indiquent Passed. Les autres avertissements et échecs restent à traiter.
+**Résultat attendu :** les vérifications Nom du laboratoire et Fuseau horaire corrigées indiquent Réussi. Les autres avertissements et échecs restent à traiter.
 
 ## Relancer les vérifications
 
@@ -90,15 +90,15 @@ Utilisez cette action après une modification de configuration ou le rétablisse
 
 ### 1. Ouvrir les actions de la page
 
-Sélectionnez les points en haut à droite de Setup checks.
+Sélectionnez les points en haut à droite de Vérifications d’installation.
 
-![Ouvrir le menu à points de Setup checks.](setup-checks-guide-setup-actions.png)
+![Ouvrir le menu à points de Vérifications d’installation.](setup-checks-guide-setup-actions.png)
 
-### 2. Choisir Run again
+### 2. Choisir Relancer
 
 Sélectionnez **Relancer**. Attendez la fin des vérifications.
 
-![Choisir Run again après une correction.](setup-checks-guide-run-again.png)
+![Choisir Relancer après une correction.](setup-checks-guide-run-again.png)
 
 **Résultat attendu :** le nouveau résumé montre le résultat actuel. Lisez les échecs et avertissements restants.
 
@@ -128,7 +128,7 @@ Utilisez la même page sur téléphone. Chaque vérification présente son état
 
 ### 1. Lire le résumé
 
-Ouvrez Setup checks et lisez le résumé en haut.
+Ouvrez Vérifications d’installation et lisez le résumé en haut.
 
 ![Lire le résumé en haut sur téléphone.](setup-checks-guide-phone-summary.png)
 
@@ -148,7 +148,7 @@ Le rapport décrit les vérifications au moment de leur exécution. All checks p
 
 ## Résolution de problèmes
 
-**Les vérifications n'ont pas pu s'exécuter.** Vérifiez la connexion API et le journal serveur, puis choisissez Run again.
+**Les vérifications n'ont pas pu s'exécuter.** Vérifiez la connexion API et le journal serveur, puis choisissez Relancer.
 
 **Des services ont échoué.** Suivez les commandes de diagnostic conseillées et examinez le service nommé.
 

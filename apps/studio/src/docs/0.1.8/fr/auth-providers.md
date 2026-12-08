@@ -76,7 +76,7 @@ Sélectionnez l'action de connexion du fournisseur. Un échange de code réussi 
 
 ### 5. Vérifier les accès initiaux
 
-La première connexion crée un compte local. Elle ne donne pas les droits d'administration. L'exemple affiche Access denied pour la page demandée, avec Docs et la navigation accessible.
+La première connexion crée un compte local. Elle ne donne pas les droits d'administration. L'exemple affiche Accès refusé pour la page demandée, avec Documentation et la navigation accessible.
 
 ![La première connexion crée un compte local sans droits d'administration.](auth-providers-guide-first-access.png)
 
@@ -100,17 +100,17 @@ Lancez `pnpm openldr user assign-role SUBJECT lab_admin` avec ce sujet exact. Ce
 
 ### 3. Vérifier l'accès accordé
 
-Reconnectez-vous ou rechargez l'application authentifiée, puis vérifiez les pages d'administration autorisées. Dans le test, Users apparaît après l'attribution du rôle local.
+Reconnectez-vous ou rechargez l'application authentifiée, puis vérifiez les pages d'administration autorisées. Dans le test, Utilisateurs apparaît après l'attribution du rôle local.
 
 ![Après l'attribution locale, Studio affiche les pages d'administration autorisées.](auth-providers-guide-admin-access.png)
 
-**Résultat attendu :** le compte local choisi possède le rôle attribué. La commande CLI de test a réussi et la vraie page Users s'est ouverte.
+**Résultat attendu :** le compte local choisi possède le rôle attribué. La commande CLI de test a réussi et la vraie page Utilisateurs s'est ouverte.
 
 ## Gérer les accès locaux sans administrer le fournisseur
 
 OIDC générique conserve les rôles et les contrôles d'accès locaux. Création de compte, profil, réinitialisation du mot de passe et sessions restent chez le fournisseur d'identité.
 
-### 1. Ouvrir Users
+### 1. Ouvrir Utilisateurs
 
 Sélectionnez **Utilisateurs**. Lisez l'avis d'administration du fournisseur au-dessus du tableau.
 
@@ -124,7 +124,7 @@ Vérifiez le nom d'utilisateur et les informations d'identité disponibles avant
 
 ### 3. Utiliser les actions locales de la ligne
 
-Ouvrez les points de la ligne. **Modifier le rôle** modifie les rôles OpenLDR. Disable bloque ce compte dans OpenLDR. Il ne désactive pas le compte du fournisseur ni ses sessions.
+Ouvrez les points de la ligne. **Modifier le rôle** modifie les rôles OpenLDR. Désactiver bloque ce compte dans OpenLDR. Il ne désactive pas le compte du fournisseur ni ses sessions.
 
 ![La ligne propose des actions locales de rôle et d'accès.](auth-providers-guide-local-actions.png)
 
@@ -140,11 +140,11 @@ Sélectionnez votre menu utilisateur en bas à gauche.
 
 ![Ouvrir le menu utilisateur pour se déconnecter.](auth-providers-guide-user-menu.png)
 
-### 2. Choisir Sign out
+### 2. Choisir Se déconnecter
 
 Sélectionnez **Se déconnecter**. Studio efface sa session et utilise la déconnexion du fournisseur si elle est disponible.
 
-![Sign out efface la session applicative et utilise la déconnexion du fournisseur si disponible.](auth-providers-guide-sign-out.png)
+![Se déconnecter efface la session applicative et utilise la déconnexion du fournisseur si disponible.](auth-providers-guide-sign-out.png)
 
 ### 3. Vérifier l'état obtenu
 
@@ -170,7 +170,7 @@ La documentation authentifiée s'adapte à la largeur du téléphone.
 
 ### 1. Ouvrir le guide
 
-Lisez le guide des fournisseurs d'authentification dans Docs. La page de connexion dépend du fournisseur et exige sa propre vérification sur téléphone.
+Lisez le guide des fournisseurs d'authentification dans Documentation. La page de connexion dépend du fournisseur et exige sa propre vérification sur téléphone.
 
 ![La documentation authentifiée reste lisible sur téléphone.](auth-providers-guide-phone-docs.png)
 

@@ -6,7 +6,7 @@ Un **éditeur** regroupe les listes selon l'organisme qui les maintient. Un **sy
 
 Les données d'exemple de la documentation ne sont pas nécessaires. Les captures utilisent une liste intégrée et un exemple temporaire appelé `DOCS-GUIDE-REVIEW`. Utilisez vos propres noms, codes et URL pour créer les listes de votre laboratoire.
 
-La lecture nécessite l'autorisation de consulter la terminologie. La création, la modification et l'import nécessitent l'autorisation de gérer la terminologie. D'autres pages lisent aussi des codes : les formulaires, Facilities, Settings et le mappage des workflows. Une personne qui ne peut ouvrir aucune de ces pages ne peut lire aucun code.
+La lecture nécessite l'autorisation de consulter la terminologie. La création, la modification et l'import nécessitent l'autorisation de gérer la terminologie. D'autres pages lisent aussi des codes : les formulaires, Établissements, Settings et le mappage des workflows. Une personne qui ne peut ouvrir aucune de ces pages ne peut lire aucun code.
 
 ## Ouvrir le navigateur d'ontologie
 
@@ -70,11 +70,11 @@ Sélectionnez l'éditeur qui maintient la liste. Dans cet exemple, choisissez **
 
 ![Capture de Studio : Choisir l'éditeur](terminology-guide-choose-publisher.png)
 
-### 3. Sélectionner Code systems
+### 3. Sélectionner Systèmes de codes
 
 Si l'éditeur propose les deux types de listes, sélectionnez **Systèmes de codes** à côté de son nom.
 
-![Capture de Studio : Sélectionner Code systems](terminology-guide-code-systems-tab.png)
+![Capture de Studio : Sélectionner Systèmes de codes](terminology-guide-code-systems-tab.png)
 
 ### 4. Ouvrir un système de codes
 
@@ -108,7 +108,7 @@ Sélectionnez **Fermer** en haut à droite pour quitter sans enregistrer de modi
 
 ## Créer un système de codes pour votre liste
 
-Créez un système de codes si la liste nécessaire n'existe pas encore. Choisissez d'abord son éditeur. Les captures utilisent System et laissent Active coché.
+Créez un système de codes si la liste nécessaire n'existe pas encore. Choisissez d'abord son éditeur. Les captures utilisent Système et laissent Active coché.
 
 **Code du système** est l'identifiant court. Il ne peut plus être modifié après la création. **Nom du système** est le nom lisible. **URL canonique** identifie la liste lors des échanges avec d'autres systèmes. Ce champ peut rester vide pour une liste personnalisée. OpenLDR remplit alors `urn:openldr:cs:` suivi du code du système, pour que la liste puisse contenir des termes.
 
@@ -118,17 +118,17 @@ Sélectionnez les trois points à droite du fil d'Ariane de l'éditeur, au-dessu
 
 ![Capture de Studio : Ouvrir le menu de la page](terminology-guide-system-actions.png)
 
-### 2. Ouvrir Code system
+### 2. Ouvrir Système de codes
 
 Sélectionnez **Système de codes** dans le menu.
 
-![Capture de Studio : Ouvrir Code system](terminology-guide-code-system-menu.png)
+![Capture de Studio : Ouvrir Système de codes](terminology-guide-code-system-menu.png)
 
-### 3. Choisir New
+### 3. Choisir Nouveau
 
 Sélectionnez **Nouveau**. Le panneau **Nouveau système de codage** s'ouvre.
 
-![Capture de Studio : Choisir New](terminology-guide-new-code-system.png)
+![Capture de Studio : Choisir Nouveau](terminology-guide-new-code-system.png)
 
 ### 4. Saisir un code de système
 
@@ -174,11 +174,11 @@ Sélectionnez les trois points à côté de **Rechercher des termes…** et du f
 
 ![Capture de Studio : Ouvrir le menu des termes](terminology-guide-term-actions-step-2.png)
 
-### 3. Choisir New term
+### 3. Choisir Nouveau terme
 
 Sélectionnez **Nouveau terme**.
 
-![Capture de Studio : Choisir New term](terminology-guide-new-term.png)
+![Capture de Studio : Choisir Nouveau terme](terminology-guide-new-term.png)
 
 ### 4. Saisir le code
 
@@ -198,15 +198,15 @@ Sélectionnez les trois points à côté des onglets **Détails** et **Correspon
 
 ![Capture de Studio : Ouvrir le menu de l'éditeur de terme](terminology-guide-term-sheet-actions-step-6.png)
 
-### 7. Choisir Create
+### 7. Choisir Créer
 
 Sélectionnez **Créer** pour enregistrer le nouveau terme.
 
-![Capture de Studio : Choisir Create](terminology-guide-create-term.png)
+![Capture de Studio : Choisir Créer](terminology-guide-create-term.png)
 
 **Résultat attendu :** le panneau se ferme et le terme apparaît dans le système de codes.
 
-![Capture de Studio : Choisir Create](terminology-guide-term-created.png)
+![Capture de Studio : Choisir Créer](terminology-guide-term-created.png)
 
 ## Modifier le nom affiché d'un terme
 
@@ -218,11 +218,11 @@ Sélectionnez sa ligne dans le système de codes.
 
 ![Capture de Studio : Ouvrir le terme](terminology-guide-edit-term-row.png)
 
-### 2. Modifier Display name
+### 2. Modifier Nom affiché
 
 Remplacez le texte de **Nom affiché**. L'exemple utilise `Updated example label`.
 
-![Capture de Studio : Modifier Display name](terminology-guide-edit-term-name.png)
+![Capture de Studio : Modifier Nom affiché](terminology-guide-edit-term-name.png)
 
 ### 3. Ouvrir le menu de l'éditeur de terme
 
@@ -230,15 +230,15 @@ Sélectionnez les trois points à côté de **Détails** et **Correspondances**.
 
 ![Capture de Studio : Ouvrir le menu de l'éditeur de terme](terminology-guide-term-sheet-actions-step-3.png)
 
-### 4. Choisir Save
+### 4. Choisir Enregistrer
 
-Sélectionnez **Enregistrer**. Les termes existants utilisent Save et les nouveaux termes utilisent Create.
+Sélectionnez **Enregistrer**. Les termes existants utilisent Enregistrer et les nouveaux termes utilisent Créer.
 
-![Capture de Studio : Choisir Save](terminology-guide-save-term.png)
+![Capture de Studio : Choisir Enregistrer](terminology-guide-save-term.png)
 
 **Résultat attendu :** la liste affiche le nouveau nom à côté du même code.
 
-![Capture de Studio : Choisir Save](terminology-guide-term-updated.png)
+![Capture de Studio : Choisir Enregistrer](terminology-guide-term-updated.png)
 
 ## Importer plusieurs termes depuis un fichier
 
@@ -265,11 +265,11 @@ Sélectionnez **Télécharger le modèle**. Préparez votre fichier à partir de
 
 ![Capture de Studio : Télécharger le modèle si nécessaire](terminology-guide-download-template.png)
 
-### 3. Choisir Import terms
+### 3. Choisir Importer des termes
 
 Rouvrez le menu des termes et sélectionnez **Importer des termes**.
 
-![Capture de Studio : Choisir Import terms](terminology-guide-import-terms.png)
+![Capture de Studio : Choisir Importer des termes](terminology-guide-import-terms.png)
 
 Des exemples à importer se trouvent dans [examples/terminology](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/terminology).
 
@@ -291,11 +291,11 @@ Si une liste de termes est ouverte, sélectionnez **← Code systems**.
 
 ![Capture de Studio : Revenir à la liste des systèmes](terminology-guide-back-to-systems.png)
 
-### 2. Sélectionner Value sets
+### 2. Sélectionner Jeux de valeurs
 
-Sélectionnez **Jeux de valeurs** à côté du nom de l'éditeur. Cet exemple utilise System.
+Sélectionnez **Jeux de valeurs** à côté du nom de l'éditeur. Cet exemple utilise Système.
 
-![Capture de Studio : Sélectionner Value sets](terminology-guide-value-sets-tab.png)
+![Capture de Studio : Sélectionner Jeux de valeurs](terminology-guide-value-sets-tab.png)
 
 ### 3. Ouvrir un jeu de valeurs
 
@@ -313,7 +313,7 @@ Descendez jusqu'à **Expansion** pour lire les codes produits par les règles.
 
 ## Créer une liste de codes autorisés
 
-Créez un jeu de valeurs pour proposer une liste contrôlée de codes. Cet exemple inclut tous les codes d'un système. Laissez la liste de concepts vide pour inclure le système entier. L'exemple reste Draft pendant sa préparation.
+Créez un jeu de valeurs pour proposer une liste contrôlée de codes. Cet exemple inclut tous les codes d'un système. Laissez la liste de concepts vide pour inclure le système entier. L'exemple reste Brouillon pendant sa préparation.
 
 ### 1. Ouvrir le menu de la page
 
@@ -321,17 +321,17 @@ Fermez d'abord tout panneau de modification. Sélectionnez les trois points à c
 
 ![Capture de Studio : Ouvrir le menu de la page](terminology-guide-value-set-page-actions.png)
 
-### 2. Ouvrir Value set
+### 2. Ouvrir Jeu de valeurs
 
 Sélectionnez **Jeu de valeurs** dans le menu.
 
-![Capture de Studio : Ouvrir Value set](terminology-guide-value-set-menu.png)
+![Capture de Studio : Ouvrir Jeu de valeurs](terminology-guide-value-set-menu.png)
 
-### 3. Choisir New
+### 3. Choisir Nouveau
 
 Sélectionnez **Nouveau** pour ouvrir l'éditeur.
 
-![Capture de Studio : Choisir New](terminology-guide-new-value-set.png)
+![Capture de Studio : Choisir Nouveau](terminology-guide-new-value-set.png)
 
 ### 4. Saisir l'URL du jeu de valeurs
 
@@ -359,15 +359,15 @@ Sélectionnez les trois points en haut à droite de l'éditeur de jeu de valeurs
 
 ![Capture de Studio : Ouvrir le menu de l'éditeur](terminology-guide-value-set-actions.png)
 
-### 8. Choisir Save
+### 8. Choisir Enregistrer
 
 Sélectionnez **Enregistrer**. L'éditeur calcule l'expansion après l'enregistrement.
 
-![Capture de Studio : Choisir Save](terminology-guide-save-value-set.png)
+![Capture de Studio : Choisir Enregistrer](terminology-guide-save-value-set.png)
 
 **Résultat attendu :** Expansion affiche les codes actifs du système choisi. L'exemple contient deux codes.
 
-![Capture de Studio : Choisir Save](terminology-guide-value-set-created.png)
+![Capture de Studio : Choisir Enregistrer](terminology-guide-value-set-created.png)
 
 Un jeu de valeurs peut aussi inclure des concepts précis, exclure des codes ou importer un autre jeu de valeurs. Sa création ne le lie pas automatiquement à un formulaire. Consultez le [guide Formulaires](/docs/forms) pour configurer les champs.
 
@@ -387,17 +387,17 @@ Sélectionnez les trois points à droite du fil d'Ariane de l'éditeur.
 
 ![Capture de Studio : Ouvrir le menu de la page](terminology-guide-standard-actions.png)
 
-### 3. Choisir Import distribution...
+### 3. Choisir Importer une distribution...
 
 Sélectionnez **Importer une distribution...**.
 
-![Capture de Studio : Choisir Import distribution...](terminology-guide-import-distribution.png)
+![Capture de Studio : Choisir Importer une distribution...](terminology-guide-import-distribution.png)
 
 **Résultat attendu :** le panneau d'import s'ouvre. Il comporte un champ ZIP, une version facultative et une confirmation de licence. L'import se poursuit en arrière-plan après l'envoi.
 
-![Capture de Studio : Choisir Import distribution...](terminology-guide-distribution-importer.png)
+![Capture de Studio : Choisir Importer une distribution...](terminology-guide-distribution-importer.png)
 
-À la fin de l'import, OpenLDR active le système de codes, pour que les correspondances puissent le proposer. Un système importé avant cette version peut encore être inactif. Si SNOMED CT manque dans la liste System d'une correspondance, ouvrez les points de la ligne SNOMED CT, choisissez **Modifier le système de codage**, cochez **Actif** et enregistrez.
+À la fin de l'import, OpenLDR active le système de codes, pour que les correspondances puissent le proposer. Un système importé avant cette version peut encore être inactif. Si SNOMED CT manque dans la liste Système d'une correspondance, ouvrez les points de la ligne SNOMED CT, choisissez **Modifier le système de codage**, cochez **Actif** et enregistrez.
 
 Vous fournissez le paquet de distribution et gérez sa licence.
 
@@ -447,7 +447,7 @@ Le message indique la ligne sans nom lisible. Ajoutez `displayName` à ce terme,
 
 ![Capture de Studio : L'import indique displayName required](terminology-guide-import-error.png)
 
-### Les options Term sont désactivées
+### Les options Terme sont désactivées
 
 Ouvrez d'abord un système de codes. Les actions sur les termes nécessitent une liste de destination.
 
@@ -461,7 +461,7 @@ Certains jeux de valeurs standard sont en lecture seule. L'éditeur précise qu'
 
 ### L'expansion du jeu de valeurs est vide
 
-Vérifiez les règles Include, le système choisi et le statut des termes. Un jeu de valeurs des tests du laboratoire dépend aussi des tests activés.
+Vérifiez les règles Inclure, le système choisi et le statut des termes. Un jeu de valeurs des tests du laboratoire dépend aussi des tests activés.
 
 ## Guides associés
 

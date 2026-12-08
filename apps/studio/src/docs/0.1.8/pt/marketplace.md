@@ -14,9 +14,9 @@ Verifique a origem e a finalidade antes de escolher um pacote. Instalar um plugi
 
 ### 1. Abrir Marketplace
 
-Abra **Settings** e depois **Marketplace**.
+Abra **Definições** e depois **Marketplace**.
 
-![Abra Settings e depois Marketplace.](marketplace-guide-open.png)
+![Abra Definições e depois Marketplace.](marketplace-guide-open.png)
 
 ### 2. Escolher Browse
 
@@ -62,7 +62,7 @@ Leia o que o pacote faz e a configuração necessária. Este pacote de treino n�
 
 ### 3. Ler permissões e requisitos
 
-Verifique o editor, a versão selecionada, as permissões e a compatibilidade. Loading permissions ou Permissions unavailable não significa que não pede permissões. Espere pelos detalhes confirmados.
+Verifique o editor, a versão selecionada, as permissões e a compatibilidade. A carregar permissions ou Permissões unavailable não significa que não pede permissões. Espere pelos detalhes confirmados.
 
 Um pacote feito para uma versão mais recente do CE indica a versão do CE de que precisa, e Install fica desativado. Atualize primeiro o CE e depois instale-o.
 
@@ -88,15 +88,15 @@ Verifique a versão e **Capacidades solicitadas**. Um pacote de conteúdo mostra
 
 ### 3. Aprovar esta instalação
 
-Selecione **Aprovar e instalar** para avançar. Cancel fecha a aprovação sem instalar.
+Selecione **Aprovar e instalar** para avançar. Cancelar fecha a aprovação sem instalar.
 
-![Approve & install autoriza apenas esta instalação revista.](marketplace-guide-approve.png)
+![Aprovar e instalar autoriza apenas esta instalação revista.](marketplace-guide-approve.png)
 
-### 4. Verificar Installed
+### 4. Verificar Instalados
 
-Use os pontos do detalhe e Back, depois escolha **Instalados**. Verifique o identificador instalado e o estado Active.
+Use os pontos do detalhe e Voltar, depois escolha **Instalados**. Verifique o identificador instalado e o estado Ativo.
 
-![Installed lista o plugin guardado com o estado ativo.](marketplace-guide-installed.png)
+![Instalados lista o plugin guardado com o estado ativo.](marketplace-guide-installed.png)
 
 **Resultado esperado:** o pacote está instalado nesta instância OpenLDR. A instalação não configura todas as dependências externas nem prova que o plugin importa os seus dados.
 
@@ -104,17 +104,17 @@ Use os pontos do detalhe e Back, depois escolha **Instalados**. Verifique o iden
 
 Desativar mantém os ficheiros e o registo instalado. Impede o carregamento do plugin.
 
-### 1. Escolher Disable
+### 1. Escolher Desativar
 
-Em Installed, abra o plugin. Abra os pontos e selecione **Desativar**.
+Em Instalados, abra o plugin. Abra os pontos e selecione **Desativar**.
 
-![Disable mantém o plugin instalado, mas impede o carregamento.](marketplace-guide-disable.png)
+![Desativar mantém o plugin instalado, mas impede o carregamento.](marketplace-guide-disable.png)
 
 ### 2. Ativar novamente quando adequado
 
 Depois de desativar, abra os mesmos pontos dos detalhes e selecione **Ativar**. A ação muda após cada alteração bem-sucedida; pode manter os detalhes abertos.
 
-![Enable permite voltar a carregar o plugin instalado.](marketplace-guide-enable.png)
+![Ativar permite voltar a carregar o plugin instalado.](marketplace-guide-enable.png)
 
 **Resultado esperado:** o plugin instalado pode voltar a carregar quando ativado. Isto não altera as definições de ligações externas.
 
@@ -150,11 +150,11 @@ Abra os pontos do detalhe e selecione **Rollback**.
 
 Verifique os workflows e importações dependentes antes de remover um plugin.
 
-### 1. Escolher Remove
+### 1. Escolher Remover
 
 Abra os pontos do detalhe do plugin instalado e selecione **Remover**.
 
-![Remove desinstala este plugin.](marketplace-guide-remove.png)
+![Remover desinstala este plugin.](marketplace-guide-remove.png)
 
 ### 2. Escolher o que manter
 
@@ -178,17 +178,17 @@ Abra os pontos da folha e selecione **Remover**.
 
 Use o URL do registo ou a pasta do servidor fornecidos pela organização. Uma pasta de registo local contém diretórios de pacotes. Tem de estar acessível ao servidor OpenLDR.
 
-### 1. Abrir Registries
+### 1. Abrir Registos
 
 Escolha o separador **Registos**. Verifique as origens existentes antes de criar um duplicado.
 
-![Registries lista as origens dos pacotes.](marketplace-guide-registries.png)
+![Registos lista as origens dos pacotes.](marketplace-guide-registries.png)
 
-### 2. Escolher Add registry
+### 2. Escolher Adicionar registo
 
 Abra os pontos da barra de separadores e selecione **Adicionar registo**.
 
-![Escolha Add registry nos pontos da barra de separadores.](marketplace-guide-add-registry.png)
+![Escolha Adicionar registo nos pontos da barra de separadores.](marketplace-guide-add-registry.png)
 
 ### 3. Dar nome à origem
 
@@ -212,7 +212,7 @@ Preencha **Location** com a pasta do servidor ou o URL base do registo. A imagem
 
 Abra os pontos do painel e selecione **Guardar**.
 
-![Save adiciona o registo.](marketplace-guide-registry-save.png)
+![Guardar adiciona o registo.](marketplace-guide-registry-save.png)
 
 **Resultado esperado:** o registo ativado aparece na lista. Os pacotes disponíveis aparecem em Browse. Uma pasta do portátil não fica automaticamente visível para um servidor ou contentor.
 
@@ -222,17 +222,17 @@ Abra os pontos do painel e selecione **Guardar**.
 
 Um registo desativado deixa de fornecer pacotes disponíveis. Não desinstala os pacotes já instalados.
 
-### 1. Escolher Edit
+### 1. Escolher Editar
 
 Abra os pontos da linha do registo e selecione **Editar**.
 
-![Edit altera o nome, o tipo, a localização ou a ativação de um registo.](marketplace-guide-registry-edit.png)
+![Editar altera o nome, o tipo, a localização ou a ativação de um registo.](marketplace-guide-registry-edit.png)
 
-### 2. Verificar as definições e Enabled
+### 2. Verificar as definições e Ativado
 
-Atualize o nome, o tipo, a localização ou o estado Enabled. Guarde pelos pontos do painel. Feche sem Save para descartar alterações.
+Atualize o nome, o tipo, a localização ou o estado Ativado. Guarde pelos pontos do painel. Feche sem Guardar para descartar alterações.
 
-![Verifique a localização guardada e Enabled antes de alterar um registo.](marketplace-guide-registry-settings.png)
+![Verifique a localização guardada e Ativado antes de alterar um registo.](marketplace-guide-registry-settings.png)
 
 ## Rever pacotes num telemóvel
 
@@ -254,9 +254,9 @@ Leia os detalhes acima da descrição e desça para as restantes secções.
 
 Um pacote de conteúdo aplica as etapas declaradas por ordem. Reveja a lista e as contagens antes de instalar. Pode atualizar sistemas de códigos, conjuntos de valores, unidades, associações e consultas com nome. Uma nova tentativa pode substituir uma consulta alterada localmente. Um pacote também pode criar uma função, uma disposição da barra lateral e formulários. O guia [Pacotes de perfil](/docs/profile-packs) explica esses passos.
 
-Se um pacote falhar durante a aplicação, as etapas anteriores podem ficar guardadas. Leia Failed at step N e o erro, corrija a causa e escolha Install novamente. Um pacote recusa assinaturas inválidas e verificações prévias com falha antes de escrever.
+Se um pacote falhar durante a aplicação, as etapas anteriores podem ficar guardadas. Leia Falhou at step N e o erro, corrija a causa e escolha Install novamente. Um pacote recusa assinaturas inválidas e verificações prévias com falha antes de escrever.
 
-**Desanexar** esquece o registo de um modelo de formulário instalado, mantendo os dados criados. Não é uma desinstalação. Um pacote de conteúdo instalado oferece antes **Remover**. Apaga as funções e as disposições que o pacote criou e mantém os formulários e os dados de referência. Os plugins oferecem Remove. Uma versão antiga de plugin instalada pode oferecer Rollback. Estas opções dependem do tipo selecionado e das versões instaladas.
+**Desanexar** esquece o registo de um modelo de formulário instalado, mantendo os dados criados. Não é uma desinstalação. Um pacote de conteúdo instalado oferece antes **Remover**. Apaga as funções e as disposições que o pacote criou e mantém os formulários e os dados de referência. Os plugins oferecem Remover. Uma versão antiga de plugin instalada pode oferecer Rollback. Estas opções dependem do tipo selecionado e das versões instaladas.
 
 Um pacote cujos detalhes não carregam mantém a instalação desativada. Verifique a disponibilidade do registo antes de repetir. O teste documentado exercitou o percurso de plugin. Não aplicou pacotes de conteúdo nem reverteu uma versão antiga de plugin.
 
@@ -288,7 +288,7 @@ As imagens usam uma pasta de prática gerada separada. Não trate a chave do edi
 
 ## Resolução de problemas
 
-**Browse está vazio.** Limpe Search e o filtro de tipo. Verifique os registos ativados e o acesso da API à pasta ou URL. Use os pontos da barra de separadores e Refresh após alterar origens.
+**Browse está vazio.** Limpe Search e o filtro de tipo. Verifique os registos ativados e o acesso da API à pasta ou URL. Use os pontos da barra de separadores e Atualizar após alterar origens.
 
 **Falta um pacote local.** Aponte o registo para o diretório cujos filhos imediatos são diretórios de pacotes legíveis, cada um com manifesto e conteúdo.
 

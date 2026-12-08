@@ -44,10 +44,10 @@ Adicione um widget para mostrar um gráfico, uma tabela ou um total. Escolha os 
 
 Um painel novo já está no modo de edição. Num painel existente, abra o menu de três pontos e selecione **Editar**.
 
-![Edit no menu do painel.](dashboard-guide-bar-step-1-new-dashboard.png)
+![Editar no menu do painel.](dashboard-guide-bar-step-1-new-dashboard.png)
 Abra o menu de três pontos do painel e selecione **Adicionar widget**.
 
-![Add widget no menu de edição.](dashboard-guide-bar-step-2-add-widget.png)
+![Adicionar widget no menu de edição.](dashboard-guide-bar-step-2-add-widget.png)
 
 
 
@@ -70,14 +70,14 @@ Em **Dados**, escolha os registos a usar. Em **Resumir**, escolha o cálculo. **
 
 Para comparar categorias, selecione **Agrupar por** e escolha um campo. Para um total único, deixe o widget sem agrupamento.
 
-![Group by fica entre Filter e Breakdown.](dashboard-guide-bar-step-5-group-button.png)
+![Agrupar por fica entre Filtro e Desagregação.](dashboard-guide-bar-step-5-group-button.png)
 
 
 
-![Os campos dependem de Data. Test cria um grupo por nome de exame.](dashboard-guide-bar-step-5-group-menu.png)
+![Os campos dependem de Dados. Test cria um grupo por nome de exame.](dashboard-guide-bar-step-5-group-menu.png)
 Para uma data, use **Granularidade** para escolher um intervalo disponível.
 
-![Um agrupamento por Authored com Grain definido como week.](dashboard-guide-widget-date-grain.png)
+![Um agrupamento por Authored com Granularidade definido como week.](dashboard-guide-widget-date-grain.png)
 
 
 
@@ -86,10 +86,10 @@ Para uma data, use **Granularidade** para escolher um intervalo disponível.
 
 Abra o menu de três pontos do editor e selecione **Gráficos**.
 
-![Charts abre a escolha da visualização.](dashboard-guide-bar-step-6-chart-menu.png)
+![Gráficos abre a escolha da visualização.](dashboard-guide-bar-step-6-chart-menu.png)
 Escolha **Número** para um total, **Barras** para comparar categorias ou **Linhas** para mudanças ao longo do tempo.
 
-![A escolha Visualization Type.](dashboard-guide-bar-step-6-bar-picker.png)
+![A escolha Tipo de visualização.](dashboard-guide-bar-step-6-bar-picker.png)
 
 
 
@@ -112,7 +112,7 @@ Encontre o widget pelo título. Os widgets novos aparecem no fundo do painel. Co
 
 Abra o menu de três pontos do painel e selecione **Concluído**.
 
-![Done guarda o painel e sai do modo de edição.](dashboard-guide-dashboard-done.png)
+![Concluído guarda o painel e sai do modo de edição.](dashboard-guide-dashboard-done.png)
 
 **Resultado esperado:** o widget mostra o título e a apresentação escolhidos. Os valores vêm dos dados selecionados. Repita a tarefa para adicionar widgets.
 
@@ -304,17 +304,17 @@ O que vê depende das permissões da sua função. Um administrador define-as em
 
 | Permissão | O que permite |
 | --- | --- |
-| View dashboards | Abrir **Painel**, ler widgets, usar filtros, atualizar, exportar. |
-| Create dashboards | Usar **Novo painel** e **Importar**. |
-| Edit dashboards | Usar **Editar**, adicionar e alterar widgets e filtros, mover e redimensionar. |
-| Delete dashboards | Usar **Eliminar** no modo de edição. |
+| Ver painéis | Abrir **Painel**, ler widgets, usar filtros, atualizar, exportar. |
+| Criar painéis | Usar **Novo painel** e **Importar**. |
+| Editar painéis | Usar **Editar**, adicionar e alterar widgets e filtros, mover e redimensionar. |
+| Eliminar painéis | Usar **Eliminar** no modo de edição. |
 
 Sem **Ver painéis**, o Studio apresenta uma página de acesso negado e não carrega dados. A navegação, a documentação e a opção de terminar a sessão continuam a funcionar.
 
 Duas definições também contam. São para administradores e estão descritas em [Limites e definições](#limites-e-definicoes):
 
 - **SQL bruto no painel** decide se alguém pode escrever widgets SQL. Está desativada numa instalação nova.
-- **Exposição de dados** decide que colunas extra o Builder pode oferecer.
+- **Exposição de dados** decide que colunas extra o Construtor pode oferecer.
 
 ### Atualizar
 
@@ -335,14 +335,14 @@ Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim p
 
 ### O editor de widgets
 
-![O editor de widgets. 1 Título. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
+![O editor de widgets. 1 Título. 2 Dados. 3 Resumir. 4 Agrupar por. 5 Construtor ou SQL. 6 Menu do editor.](dashboard-builder.png)
 
 1. **Título.** Aparece no cartão do widget.
-2. **Data.** O que contar: **Test Orders**, **Results**, **Relatórios**, **Amostras**, **Patients** ou **Unidades**.
-3. **Summarize.** A medida. **Count** por predefinição. **Adicionar medida** junta outra, como **Distinct Patients** ou **Avg Value**. **Fórmula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
-4. **Group by.** Divide a medida por um campo. Um campo de data pede também um **Granularidade**: dia, semana, mês, trimestre ou ano.
+2. **Dados.** O que contar: **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Facilities**.
+3. **Resumir.** A medida. **Count** por predefinição. **Adicionar medida** junta outra, como **Distinct Patients** ou **Avg Value**. **Fórmula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
+4. **Agrupar por.** Divide a medida por um campo. Um campo de data pede também um **Granularidade**: dia, semana, mês, trimestre ou ano.
 5. **Construtor** ou **SQL.** Passar para SQL mostra a consulta que o Builder escreveu. Só a pode editar com **SQL bruto no painel** ativada.
-6. **Editor menu.** **Tabelas** lista os campos. **Gráficos** escolhe a imagem. **Filtros** define as variáveis SQL. **Guardar** guarda. **Eliminar** remove um widget guardado.
+6. **Menu do editor.** **Tabelas** lista os campos. **Gráficos** escolhe a imagem. **Filtros** define as variáveis SQL. **Guardar** guarda. **Eliminar** remove um widget guardado.
 
 A fila de botões por baixo de **Resumir** junta outras partes: **Filtro**, **Agrupar por**, **Desagregação**, **Ordenar**, **Juntar dados** e **Coluna personalizada**, por esta ordem. Cada parte tem um **×** para a retirar.
 
@@ -352,22 +352,22 @@ Para alterar um widget guardado, entre no modo de edição, abra o menu de três
 
 ### Tipos de gráfico
 
-![A escolha do gráfico, aberta em Editor menu, Charts.](dashboard-chart-types.png)
+![A escolha do gráfico, aberta em Menu do editor, Gráficos.](dashboard-chart-types.png)
 
 | Tipo | Para que serve | Opções de estilo |
 | --- | --- | --- |
-| Number | Um total | Coluna de valor, sufixo como `%` |
-| Line | Uma mudança ao longo do tempo | Categoria, valor, cor |
-| Bar | Comparar grupos | Categoria, valor, cor |
-| Area | Volume ao longo do tempo | Categoria, valor, cor |
-| Row | Barras deitadas, para nomes longos | Categoria, valor, cor |
-| Pie | Partes de um todo | Categoria, valor, raio interior. 0 desenha um gráfico circular, mais desenha um anel |
-| Scatter | Duas medidas uma contra a outra | Coluna X, coluna Y, cor |
-| Funnel | Passos que diminuem | Categoria, valor |
-| Progress | Progresso até uma meta | Coluna de valor, meta, cor, sufixo |
-| Gauge | Um valor num mostrador | Coluna de valor, mín., máx., verde a partir de, âmbar a partir de, sufixo |
-| Table | As próprias linhas | Nenhuma |
-| Traffic Light | Bom, atenção ou mau | Coluna de valor, verde a partir de, âmbar a partir de, sufixo |
+| Número | Um total | Coluna de valor, sufixo como `%` |
+| Linhas | Uma mudança ao longo do tempo | Categoria, valor, cor |
+| Barras | Comparar grupos | Categoria, valor, cor |
+| Áreas | Volume ao longo do tempo | Categoria, valor, cor |
+| Barras horizontais | Barras deitadas, para nomes longos | Categoria, valor, cor |
+| Circular | Partes de um todo | Categoria, valor, raio interior. 0 desenha um gráfico circular, mais desenha um anel |
+| Dispersão | Duas medidas uma contra a outra | Coluna X, coluna Y, cor |
+| Funil | Passos que diminuem | Categoria, valor |
+| Progresso | Progresso até uma meta | Coluna de valor, meta, cor, sufixo |
+| Medidor | Um valor num mostrador | Coluna de valor, mín., máx., verde a partir de, âmbar a partir de, sufixo |
+| Tabela | As próprias linhas | Nenhuma |
+| Semáforo | Bom, atenção ou mau | Coluna de valor, verde a partir de, âmbar a partir de, sufixo |
 
 **Desagregação** junta uma coluna `series`, por exemplo uma por prioridade. Os gráficos de barras, barras horizontais, linhas e áreas desenham uma série por valor, cada uma com a sua cor e uma legenda. Um gráfico circular ou um funil soma os valores e mostra um total por rótulo. **Tabela** mostra a coluna `series` tal como vem.
 
@@ -426,7 +426,7 @@ Num telemóvel, os cartões aparecem numa só coluna e não podem ser movidos ne
 
 O painel de exemplo tem três filtros. O seu painel novo não tem nenhum. Junte um filtro de período.
 
-![Adicionar um filtro Period.](dashboard-filter-add.mp4)
+![Adicionar um filtro Período.](dashboard-filter-add.mp4)
 
 1. No modo de edição, abra o menu de três pontos e selecione **Editar filtros**. O painel **Filtros do painel** abre.
 2. Abra **Ações do filtro**, os três pontos no topo do painel, e selecione **Adicionar filtro**.
@@ -452,7 +452,7 @@ Um filtro de texto pode preencher a sua lista com **SQL das opções**. O filtro
 
 ## Exemplo 5: um widget escrito em SQL
 
-Mostre os pedidos por unidade requisitante. O Builder não consegue, porque **Test Orders** não tem campo de unidade. Escreva SQL.
+Mostre os pedidos por unidade requisitante. O Construtor não consegue, porque **Test Orders** não tem campo de unidade. Escreva SQL.
 
 ### Ativar os widgets SQL
 
@@ -467,7 +467,7 @@ Na linha de comandos, execute `./openldr settings flags set dashboard.raw_sql tr
 
 ### Escrever o widget
 
-![Escrever o widget SQL, executá-lo e escolher um gráfico Row.](dashboard-sql.mp4)
+![Escrever o widget SQL, executá-lo e escolher um gráfico Barras horizontais.](dashboard-sql.mp4)
 
 1. Escolha **Novo painel** no seletor. Abra o menu de três pontos e selecione **Editar** e depois **Adicionar widget**.
 2. Escreva o título `Orders by requesting site`.
@@ -490,9 +490,9 @@ Chame `label` à coluna de categoria e `value` à coluna de número. Os gráfico
 
 `{{period_from}}` é uma variável. `[[ ... ]]` torna uma linha opcional. Se a variável não tiver valor, a linha inteira desaparece. Sem os parênteses retos, uma variável vazia passa a `NULL` e a consulta não devolve nada.
 
-### Ligar as variáveis ao filtro Period
+### Ligar as variáveis ao filtro Período
 
-![Abrir Filters, definir o tipo como Date Range e ligá-lo a Period.](dashboard-sql-variables.mp4)
+![Abrir Filtros, definir o tipo como Intervalo de datas e ligá-lo a Período.](dashboard-sql-variables.mp4)
 
 1. Abra o **Menu do editor** e selecione **Filtros**. O painel **Variáveis** lista `{{period_from}}` e `{{period_to}}`.
 2. Defina **Tipo** como **Intervalo de datas**. As duas variáveis juntam-se numa só, chamada `period`.
@@ -503,7 +503,7 @@ Só aparecem em **Dashboard Filter** os filtros do mesmo tipo. **Test Value** pe
 
 ### Usar o filtro
 
-![Escolher outubro de 2026 em Period. Só o widget SQL muda.](dashboard-filter-apply.mp4)
+![Escolher outubro de 2026 em Período. Só o widget SQL muda.](dashboard-filter-apply.mp4)
 
 Selecione **Período** e escolha de 1 a 31 de outubro de 2026.
 
@@ -576,18 +576,18 @@ Estas definições são para administradores. Ficam em **Definições**, **Geral
 | Definição | Predefinição | O que faz |
 | --- | --- | --- |
 | SQL bruto no painel | Desativada | Permite escrever e executar widgets SQL. O SQL do exemplo executa mesmo com ela desativada. |
-| Tempo limite de SQL do painel (ms) | 5000 | Para qualquer consulta de widget, Builder ou SQL, que demore mais. |
-| Limite de linhas de SQL do painel | 10000 | Os widgets SQL devolvem no máximo este número de linhas. Os widgets do Builder falham se a consulta criar mais grupos. |
+| Tempo limite de SQL do painel (ms) | 5000 | Para qualquer consulta de widget, Construtor ou SQL, que demore mais. |
+| Limite de linhas de SQL do painel | 10000 | Os widgets SQL devolvem no máximo este número de linhas. Os widgets do Construtor falham se a consulta criar mais grupos. |
 
 O limite conta os grupos da base antes de o painel agrupar datas, somar séries ou escolher os N primeiros. Pedir menos primeiros resultados não contorna o limite. Se um widget atingir o limite, mostra um erro, nunca um total parcial. Restrinja os filtros ou agrupe menos.
 
 O PostgreSQL, o MySQL, o MariaDB e o SQL Server param todos o trabalho da base no tempo limite. O SQL Server também repõe cada ligação partilhada depois de uma consulta, para que os limites de linhas e bloqueios nunca afetem a seguinte.
 
-**Exposição de dados**, também em Definições, decide que colunas extra do armazém o Builder pode oferecer, por exemplo em **Juntar dados**. Veja [Exposição de dados](/docs/data-exposure).
+**Exposição de dados**, também em Definições, decide que colunas extra do armazém o Construtor pode oferecer, por exemplo em **Juntar dados**. Veja [Exposição de dados](/docs/data-exposure).
 
 ## Resolução de problemas
 
-**O widget mostra No data ou um total zero.** Confirme que chegaram registos para os dados escolhidos. Pode guardar o widget antes de chegarem.
+**O widget mostra Sem dados ou um total zero.** Confirme que chegaram registos para os dados escolhidos. Pode guardar o widget antes de chegarem.
 
 **Não encontro o meu widget novo.** Os widgets novos aparecem no fundo do painel. Desloque a página para baixo.
 
@@ -595,12 +595,12 @@ O PostgreSQL, o MySQL, o MariaDB e o SQL Server param todos o trabalho da base n
 
 **Os meus totais são diferentes.** Os resultados pressupõem apenas os registos de exemplo. Outros dados mudam os totais.
 
-- **Cada número é 0 e cada gráfico mostra No data.** O armazém está vazio. [Carregue os dados de exemplo](#carregar-os-dados-de-exemplo), ou carregue os seus. Enquanto a instalação não tiver dados de laboratório, também pode carregar os dados de exemplo a partir do menu de três pontos em Definições → Verificações de instalação.
+- **Cada número é 0 e cada gráfico mostra Sem dados.** O armazém está vazio. [Carregue os dados de exemplo](#carregar-os-dados-de-exemplo), ou carregue os seus. Enquanto a instalação não tiver dados de laboratório, também pode carregar os dados de exemplo a partir do menu de três pontos em Definições → Verificações de instalação.
 - **Não aparece nenhum painel.** Ainda não existe nenhum. A página vazia oferece **Novo painel** e **Importar**.
-- **Edit não aparece no menu.** A sua função não tem **Editar painéis**.
+- **Editar não aparece no menu.** A sua função não tem **Editar painéis**.
 - **O SQL não se pode editar, ou guardar mostra `raw SQL widgets are disabled`.** Ative **SQL bruto no painel**. Veja [Ativar os widgets SQL](#ativar-os-widgets-sql).
 - **Um widget ignora a barra de filtros.** Não está ligado a esse filtro. Num widget do Builder, escolha um campo no bloco **Filtros do painel**. Um widget SQL só segue um filtro quando o seu SQL usa os tokens e as suas variáveis estão ligadas em **Filtros**.
-- **Breakdown não muda nada no meu gráfico circular.** Um gráfico circular ou um funil soma os valores de Breakdown. Use um gráfico de barras para os ver lado a lado.
+- **Desagregação não muda nada no meu gráfico circular.** Um gráfico circular ou um funil soma os valores de Desagregação. Use um gráfico de barras para os ver lado a lado.
 - **Um widget mostra um erro de tempo ou de linhas.** Atingiu o tempo limite ou o limite de linhas. Veja [Limites e definições](#limites-e-definicoes).
 - **Um widget novo não está visível.** Os widgets novos vão para o fundo da grelha. Desça a página.
 

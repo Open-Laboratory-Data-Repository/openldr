@@ -8,15 +8,15 @@ Esta página ajuda a encontrar e guardar esses documentos. Não acrescenta um ed
 
 Pesquise no manual as referências de instalação, CLI ou servidor.
 
-### 1. Abrir Docs
+### 1. Abrir Documentação
 
-Selecione **Docs** no menu principal.
+Selecione **Documentação** no menu principal.
 
-![Abra Docs no menu principal.](advanced-docs-guide-docs.png)
+![Abra Documentação no menu principal.](advanced-docs-guide-docs.png)
 
 ### 2. Pesquisar o tema
 
-Introduza `Deployment` em Search documentation. Também pode pesquisar um tema mais específico.
+Introduza `Deployment` em Pesquisar na documentação. Também pode pesquisar um tema mais específico.
 
 ![Pesquise a documentação por título ou tema.](advanced-docs-guide-search.png)
 
@@ -44,17 +44,17 @@ Use o [site OpenLDR](https://openldr.online/docs) ou o [repositório de código-
 
 Guarde as instruções de atualização ou recuperação fora do Studio antes de parar os serviços que fornecem este manual.
 
-### 1. Abrir Download documentation
+### 1. Abrir Transferir a documentação
 
 Selecione o botão de descarga no topo do guia.
 
 ![Descarregue um guia antes de colocar o Studio offline.](advanced-docs-guide-download.png)
 
-### 2. Escolher This page
+### 2. Escolher Esta página
 
-Selecione **Esta página**. Escolha All docs quando precisar do manual completo.
+Selecione **Esta página**. Escolha Toda a documentação quando precisar do manual completo.
 
-![Escolha This page apenas para este guia.](advanced-docs-guide-this-page.png)
+![Escolha Esta página apenas para este guia.](advanced-docs-guide-this-page.png)
 
 ### 3. Escolher um formato de ficheiro
 
@@ -116,7 +116,7 @@ Para alterar uma instalação, siga a documentação da versão e verifique os s
 
 **Um guia não aparece na pesquisa.** Confira o idioma e a versão atuais da documentação e pesquise pelo título ou tema.
 
-**A descarga contém o guia errado.** Abra o guia pretendido e escolha This page em Download documentation.
+**A descarga contém o guia errado.** Abra o guia pretendido e escolha Esta página em Transferir a documentação.
 
 ## Guias relacionados
 

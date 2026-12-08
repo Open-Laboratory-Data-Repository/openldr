@@ -14,9 +14,9 @@ Leia as notas da versão pretendida e os requisitos de migração antes de parar
 
 ### 1. Abrir General
 
-Abra **Settings** e depois **Geral**.
+Abra **Definições** e depois **Geral**.
 
-![Abra Settings e depois General para ler a versão em execução.](upgrading-guide-general.png)
+![Abra Definições e depois General para ler a versão em execução.](upgrading-guide-general.png)
 
 ### 2. Registar a versão em execução
 

@@ -12,7 +12,7 @@ Utilisez un plugin déjà installé par votre organisation. Les captures utilise
 
 Un plugin doit déclarer une carte avant qu'elle puisse apparaître. Son contenu provient du plugin.
 
-### 1. Ouvrir Dashboard
+### 1. Ouvrir Tableau de bord
 
 Lisez la carte sous les widgets du tableau de bord. Les cartes apparaissent hors de l'éditeur de widgets habituel. Vous ne pouvez pas les y déplacer ni les redimensionner.
 
@@ -24,11 +24,11 @@ Lisez la carte sous les widgets du tableau de bord. Les cartes apparaissent hors
 
 Un panneau est disponible seulement si un plugin actif le déclare et si vous avez accès à ce plugin.
 
-### 1. Ouvrir Side panels
+### 1. Ouvrir Panneaux latéraux
 
 Sélectionnez **Panneaux latéraux** près de la cloche de notifications. Ce bouton apparaît seulement si un panneau est disponible.
 
-![Side panels apparaît lorsqu'un plugin accessible déclare un panneau.](plugin-sites-guide-panel-button.png)
+![Panneaux latéraux apparaît lorsqu'un plugin accessible déclare un panneau.](plugin-sites-guide-panel-button.png)
 
 ### 2. Choisir un panneau
 
@@ -44,7 +44,7 @@ Le panneau s'ouvre à droite. Sur ordinateur, la page principale reste accessibl
 
 ### 4. Passer à une autre page
 
-Choisissez une autre page dans le menu principal. Le panneau reste ouvert avec son contenu actuel. L'exemple passe à Forms.
+Choisissez une autre page dans le menu principal. Le panneau reste ouvert avec son contenu actuel. L'exemple passe à Formulaires.
 
 ![Le panneau reste ouvert pendant le changement de page.](plugin-sites-guide-navigate.png)
 
@@ -52,25 +52,25 @@ Choisissez une autre page dans le menu principal. Le panneau reste ouvert avec s
 
 Sélectionnez **Fermer** en haut à droite du panneau.
 
-![Close rend l'espace à la page principale.](plugin-sites-guide-close.png)
+![Fermer rend l'espace à la page principale.](plugin-sites-guide-close.png)
 
 **Résultat attendu :** la fermeture rend l'espace à la page principale. La déconnexion ou la désactivation du plugin ou de son panneau le ferme aussi.
 
 ## Masquer une carte ou un panneau
 
-Ces interrupteurs s'appliquent à tout le laboratoire. Chaque changement s'enregistre immédiatement. Aucune action Save distincte n'est nécessaire.
+Ces interrupteurs s'appliquent à tout le laboratoire. Chaque changement s'enregistre immédiatement. Aucune action Enregistrer distincte n'est nécessaire.
 
 ### 1. Ouvrir Marketplace
 
 Ouvrez **Paramètres**, puis **Marketplace**.
 
-![Ouvrir Settings puis Marketplace.](plugin-sites-guide-marketplace.png)
+![Ouvrir Paramètres puis Marketplace.](plugin-sites-guide-marketplace.png)
 
-### 2. Choisir Installed
+### 2. Choisir Installés
 
-Utilisez l'onglet **Installed**.
+Utilisez l'onglet **Installés**.
 
-![Choisir Installed pour trouver le plugin.](plugin-sites-guide-installed.png)
+![Choisir Installés pour trouver le plugin.](plugin-sites-guide-installed.png)
 
 ### 3. Ouvrir le plugin
 
@@ -84,21 +84,21 @@ Sélectionnez les points du détail du plugin.
 
 ![Ouvrir les points du détail du plugin.](plugin-sites-guide-actions.png)
 
-### 5. Choisir Places
+### 5. Choisir Emplacements
 
 Sélectionnez **Emplacements**. Cette action apparaît seulement si le plugin déclare une carte ou un panneau.
 
-![Places apparaît seulement pour un plugin déclarant une carte ou un panneau.](plugin-sites-guide-places.png)
+![Emplacements apparaît seulement pour un plugin déclarant une carte ou un panneau.](plugin-sites-guide-places.png)
 
-### 6. Modifier Dashboard card
+### 6. Modifier Carte du tableau de bord
 
 Désactivez **Carte du tableau de bord** pour masquer cette carte. Réactivez-le pour la rétablir.
 
-![Dashboard card enregistre chaque changement immédiatement.](plugin-sites-guide-card-switch.png)
+![Carte du tableau de bord enregistre chaque changement immédiatement.](plugin-sites-guide-card-switch.png)
 
 ## Contrôler le panneau séparément
 
-Continuez dans Places. Chaque interrupteur contrôle son emplacement. Il ne désactive pas le plugin entier.
+Continuez dans Emplacements. Chaque interrupteur contrôle son emplacement. Il ne désactive pas le plugin entier.
 
 ### 1. Vérifier l'état enregistré
 
@@ -106,15 +106,15 @@ Un interrupteur désactivé indique une carte masquée. En cas d'échec d'enregi
 
 ![L'interrupteur de la carte est maintenant désactivé pour tout le laboratoire.](plugin-sites-guide-card-off.png)
 
-### 2. Modifier Side panel séparément
+### 2. Modifier Panneau latéral séparément
 
 Désactivez **Panneau latéral** pour masquer ce panneau. Il possède son propre interrupteur.
 
-![Side panel se règle séparément.](plugin-sites-guide-panel-switch.png)
+![Panneau latéral se règle séparément.](plugin-sites-guide-panel-switch.png)
 
 ### 3. Vérifier le résultat
 
-Fermez Places et revenez à Dashboard. L'exemple masque les deux emplacements, mais Reference Plugin reste dans le menu principal.
+Fermez Emplacements et revenez à Tableau de bord. L'exemple masque les deux emplacements, mais Reference Plugin reste dans le menu principal.
 
 ![Les emplacements désactivés disparaissent et la page du plugin reste accessible.](plugin-sites-guide-hidden.png)
 
@@ -126,9 +126,9 @@ Sur téléphone, le panneau recouvre la page principale sous l'en-tête de l'app
 
 ### 1. Choisir le panneau
 
-Ouvrez Side panels dans l'en-tête et choisissez le panneau.
+Ouvrez Panneaux latéraux dans l'en-tête et choisissez le panneau.
 
-![Utiliser Side panels dans l'en-tête sur téléphone.](plugin-sites-guide-phone-menu.png)
+![Utiliser Panneaux latéraux dans l'en-tête sur téléphone.](plugin-sites-guide-phone-menu.png)
 
 ### 2. Lire le panneau
 
@@ -146,7 +146,7 @@ Sélectionnez **Fermer** en haut à droite du panneau.
 
 ## Consulter ou modifier les emplacements en ligne de commande
 
-Consultez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, utilisez l'identifiant du plugin. `widget` désigne Dashboard card et `panel` désigne Side panel.
+Consultez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, utilisez l'identifiant du plugin. `widget` désigne Carte du tableau de bord et `panel` désigne Panneau latéral.
 
 ```shell
 pnpm openldr market sites <plugin-id>
@@ -160,17 +160,17 @@ pnpm openldr market sites <plugin-id> panel on
 
 Utilisez votre plugin installé pour le travail habituel. Dans une installation de test, le plugin de référence montre une carte, un panneau et une page distincte.
 
-Dans **Marketplace**, ouvrez **ui-reference** depuis Default registry. Sa seule permission est Read and run reports. Installez-le, puis rechargez Studio. Dashboard affiche Reference card et Side panels propose Reference panel. Il est signé par l'OpenLDR Reference Publisher, et reste réservé à une installation de test.
+Dans **Marketplace**, ouvrez **ui-reference** depuis Default registry. Sa seule permission est Lire et exécuter des rapports. Installez-le, puis rechargez Studio. Tableau de bord affiche Reference card et Panneaux latéraux propose Reference panel. Il est signé par l'OpenLDR Reference Éditeur, et reste réservé à une installation de test.
 
 La capture indique Drawn in: widget ou Drawn in: panel selon l'emplacement. Sa note de test est fictive. Retirez ensuite le plugin avec `openldr plugin remove ui-reference`.
 
 ## Résolution de problèmes
 
-**Le bouton Side panels manque.** Vérifiez qu'un plugin actif et accessible déclare un panneau et que son interrupteur Side panel est activé.
+**Le bouton Panneaux latéraux manque.** Vérifiez qu'un plugin actif et accessible déclare un panneau et que son interrupteur Panneau latéral est activé.
 
-**L'action Places manque.** Le plugin peut ne déclarer aucune carte ni panneau. Places n'ajoute pas de fonction au plugin.
+**L'action Emplacements manque.** Le plugin peut ne déclarer aucune carte ni panneau. Emplacements n'ajoute pas de fonction au plugin.
 
-**La carte manque.** Vérifiez Dashboard card dans Places, l'activation du plugin et les accès de votre rôle.
+**La carte manque.** Vérifiez Carte du tableau de bord dans Emplacements, l'activation du plugin et les accès de votre rôle.
 
 **L'exemple de référence conserve ses anciennes couleurs.** Recompilez et réinstallez l'exemple depuis votre copie actuelle, puis rechargez Studio. Les paquets installés conservent leur HTML empaqueté.
 
