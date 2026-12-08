@@ -1,3 +1,4 @@
+import { RESET_KEPT_TABLE, restoreHeldSettings } from './reset-held-settings';
 import { createCipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import type { InternalSchema } from '@openldr/db';
@@ -65,6 +66,13 @@ export function pluginPatientRefs(master: Buffer, pluginId: string): PluginPatie
 /** The key from app_settings, made once on first use. Insert-if-absent then read, so two processes
  *  starting together agree on one key. Losing this row breaks every stored pluginRef. */
 export async function loadPluginPatientRefKey(db: Kysely<InternalSchema>): Promise<Buffer> {
+  // A factory reset that stopped part way holds the original key aside. Put it back before any key
+  // is read or made, or every stored pluginRef stops opening (Codex review of Task 3).
+  try {
+    await restoreHeldSettings(db as unknown as Kysely<any>);
+  } catch (err) {
+    throw new Error(`A factory reset stopped part way, and the settings it held aside (${RESET_KEPT_TABLE}) could not be put back: ${(err as Error).message}. Do not run a new reset: restore app_settings from that table by hand, then start again.`);
+  }
   await db.insertInto('app_settings')
     .values({ key: PLUGIN_PATIENT_REF_KEY, value: randomBytes(32).toString('base64'), updated_by: 'system', updated_at: sql`now()` as never })
     .onConflict((oc) => oc.column('key').doNothing())

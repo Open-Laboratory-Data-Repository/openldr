@@ -2,6 +2,7 @@ import { type Kysely, type Migrator, sql } from 'kysely';
 import { createMigrator, internalMigrations, migrateAllDown } from '@openldr/db';
 import type { InternalSchema } from '@openldr/db';
 import { PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
+import { heldTableExists, RESET_KEPT_TABLE, restoreHeldSettings } from './reset-held-settings';
 
 /** Kysely's own bookkeeping — never truncate these or migration tracking breaks. */
 export const RESERVED_TABLES = ['kysely_migration', 'kysely_migration_lock'] as const;
@@ -79,10 +80,7 @@ export function migratorRunner(migrator: Migrator): MigrationRunner {
   };
 }
 
-/** Not made by a migration, so going down leaves it. It holds the kept settings while the
- *  migrations run down and up, so a reset that stops part way does not lose them: the next factory
- *  reset finds them here and puts them back over whatever the boot in between wrote. */
-export const RESET_KEPT_TABLE = 'reset_kept_settings';
+export { RESET_KEPT_TABLE };
 
 /** Factory reset (U4 of the Dec 8 CLI run): rebuild the internal database from the migrations, so
  *  the reference rows they write (publishers, code systems, value sets, role capabilities) are back
@@ -91,9 +89,7 @@ export const RESET_KEPT_TABLE = 'reset_kept_settings';
  *  settings back before throwing, so the server is never left without its tables or its keys. */
 export async function rebuildInternalDatabase(db: Kysely<InternalSchema>, runner: MigrationRunner): Promise<void> {
   const any = db as unknown as Kysely<any>;
-  const held = await any.selectFrom('information_schema.tables').select('table_name')
-    .where('table_schema', '=', 'public').where('table_name', '=', RESET_KEPT_TABLE).executeTakeFirst();
-  if (!held) {
+  if (!(await heldTableExists(any))) {
     await any.schema.createTable(RESET_KEPT_TABLE)
       .addColumn('key', 'text', (c) => c.primaryKey())
       .addColumn('value', 'text', (c) => c.notNull())
@@ -108,27 +104,35 @@ export async function rebuildInternalDatabase(db: Kysely<InternalSchema>, runner
     await runner.downAll();
   } finally {
     await runner.upAll();
-    await restoreKeptSettings(any);
+    await restoreHeldSettings(any);
   }
 }
 
-/** Put the held settings back over any default a migration wrote, in one transaction, then drop the
- *  holding table. */
-async function restoreKeptSettings(db: Kysely<any>): Promise<void> {
-  await db.transaction().execute(async (trx) => {
-    const rows = await trx.selectFrom(RESET_KEPT_TABLE).selectAll().execute();
-    if (rows.length) {
-      await trx.deleteFrom('app_settings').where('key', 'in', rows.map((r) => r.key)).execute();
-      await trx.insertInto('app_settings').values(rows).execute();
-    }
-    await trx.schema.dropTable(RESET_KEPT_TABLE).execute();
-  });
+/** Thrown when a factory reset is asked for while another one is running. */
+export class ResetBusyError extends Error {
+  constructor() {
+    super('A factory reset is already running. Wait for it to finish.');
+    this.name = 'ResetBusyError';
+  }
 }
 
+/** Any fixed number: the advisory lock that lets one factory reset run at a time. */
+const RESET_LOCK = 7_302_118_441;
+
 /** The factory reset's database step: empty every table (some are not made by a migration), then
- *  rebuild from the migrations so their reference rows are back. Returns the tables emptied. */
+ *  rebuild from the migrations so their reference rows are back. Returns the tables emptied. It runs
+ *  on one connection holding a Postgres advisory lock, so a second reset is refused, not run
+ *  alongside (Codex review of Task 3). */
 export async function resetInternalData(db: Kysely<InternalSchema>): Promise<string[]> {
-  const wiped = await wipeInternalDatabase(db);
-  await rebuildInternalDatabase(db, migratorRunner(createMigrator(db, internalMigrations)));
-  return wiped;
+  return db.connection().execute(async (conn) => {
+    const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${RESET_LOCK}) as ok`.execute(conn);
+    if (!got.rows[0]?.ok) throw new ResetBusyError();
+    try {
+      const wiped = await wipeInternalDatabase(conn);
+      await rebuildInternalDatabase(conn, migratorRunner(createMigrator(conn, internalMigrations)));
+      return wiped;
+    } finally {
+      await sql`select pg_advisory_unlock(${RESET_LOCK})`.execute(conn);
+    }
+  });
 }

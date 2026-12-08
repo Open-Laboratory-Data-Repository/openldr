@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { makeMigratedDb } from '../../db/src/migrations/internal/test-helpers';
 import { loadPluginPatientRefKey, pluginPatientRefs, PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
-import { wipeTables } from './danger';
+import { RESET_KEPT_TABLE, wipeTables } from './danger';
 
 describe('pluginPatientRefs', () => {
   const key = randomBytes(32);
@@ -75,5 +75,37 @@ describe('factory reset and the plugin patient ref key', () => {
     const left = await db.selectFrom('app_settings').select('key').execute();
     expect(left.map((r) => r.key)).toEqual([PLUGIN_PATIENT_REF_KEY]);
     expect((await loadPluginPatientRefKey(db)).equals(before)).toBe(true);
+  });
+});
+
+describe('loadPluginPatientRefKey after a factory reset that stopped part way', () => {
+  // Codex review of Task 3: the held key comes back on a normal start, before any key is read or
+  // made, and without a second reset that would wipe what was written since.
+  const original = randomBytes(32).toString('base64');
+
+  async function interrupted() {
+    const db = await makeMigratedDb();
+    const any = db as never as import('kysely').Kysely<any>;
+    await any.schema.createTable(RESET_KEPT_TABLE)
+      .addColumn('key', 'text', (c) => c.primaryKey()).addColumn('value', 'text', (c) => c.notNull())
+      .addColumn('updated_at', 'timestamptz').addColumn('updated_by', 'text').execute();
+    await any.insertInto(RESET_KEPT_TABLE).values({ key: PLUGIN_PATIENT_REF_KEY, value: original, updated_at: null, updated_by: 'system' }).execute();
+    return { db, any };
+  }
+
+  it('puts the held key back over a key made since, and keeps rows written since', async () => {
+    const { db } = await interrupted();
+    await db.insertInto('app_settings').values({ key: PLUGIN_PATIENT_REF_KEY, value: randomBytes(32).toString('base64'), updated_by: 'system' }).execute();
+    await db.insertInto('app_settings').values({ key: 'lab.name', value: 'Written after', updated_by: 'admin' }).execute();
+    expect((await loadPluginPatientRefKey(db)).toString('base64')).toBe(original);
+    expect((await db.selectFrom('app_settings').select('value').where('key', '=', 'lab.name').executeTakeFirstOrThrow()).value).toBe('Written after');
+    // Recovered once: the holding table is gone, and the next load gives the same key.
+    expect((await loadPluginPatientRefKey(db)).toString('base64')).toBe(original);
+  });
+
+  it('stops with a recovery message when the held key cannot be put back', async () => {
+    const { db, any } = await interrupted();
+    await any.schema.dropTable('app_settings').execute();
+    await expect(loadPluginPatientRefKey(db)).rejects.toThrow(/factory reset stopped part way/);
   });
 });
