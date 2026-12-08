@@ -136,10 +136,9 @@ export function ReportDesignerPage(): JSX.Element {
     }
   };
 
+  // An action's failure is a toast. The banner below is kept for a list or design that could not load.
   const fail = (e: unknown) => {
-    const msg = e instanceof Error ? e.message : String(e);
-    setError(msg);
-    toast.error(msg);
+    toast.error(e instanceof Error ? e.message : String(e));
   };
 
   // Load the design list on mount.

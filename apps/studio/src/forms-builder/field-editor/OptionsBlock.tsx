@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { lookupBinding } from '@openldr/fhir/paths';
@@ -33,7 +34,6 @@ export function OptionsBlock({
   const { hasCapability } = useAuth();
   const [sets, setSets] = useState<ValueSetSummary[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
 
   // Bumped after "Save as a new ValueSet", so the new set is found and the block names it instead
@@ -61,11 +61,10 @@ export function OptionsBlock({
 
   const readCodes = async (id: string) => {
     setBusy(true);
-    setError(null);
     try {
       return codesToOptions(await storedValueSetCodes(id));
     } catch {
-      setError(t('formBuilder.options.readFailed'));
+      toast.error(t('formBuilder.options.readFailed'));
       return null;
     } finally {
       setBusy(false);
@@ -91,7 +90,6 @@ export function OptionsBlock({
   // Unbind keeps the copied options and drops only the link and the strength, as corlix does.
   const unbind = () => {
     onUpdate({ valueSetUrl: undefined, bindingStrength: undefined });
-    setError(null);
   };
 
   const hasActions = Boolean(standardHeld) || Boolean(field.valueSetUrl) || canSave;
@@ -148,7 +146,6 @@ export function OptionsBlock({
             </>
           )}
         </div>
-        {error && <p role="alert" className="pb-2 text-xs text-destructive">{error}</p>}
         <OptionsEditor field={field} onUpdate={onUpdate} />
       </div>
       <SaveOptionsAsValueSetSheet

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { FormFieldOption } from '@openldr/forms/pure';
@@ -34,25 +35,22 @@ export function SaveOptionsAsValueSetSheet({
   const [url, setUrl] = useState(suggestValueSetUrl(fieldLabel));
   const [urlTouched, setUrlTouched] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setTitle(fieldLabel);
     setUrl(suggestValueSetUrl(fieldLabel));
     setUrlTouched(false);
-    setError(null);
   }, [open, fieldLabel]);
 
   const save = async () => {
     setSaving(true);
-    setError(null);
     try {
       const saved = await saveValueSet(optionsToValueSetInput({ title: title.trim(), url: url.trim(), options }));
       onSaved(saved.url);
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('formBuilder.saveValueSet.failed'));
+      toast.error(e instanceof Error ? e.message : t('formBuilder.saveValueSet.failed'));
     } finally {
       setSaving(false);
     }
@@ -101,7 +99,6 @@ export function SaveOptionsAsValueSetSheet({
             }}
           />
         </div>
-        {error && <p role="alert" className="px-6 text-xs text-destructive">{error}</p>}
       </SheetContent>
     </Sheet>
   );

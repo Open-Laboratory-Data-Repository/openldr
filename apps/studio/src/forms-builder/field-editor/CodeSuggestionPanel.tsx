@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { toast } from 'sonner';
 import { Plus, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { lookupBinding } from '@openldr/fhir/paths';
@@ -84,7 +85,7 @@ export function CodeSuggestionPanel({ field, fhirResourceType, formId, onAdd }: 
       if (result.ok) setAdded({ system: s.system, code: s.code, label: s.display ?? s.code });
       onAdd(coding(s));
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -95,7 +96,7 @@ export function CodeSuggestionPanel({ field, fhirResourceType, formId, onAdd }: 
       markHeld(added, false);
       setAdded(null);
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     }
   }
 

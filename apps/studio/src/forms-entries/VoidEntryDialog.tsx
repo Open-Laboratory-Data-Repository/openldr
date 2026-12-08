@@ -24,16 +24,15 @@ export function VoidEntryDialog({ entry, onClose, onDone }: {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { setReason(''); setError(null); setBusy(false); }, [entry?.id]);
+  useEffect(() => { setReason(''); setBusy(false); }, [entry?.id]);
 
   const trimmed = reason.trim();
   const label = entry?.entryKey ?? t(`${P}.noKey`);
 
   const doVoid = async () => {
     if (!entry || !trimmed) return;
-    setBusy(true); setError(null);
+    setBusy(true);
     try {
       const out = await voidFormEntry(entry.id, trimmed);
       // A warning means the entry is marked but its saved records were not all updated.
@@ -46,7 +45,8 @@ export function VoidEntryDialog({ entry, onClose, onDone }: {
         onClose();
         onDone();
       } else {
-        setError(e instanceof Error ? e.message : String(e));
+        // The dialog stays open with the reason, so the user can try again.
+        toast.error(e instanceof Error ? e.message : String(e));
       }
     } finally {
       setBusy(false);
@@ -72,7 +72,6 @@ export function VoidEntryDialog({ entry, onClose, onDone }: {
             placeholder={t(`${P}.reasonHint`)}
           />
           <p className="col-start-2 m-0 text-xs text-muted-foreground">{t(`${P}.cannotUndo`)}</p>
-          {error ? <p role="alert" className="col-start-2 m-0 text-sm text-destructive [overflow-wrap:anywhere]">{error}</p> : null}
         </div>
         <DialogFooter className="mt-0">
           <Button variant="outline" disabled={busy} onClick={onClose}>{t('common.cancel')}</Button>

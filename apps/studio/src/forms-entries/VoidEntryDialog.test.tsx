@@ -53,12 +53,15 @@ describe('VoidEntryDialog', () => {
     expect(toast.error).toHaveBeenCalledWith('This entry was already marked as entered in error.');
   });
 
-  it('stays open with the message on another failure', async () => {
+  it('stays open and toasts the message on another failure', async () => {
     vi.spyOn(api, 'voidFormEntry').mockRejectedValue(Object.assign(new Error('mark entry in error failed: boom'), { status: 500 }));
     const props = setup();
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'typo' } });
     fireEvent.click(confirm());
-    expect(await screen.findByText('mark entry in error failed: boom')).toBeInTheDocument();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('mark entry in error failed: boom'));
+    // A result goes in the toast, not into the dialog.
+    expect(screen.queryByText('mark entry in error failed: boom')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Reason')).toHaveValue('typo');
     expect(props.onClose).not.toHaveBeenCalled();
     expect(props.onDone).not.toHaveBeenCalled();
   });

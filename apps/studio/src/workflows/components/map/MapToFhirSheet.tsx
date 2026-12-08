@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import { testMapping } from '@/api';
@@ -187,7 +188,8 @@ export function MapToFhirSheet({
       setNotice(null);
       requestSave({ successMessage: t(`${P}.sheet.savedToast`) });
     } else {
-      setNotice({ tone: 'ok', text: t(`${P}.sheet.saved`) });
+      setNotice(null);
+      toast.success(t(`${P}.sheet.saved`));
     }
   };
 

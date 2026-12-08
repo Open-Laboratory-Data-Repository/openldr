@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,7 +32,8 @@ export function QueryNameSheet({ initialName, onClose, onSave, title, descriptio
       onClose();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
-      setError(message === 'name already exists' ? (existsMessage ?? t('query.nameExists')) : message);
+      if (message === 'name already exists') setError(existsMessage ?? t('query.nameExists'));
+      else toast.error(message);
     } finally {
       setBusy(false);
     }

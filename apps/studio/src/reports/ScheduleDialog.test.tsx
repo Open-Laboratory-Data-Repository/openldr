@@ -7,6 +7,8 @@ const { createSchedule, updateSchedule } = vi.hoisted(() => ({
   updateSchedule: vi.fn(async () => ({ id: 's1' })),
 }));
 vi.mock('../api', () => ({ createSchedule, updateSchedule }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 // The browser's zone, fixed so the default is known.
 vi.mock('./schedule-time', async (importActual) => ({
   ...(await importActual<typeof import('./schedule-time')>()),
@@ -61,12 +63,14 @@ describe('ScheduleDialog', () => {
   });
 
   it('retains the editor and reports a failed save', async () => {
+    toast.error.mockClear();
     createSchedule.mockRejectedValueOnce(new Error('offline'));
     const onClose = vi.fn();
     const onSaved = vi.fn();
     render(<ScheduleDialog open reportId="report-1" parameters={[]} options={{}} initialParams={{}} onClose={onClose} onSaved={onSaved} />);
     await saveFromMenu();
-    expect(await screen.findByText('Could not save the schedule.')).toBeInTheDocument();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not save the schedule.'));
+    expect(screen.queryByText('Could not save the schedule.')).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Frequency' })).toHaveTextContent('Monthly');
     expect(onClose).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
