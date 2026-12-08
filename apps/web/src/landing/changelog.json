@@ -6,6 +6,24 @@
       "version": null,
       "entries": [
         {
+          "hash": "b09242875",
+          "type": "fix",
+          "scope": "workflows",
+          "title": "Redact a run's history error where it is caught, and drop the runs show hint when no row was saved"
+        },
+        {
+          "hash": "55e21e445",
+          "type": "fix",
+          "scope": "workflows",
+          "title": "Keep a finished run's outcome when its history fails to save, redact CLI run errors, mask a deleted workflow's old secret in the audit"
+        },
+        {
+          "hash": "4cf8ab0ad",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Openldr workflows list, export, import, copy, delete, reset, run, runs and set-secret"
+        },
+        {
           "hash": "e4657bfb7",
           "type": "fix",
           "scope": "forms",
