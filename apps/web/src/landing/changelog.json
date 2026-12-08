@@ -3,7 +3,7 @@
   "days": [
     {
       "date": "2026-12-08",
-      "version": null,
+      "version": "v0.1.21",
       "entries": [
         {
           "hash": "d137849bb",
@@ -123,7 +123,7 @@
     },
     {
       "date": "2026-12-07",
-      "version": null,
+      "version": "v0.1.21",
       "entries": [
         {
           "hash": "0a4850325",
@@ -387,7 +387,7 @@
     },
     {
       "date": "2026-12-06",
-      "version": null,
+      "version": "v0.1.21",
       "entries": [
         {
           "hash": "0f6b84ab3",
