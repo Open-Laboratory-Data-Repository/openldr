@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isCodingAnswer, type CodingAnswer, type EntityAnswer, type FormField } from '@openldr/forms/pure';
 import { catalogSpecimensFor, referenceSearch, referenceSearchPreview, type ReferenceSearchResponse } from '@/api';
@@ -89,6 +90,7 @@ export function ReferencePicker({ field, formDefinitionId, preview = false, mult
   /** Offers only these codings, filtered here, with no search request. Wins over `dependsOnValue`. */
   offerOnly?: CodingAnswer[] | null;
 }): JSX.Element {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [open, setOpen] = useState(false);
@@ -229,12 +231,12 @@ export function ReferencePicker({ field, formDefinitionId, preview = false, mult
           disabled
           readOnly
           value={selected.map((v) => labelOf(v)).join(', ')}
-          placeholder="Reference search unavailable"
+          placeholder={t('formRuntime.referenceUnavailable')}
           aria-label={field.displayLabel}
           className="h-9 text-sm"
         />
         <p className="mt-1 text-xs text-muted-foreground">
-          This field is not attached to a saved form, so its values cannot be looked up here.
+          {t('formRuntime.referenceDetached')}
         </p>
       </div>
     );
@@ -260,7 +262,7 @@ export function ReferencePicker({ field, formDefinitionId, preview = false, mult
               </span>
               <Button
                 type="button" variant="ghost" size="icon"
-                aria-label={`Clear ${labelOf(v)}`}
+                aria-label={t('formRuntime.clearValue', { label: labelOf(v) })}
                 className="h-5 w-5 shrink-0"
                 onClick={() => remove(v)}
               >
@@ -301,12 +303,12 @@ export function ReferencePicker({ field, formDefinitionId, preview = false, mult
           {busy && (
             <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
               <Spinner className="h-3 w-3" />
-              Searching…
+              {t('common.searching')}
             </div>
           )}
           {error && <div className="px-3 py-3 text-xs text-destructive" role="alert">{error}</div>}
           {!busy && !error && rows.length === 0 && (
-            <div className="px-3 py-3 text-xs text-muted-foreground">No matches</div>
+            <div className="px-3 py-3 text-xs text-muted-foreground">{t('formRuntime.noMatches')}</div>
           )}
           {!error && rows.map((r, i) => (
             <button

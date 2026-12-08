@@ -1,6 +1,7 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 
 export const Sheet = DialogPrimitive.Root;
@@ -12,7 +13,9 @@ export const SheetContent = React.forwardRef<
   // hideOverlay: for a non-modal sheet (Sheet modal={false}) that sits beside the page while the
   // user keeps working in it, such as a plugin's side panel. No dimmed backdrop over the page.
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean; hideOverlay?: boolean }
->(({ className, children, hideClose, hideOverlay, ...props }, ref) => (
+>(({ className, children, hideClose, hideOverlay, ...props }, ref) => {
+  const { t } = useTranslation();
+  return (
   <DialogPrimitive.Portal>
     {hideOverlay ? null : <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />}
     <DialogPrimitive.Content
@@ -27,12 +30,13 @@ export const SheetContent = React.forwardRef<
       {!hideClose && (
         <DialogPrimitive.Close className="absolute right-4 top-4 rounded opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
           <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">{t('common.close')}</span>
         </DialogPrimitive.Close>
       )}
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
-));
+  );
+});
 SheetContent.displayName = 'SheetContent';
 
 export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

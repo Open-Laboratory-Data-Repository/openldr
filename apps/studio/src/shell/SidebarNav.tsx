@@ -116,7 +116,7 @@ export function SidebarNav({
   return (
     <nav
       ref={ref}
-      aria-label={t('a11y.primaryNav', { defaultValue: 'Primary' })}
+      aria-label={t('a11y.primaryNav')}
       className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden p-2"
     >
       {visible.map((e) => (

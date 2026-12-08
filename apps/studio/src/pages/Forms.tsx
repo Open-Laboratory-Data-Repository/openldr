@@ -339,7 +339,7 @@ export function Forms() {
             </TableBody>
             )}
           </Table>
-          {loading && <LoadingState className="flex-1" label="Loading…" />}
+          {loading && <LoadingState className="flex-1" label={t('common.loading')} />}
           {!loading && error && rows.length === 0 && <LoadFailed />}
           {!loading && !(error && rows.length === 0) && view.rows.length === 0 && (
             rows.length === 0 ? (

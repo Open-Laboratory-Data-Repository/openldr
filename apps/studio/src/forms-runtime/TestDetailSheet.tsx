@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { catalogSpecimensFor, expandValueSetByUrl, type CatalogResultBand, type CatalogResultParam, type CatalogSexOption } from '@/api';
 import type { CodingAnswer, ResultCoding, TestDetail, TypedResult } from '@openldr/forms/pure';
@@ -62,6 +63,7 @@ export function TestDetailSheet({ test, testCode, params, detail, sexes, copy, o
   onChange: (detail: TestDetail) => void;
   onClose: () => void;
 }): JSX.Element {
+  const { t } = useTranslation();
   const words = { ...RANGE_EN, ...ENTRY_EN, ...(copy ?? {}) };
   const [specimens, setSpecimens] = useState<ResultCoding[]>([]);
   const [codedOptions, setCodedOptions] = useState<Record<string, ResultCoding[]>>({});
@@ -125,12 +127,12 @@ export function TestDetailSheet({ test, testCode, params, detail, sexes, copy, o
         </SheetHeader>
 
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 px-6 pb-6">
-          <Label htmlFor="specimen-type">Specimen type</Label>
+          <Label htmlFor="specimen-type">{t('formRuntime.specimenType')}</Label>
           <Select
             value={detail.specimen ? keyOf(detail.specimen) : undefined}
             onValueChange={(v) => onChange({ ...detail, specimen: specimens.find((s) => keyOf(s) === v) ?? null })}
           >
-            <SelectTrigger id="specimen-type"><SelectValue placeholder="Choose a specimen" /></SelectTrigger>
+            <SelectTrigger id="specimen-type"><SelectValue placeholder={t('formRuntime.chooseSpecimen')} /></SelectTrigger>
             <SelectContent>
               {specimens.map((s) => <SelectItem key={keyOf(s)} value={keyOf(s)}>{s.display ?? s.code}</SelectItem>)}
             </SelectContent>

@@ -346,13 +346,13 @@ Utilisez Unpublish pour masquer une entrée de bibliothèque en conservant son m
 
 ### 1. Choisir Unpublish
 
-Ouvrez le menu **Actions** du rapport voulu et sélectionnez **Unpublish**.
+Ouvrez le menu **Actions** du rapport voulu et sélectionnez **Dépublier**.
 
 ![Choisissez Unpublish pour le rapport à masquer.](reports-guide-unpublish.png)
 
 ### 2. Confirmer le retrait de la bibliothèque
 
-Vérifiez le message **Report unpublished** et la liste de la bibliothèque. Le rapport ne doit plus apparaître.
+Vérifiez le message **Rapport dépublié** et la liste de la bibliothèque. Le rapport ne doit plus apparaître.
 
 ![Report unpublished confirme la réussite de l'action.](reports-guide-unpublish-success.png)
 
@@ -461,7 +461,7 @@ Remplacez REPORT_ID par l'entrée listée avec la première commande. Remplacez 
 ./openldr report-def categories remove CATEGORY_ID --force
 ```
 
-`report-def add` fait ce que fait **New report**. La conception, la requête et la catégorie doivent déjà exister sur cette installation. Le rapport est publié tout de suite. Ajoutez `--draft` pour le garder en brouillon. `set-status` publie ou dépublie un rapport, sans rien changer d'autre. Une catégorie qu'un rapport utilise encore ne peut pas être retirée. Chaque changement est audité comme dans le Studio.
+`report-def add` fait ce que fait **Nouveau rapport**. La conception, la requête et la catégorie doivent déjà exister sur cette installation. Le rapport est publié tout de suite. Ajoutez `--draft` pour le garder en brouillon. `set-status` publie ou dépublie un rapport, sans rien changer d'autre. Une catégorie qu'un rapport utilise encore ne peut pas être retirée. Chaque changement est audité comme dans le Studio.
 
 ## Résultats facultatifs de vérification
 

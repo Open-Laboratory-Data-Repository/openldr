@@ -12,7 +12,7 @@ Use esta tarefa quando um remetente pergunta se os dados chegaram. Tenha à mão
 
 ### 1. Abrir Activity
 
-Selecione **Activity** no menu principal.
+Selecione **Atividade** no menu principal.
 
 ![Abrir Activity para acompanhar envios recentes.](activity-guide-open-page.png)
 
@@ -30,7 +30,7 @@ Confirme a origem e a hora de início. Leia a etapa e o estado atuais. O exemplo
 
 ### 4. Abrir o ciclo de vida
 
-Selecione a linha para abrir **Payload lifecycle**.
+Selecione a linha para abrir **Ciclo de vida da carga**.
 
 ![Selecionar a linha para inspecionar o ciclo de vida registado.](activity-guide-open-row.png)
 
@@ -54,7 +54,7 @@ Leia o evento de armazenamento e as contagens de recursos. O exemplo guardou um 
 
 ### 8. Regressar à lista
 
-Selecione **Close** no canto superior direito.
+Selecione **Fechar** no canto superior direito.
 
 ![Fechar o painel do ciclo de vida para regressar à lista.](activity-guide-close.png)
 
@@ -66,13 +66,13 @@ Use Refresh após chegarem novos dados. Feche e reabra o painel para obter os de
 
 ### 1. Abrir Activity actions
 
-Selecione os pontos com o nome **Activity actions**.
+Selecione os pontos com o nome **Ações da atividade**.
 
 ![Activity actions contém Refresh.](activity-guide-actions.png)
 
 ### 2. Escolher Refresh
 
-Selecione **Refresh**. Reabra a linha para obter os detalhes atualizados do ciclo de vida.
+Selecione **Atualizar**. Reabra a linha para obter os detalhes atualizados do ciclo de vida.
 
 ![Refresh volta a obter a lista recente.](activity-guide-refresh.png)
 
@@ -84,31 +84,31 @@ Use filtros Status para rever um resultado específico. Os filtros aplicam-se ao
 
 ### 1. Abrir Filter
 
-Selecione **Filter**.
+Selecione **Filtrar**.
 
 ![Filter reduz os envios recentes carregados.](activity-guide-filter.png)
 
 ### 2. Adicionar uma regra
 
-Selecione **Add filter**.
+Selecione **Adicionar filtro**.
 
 ![Add filter cria uma regra.](activity-guide-add-filter.png)
 
 ### 3. Escolher Status
 
-Abra o seletor de coluna e escolha **Status**. Mantenha **Equals**.
+Abra o seletor de coluna e escolha **Status**. Mantenha **Igual a**.
 
 ![Escolher Status como coluna e manter Equals.](activity-guide-status-rule.png)
 
 ### 4. Escolher Complete
 
-Abra o seletor de valor e escolha **Complete**. Escolha outro estado para investigar esse resultado.
+Abra o seletor de valor e escolha **Concluída**. Escolha outro estado para investigar esse resultado.
 
 ![Escolher Complete para inspecionar envios guardados sem execução de workflow falhada.](activity-guide-complete-value.png)
 
 ### 5. Aplicar a regra
 
-Selecione **Apply**. A regra aparece acima da tabela.
+Selecione **Aplicar**. A regra aparece acima da tabela.
 
 ![Apply atualiza as linhas visíveis.](activity-guide-apply-filter.png)
 
@@ -122,25 +122,25 @@ Ordene por hora quando a ordem de chegada importa. A ordenação altera apenas a
 
 ### 1. Adicionar uma ordenação
 
-Selecione **Sort** e depois **Add sort**.
+Selecione **Ordenar** e depois **Adicionar ordenação**.
 
 ![Add sort cria uma regra de ordenação.](activity-guide-add-sort.png)
 
 ### 2. Escolher Started
 
-Selecione **Started** nas colunas disponíveis.
+Selecione **Iniciada** nas colunas disponíveis.
 
 ![Escolher Started para ordenar pela hora de chegada.](activity-guide-sort-started.png)
 
 ### 3. Escolher a ordem descendente
 
-Selecione **Asc** uma vez para mudar para **Desc**.
+Selecione **Cresc.** uma vez para mudar para **Decresc.**.
 
 ![Mudar Asc para Desc para mostrar os inícios mais recentes primeiro.](activity-guide-sort-direction.png)
 
 ### 4. Aplicar a ordenação
 
-Selecione **Apply**. Os inícios mais recentes aparecem primeiro.
+Selecione **Aplicar**. Os inícios mais recentes aparecem primeiro.
 
 ![Apply guarda a ordenação escolhida para as linhas carregadas.](activity-guide-apply-sort.png)
 
@@ -150,7 +150,7 @@ Use esta tarefa quando a tabela é mais larga do que a informação necessária.
 
 ### 1. Abrir Columns
 
-Selecione **Columns**.
+Selecione **Colunas**.
 
 ![Columns controla as colunas visíveis da tabela.](activity-guide-columns.png)
 
@@ -211,7 +211,7 @@ Um envio registado não prova que o destinatário aceitou ou leu os dados. Stuck
 
 ## Acompanhar uma cópia da origem
 
-Uma cópia de uma base de dados de origem aparece em Activity como uma linha cuja origem começa por `copy:`. Abra-a para ler a linha **Persisted**. Enquanto a cópia não termina, a linha dá as linhas copiadas e depois a parte das chaves da origem já lida, por exemplo `45% of 2342719 keys`. Enquanto corre, acrescenta o tempo restante, por exemplo `about 31 min left`.
+Uma cópia de uma base de dados de origem aparece em Activity como uma linha cuja origem começa por `copy:`. Abra-a para ler a linha **Persistida**. Enquanto a cópia não termina, a linha dá as linhas copiadas e depois a parte das chaves da origem já lida, por exemplo `45% of 2342719 keys`. Enquanto corre, acrescenta o tempo restante, por exemplo `about 31 min left`.
 
 O OpenLDR conta as chaves da origem quando uma cópia começa ou continua. O tempo restante é o número de chaves ainda por ler, à velocidade média desde esse momento. Aparece depois de um minuto de leitura. Muda quando a origem fica mais ocupada, e um reinício recomeça a média. Sem contagem, a linha dá só as linhas.
 

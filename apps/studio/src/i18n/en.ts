@@ -188,6 +188,10 @@ export const en = {
     dismiss: "Dismiss",
     version: "Version",
     view: "View",
+    notFound: "Not found",
+    pageNotFound: "Page not found.",
+    loadingLabel: "Loading",
+    confirmPhrase: "Confirm phrase",
   },
   table: {
     unknownTotalRange: "{{from}}–{{to}} (total unknown)",
@@ -231,6 +235,9 @@ export const en = {
       is_null: 'Is empty',
       is_not_null: 'Is not empty',
     },
+    rowsPerPage: "Rows per page",
+    previousPage: "Previous page",
+    nextPage: "Next page",
   },
   users: {
     editRole: "Edit role",
@@ -1885,6 +1892,10 @@ export const en = {
       registryRemoveBtn: 'Remove',
       registryErrorToast: 'Registry error: {{error}}',
       registrySavedToast: 'Saved registry {{name}}',
+      filterByType: "Filter by type",
+      typePlugin: "Plugin",
+      typeFormTemplate: "Form template",
+      typeReport: "Report",
     },
     dataExposure: {
       title: 'Data Exposure',
@@ -2000,6 +2011,11 @@ export const en = {
       noRuns: 'No scheduled runs yet.',
       download: 'Download',
     },
+    categorySelect: "Select category {{label}}",
+    categoryLabelFor: "Category label for {{id}}",
+    categoryDelete: "Delete category {{label}}",
+    expandLibrary: "Expand library",
+    collapseLibrary: "Collapse library",
   },
   activity: {
     warehouse: {
@@ -2049,6 +2065,7 @@ export const en = {
       running: 'Running',
       stopped: 'Stopped',
     },
+    actionsLabel: "Activity actions",
   },
   audit: {
     colOccurred: 'When',
@@ -3177,6 +3194,10 @@ export const en = {
       loadFailed: 'Could not load existing queries or connectors: {{error}}',
       chooseConnector: 'Choose the connector these queries will run on.',
     },
+    connector: "Connector",
+    selectConnector: "Select a connector…",
+    ranRows_one: "Ran successfully. 1 row.",
+    ranRows_other: "Ran successfully. {{count}} rows.",
   },
   dashboard: {
     filterBar: {
@@ -3620,6 +3641,13 @@ export const en = {
     },
     headersFromData: 'Headers from data',
     rowsAtRender: 'Rows at render',
+    letter: "Letter",
+    marginTop: "Margin top",
+    marginRight: "Margin right",
+    marginBottom: "Margin bottom",
+    marginLeft: "Margin left",
+    columnN: "Column {{n}}",
+    layer: "Layer",
   },
   a11y: {
     expandSidebar: 'Expand sidebar',
@@ -3632,6 +3660,7 @@ export const en = {
     darkMode: 'Dark mode',
     devBypassLabel: 'Authentication bypass active',
     devBypassTooltip: 'Auth bypass is ON — API requests are NOT authenticated (AUTH_DEV_BYPASS). For local development only; it is force-disabled in production. Never run a real deployment in this mode.',
+    primaryNav: "Primary",
   },
   layouts: {
     ownerPack: 'From pack {{id}}',
@@ -4791,6 +4820,27 @@ export const en = {
     minutes_one: "About 1 minute",
     minutes_other: "About {{count}} minutes",
     exportFailed: "Could not export this page as {{format}}.",
+  },
+  formRuntime: {
+    referenceUnavailable: "Reference search unavailable",
+    referenceDetached: "This field is not attached to a saved form, so its values cannot be looked up here.",
+    noMatches: "No matches",
+    clearValue: "Clear {{label}}",
+    searchType: "Search {{type}}…",
+    rejectActions: "Reject actions",
+    rejectOrderTitle: "Reject this order",
+    rejectTestTitle: "Reject this test",
+    rejectHint: "The reason is stored with the order and reaches the lab record.",
+    reject: "Reject",
+    rejectNone: "No reasons are configured.",
+    rejectChoose: "Choose a reason first",
+    specimenType: "Specimen type",
+    chooseSpecimen: "Choose a specimen",
+  },
+  errorPage: {
+    title: "Something went wrong",
+    body: "The page hit an unexpected error. Try again, or reload if it keeps happening. If the problem persists, contact your administrator.",
+    tryAgain: "Try again",
   },
 } as const;
 

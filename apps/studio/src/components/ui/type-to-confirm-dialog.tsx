@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
@@ -36,6 +37,7 @@ export function TypeToConfirmDialog({
   onOpenChange,
   destructive = false,
 }: TypeToConfirmDialogProps) {
+  const { t } = useTranslation();
   const [typed, setTyped] = React.useState('');
 
   // Reset the typed value whenever the dialog opens/closes so a stale value
@@ -62,7 +64,7 @@ export function TypeToConfirmDialog({
           </label>
           <Input
             id="typeToConfirmInput"
-            aria-label="Confirm phrase"
+            aria-label={t('common.confirmPhrase')}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"

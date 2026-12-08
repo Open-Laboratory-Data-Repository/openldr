@@ -72,7 +72,7 @@ Continue após escolher o paciente, testes e detalhes da amostra. Preencha os ou
 
 ### 1. Fechar os detalhes do teste
 
-Selecione **Close** no canto superior direito do painel de detalhes.
+Selecione **Fechar** no canto superior direito do painel de detalhes.
 
 ![Close regressa ao pedido com a amostra escolhida.](forms-guide-order-details-close.png)
 
@@ -90,11 +90,11 @@ Confira o paciente, testes e amostras e abra os pontos no canto superior direito
 
 ### 4. Enviar o pedido pretendido
 
-Selecione **Submit** uma vez. Aguarde o resultado. Não envie novamente apenas para confirmar o sucesso.
+Selecione **Submeter** uma vez. Aguarde o resultado. Não envie novamente apenas para confirmar o sucesso.
 
 ![Submit escreve uma resposta do formulário. Use-o uma vez para este pedido pretendido.](forms-guide-order-submit.png)
 
-**Resultado esperado:** **Response captured.** confirma a resposta guardada. As respostas ficam no ecrã. Outro Submit é outra escrita. Use-o apenas para um envio pretendido.
+**Resultado esperado:** **Resposta registada.** confirma a resposta guardada. As respostas ficam no ecrã. Outro Submit é outra escrita. Use-o apenas para um envio pretendido.
 
 ![Response captured confirma a resposta enviada. Envie novamente apenas para outro pedido pretendido.](forms-guide-order-result.png)
 
@@ -107,9 +107,9 @@ Faça isto quando a sua conta estiver limitada a um local ou a alguns locais. Um
 3. Verifique o campo da unidade. Se o seu limite abrange uma só unidade, ela já está preenchida e não a pode alterar.
 4. Se o seu limite abrange várias unidades, abra o campo da unidade e escolha uma delas.
 5. Preencha os outros campos.
-6. Abra o menu de pontos no canto superior direito e selecione **Submit**.
+6. Abra o menu de pontos no canto superior direito e selecione **Submeter**.
 
-**Resultado esperado:** aparece **Response captured.** e o registo fica listado em **Registos**.
+**Resultado esperado:** aparece **Resposta registada.** e o registo fica listado em **Registos**.
 
 O servidor volta a verificar a unidade quando submete. Um formulário nunca é guardado para uma unidade fora do seu limite.
 
@@ -141,9 +141,9 @@ Um número de requisição só pode ser usado uma vez por formulário e por unid
 2. Compare esse registo com o pedido que tem à sua frente.
 3. Se for o mesmo pedido, feche o painel e pare. Já está guardado.
 4. Se escreveu mal o número, corrija-o no campo do número de requisição.
-5. Abra o menu de pontos no canto superior direito e selecione **Submit**.
+5. Abra o menu de pontos no canto superior direito e selecione **Submeter**.
 
-**Resultado esperado:** aparece **Response captured.** A mensagem desaparece logo que altera o número.
+**Resultado esperado:** aparece **Resposta registada.** A mensagem desaparece logo que altera o número.
 
 As suas respostas ficam no ecrã depois da recusa, por isso não precisa de as escrever de novo. Se o registo antigo é que está errado, peça a quem pode marcar registos por erro que o marque. O número dele fica livre e pode submeter o seu. A mensagem está na sua língua. A data e a hora são a hora local do seu navegador. A CLI `openldr` dá a mesma mensagem em inglês, com a hora no fuso horário do laboratório quando está definido, senão UTC.
 
@@ -184,7 +184,7 @@ Use esta tarefa quando um formulário existente não recolhe a informação nece
 
 ### 1. Escolher New
 
-Em Forms, abra os pontos no canto superior direito e selecione **New**.
+Em Forms, abra os pontos no canto superior direito e selecione **Novo**.
 
 ![O menu de pontos de Forms contém New.](forms-guide-page-actions.png)
 
@@ -290,19 +290,19 @@ Em **Placeholder**, introduza `Enter the requisition number`. Esta indicação a
 
 ### 4. Verificar Required
 
-Mantenha **Required** desligado quando a resposta for opcional. Ative-o apenas quando o workflow exigir uma resposta.
+Mantenha **Obrigatório** desligado quando a resposta for opcional. Ative-o apenas quando o workflow exigir uma resposta.
 
 ![Required torna a resposta obrigatória. Deixe-o desligado num campo opcional.](forms-guide-field-required.png)
 
 ### 5. Verificar Enabled
 
-Mantenha **Enabled** ativo para mostrar o campo e recolher uma resposta.
+Mantenha **Ativado** ativo para mostrar o campo e recolher uma resposta.
 
 ![Enabled controla a apresentação do campo e a recolha de uma resposta.](forms-guide-field-enabled.png)
 
 ### 6. Aplicar a alteração do campo
 
-Abra os pontos do editor do campo e selecione **Save**. A alteração aplica-se ao desenho atual do construtor.
+Abra os pontos do editor do campo e selecione **Guardar**. A alteração aplica-se ao desenho atual do construtor.
 
 ![Field actions contém Save e Cancel.](forms-guide-field-actions.png)
 
@@ -318,7 +318,7 @@ Use Preview para consultar o desenho atual antes de publicar. As respostas de ex
 
 ### 1. Abrir Preview
 
-Abra os pontos do construtor e selecione **Preview**.
+Abra os pontos do construtor e selecione **Pré-visualizar**.
 
 ![Abra Builder actions para pré-visualizar e guardar.](forms-guide-builder-actions-step-1.png)
 
@@ -344,13 +344,13 @@ Confira o texto, os campos e as respostas de exemplo. O exemplo mostra o campo R
 
 ### 5. Limpar as respostas de exemplo
 
-Abra novamente Preview actions e selecione **Reset**.
+Abra novamente Preview actions e selecione **Repor**.
 
 ![Reset limpa as respostas de demonstração.](forms-guide-preview-reset.png)
 
 ### 6. Fechar Preview
 
-Selecione **Close** no canto superior direito para regressar ao construtor.
+Selecione **Fechar** no canto superior direito para regressar ao construtor.
 
 ![Close regressa ao construtor.](forms-guide-preview-close.png)
 
@@ -368,7 +368,7 @@ Abra os pontos do construtor e selecione **Save draft**.
 
 ### 2. Publicar o desenho
 
-Abra novamente os pontos do construtor e selecione **Publish**.
+Abra novamente os pontos do construtor e selecione **Publicar**.
 
 ![Publish guarda o desenho e cria uma versão publicada.](forms-guide-publish-menu.png)
 
@@ -394,7 +394,7 @@ Abra o editor de Requisition reference. Altere **Placeholder** para `Enter the r
 
 ### 2. Abrir Compare
 
-Abra os pontos do construtor e selecione **Compare**.
+Abra os pontos do construtor e selecione **Comparar**.
 
 ![Compare lê as diferenças entre versões e o rascunho atual.](forms-guide-compare-menu.png)
 
@@ -438,13 +438,13 @@ Abra os pontos do construtor e selecione **Save draft**.
 
 ### 2. Verificar o estado Draft
 
-Se o conteúdo guardado diferir do publicado, o formulário passa a **Draft**. View/Run continua a abri-lo, mas Submit fica desativado até publicar.
+Se o conteúdo guardado diferir do publicado, o formulário passa a **Rascunho**. View/Run continua a abri-lo, mas Submit fica desativado até publicar.
 
 ![Alterar o conteúdo publicado guardado devolve o formulário a Draft.](forms-guide-changed-draft-status.png)
 
 ### 3. Publicar a alteração revista
 
-Abra os pontos do construtor e selecione **Publish** quando a alteração estiver pronta.
+Abra os pontos do construtor e selecione **Publicar** quando a alteração estiver pronta.
 
 ![Publique o rascunho alterado revisto para criar a versão seguinte.](forms-guide-changed-publish.png)
 
@@ -456,7 +456,7 @@ Use esta tarefa quando um desenho publicado anterior contiver o conteúdo preten
 
 ### 1. Abrir Versions
 
-Abra os pontos do construtor e selecione **Versions**.
+Abra os pontos do construtor e selecione **Versões**.
 
 ![Versions abre os instantâneos publicados, mais recentes primeiro.](forms-guide-versions-menu.png)
 
@@ -474,19 +474,19 @@ Selecione os pontos do instantâneo a restaurar. A imagem usa a versão 1.
 
 ### 4. Escolher Restore
 
-Selecione **Restore**.
+Selecione **Restaurar**.
 
 ![Restore substitui o formulário editável pelo instantâneo escolhido.](forms-guide-restore-menu.png)
 
 ### 5. Confirmar o instantâneo
 
-Leia a confirmação e selecione **Restore** para substituir o desenho atual. Cancel mantém o desenho.
+Leia a confirmação e selecione **Restaurar** para substituir o desenho atual. Cancel mantém o desenho.
 
 ![Reveja a versão escolhida. Restaurar conteúdo diferente devolve a Draft e desativa o envio até publicar.](forms-guide-restore-confirm.png)
 
 ### 6. Verificar o estado resultante
 
-A restauração ilustrada altera o conteúdo publicado e o formulário passa a **Draft**. Restaurar conteúdo idêntico pode manter um formulário Published em Published.
+A restauração ilustrada altera o conteúdo publicado e o formulário passa a **Rascunho**. Restaurar conteúdo idêntico pode manter um formulário Published em Published.
 
 ![O formulário restaurado é Draft. Publique-o novamente apenas após revisão.](forms-guide-restore-result.png)
 
@@ -498,7 +498,7 @@ Use esta tarefa após confirmar que o Draft restaurado é o desenho que o pessoa
 
 ### 1. Publicar o formulário restaurado
 
-Abra os pontos do construtor e selecione **Publish**.
+Abra os pontos do construtor e selecione **Publicar**.
 
 ![Publish volta a disponibilizar o formulário restaurado revisto.](forms-guide-republish-menu.png)
 
@@ -548,7 +548,7 @@ Regresse a Forms e abra os pontos do formulário a exportar.
 
 ### 2. Escolher Export
 
-Selecione **Export**. O navegador descarrega o ficheiro JSON Questionnaire.
+Selecione **Exportar**. O navegador descarrega o ficheiro JSON Questionnaire.
 
 ![Export descarrega o formulário como ficheiro JSON Questionnaire.](forms-guide-export-menu.png)
 
@@ -556,7 +556,7 @@ Selecione **Export**. O navegador descarrega o ficheiro JSON Questionnaire.
 
 ## Importar um formulário de um ficheiro
 
-Use esta tarefa para juntar um formulário a partir de um ficheiro `.form.json`, ou do ficheiro que **Export** guarda. A importação junta um formulário novo. Nunca substitui um formulário.
+Use esta tarefa para juntar um formulário a partir de um ficheiro `.form.json`, ou do ficheiro que **Exportar** guarda. A importação junta um formulário novo. Nunca substitui um formulário.
 
 ### 1. Abrir o menu da página
 
@@ -580,13 +580,13 @@ Use Duplicate para adaptar um formulário existente mantendo a definição origi
 
 ### 1. Escolher Duplicate
 
-Nos pontos da linha do formulário original, selecione **Duplicate**.
+Nos pontos da linha do formulário original, selecione **Duplicar**.
 
 ![Duplicate cria um rascunho separado para adaptar um formulário existente.](forms-guide-duplicate-menu.png)
 
 ### 2. Verificar a cópia separada
 
-Encontre a nova cópia em Forms. Começa como **Draft**. O original mantém-se.
+Encontre a nova cópia em Forms. Começa como **Rascunho**. O original mantém-se.
 
 ![Duplicate cria um Draft separado mantendo o original.](forms-guide-duplicate-result.png)
 
@@ -598,7 +598,7 @@ Abra os pontos da cópia e selecione **View/Run**. A página avisa que o envio e
 
 ### 4. Verificar Submit
 
-Abra os pontos da página. **Submit** está desativado neste formulário não publicado.
+Abra os pontos da página. **Submeter** está desativado neste formulário não publicado.
 
 ![Submit está desativado neste formulário não publicado.](forms-guide-draft-submit-disabled.png)
 
@@ -616,25 +616,25 @@ Selecione **Forms** no menu principal. Encontre a cópia a retirar.
 
 ### 2. Arquivar a cópia
 
-Abra os pontos da linha e selecione **Archive**.
+Abra os pontos da linha e selecione **Arquivar**.
 
 ![Archive impede o uso normal para envios mantendo a definição.](forms-guide-archive-menu.png)
 
 ### 3. Verificar Archived
 
-A cópia mantém-se na lista de gestão com o estado **Archived**. Deixa de ser Published para envio.
+A cópia mantém-se na lista de gestão com o estado **Arquivado**. Deixa de ser Published para envio.
 
 ![O formulário arquivado mantém-se na lista com o estado.](forms-guide-archive-result.png)
 
 ### 4. Escolher Delete para uma remoção pretendida
 
-Para remover definitivamente, abra os pontos da mesma cópia e selecione **Delete**. Confira que escolheu a cópia e não o original.
+Para remover definitivamente, abra os pontos da mesma cópia e selecione **Eliminar**. Confira que escolheu a cópia e não o original.
 
 ![Delete elimina definitivamente a definição escolhida. Esta é apenas a cópia de demonstração prevista.](forms-guide-delete-menu.png)
 
 ### 5. Confirmar o formulário indicado
 
-Leia o nome na confirmação. Selecione **Delete** para remover ou Cancel para manter.
+Leia o nome na confirmação. Selecione **Eliminar** para remover ou Cancel para manter.
 
 ![Leia o nome antes de confirmar. Cancel mantém o formulário.](forms-guide-delete-confirm.png)
 
@@ -658,7 +658,7 @@ Abra o formulário no construtor e selecione os pontos no canto superior direito
 
 ### 3. Escolher Preview
 
-Selecione **Preview** no menu do construtor.
+Selecione **Pré-visualizar** no menu do construtor.
 
 ![Abra Preview no mesmo menu do construtor.](forms-guide-phone-preview-menu.png)
 

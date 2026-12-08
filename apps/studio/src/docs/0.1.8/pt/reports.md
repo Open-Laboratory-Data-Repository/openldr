@@ -346,13 +346,13 @@ Use Unpublish para ocultar uma entrada da biblioteca mantendo o desenho. O relat
 
 ### 1. Escolher Unpublish
 
-Abra o menu **Actions** do relatório pretendido e selecione **Unpublish**.
+Abra o menu **Ações** do relatório pretendido e selecione **Despublicar**.
 
 ![Escolha Unpublish para o relatório que pretende ocultar.](reports-guide-unpublish.png)
 
 ### 2. Confirmar a saída da biblioteca
 
-Confira a mensagem **Report unpublished** e a lista da biblioteca. O relatório já não deve aparecer.
+Confira a mensagem **Relatório despublicado** e a lista da biblioteca. O relatório já não deve aparecer.
 
 ![Report unpublished confirma o sucesso da ação.](reports-guide-unpublish-success.png)
 
@@ -461,7 +461,7 @@ Substitua REPORT_ID pela entrada listada no primeiro comando. Substitua as datas
 ./openldr report-def categories remove CATEGORY_ID --force
 ```
 
-`report-def add` faz o que faz **New report**. O desenho, a consulta e a categoria têm de existir já nesta instalação. O relatório fica publicado de imediato. Acrescente `--draft` para o manter como rascunho. `set-status` publica ou despublica um relatório, sem mudar mais nada. Uma categoria que um relatório ainda usa não pode ser removida. Cada alteração é auditada como no Studio.
+`report-def add` faz o que faz **Novo relatório**. O desenho, a consulta e a categoria têm de existir já nesta instalação. O relatório fica publicado de imediato. Acrescente `--draft` para o manter como rascunho. `set-status` publica ou despublica um relatório, sem mudar mais nada. Uma categoria que um relatório ainda usa não pode ser removida. Cada alteração é auditada como no Studio.
 
 ## Resultados opcionais de verificação
 

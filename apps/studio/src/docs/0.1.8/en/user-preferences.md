@@ -30,7 +30,7 @@ Select **Français**. The current language is greyed out.
 
 ![Navigation labels change to French.](preferences-guide-language-result.png)
 
-To return to English, open your user menu, select **Langue**, then **English**. Some feature pages still contain English text.
+To return to English, open your user menu, select **Langue**, then **English**.
 
 ## Switch between light and dark
 

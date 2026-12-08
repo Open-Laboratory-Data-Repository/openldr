@@ -167,7 +167,7 @@ export function PdfCanvasViewer({ blob, fileName, onDownload }: Props) {
           <button
             onClick={() => setScale((s) => Math.max(MIN_SCALE, Math.round((s - SCALE_STEP) * 10) / 10))}
             className="rounded p-1 hover:bg-[rgba(70,130,180,0.12)]"
-            aria-label="Zoom out"
+            aria-label={t('reportDesigner.zoomOut')}
           >
             <ZoomOut className="h-4 w-4" />
           </button>
@@ -175,7 +175,7 @@ export function PdfCanvasViewer({ blob, fileName, onDownload }: Props) {
           <button
             onClick={() => setScale((s) => Math.min(MAX_SCALE, Math.round((s + SCALE_STEP) * 10) / 10))}
             className="rounded p-1 hover:bg-[rgba(70,130,180,0.12)]"
-            aria-label="Zoom in"
+            aria-label={t('reportDesigner.zoomIn')}
           >
             <ZoomIn className="h-4 w-4" />
           </button>

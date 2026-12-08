@@ -190,6 +190,10 @@ export const pt: EnShape = {
     dismiss: "Dispensar",
     version: "Versão",
     view: "Ver",
+    notFound: "Não encontrado",
+    pageNotFound: "Página não encontrada.",
+    loadingLabel: "A carregar",
+    confirmPhrase: "Frase de confirmação",
   },
   table: {
     unknownTotalRange: "{{from}}–{{to}} (total desconhecido)",
@@ -233,6 +237,9 @@ export const pt: EnShape = {
       is_null: 'Está vazio',
       is_not_null: 'Não está vazio',
     },
+    rowsPerPage: "Linhas por página",
+    previousPage: "Página anterior",
+    nextPage: "Página seguinte",
   },
   users: {
     editRole: "Editar função",
@@ -1881,6 +1888,10 @@ export const pt: EnShape = {
       registryRemoveBtn: 'Remover',
       registryErrorToast: 'Erro de registo: {{error}}',
       registrySavedToast: 'Registo {{name}} guardado',
+      filterByType: "Filtrar por tipo",
+      typePlugin: "Plugin",
+      typeFormTemplate: "Modelo de formulário",
+      typeReport: "Relatório",
     },
     dataExposure: {
       title: 'Exposição de dados',
@@ -1989,6 +2000,11 @@ export const pt: EnShape = {
       runsLoadError: 'Não foi possível carregar as execuções agendadas.', noRuns: 'Nenhuma execução agendada.',
       download: 'Transferir',
     },
+    categorySelect: "Selecionar a categoria {{label}}",
+    categoryLabelFor: "Rótulo da categoria {{id}}",
+    categoryDelete: "Eliminar a categoria {{label}}",
+    expandLibrary: "Expandir a biblioteca",
+    collapseLibrary: "Recolher a biblioteca",
   },
   activity: {
     warehouse: {
@@ -2038,6 +2054,7 @@ export const pt: EnShape = {
       running: 'Em curso',
       stopped: 'Parada',
     },
+    actionsLabel: "Ações da atividade",
   },
   audit: {
     colOccurred: 'Quando',
@@ -3068,6 +3085,10 @@ export const pt: EnShape = {
       loadFailed: 'Não foi possível carregar as consultas ou conectores existentes: {{error}}',
       chooseConnector: 'Escolha o conector em que estas consultas vão ser executadas.',
     },
+    connector: "Conector",
+    selectConnector: "Escolha um conector…",
+    ranRows_one: "Executado com êxito. 1 linha.",
+    ranRows_other: "Executado com êxito. {{count}} linhas.",
   },
   dashboard: {
     filterBar: {
@@ -3509,6 +3530,13 @@ export const pt: EnShape = {
     },
     headersFromData: 'Cabeçalhos dos dados',
     rowsAtRender: 'Linhas na renderização',
+    letter: "Carta",
+    marginTop: "Margem superior",
+    marginRight: "Margem direita",
+    marginBottom: "Margem inferior",
+    marginLeft: "Margem esquerda",
+    columnN: "Coluna {{n}}",
+    layer: "Camada",
   },
   a11y: {
     expandSidebar: 'Expandir barra lateral',
@@ -3521,6 +3549,7 @@ export const pt: EnShape = {
     darkMode: 'Modo escuro',
     devBypassLabel: 'Desvio de autenticação ativo',
     devBypassTooltip: 'O desvio de autenticação está LIGADO — os pedidos à API NÃO são autenticados (AUTH_DEV_BYPASS). Apenas para desenvolvimento local; é desativado à força em produção. Nunca execute uma implantação real neste modo.',
+    primaryNav: "Principal",
   },
   layouts: {
     ownerPack: 'Do pacote {{id}}',
@@ -4674,5 +4703,26 @@ export const pt: EnShape = {
     minutes_one: "Cerca de 1 minuto",
     minutes_other: "Cerca de {{count}} minutos",
     exportFailed: "Não foi possível exportar esta página em {{format}}.",
+  },
+  formRuntime: {
+    referenceUnavailable: "Pesquisa de referência indisponível",
+    referenceDetached: "Este campo não está ligado a um formulário guardado, por isso os seus valores não podem ser pesquisados aqui.",
+    noMatches: "Sem resultados",
+    clearValue: "Limpar {{label}}",
+    searchType: "Pesquisar {{type}}…",
+    rejectActions: "Ações de recusa",
+    rejectOrderTitle: "Recusar este pedido",
+    rejectTestTitle: "Recusar este teste",
+    rejectHint: "O motivo fica registado com o pedido e chega ao registo do laboratório.",
+    reject: "Recusar",
+    rejectNone: "Nenhum motivo está configurado.",
+    rejectChoose: "Escolha primeiro um motivo",
+    specimenType: "Tipo de amostra",
+    chooseSpecimen: "Escolha uma amostra",
+  },
+  errorPage: {
+    title: "Algo correu mal",
+    body: "A página encontrou um erro inesperado. Tente novamente, ou recarregue se continuar a acontecer. Se o problema persistir, contacte o seu administrador.",
+    tryAgain: "Tentar novamente",
   },
 };

@@ -12,7 +12,7 @@ Utilisez cette tâche quand un expéditeur demande si ses données sont arrivée
 
 ### 1. Ouvrir Activity
 
-Sélectionnez **Activity** dans le menu principal.
+Sélectionnez **Activité** dans le menu principal.
 
 ![Ouvrir Activity pour suivre les envois récents.](activity-guide-open-page.png)
 
@@ -30,7 +30,7 @@ Vérifiez la source et l'heure de début. Lisez l'étape et l'état actuels. L'e
 
 ### 4. Ouvrir le cycle de vie
 
-Sélectionnez la ligne pour ouvrir **Payload lifecycle**.
+Sélectionnez la ligne pour ouvrir **Cycle de vie de la charge**.
 
 ![Sélectionner la ligne pour consulter son cycle de vie enregistré.](activity-guide-open-row.png)
 
@@ -54,7 +54,7 @@ Lisez l'événement de stockage et le nombre de ressources. L'exemple a stocké 
 
 ### 8. Revenir à la liste
 
-Sélectionnez **Close** en haut à droite.
+Sélectionnez **Fermer** en haut à droite.
 
 ![Fermer le panneau du cycle de vie pour revenir à la liste.](activity-guide-close.png)
 
@@ -66,13 +66,13 @@ Utilisez Refresh après l'arrivée de nouvelles données. Fermez puis rouvrez le
 
 ### 1. Ouvrir Activity actions
 
-Sélectionnez les points nommés **Activity actions**.
+Sélectionnez les points nommés **Actions de l'activité**.
 
 ![Activity actions contient Refresh.](activity-guide-actions.png)
 
 ### 2. Choisir Refresh
 
-Sélectionnez **Refresh**. Rouvrez la ligne pour consulter les détails actualisés du cycle de vie.
+Sélectionnez **Actualiser**. Rouvrez la ligne pour consulter les détails actualisés du cycle de vie.
 
 ![Refresh recharge la liste récente.](activity-guide-refresh.png)
 
@@ -84,31 +84,31 @@ Utilisez un filtre Status pour examiner un résultat particulier. Les filtres s'
 
 ### 1. Ouvrir Filter
 
-Sélectionnez **Filter**.
+Sélectionnez **Filtrer**.
 
 ![Filter réduit la liste des envois récents chargés.](activity-guide-filter.png)
 
 ### 2. Ajouter une règle
 
-Sélectionnez **Add filter**.
+Sélectionnez **Ajouter un filtre**.
 
 ![Add filter crée une règle.](activity-guide-add-filter.png)
 
 ### 3. Choisir Status
 
-Ouvrez le sélecteur de colonne et choisissez **Status**. Gardez **Equals**.
+Ouvrez le sélecteur de colonne et choisissez **Statut**. Gardez **Égal à**.
 
 ![Choisir Status comme colonne et garder Equals.](activity-guide-status-rule.png)
 
 ### 4. Choisir Complete
 
-Ouvrez le sélecteur de valeur et choisissez **Complete**. Choisissez un autre état pour examiner ce résultat.
+Ouvrez le sélecteur de valeur et choisissez **Terminée**. Choisissez un autre état pour examiner ce résultat.
 
 ![Choisir Complete pour lire les envois stockés sans exécution de workflow en échec.](activity-guide-complete-value.png)
 
 ### 5. Appliquer la règle
 
-Sélectionnez **Apply**. La règle apparaît au-dessus du tableau.
+Sélectionnez **Appliquer**. La règle apparaît au-dessus du tableau.
 
 ![Apply actualise les lignes visibles.](activity-guide-apply-filter.png)
 
@@ -122,25 +122,25 @@ Triez par heure quand l'ordre d'arrivée compte. Ce tri modifie seulement la lis
 
 ### 1. Ajouter un tri
 
-Sélectionnez **Sort**, puis **Add sort**.
+Sélectionnez **Trier**, puis **Ajouter un tri**.
 
 ![Add sort crée une règle de tri.](activity-guide-add-sort.png)
 
 ### 2. Choisir Started
 
-Sélectionnez **Started** parmi les colonnes proposées.
+Sélectionnez **Démarré** parmi les colonnes proposées.
 
 ![Choisir Started pour trier par heure d'arrivée.](activity-guide-sort-started.png)
 
 ### 3. Choisir l'ordre décroissant
 
-Sélectionnez **Asc** une fois pour passer à **Desc**.
+Sélectionnez **Croiss.** une fois pour passer à **Décroiss.**.
 
 ![Passer de Asc à Desc pour afficher les débuts les plus récents en premier.](activity-guide-sort-direction.png)
 
 ### 4. Appliquer le tri
 
-Sélectionnez **Apply**. Les débuts les plus récents apparaissent en premier.
+Sélectionnez **Appliquer**. Les débuts les plus récents apparaissent en premier.
 
 ![Apply conserve le tri choisi pour les lignes chargées.](activity-guide-apply-sort.png)
 
@@ -150,7 +150,7 @@ Utilisez cette tâche quand le tableau est plus large que les informations néce
 
 ### 1. Ouvrir Columns
 
-Sélectionnez **Columns**.
+Sélectionnez **Colonnes**.
 
 ![Columns contrôle les colonnes visibles du tableau.](activity-guide-columns.png)
 
@@ -211,7 +211,7 @@ Un envoi enregistré ne prouve pas que le destinataire a accepté ou lu les donn
 
 ## Suivre une copie de la source
 
-Une copie d'une base source apparaît dans Activity comme une ligne dont la source commence par `copy:`. Ouvrez-la pour lire sa ligne **Persisted**. Tant que la copie n'est pas finie, la ligne donne les lignes copiées, puis la part des clés de la source déjà lue, par exemple `45% of 2342719 keys`. Pendant qu'elle tourne, elle ajoute le temps restant, par exemple `about 31 min left`.
+Une copie d'une base source apparaît dans Activity comme une ligne dont la source commence par `copy:`. Ouvrez-la pour lire sa ligne **Persistée**. Tant que la copie n'est pas finie, la ligne donne les lignes copiées, puis la part des clés de la source déjà lue, par exemple `45% of 2342719 keys`. Pendant qu'elle tourne, elle ajoute le temps restant, par exemple `about 31 min left`.
 
 OpenLDR compte les clés de la source quand une copie démarre ou reprend. Le temps restant est le nombre de clés encore à lire, à la vitesse moyenne depuis ce moment. Il apparaît après une minute de lecture. Il change quand la source est plus chargée, et un redémarrage recommence la moyenne. Sans compte, la ligne ne donne que les lignes.
 

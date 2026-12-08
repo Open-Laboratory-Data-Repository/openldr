@@ -52,7 +52,7 @@ export function ReportLibrary({
   if (collapsed) {
     return (
       <aside className="flex min-h-0 w-10 flex-1 shrink-0 flex-col items-center py-2">
-        <Button variant="ghost" size="icon" onClick={onToggleCollapse} aria-label="Expand library">
+        <Button variant="ghost" size="icon" onClick={onToggleCollapse} aria-label={t('reports.expandLibrary')}>
           <PanelLeftOpen className="h-4 w-4" />
         </Button>
       </aside>
@@ -99,7 +99,7 @@ export function ReportLibrary({
             className="h-8 pl-7 text-xs"
           />
         </div>
-        <Button variant="ghost" size="icon" onClick={onToggleCollapse} aria-label="Collapse library">
+        <Button variant="ghost" size="icon" onClick={onToggleCollapse} aria-label={t('reports.collapseLibrary')}>
           <PanelLeftClose className="h-4 w-4" />
         </Button>
       </div>

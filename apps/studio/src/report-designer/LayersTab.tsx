@@ -92,7 +92,7 @@ export function LayersTab({ template, selectedIds, onSelect, onPatchElement, onR
               active ? 'bg-accent text-accent-foreground' : 'hover:bg-muted',
               el.hidden && 'opacity-50')}>
             <button onClick={(e) => toggle(el.id, e.shiftKey)}
-              aria-label={el.name || t('reportDesigner.layer', { defaultValue: 'Layer' })}
+              aria-label={el.name || t('reportDesigner.layer')}
               aria-pressed={active}
               className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-sm">
               <Icon className="h-4 w-4 shrink-0" /> <TruncatedText text={el.name} className="min-w-0" />

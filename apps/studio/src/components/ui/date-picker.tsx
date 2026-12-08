@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import { format, isAfter, isBefore, parse, startOfDay } from 'date-fns';
 import { Calendar, CALENDAR_START_MONTH, CALENDAR_END_MONTH } from './calendar';
@@ -27,6 +28,7 @@ export function pickerValueToDate(value: string): Date {
 }
 
 export function DatePicker({ value, onChange, minDate, maxDate, placeholder = 'Pick a date', disabled, className, id }: DatePickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   // A stored value that looks like a date but is not one (2026-02-31) parses to an invalid date,
   // which format() throws on. Such a value shows as no date chosen.
@@ -74,7 +76,7 @@ export function DatePicker({ value, onChange, minDate, maxDate, placeholder = 'P
         />
         <div className="flex justify-between border-t border-border px-3 py-2">
           <Button variant="ghost" size="sm" onClick={handleClear} className="text-xs text-muted-foreground">
-            Clear
+            {t('common.clear')}
           </Button>
         </div>
       </PopoverContent>

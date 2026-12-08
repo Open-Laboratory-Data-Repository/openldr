@@ -258,7 +258,7 @@ export function Activity() {
             actions={
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Activity actions">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('activity.actionsLabel')}>
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>

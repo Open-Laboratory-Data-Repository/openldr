@@ -30,7 +30,7 @@ Selecione **Français**. O idioma atual aparece a cinzento.
 
 ![Os nomes no menu passam para francês.](preferences-guide-language-result.png)
 
-Para voltar ao inglês, abra o menu do utilizador, selecione **Langue** e depois **English**. Algumas páginas ainda contêm texto em inglês.
+Para voltar ao inglês, abra o menu do utilizador, selecione **Langue** e depois **English**.
 
 ## Alternar entre o tema claro e o escuro
 

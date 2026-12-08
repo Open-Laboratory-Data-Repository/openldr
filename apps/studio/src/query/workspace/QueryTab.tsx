@@ -87,7 +87,7 @@ export function QueryTab({ tab }: { tab: QueryTabModel }): JSX.Element {
   };
 
   const statusMessage = status === 'ok'
-    ? `Ran successfully — ${result?.rowCount ?? 0} rows.`
+    ? t('query.ranRows', { count: result?.rowCount ?? 0 })
     : status === 'error'
       ? (error ?? 'Query failed.')
       : 'Write a query in the editor, then Run.';
@@ -100,13 +100,13 @@ export function QueryTab({ tab }: { tab: QueryTabModel }): JSX.Element {
             <StatusIcon status={status} message={statusMessage} />
             <span className="sr-only" role="status" aria-live="polite">{statusMessage}</span>
             <Select value={tab.connectorId ?? ''} onValueChange={(v) => patchQuery(tab.id, { connectorId: v, dirty: true })}>
-              <SelectTrigger aria-label={t('query.connector', { defaultValue: 'Connector' })} className="h-8 w-56 text-xs"><SelectValue placeholder="Select a connector…" /></SelectTrigger>
+              <SelectTrigger aria-label={t('query.connector')} className="h-8 w-56 text-xs"><SelectValue placeholder={t('query.selectConnector')} /></SelectTrigger>
               <SelectContent>
                 {connectors.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <div className="flex-1" />
-            <IconButton icon={<SlidersHorizontal className="h-4 w-4" />} label="Parameters" onClick={() => setParamsOpen(true)} />
+            <IconButton icon={<SlidersHorizontal className="h-4 w-4" />} label={t('query.parameters')} onClick={() => setParamsOpen(true)} />
             <Sep />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -120,7 +120,7 @@ export function QueryTab({ tab }: { tab: QueryTabModel }): JSX.Element {
               </DropdownMenuContent>
             </DropdownMenu>
             <Sep />
-            <IconButton icon={<Play className="h-4 w-4" />} label="Run" onClick={onRun} />
+            <IconButton icon={<Play className="h-4 w-4" />} label={t('query.run')} onClick={onRun} />
           </div>
         </TooltipProvider>
         <div className="min-h-0 min-w-0 flex-1 border-y border-border">

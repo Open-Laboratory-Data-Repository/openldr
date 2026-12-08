@@ -19,31 +19,7 @@ const ALLOWED = new Set([
 ]);
 
 /** Files that still have typed-in text. Only ever remove a file from this list. */
-const NOT_YET: string[] = [
-  'App.tsx',
-  'auth/AuthProvider.tsx',
-  'components/ui/date-picker.tsx',
-  'components/ui/date-range-picker.tsx',
-  'components/ui/sheet.tsx',
-  'components/ui/spinner.tsx',
-  'components/ui/table-pagination.tsx',
-  'components/ui/type-to-confirm-dialog.tsx',
-  'forms-runtime/FormRuntime.tsx',
-  'forms-runtime/ReferencePicker.tsx',
-  'forms-runtime/RejectSheet.tsx',
-  'forms-runtime/TestDetailSheet.tsx',
-  'pages/Activity.tsx',
-  'pages/Forms.tsx',
-  'pages/settings/marketplace/MarketplaceTabs.tsx',
-  'query/workspace/QueryTab.tsx',
-  'query/workspace/TableTab.tsx',
-  'report-designer/PropertiesTab.tsx',
-  'reports/CategoryPicker.tsx',
-  'reports/PdfCanvasViewer.tsx',
-  'reports/ReportLibrary.tsx',
-  'shell/ErrorBoundary.tsx',
-  'shell/NotificationToaster.tsx',
-];
+const NOT_YET: string[] = [];
 
 const TEXT_NODE = /(?<![=-])>\s*([A-Z][a-z][^<>{}]*?)\s*<\//g;
 const ATTRIBUTE = /\b(?:placeholder|aria-label|title|label)="([A-Z][^"{}]*)"/g;

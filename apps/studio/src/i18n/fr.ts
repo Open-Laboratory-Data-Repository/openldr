@@ -190,6 +190,10 @@ export const fr: EnShape = {
     dismiss: "Ignorer",
     version: "Version",
     view: "Afficher",
+    notFound: "Introuvable",
+    pageNotFound: "Page introuvable.",
+    loadingLabel: "Chargement",
+    confirmPhrase: "Phrase de confirmation",
   },
   table: {
     unknownTotalRange: "{{from}}–{{to}} (total inconnu)",
@@ -233,6 +237,9 @@ export const fr: EnShape = {
       is_null: 'Est vide',
       is_not_null: "N'est pas vide",
     },
+    rowsPerPage: "Lignes par page",
+    previousPage: "Page précédente",
+    nextPage: "Page suivante",
   },
   users: {
     editRole: "Modifier le rôle",
@@ -1881,6 +1888,10 @@ export const fr: EnShape = {
       registryRemoveBtn: 'Supprimer',
       registryErrorToast: 'Erreur de registre : {{error}}',
       registrySavedToast: 'Registre {{name}} enregistré',
+      filterByType: "Filtrer par type",
+      typePlugin: "Plugin",
+      typeFormTemplate: "Modèle de formulaire",
+      typeReport: "Rapport",
     },
     dataExposure: {
       title: 'Exposition des données',
@@ -1989,6 +2000,11 @@ export const fr: EnShape = {
       runsLoadError: 'Impossible de charger les exécutions planifiées.', noRuns: 'Aucune exécution planifiée.',
       download: 'Télécharger',
     },
+    categorySelect: "Sélectionner la catégorie {{label}}",
+    categoryLabelFor: "Libellé de la catégorie {{id}}",
+    categoryDelete: "Supprimer la catégorie {{label}}",
+    expandLibrary: "Déplier la bibliothèque",
+    collapseLibrary: "Replier la bibliothèque",
   },
   activity: {
     warehouse: {
@@ -2038,6 +2054,7 @@ export const fr: EnShape = {
       running: 'En cours',
       stopped: 'Arrêtée',
     },
+    actionsLabel: "Actions de l'activité",
   },
   audit: {
     colOccurred: 'Quand',
@@ -3068,6 +3085,10 @@ export const fr: EnShape = {
       loadFailed: 'Impossible de charger les requêtes ou connecteurs existants : {{error}}',
       chooseConnector: 'Choisissez le connecteur sur lequel ces requêtes s\'exécuteront.',
     },
+    connector: "Connecteur",
+    selectConnector: "Choisissez un connecteur…",
+    ranRows_one: "Exécution réussie. 1 ligne.",
+    ranRows_other: "Exécution réussie. {{count}} lignes.",
   },
   dashboard: {
     filterBar: {
@@ -3509,6 +3530,13 @@ export const fr: EnShape = {
     },
     headersFromData: 'En-têtes issus des données',
     rowsAtRender: 'Lignes au rendu',
+    letter: "Lettre US",
+    marginTop: "Marge haute",
+    marginRight: "Marge droite",
+    marginBottom: "Marge basse",
+    marginLeft: "Marge gauche",
+    columnN: "Colonne {{n}}",
+    layer: "Calque",
   },
   a11y: {
     expandSidebar: 'Développer la barre latérale',
@@ -3521,6 +3549,7 @@ export const fr: EnShape = {
     darkMode: 'Mode sombre',
     devBypassLabel: 'Contournement d’authentification actif',
     devBypassTooltip: 'Le contournement d’authentification est ACTIVÉ — les requêtes API ne sont PAS authentifiées (AUTH_DEV_BYPASS). Réservé au développement local ; il est désactivé de force en production. N’exécutez jamais un déploiement réel dans ce mode.',
+    primaryNav: "Principale",
   },
   layouts: {
     ownerPack: 'Du pack {{id}}',
@@ -4674,5 +4703,26 @@ export const fr: EnShape = {
     minutes_one: "Environ 1 minute",
     minutes_other: "Environ {{count}} minutes",
     exportFailed: "Impossible d'exporter cette page en {{format}}.",
+  },
+  formRuntime: {
+    referenceUnavailable: "Recherche de référence indisponible",
+    referenceDetached: "Ce champ n'est pas rattaché à un formulaire enregistré, donc ses valeurs ne peuvent pas être recherchées ici.",
+    noMatches: "Aucun résultat",
+    clearValue: "Effacer {{label}}",
+    searchType: "Rechercher {{type}}…",
+    rejectActions: "Actions de refus",
+    rejectOrderTitle: "Refuser cette demande",
+    rejectTestTitle: "Refuser cet examen",
+    rejectHint: "Le motif est enregistré avec la demande et parvient au dossier du laboratoire.",
+    reject: "Refuser",
+    rejectNone: "Aucun motif n'est configuré.",
+    rejectChoose: "Choisissez d'abord un motif",
+    specimenType: "Type d'échantillon",
+    chooseSpecimen: "Choisissez un échantillon",
+  },
+  errorPage: {
+    title: "Une erreur s'est produite",
+    body: "La page a rencontré une erreur inattendue. Réessayez, ou rechargez si cela se reproduit. Si le problème persiste, contactez votre administrateur.",
+    tryAgain: "Réessayer",
   },
 } as const;
