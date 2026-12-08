@@ -6,7 +6,8 @@
 //   node results.mjs sections <checklist.md>         (one line per section: letter and row count)
 //   node results.mjs resume <results.md> <checklist.md> <letter>
 //   node results.mjs rootstop <results.md> <checklist.md>
-//   node results.mjs damaged <results.md> <checklist.md>     (IDs whose line is gone or broken)
+//   node results.mjs problems <results.md> <checklist.md>    (gone, broken, duplicate or unknown-score rows)
+//   node results.mjs stopped <results.md>                    (the "Stopped at" value)
 //   node results.mjs strip <checklist.md> <out.md>          (the checklist without the Dec 4 columns)
 //   node results.mjs dec4 <results.md> <checklist.md>        (fill the Dec 4 column, after the run)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -94,14 +95,15 @@ export function fillDec4(md, checklist) {
   }).join('\n');
 }
 
-// Drops the Claude and Codex columns from every table whose header has them.
+// Drops the Claude and Codex columns from every table whose header has them, and the pointer to the
+// earlier goal audit, which names how those rows were solved.
 export function stripChecklist(md) {
   let drop = [];
-  return md.split('\n').map((text) => {
+  return md.split('\n').filter((text) => !text.includes('goal-audit-')).map((text) => {
     if (!text.startsWith('|')) { drop = []; return text; }
     const c = cells(text);
     if (c.includes('Claude') || c.includes('Codex')) drop = c.map((x, i) => (x === 'Claude' || x === 'Codex' ? i : -1)).filter((i) => i >= 0);
-    if (drop.length === 0) return line;
+    if (drop.length === 0) return text;
     return line(c.filter((_, i) => !drop.includes(i)));
   }).join('\n');
 }
@@ -126,6 +128,32 @@ export function firstUnscored(md, section) {
 export function damaged(md, ids) {
   const scores = readScores(md);
   return ids.filter((id) => !scores[id]);
+}
+
+// Everything wrong with the results tables, one line each, in checklist order.
+export function problems(md, ids) {
+  const lines = {};
+  for (const text of md.split('\n')) {
+    const m = text.match(ROW);
+    if (m) (lines[m[1]] ??= []).push(cells(text));
+  }
+  const out = [];
+  for (const id of ids) {
+    const found = lines[id] ?? [];
+    if (found.length === 0) { out.push(`${id}: no line`); continue; }
+    if (found.length > 1) { out.push(`${id}: ${found.length} lines`); continue; }
+    const c = found[0];
+    if (c.length !== 5) { out.push(`${id}: ${c.length} cells, expected 5`); continue; }
+    if (kind(c[2]) === 'unknown') out.push(`${id}: unknown score "${c[2]}"`);
+  }
+  const known = new Set(ids);
+  for (const id of Object.keys(lines)) if (!known.has(id)) out.push(`${id}: not a checklist row`);
+  return out;
+}
+
+export function stoppedAt(md) {
+  const m = md.match(/^\|\s*Stopped at \(if stopped\)\s*\|(.*)\|\s*$/m);
+  return m ? m[1].trim() : '';
 }
 
 export function rootStop(md, roots) {
@@ -185,7 +213,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const log = c && existsSync(c) ? read(c) : '';
     console.log(JSON.stringify({
       ...totals(md, allIds(checklist)),
-      damaged: damaged(md, allIds(checklist)),
+      problems: problems(md, allIds(checklist)),
       secretLines: secretLines(md),
       secretLinesInLog: secretLines(log),
     }, null, 2));
@@ -195,8 +223,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const s = parseChecklist(read(b)).sections.find((x) => x.letter === c);
     if (!s) { console.error(`no section ${c}`); process.exit(2); }
     console.log(firstUnscored(read(a), s) ?? '');
-  } else if (cmd === 'damaged') {
-    console.log(damaged(read(a), allIds(parseChecklist(read(b)))).join(' '));
+  } else if (cmd === 'problems') {
+    console.log(problems(read(a), allIds(parseChecklist(read(b)))).join('; '));
+  } else if (cmd === 'stopped') {
+    console.log(stoppedAt(read(a)));
   } else if (cmd === 'strip') {
     writeFileSync(b, stripChecklist(read(a)));
   } else if (cmd === 'dec4') {

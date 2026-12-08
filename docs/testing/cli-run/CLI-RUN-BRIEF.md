@@ -12,7 +12,9 @@ changes below. Where the two disagree, this page wins.
 Your checklist is `~/cli-run/checklist.md`: the same rows without the earlier runs' Claude and Codex
 columns. This run is compared with those runs, so do not look at how they did a row. Do not open the
 checklist in your checkout (`docs/testing/computer-use-checklist.md`), its git history, the earlier
-runs' logs and evidence in `~/cu-runs/`, or the `cli-run-*.md` results in `docs/testing/`.
+runs' logs and evidence in `~/cu-runs/`, the `cli-run-*.md` results in `docs/testing/`, earlier audits
+(`docs/testing/goal-audit-*.md`), or design notes and review ledgers (`docs/superpowers/`,
+`.superpowers/`). Nothing stops you from opening them: this is a rule you keep, not a lock.
 
 ## 1. Versions
 
@@ -20,6 +22,10 @@ runs' logs and evidence in `~/cu-runs/`, or the `cli-run-*.md` results in `docs/
   they say 0.1.20. Install with `--version 0.1.21`. The update rows (V6, X2) update 0.1.21 to 0.1.22.
 - The preflight's fixture check is `git diff --stat v0.1.21 HEAD -- examples
   apps/web/public/docs-samples`, run in your checkout. It must print nothing.
+- The preflight's progress-log check is about your log, `~/cli-run/claude-cli.log`: it must be empty
+  or absent. Leave the old logs in `~/cu-runs/` as they are.
+- A preflight gap is a setup stop, not a score: write `preflight: <what is missing>` in "Stopped at"
+  and stop.
 
 ## 2. Where you work
 
@@ -40,7 +46,7 @@ runs' logs and evidence in `~/cu-runs/`, or the `cli-run-*.md` results in `docs/
 
 | Tool | What it is |
 |------|------------|
-| `openldr-site`, `openldr-central`, `openldr-standalone` | The `openldr mcp` server of each install that exists when your session starts. Three tools each: `search_commands`, `describe_command`, `run_command` |
+| `openldr-site`, `openldr-central` | The `openldr mcp` server of each install that exists when your session starts. Three tools each: `search_commands`, `describe_command`, `run_command` |
 | `cu-browser`, `cu-browser-2` | The two test browsers of the tester brief |
 | Your shell | The installer, `openldr` typed by hand, the guides' commands, and the `vscreen` kit |
 
@@ -48,11 +54,15 @@ An install made during your session has no MCP server until the next section sta
 use its `openldr` in the shell (for the site, `~/cu-test/site/openldr`). If an MCP server fails to
 start or answer, use the shell `openldr` for that install and say so in the row's note.
 
+The standalone launcher has no MCP server. Its CLI is the guide's `pnpm openldr-standalone cli --
+<command>`, run in its folder, and that counts as `CLI`.
+
 ## 4. How you act
 
 - **CLI first.** For each step, look for a command with `search_commands`, read it with
   `describe_command`, and run it with `run_command`. `openldr` typed in the shell counts as the CLI
-  too.
+  too. If `search_commands` finds nothing but a guide gives an `openldr` command for the step, run
+  that command in the shell, and say in the note that the search missed it.
 - **The browser** only when no command does the step, or when the step is about a screen (how a page
   looks, a phone view, a sign-in page).
 - **A row that names a page or a method is done that way.** If the step says "in Studio", "on the
@@ -70,8 +80,8 @@ start or answer, use the shell `openldr` for that install and say so in the row'
 - Fill the `Via` cell with what you used: `MCP`, `CLI`, `browser`, `shell`, `vscreen`, or a mix
   joined by `+` (for example `MCP+browser`). `CLI` means `openldr` typed in the shell; `shell` means
   any other command.
-- The `Note` cell holds what you did and saw, as short as the Dec 4 notes. A BUG note names the
-  exact message and the evidence file.
+- The `Note` cell holds what you did and saw, in a sentence or two. A BUG note names the exact
+  message and the evidence file. Write a `|` inside a cell as `\|`.
 - Keep secrets out of every cell, the log and every kept file. Describe them instead.
 - After each row, update "Last row done" in the results file's "Where a run is" block. Fill the
   model, start time, releases, install settings and preflight lines there at the start of section A.

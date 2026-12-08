@@ -3,8 +3,9 @@
 #   run-all.sh [--from <letter>]
 # Starts at --from, or at the first section with an unscored row.
 # Stops with exit 3 when a root row (A1 to A5) is scored FAIL or BUG.
-# Stops with exit 1 when a section is still unfinished after two tries, or when a row's line in the
-# results file is gone or broken. Prints the totals at every stop.
+# Stops with exit 4 when the tester wrote "Stopped at" (a preflight gap, for example).
+# Stops with exit 1 when a section is still unfinished after two tries, or when the results file
+# has a gone, broken, duplicate or unknown-score row. Prints the totals at every stop.
 # Its own log is $CLI_RUN_HOME/runner.txt (not .log, so cu-watch reads only the tester's log).
 set -uo pipefail
 
@@ -30,16 +31,26 @@ if [ ! -f "$results" ]; then
 fi
 
 check() {
-  local r d
+  local r d s
+  d="$(node "$here/results.mjs" problems "$results" "$checklist")" || fail "results.mjs problems failed"
+  if [ -n "$d" ]; then stop 1 "results file problems: $d (fix those lines in $results, then run again)"; fi
   r="$(node "$here/results.mjs" rootstop "$results" "$checklist")" || fail "results.mjs rootstop failed"
   if [ -n "$r" ]; then stop 3 "root row $r"; fi
-  d="$(node "$here/results.mjs" damaged "$results" "$checklist")" || fail "results.mjs damaged failed"
-  if [ -n "$d" ]; then stop 1 "damaged results rows $d (fix those lines in $results, then run again)"; fi
+  s="$(node "$here/results.mjs" stopped "$results")" || fail "results.mjs stopped failed"
+  if [ -n "$s" ]; then stop 4 "tester stopped: $s"; fi
 }
 
 letters="$(node "$here/results.mjs" sections "$checklist" | cut -d' ' -f1)" || fail "results.mjs sections failed"
 [ -n "$letters" ] || fail "no sections in $checklist"
 if [ -n "$from" ] && ! grep -qx "$from" <<< "$letters"; then fail "no section $from"; fi
+
+if [ -n "$from" ]; then
+  for letter in $letters; do
+    [ "$letter" = "$from" ] && break
+    todo="$(node "$here/results.mjs" unscored "$results" "$checklist" "$letter")" || fail "results.mjs unscored failed"
+    if [ -n "$todo" ]; then fail "section $letter has unscored rows before $from"; fi
+  done
+fi
 
 started=""
 if [ -z "$from" ]; then started="yes"; fi

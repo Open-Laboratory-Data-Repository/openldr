@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   parseChecklist, buildResults, readScores, firstUnscored, rootStop, totals, secretLines,
-  unscoredIds, damaged, fillDec4, stripChecklist,
+  unscoredIds, damaged, fillDec4, stripChecklist, problems, stoppedAt,
 } from './results.mjs';
 
 const checklistPath = fileURLToPath(new URL('../computer-use-checklist.md', import.meta.url));
@@ -121,4 +121,36 @@ test('unscoredIds lists only gaps, and damaged lists rows whose line is gone', (
   assert.deepEqual(unscoredIds(md, s), ['C5', 'C8']);
   assert.equal(firstUnscored(md, s), 'C5');
   assert.deepEqual(damaged(md, s.ids), ['C7']);
+});
+
+test('stripChecklist leaves tables without Dec 4 columns as they are', () => {
+  const stripped = stripChecklist(real);
+  const scores = (md) => md.slice(md.indexOf('## Scores'), md.indexOf('## Before each run'));
+  assert.equal(scores(stripped), scores(real));
+  assert.doesNotMatch(stripped, /=> \(x ===/);
+});
+
+test('stripChecklist drops the pointer to the earlier goal audit', () => {
+  const stripped = stripChecklist(real);
+  assert.doesNotMatch(stripped, /goal-audit/);
+  assert.match(stripped, /Missing features are what these rows are for/);
+});
+
+test('problems reports unknown scores, broken rows, duplicates and gone rows', () => {
+  const md = head + row('A1', 'OOPS') + '| A2 | | PASS | MCP | x | extra |\n' + row('A3', 'FAIL: x') + row('A3', 'PASS')
+    + row('A5', 'PASS', 'MCP', 'used a \\| b');
+  const p = problems(md, ['A1', 'A2', 'A3', 'A4', 'A5']);
+  assert.deepEqual(p, ['A1: unknown score "OOPS"', 'A2: 6 cells, expected 5', 'A3: 2 lines', 'A4: no line']);
+});
+
+test('a note with an escaped pipe still reads as one row', () => {
+  const s = readScores(head + row('A5', 'PASS', 'MCP', 'used a \\| b'));
+  assert.equal(s.A5.score, 'PASS');
+  assert.equal(s.A5.note, 'used a \\| b');
+});
+
+test('stoppedAt reads the Stopped at line', () => {
+  const md = '| Stopped at (if stopped) | preflight: v0.1.22 not published |\n';
+  assert.equal(stoppedAt(md), 'preflight: v0.1.22 not published');
+  assert.equal(stoppedAt('| Stopped at (if stopped) | |\n'), '');
 });

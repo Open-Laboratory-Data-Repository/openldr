@@ -18,7 +18,14 @@ function setup() {
   const cuTest = join(root, 'cu-test');
   mkdirSync(home);
   mkdirSync(cuTest);
-  return { root, home, cuTest, env: { ...process.env, CLI_RUN_HOME: home, CU_TEST: cuTest } };
+  // Never start a real tester from a test: any claude or section run fails at once.
+  const guard = join(root, 'no-claude.sh');
+  writeFileSync(guard, '#!/bin/sh\necho "test guard: no real run" >&2\nexit 99\n');
+  chmodSync(guard, 0o755);
+  return {
+    root, home, cuTest,
+    env: { ...process.env, CLI_RUN_HOME: home, CU_TEST: cuTest, CLAUDE_BIN: guard, RUN_SECTION: guard },
+  };
 }
 
 function printSection(letter, env) {
@@ -77,7 +84,7 @@ test('a half-done section resumes at its first unscored row', () => {
   scoreRows(join(home, 'results.md'), { A1: 'PASS', A2: 'PASS' });
   const { prompt } = printSection('A', env);
   assert.match(prompt, /these rows, in order: A3, A4, A5, A6, A7, A9, A8\./);
-  assert.doesNotMatch(prompt, /preflight in "Before each run"/);
+  assert.match(prompt, /If "Where a run is" shows no preflight result/);
   assert.match(prompt, /may have changed/);
 });
 
@@ -161,7 +168,7 @@ test('run-all stops on a damaged results line instead of re-running', () => {
   chmodSync(fake, 0o755);
   const r = spawnSync('bash', [runAll], { env: { ...env, RUN_SECTION: fake }, encoding: 'utf8' });
   assert.notEqual(r.status, 0);
-  assert.match(r.stdout, /stopped: damaged results rows C5/);
+  assert.match(r.stdout, /stopped: results file problems: C5: no line/);
   assert.ok(!existsSync(calls));
 });
 
@@ -192,4 +199,48 @@ test('run-all refuses an unknown --from letter', () => {
   const r = spawnSync('bash', [runAll, '--from', 'Z'], { env, encoding: 'utf8' });
   assert.notEqual(r.status, 0);
   assert.doesNotMatch(r.stdout, /run finished/);
+});
+
+test('a retry after a crash with no row scored still gets the recovery note', () => {
+  const { env, home } = setup();
+  mkdirSync(join(home, 'attempts'));
+  writeFileSync(join(home, 'attempts', 'A'), '1\n');
+  const { prompt } = printSection('A', env);
+  assert.match(prompt, /may have changed/);
+  assert.match(prompt, /preflight/);
+});
+
+test('the section prompt has no pointer to the goal audit', () => {
+  const { env } = setup();
+  assert.doesNotMatch(printSection('Y', env).prompt, /goal-audit/);
+});
+
+test('no standalone MCP server is offered', () => {
+  const { env, cuTest } = setup();
+  fakeOpenldr(join(cuTest, 'standalone'));
+  const { config, command } = printSection('W', env);
+  assert.ok(!('openldr-standalone' in config.mcpServers));
+  assert.doesNotMatch(command, /openldr-standalone/);
+});
+
+test('run-all stops on a filled Stopped at line', () => {
+  const { env, home, root } = setup();
+  execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
+  const f = join(home, 'results.md');
+  writeFileSync(f, readFileSync(f, 'utf8').replace('| Stopped at (if stopped) | |', '| Stopped at (if stopped) | preflight: no v0.1.22 |'));
+  const calls = join(root, 'calls.txt');
+  const fake = join(root, 'fake-section.sh');
+  writeFileSync(fake, `#!/bin/sh\necho "$1" >> ${calls}\n`);
+  chmodSync(fake, 0o755);
+  const r = spawnSync('bash', [runAll], { env: { ...env, RUN_SECTION: fake }, encoding: 'utf8' });
+  assert.equal(r.status, 4);
+  assert.match(r.stdout, /stopped: tester stopped: preflight: no v0.1.22/);
+  assert.ok(!existsSync(calls));
+});
+
+test('run-all refuses --from past an earlier unscored row', () => {
+  const { env } = setup();
+  const r = spawnSync('bash', [runAll, '--from', 'C'], { env, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /stopped: section A has unscored rows before C/);
 });

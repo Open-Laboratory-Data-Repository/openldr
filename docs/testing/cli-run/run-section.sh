@@ -31,7 +31,7 @@ args=(
   --setting-sources project
   --mcp-config "$config" --strict-mcp-config
   --add-dir "$CLI_RUN_CHECKOUT"
-  --allowedTools "Bash Read Write Edit Glob Grep mcp__cu-browser mcp__cu-browser-2 mcp__openldr-site mcp__openldr-central mcp__openldr-standalone"
+  --allowedTools "Bash Read Write Edit Glob Grep mcp__cu-browser mcp__cu-browser-2 mcp__openldr-site mcp__openldr-central"
 )
 # ~/cu-test must not exist before A2 (the preflight checks it), so add it only once it does.
 if [ -d "$CU_TEST" ]; then args+=(--add-dir "$CU_TEST"); fi
@@ -51,6 +51,9 @@ if [ "$limit" -eq 0 ]; then
 fi
 
 cd "$CLI_RUN_HOME"
+# Note the attempt before it starts, so a retry after a crash in the first row gets the recovery note.
+mkdir -p "$CLI_RUN_HOME/attempts"
+echo "$(date +%Y-%m-%dT%H:%M:%S)" >> "$CLI_RUN_HOME/attempts/$letter"
 echo "$(date +%Y-%m-%dT%H:%M:%S) section $letter start, limit ${limit}m" >> "$CLI_RUN_HOME/section-$letter.out"
 set +e
 timeout -k 2m "${limit}m" "$claude_bin" "${args[@]}" < /dev/null >> "$CLI_RUN_HOME/section-$letter.out" 2>&1

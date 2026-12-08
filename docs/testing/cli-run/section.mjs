@@ -7,9 +7,11 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseChecklist, unscoredIds } from './results.mjs';
+import { parseChecklist, unscoredIds, stripChecklist } from './results.mjs';
 
-const INSTALLS = ['site', 'central', 'standalone'];
+// The standalone launcher has no openldr file to run as an MCP server (its CLI is
+// "pnpm openldr-standalone cli -- ..."), so it has no MCP lane: the tester uses that command.
+const INSTALLS = ['site', 'central'];
 
 export function sectionRows(md, letter) {
   const lines = md.split('\n');
@@ -56,17 +58,23 @@ function plan({ home, checkout }, letter) {
 
 export function prompt(ctx, letter) {
   const { checklistMd, section, todo, resultsFile } = plan(ctx, letter);
-  const resumed = todo.length > 0 && todo.length < section.ids.length;
+  const tried = existsSync(join(ctx.home, 'attempts', letter));
+  const resumed = todo.length > 0 && (todo.length < section.ids.length || tried);
   let note = '';
   if (resumed) {
     note = `An earlier session stopped inside this section. Before you score ${todo[0]}, check what `
       + `${todo[0]} may have changed before it stopped, and that the folders under ~/cu-test still `
       + 'match what the results file records. Rows of this section that already have a score stay as '
-      + 'they are: do not redo them.';
+      + 'they are: do not redo them.'
+      + (letter === 'A' ? ' If "Where a run is" shows no preflight result, do the preflight in "Before each run" '
+        + 'first, with 0.1.21 and 0.1.22 in place of 0.1.19 and 0.1.20, and check what an earlier session '
+        + 'may already have installed. A preflight gap is a setup stop: write "preflight: <what>" in '
+        + '"Stopped at" and stop.' : '');
   } else if (letter === 'A') {
     note = 'Before A1, do the preflight in "Before each run" of the checklist, with 0.1.21 and 0.1.22 '
       + 'in place of 0.1.19 and 0.1.20, and write the result in the "Where a run is" block of your '
-      + 'results file. If a preflight item is missing, stop: it is a setup gap, not a score.';
+      + 'results file. If a preflight item is missing, it is a setup gap, not a score: write '
+      + '"preflight: <what>" in "Stopped at" and stop.';
   }
   const template = readFileSync(join(ctx.checkout, 'docs', 'testing', 'cli-run', 'section-prompt.md'), 'utf8');
   const fill = {
@@ -76,7 +84,7 @@ export function prompt(ctx, letter) {
     ROWS_TO_DO: todo.join(', '),
     CHECKLIST: join(ctx.home, 'checklist.md'),
     SECTION_NOTE: note,
-    ROWS: sectionRows(checklistMd, letter),
+    ROWS: sectionRows(stripChecklist(checklistMd), letter),
   };
   return template.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in fill ? fill[k] : m)).replace(/\n{3,}/g, '\n\n');
 }
