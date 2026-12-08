@@ -10,16 +10,16 @@ O workflow fornecido **Ingest** também trata submissões Forms. Numa instalaç�
 
 ## Enviar uma linha de ensaio ao workflow Ingest fornecido
 
-Pode usar **Ingest** sem criar outro workflow nem conhecer FHIR. FHIR é o formato padrão dos registos usado pelo OpenLDR. Numa instalação nova, os passos são **Ingest received**, **Map to FHIR**, **Persist store**, **Log persisted** e **Log held**. Map to FHIR transforma os seus campos em paciente, amostra, pedido e resultado ligados. Persist store guarda esses registos. Log held regista cada linha que não foi mapeada, com o motivo.
+Pode usar **Ingest** sem criar outro workflow nem conhecer FHIR. FHIR é o formato padrão dos registos usado pelo OpenLDR. Numa instalação nova, os passos são **Ingest received**, **Mapear para FHIR**, **Persist store**, **Log persisted** e **Log held**. Map to FHIR transforma os seus campos em paciente, amostra, pedido e resultado ligados. Persist store guarda esses registos. Log held regista cada linha que não foi mapeada, com o motivo.
 
 Use a linha fictícia abaixo numa instalação de teste. Mantenha o workflow existente ativado. Uma instalação antiga pode ter outro grafo. Não reponha um workflow operacional para experimentar este exemplo.
 
-1. Abra **Workflows** no menu principal e selecione **Ingest**.
-2. Selecione **Ingest received**, depois a engrenagem **Configure** por cima.
+1. Abra **Fluxos de trabalho** no menu principal e selecione **Ingest**.
+2. Selecione **Ingest received**, depois a engrenagem **Configurar** por cima.
 3. Copie **URL**. O caminho fornecido é `/api/workflows/hooks/ingest`.
 4. Peça o segredo guardado ao administrador. Não pode ser mostrado. A tarefa de configuração do segredo Ingest abaixo explica a substituição quando necessária.
 5. Substitua o URL e `YOUR_SECRET` abaixo e execute o comando no terminal.
-6. Abra **History** na barra do workflow e selecione a nova execução.
+6. Abra **Histórico** na barra do workflow e selecione a nova execução.
 
 ```shell
 curl -i -X POST 'https://your-host/api/workflows/hooks/ingest' \
@@ -38,7 +38,7 @@ curl -i -X POST 'https://your-host/api/workflows/hooks/ingest' \
   }'
 ```
 
-**Resultado esperado:** a mensagem aparece em History. Sem um mapeamento guardado correspondente, Map to FHIR retém a linha e nada é guardado. A execução mostra mesmo assim **Completed**, com uma linha retida. O webhook responde HTTP 200 com `held: 1`, o motivo `no mapping for this shape` e uma `message`. Essa execução fornece a amostra para a tarefa seguinte. Envie só a linha acima. O webhook coloca-a em `body`.
+**Resultado esperado:** a mensagem aparece em History. Sem um mapeamento guardado correspondente, Map to FHIR retém a linha e nada é guardado. A execução mostra mesmo assim **Concluído**, com uma linha retida. O webhook responde HTTP 200 com `held: 1`, o motivo `no mapping for this shape` e uma `message`. Essa execução fornece a amostra para a tarefa seguinte. Envie só a linha acima. O webhook coloca-a em `body`.
 
 Já envia FHIR? Ingest aceita os registos FHIR suportados sem mapeamento dos campos de origem. Para os seus nomes de campos, continue abaixo.
 
@@ -47,7 +47,7 @@ Já envia FHIR? Ingest aceita os registos FHIR suportados sem mapeamento dos cam
 Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de escrever caminhos FHIR.
 
 1. Feche History se estiver aberto.
-2. Selecione **Map to FHIR**, depois **Configure**.
+2. Selecione **Mapear para FHIR**, depois **Configurar**.
 3. Confira que **Caminho de origem** é `body` e que o **Destino** é o resultado laboratorial.
 4. Abra **Ações do nó**, os pontos junto ao título, e selecione **Abrir mapeamento**.
 5. Abra **Ações do mapeamento**, os pontos no canto superior direito, e selecione **Usar a última execução guardada**.
@@ -73,13 +73,13 @@ Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de e
 
 1. Abra **Ações do mapeamento** e selecione **Guardar**.
 2. Feche o painel de mapeamento.
-3. Selecione **Save** na barra do workflow.
+3. Selecione **Guardar** na barra do workflow.
 4. Leia o aviso do workflow de sistema e selecione **Save anyway** para esta alteração pretendida.
 5. Envie novamente o mesmo comando curl.
-6. Abra **History** e escolha a nova execução pela hora.
+6. Abra **Histórico** e escolha a nova execução pela hora.
 7. Selecione **Persist store** para consultar a saída guardada.
 
-**Resultado esperado:** a nova execução mostra **Completed**, uma linha mapeada, nenhuma retida e quatro registos guardados. Reenviar a mesma linha atualiza os mesmos registos. Não acrescenta outro paciente nem outro resultado.
+**Resultado esperado:** a nova execução mostra **Concluído**, uma linha mapeada, nenhuma retida e quatro registos guardados. Reenviar a mesma linha atualiza os mesmos registos. Não acrescenta outro paciente nem outro resultado.
 
 ## Encontrar os registos de ensaio guardados
 
@@ -88,7 +88,7 @@ Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de e
 3. Selecione o paciente e consulte **Identifiers** e **Requests** na ficha.
 4. Abra **Dashboard** no menu principal.
 5. Escolha **Lab Overview (Sample)** no seletor de dashboards, se estiver disponível.
-6. Selecione **Refresh** e procure `DEMO-TEST` em **Recent Orders**.
+6. Selecione **Atualizar** e procure `DEMO-TEST` em **Recent Orders**.
 
 **Resultado esperado:** o paciente tem um identificador e um pedido com um resultado. O dashboard pode mostrar o pedido pelo nome da análise. Uma célula Identifiers vazia na lista de pacientes não significa que a ficha não tenha identificadores.
 
@@ -102,13 +102,13 @@ Abra uma definição existente antes de a inspecionar ou alterar.
 
 ### 1. Abrir Workflows
 
-Selecione **Workflows** no menu principal.
+Selecione **Fluxos de trabalho** no menu principal.
 
 ![Abra Workflows no menu principal.](workflows-guide-open-page.png)
 
 ### 2. Encontrar o workflow
 
-Use **Search workflows** para filtrar os nomes. Limpe a pesquisa para restaurar a lista.
+Use **Pesquisar fluxos** para filtrar os nomes. Limpe a pesquisa para restaurar a lista.
 
 ![A pesquisa filtra os nomes dos workflows.](workflows-guide-search.png)
 
@@ -136,13 +136,13 @@ Selecione o primeiro nó, **Ingest received**.
 
 ### 2. Abrir as definições
 
-Selecione a roda dentada **Configure** acima do nó selecionado.
+Selecione a roda dentada **Configurar** acima do nó selecionado.
 
 ![Configure abre as definições do nó selecionado.](workflows-guide-configure.png)
 
 ### 3. Gerar um novo segredo
 
-Em **Secret**, selecione **Replace secret**. Um valor ainda não guardado oferece **Regenerate**.
+Em **Segredo**, selecione **Substituir segredo**. Um valor ainda não guardado oferece **Gerar novo**.
 
 ![Replace secret gera um valor que tem de copiar antes de guardar.](workflows-guide-replace-secret.png)
 
@@ -154,7 +154,7 @@ Copie o segredo e guarde-o com as credenciais do emissor. URL e Header mostram o
 
 ### 5. Guardar o workflow
 
-Selecione **Save** na barra de ferramentas.
+Selecione **Guardar** na barra de ferramentas.
 
 ![Save guarda o workflow e o novo segredo.](workflows-guide-save.png)
 
@@ -174,7 +174,7 @@ Faça esta tarefa depois de um emissor enviar dados. Também pode consultar exec
 
 ### 1. Abrir History
 
-No quadro do workflow, selecione **History**.
+No quadro do workflow, selecione **Histórico**.
 
 ![History lista execuções reais e recibos webhook aceites.](workflows-guide-history.png)
 
@@ -186,7 +186,7 @@ Em **Runs**, selecione a linha correspondente à origem e à hora pretendidas.
 
 ### 3. Ler o resultado
 
-Verifique Completed ou Failed e depois o estado de cada nó. As imagens vêm de uma instalação criada antes de Map to FHIR. Aí, Form Validate é ignorado porque o ramo FHIR tratou o Bundle. Numa instalação nova, o Bundle passa antes por **Map to FHIR**. Completed quer dizer que nenhum passo falhou. Um passo que não correu aparece como skipped. Completed não quer dizer que cada linha foi guardada. Quando Map to FHIR reteve linhas, a linha da execução mostra um número como **3 retidas** ao lado de Completed, e o cabeçalho da execução mostra quantas linhas foram mapeadas e retidas, e quantos registos foram guardados. As linhas retidas dentro de um ciclo também contam, mesmo quando uma passagem seguinte do ciclo falha. Um passo ignorado mostra o seu nome.
+Verifique Completed ou Failed e depois o estado de cada nó. As imagens vêm de uma instalação criada antes de Map to FHIR. Aí, Form Validate é ignorado porque o ramo FHIR tratou o Bundle. Numa instalação nova, o Bundle passa antes por **Mapear para FHIR**. Completed quer dizer que nenhum passo falhou. Um passo que não correu aparece como skipped. Completed não quer dizer que cada linha foi guardada. Quando Map to FHIR reteve linhas, a linha da execução mostra um número como **3 retidas** ao lado de Completed, e o cabeçalho da execução mostra quantas linhas foram mapeadas e retidas, e quantos registos foram guardados. As linhas retidas dentro de um ciclo também contam, mesmo quando uma passagem seguinte do ciclo falha. Um passo ignorado mostra o seu nome.
 
 ![A execução concluída mostra o ramo que tratou este Bundle.](workflows-guide-run-result.png)
 
@@ -198,7 +198,7 @@ Selecione uma linha de nó para consultar os dados recebidos e produzidos. O exe
 
 ### 5. Inspecionar a saída
 
-Selecione **Output**. Use **Result** ou **Logs** para os outros detalhes registados. Um nó de armazenamento bem-sucedido não prova que um destinatário seguinte leu os dados.
+Selecione **Saída**. Use **Resultado** ou **Registos** para os outros detalhes registados. Um nó de armazenamento bem-sucedido não prova que um destinatário seguinte leu os dados.
 
 ![Output contém os dados transmitidos pelo nó selecionado.](workflows-guide-run-output.png)
 
@@ -216,19 +216,19 @@ Use este pequeno workflow de leitura para aprender o quadro. Conta os pedidos j�
 
 ### 1. Abrir Workflow actions
 
-Volte à lista Workflows e abra os pontos **Workflow actions**.
+Volte à lista Workflows e abra os pontos **Ações dos fluxos**.
 
 ![Abra Workflow actions para criar ou importar.](workflows-guide-list-actions.png)
 
 ### 2. Escolher New
 
-Selecione **New**.
+Selecione **Novo**.
 
 ![New abre um quadro vazio.](workflows-guide-new.png)
 
 ### 3. Dar nome ao workflow
 
-Defina **Workflow name** com um nome útil. O exemplo usa `Warehouse row count`.
+Defina **Nome do fluxo** com um nome útil. O exemplo usa `Warehouse row count`.
 
 ![Dê nome ao workflow antes de guardar.](workflows-guide-name.png)
 
@@ -240,7 +240,7 @@ Em Node library, pesquise `Manual Trigger`.
 
 ### 5. Adicionar o acionador
 
-Arraste **Manual Trigger** para uma parte vazia do quadro.
+Arraste **Acionador manual** para uma parte vazia do quadro.
 
 ![Arraste Manual Trigger para o quadro.](workflows-guide-manual-card.png)
 
@@ -262,31 +262,31 @@ Continue com os dois nós ligados. Esta consulta de leitura conta os pedidos já
 
 ### 1. Introduzir a consulta
 
-Selecione SQL Query e a roda Configure. Em **SQL (SELECT only)**, introduza `SELECT COUNT(*) AS requests FROM lab_requests`. Esta consulta lê o esquema de relatórios.
+Selecione SQL Query e a roda Configure. Em **SQL (apenas SELECT)**, introduza `SELECT COUNT(*) AS requests FROM lab_requests`. Esta consulta lê o esquema de relatórios.
 
 ![Use uma consulta de leitura sobre o esquema de relatórios.](workflows-guide-sql.png)
 
 ### 2. Guardar a definição
 
-Selecione **Save**.
+Selecione **Guardar**.
 
 ![Save cria o workflow com nome.](workflows-guide-save-new.png)
 
 ### 3. Preparar a execução
 
-Selecione **Run**. O acionador manual espera pela próxima ação.
+Selecione **Executar**. O acionador manual espera pela próxima ação.
 
 ![Run prepara o acionador manual.](workflows-guide-run.png)
 
 ### 4. Iniciar o acionador
 
-Selecione o botão de reprodução **Click to run** em Manual Trigger.
+Selecione o botão de reprodução **Clique para executar** em Manual Trigger.
 
 ![Selecione o botão de reprodução no acionador manual para iniciar a execução.](workflows-guide-fire-trigger.png)
 
 ### 5. Ler a contagem
 
-Depois de aparecer Completed, abra SQL Query e selecione **Output**. Leia o valor `requests`. A contagem pode diferir da imagem.
+Depois de aparecer Completed, abra SQL Query e selecione **Saída**. Leia o valor `requests`. A contagem pode diferir da imagem.
 
 ![A saída contém a contagem atual de pedidos, que pode ser zero.](workflows-guide-sql-output.png)
 
@@ -306,7 +306,7 @@ Volte à lista e abra os pontos da linha do workflow.
 
 ### 2. Escolher Export
 
-Selecione **Export**. O navegador descarrega um ficheiro `.workflow.json`. O menu de ações da lista oferece Import para este formato.
+Selecione **Exportar**. O navegador descarrega um ficheiro `.workflow.json`. O menu de ações da lista oferece Import para este formato.
 
 ![Export descarrega a definição do workflow em JSON.](workflows-guide-export.png)
 
@@ -324,13 +324,13 @@ Abra os pontos junto ao workflow que pretende copiar.
 
 ### 2. Escolher Duplicate
 
-Selecione **Duplicate**. Uma nova linha termina em **(copy)**. Abra-a antes de alterar.
+Selecione **Duplicar**. Uma nova linha termina em **(copy)**. Abra-a antes de alterar.
 
-A cópia começa **Disabled**, com um novo segredo de webhook, por isso nunca recebe as mensagens do original. Para a usar, mude o caminho do webhook e guarde, depois abra os pontos ao lado na lista e selecione **Enable**. Guardar mantém um workflow ativo ou inativo como estava. **Disable**, no mesmo menu, desativa-o. Dois workflows ativos não podem partilhar um caminho de webhook: ativar ou guardar o segundo é recusado, e a mensagem nomeia o primeiro.
+A cópia começa **Desativado**, com um novo segredo de webhook, por isso nunca recebe as mensagens do original. Para a usar, mude o caminho do webhook e guarde, depois abra os pontos ao lado na lista e selecione **Ativar**. Guardar mantém um workflow ativo ou inativo como estava. **Desativar**, no mesmo menu, desativa-o. Dois workflows ativos não podem partilhar um caminho de webhook: ativar ou guardar o segundo é recusado, e a mensagem nomeia o primeiro.
 
 ![Duplicate cria uma cópia separada do workflow.](workflows-guide-duplicate.png)
 
-**Resultado esperado:** o original e a cópia aparecem separadamente. A cópia mostra **Disabled**.
+**Resultado esperado:** o original e a cópia aparecem separadamente. A cópia mostra **Desativado**.
 
 ![A cópia separada tem a sua própria linha.](workflows-guide-duplicate-result.png)
 
@@ -340,13 +340,13 @@ Faça esta tarefa apenas quando já não precisa da definição. Delete remove p
 
 ### 1. Escolher Delete
 
-Abra os pontos da linha do workflow personalizado e selecione **Delete**.
+Abra os pontos da linha do workflow personalizado e selecione **Eliminar**.
 
 ![Delete está disponível para workflows personalizados.](workflows-guide-delete.png)
 
 ### 2. Confirmar o workflow com nome
 
-Leia o nome na confirmação. Selecione **Delete** apenas para a definição que quer remover.
+Leia o nome na confirmação. Selecione **Eliminar** apenas para a definição que quer remover.
 
 ![Confirme apenas a cópia de workflow personalizado que pretende remover.](workflows-guide-delete-confirm.png)
 
@@ -366,13 +366,13 @@ Abra os pontos acima da lista de workflows.
 
 ### 2. Escolher Import e um ficheiro
 
-Selecione **Import** e escolha o ficheiro `.workflow.json` exportado no seletor de ficheiros.
+Selecione **Importar** e escolha o ficheiro `.workflow.json` exportado no seletor de ficheiros.
 
 Há exemplos para importar em [examples/workflows](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/workflows).
 
 ![Import lê uma definição anteriormente exportada.](workflows-guide-import.png)
 
-Uma importação não traz os segredos guardados nesta instalação, porque cada um pertence ao workflow de origem. Se o ficheiro tinha algum, o workflow é importado **Disabled** e uma mensagem indica o que ficou de fora: um segredo de webhook, cabeçalhos de autenticação HTTP, ou ambos. Abra o workflow, defina-os de novo (um segredo de webhook como em Definir o segredo webhook de Ingest), guarde e depois escolha **Enable** no seu menu.
+Uma importação não traz os segredos guardados nesta instalação, porque cada um pertence ao workflow de origem. Se o ficheiro tinha algum, o workflow é importado **Desativado** e uma mensagem indica o que ficou de fora: um segredo de webhook, cabeçalhos de autenticação HTTP, ou ambos. Abra o workflow, defina-os de novo (um segredo de webhook como em Definir o segredo webhook de Ingest), guarde e depois escolha **Ativar** no seu menu.
 
 **Resultado esperado:** o workflow personalizado importado aparece na lista. Import não o executa.
 
@@ -384,7 +384,7 @@ Use a lista de workflows no telemóvel. Crie e configure os workflows do quadro 
 
 ### 1. Pesquisar na lista
 
-Use **Search workflows** para encontrar a definição guardada.
+Use **Pesquisar fluxos** para encontrar a definição guardada.
 
 ![Pesquise workflows no telemóvel.](workflows-guide-phone-search.png)
 
@@ -412,7 +412,7 @@ Para enviar FHIR em XML, use `Content-Type: application/fhir+xml` e envie o fich
 
 Uma resposta concluída contém `ok`, `runId` e `correlationId`. Uma resposta 202 significa aceite, com identificador do pedido e URL de consulta. Siga esse URL com o token atual. Respeite Retry-After. Reutilize a mesma chave de idempotência e uma entrada idêntica para repetir. Entrada diferente com a mesma chave devolve 409.
 
-Numa instalação nova, o **Ingest** guarda as partes de uma mensagem que consegue mapear e retém o resto. As partes retidas não são guardadas. Seguem para o passo **Log held** com o seu motivo. O webhook responde na mesma HTTP 200, e acrescenta `held`, `heldReasons` e uma `message` que diz quantas foram retidas. Um envio de formulário com uma parte retida é recusado, com os motivos. History mostra cada motivo no nó **Map to FHIR**.
+Numa instalação nova, o **Ingest** guarda as partes de uma mensagem que consegue mapear e retém o resto. As partes retidas não são guardadas. Seguem para o passo **Log held** com o seu motivo. O webhook responde na mesma HTTP 200, e acrescenta `held`, `heldReasons` e uma `message` que diz quantas foram retidas. Um envio de formulário com uma parte retida é recusado, com os motivos. History mostra cada motivo no nó **Mapear para FHIR**.
 
 ## Ficheiros fictícios opcionais de prática
 
@@ -449,7 +449,7 @@ Para experimentar os mapeamentos guardados de um nó Map to FHIR num ficheiro, e
 ./openldr workflows map-test wf-ingest map-1 data/your-rows.csv
 ```
 
-Para ativar ou desativar um workflow pela linha de comandos, execute `workflows enable` ou `workflows disable` com o seu id. Só isso muda, como com **Enable** e **Disable** na lista. A ativação é recusada quando outro workflow ativo usa o seu caminho de webhook. Um webhook e um agendamento seguem de imediato. Reinicie o servidor para que os ouvintes, a ingestão e os gatilhos de eventos sigam.
+Para ativar ou desativar um workflow pela linha de comandos, execute `workflows enable` ou `workflows disable` com o seu id. Só isso muda, como com **Ativar** e **Desativar** na lista. A ativação é recusada quando outro workflow ativo usa o seu caminho de webhook. Um webhook e um agendamento seguem de imediato. Reinicie o servidor para que os ouvintes, a ingestão e os gatilhos de eventos sigam.
 
 ```shell
 ./openldr workflows disable WORKFLOW_ID
@@ -466,7 +466,7 @@ Para listar, exportar, importar, copiar, apagar, repor ou executar workflows a p
 
 ## Restaurar um workflow fornecido
 
-Os workflows de sistema oferecem **Reset to default** em vez de Delete. Repor descarta o grafo personalizado e exige confirmação. Exporte primeiro a definição atual se precisar de a guardar.
+Os workflows de sistema oferecem **Repor a predefinição** em vez de Delete. Repor descarta o grafo personalizado e exige confirmação. Exporte primeiro a definição atual se precisar de a guardar.
 
 A reposição normalmente mantém o segredo webhook existente. Se o aviso indicar que não foi possível mantê-lo, defina um novo segredo e atualize todos os emissores. Este guia não repôs um workflow operacional.
 

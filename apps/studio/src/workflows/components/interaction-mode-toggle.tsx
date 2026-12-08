@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 ﻿import { Hand, MousePointer2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useWorkflowStore } from '../hooks/use-workflow-store';
@@ -10,6 +11,7 @@ import { useWorkflowStore } from '../hooks/use-workflow-store';
  * working, so users can also grab multiple nodes without switching modes.
  */
 export function InteractionModeToggle() {
+  const { t } = useTranslation();
   const mode = useWorkflowStore((s) => s.interactionMode);
   const setMode = useWorkflowStore((s) => s.setInteractionMode);
 
@@ -18,14 +20,14 @@ export function InteractionModeToggle() {
       <ModeButton
         active={mode === 'pan'}
         onClick={() => setMode('pan')}
-        title="Pan (drag to move canvas)"
+        title={t('workflows.canvas.pan')}
       >
         <Hand className="h-3.5 w-3.5" />
       </ModeButton>
       <ModeButton
         active={mode === 'select'}
         onClick={() => setMode('select')}
-        title="Select (drag to box-select nodes)"
+        title={t('workflows.canvas.select')}
       >
         <MousePointer2 className="h-3.5 w-3.5" />
       </ModeButton>

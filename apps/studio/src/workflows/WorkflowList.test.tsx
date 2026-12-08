@@ -59,7 +59,7 @@ describe('WorkflowList', () => {
     const sent = vi.mocked(api.createWorkflow).mock.calls[0]![0] as { definition: { nodes: Array<{ data: Record<string, unknown> }> } };
     expect(sent.definition.nodes[0]!.data).toEqual({ path: 'orders' });
     expect((sent as { enabled?: boolean }).enabled).toBe(false);
-    expect(toast.warning).toHaveBeenCalledWith('Imported Orders disabled, without its webhook secret. Set them again, then enable it.');
+    expect(toast.warning).toHaveBeenCalledWith('Imported Orders disabled, without its webhook secret. Set it again, then enable it.');
   });
 
   it('names HTTP auth headers, not a webhook secret, when only those were left out', async () => {

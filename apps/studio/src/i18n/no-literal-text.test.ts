@@ -60,19 +60,6 @@ const NOT_YET: string[] = [
   'reports/ReportLibrary.tsx',
   'shell/ErrorBoundary.tsx',
   'shell/NotificationToaster.tsx',
-  'workflows/components/edge-types/custom-edge.tsx',
-  'workflows/components/interaction-mode-toggle.tsx',
-  'workflows/components/node-types/base-node.tsx',
-  'workflows/components/node-types/condition-node.tsx',
-  'workflows/components/node-types/loop-node.tsx',
-  'workflows/components/panels/datasets-drawer.tsx',
-  'workflows/components/panels/execution-panel.tsx',
-  'workflows/components/panels/node-config-panel.tsx',
-  'workflows/components/panels/run-history-drawer.tsx',
-  'workflows/components/panels/toolbar.tsx',
-  'workflows/components/sidebar.tsx',
-  'workflows/page.tsx',
-  'workflows/WorkflowList.tsx',
 ];
 
 const TEXT_NODE = /(?<![=-])>\s*([A-Z][a-z][^<>{}]*?)\s*<\//g;

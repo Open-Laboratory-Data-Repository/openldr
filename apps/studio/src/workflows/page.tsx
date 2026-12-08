@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useParams, Link } from 'react-router-dom';
@@ -17,6 +18,7 @@ import { fetchWorkflow } from '@/api';
 import type { WorkflowNode, WorkflowEdge } from './lib/types';
 
 export function Workflows() {
+  const { t } = useTranslation();
   const configNodeId = useWorkflowStore((s) => s.configNodeId);
   const workflowId = useWorkflowStore((s) => s.workflowId);
   const { save, execute, fireTrigger, saving, executing, lastExecution } = useWorkflowApi();
@@ -67,7 +69,7 @@ export function Workflows() {
   }, [isProtected, save]);
 
   return (
-    <AppShell title="Workflows" fullBleed>
+    <AppShell title={t('workflows.list.title')} fullBleed>
       <ReactFlowProvider>
       <SaveRequestContext.Provider value={requestSave}>
         <div className="flex h-full flex-col">
@@ -104,7 +106,7 @@ export function Workflows() {
         <ConfirmDialog
           open={pendingProtectedSave !== null}
           onOpenChange={(o) => { if (!o) setPendingProtectedSave(null); }}
-          title="Save changes to a system workflow?"
+          title={t('workflows.list.saveSystemTitle')}
           description="Form capture and automated ingest both run through this workflow. If your changes break it, clerks will not be able to save data and incoming data will stop being stored. You can restore the default from the workflow list."
           confirmLabel="Save anyway"
           onConfirm={() => { const opts = pendingProtectedSave ?? undefined; setPendingProtectedSave(null); void save(opts); }}

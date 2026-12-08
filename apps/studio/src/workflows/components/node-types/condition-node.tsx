@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { GitBranch, Filter, Shuffle } from 'lucide-react';
 import type { ConditionNodeData } from '../../lib/types';
 import { NodeShell } from './base-node';
 
 export function ConditionNode({ id, data, selected }: NodeProps) {
+  const { t } = useTranslation();
   const nodeData = data as unknown as ConditionNodeData;
   const templateId = (nodeData as Record<string, unknown>).templateId as string | undefined;
 
@@ -26,7 +28,7 @@ export function ConditionNode({ id, data, selected }: NodeProps) {
             position={Position.Right}
             id="true"
             className="!h-3.5 !w-3.5 !rounded-full !border-2 !border-background !bg-emerald-500 transition-all hover:!h-4 hover:!w-4"
-            title="Pass"
+            title={t('workflows.canvas.pass')}
           />
         }
       />
@@ -96,7 +98,7 @@ export function ConditionNode({ id, data, selected }: NodeProps) {
             id="true"
             style={{ top: '30%' }}
             className="!h-3.5 !w-3.5 !rounded-full !border-2 !border-background !bg-emerald-500 transition-all hover:!h-4 hover:!w-4"
-            title="True"
+            title={t('workflows.canvas.true')}
           />
           <Handle
             type="source"
@@ -104,7 +106,7 @@ export function ConditionNode({ id, data, selected }: NodeProps) {
             id="false"
             style={{ top: '70%' }}
             className="!h-3.5 !w-3.5 !rounded-full !border-2 !border-background !bg-rose-500 transition-all hover:!h-4 hover:!w-4"
-            title="False"
+            title={t('workflows.canvas.false')}
           />
         </>
       }

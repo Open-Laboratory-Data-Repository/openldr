@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 ﻿import { type ReactNode } from 'react';
 import { Handle, Position, NodeToolbar } from '@xyflow/react';
 import { Loader2, Play, Settings, Trash2, type LucideIcon } from 'lucide-react';
@@ -110,6 +111,7 @@ export function NodeShell({
   extraHandles,
   children,
 }: NodeShellProps) {
+  const { t } = useTranslation();
   const tokens = VARIANT_TOKENS[variant];
   const removeNode = useWorkflowStore((s) => s.removeNode);
   const setConfigNode = useWorkflowStore((s) => s.setConfigNode);
@@ -126,8 +128,8 @@ export function NodeShell({
           variant="ghost"
           size="icon"
           onClick={() => setConfigNode(id)}
-          aria-label="Configure"
-          title="Configure"
+          aria-label={t('workflows.canvas.configure')}
+          title={t('workflows.canvas.configure')}
           className="h-7 w-7 shadow-md"
         >
           <Settings className="h-3.5 w-3.5" />
@@ -137,8 +139,8 @@ export function NodeShell({
           variant="ghost"
           size="icon"
           onClick={() => removeNode(id)}
-          aria-label="Delete"
-          title="Delete"
+          aria-label={t('common.delete')}
+          title={t('common.delete')}
           className="h-7 w-7 shadow-md"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -166,7 +168,7 @@ export function NodeShell({
           {runStatus === 'waiting' && (
             <div
               className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-violet-500 text-white shadow"
-              title="Click to run"
+              title={t('workflows.canvas.clickToRun')}
             >
               <Play className="h-2.5 w-2.5 fill-current" />
             </div>
