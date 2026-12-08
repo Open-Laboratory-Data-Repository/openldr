@@ -6,6 +6,108 @@
       "version": "v0.1.21",
       "entries": [
         {
+          "hash": "610fd62f8",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate the widget editor's phone tabs, step buttons and filter names"
+        },
+        {
+          "hash": "4e32fc2ba",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate text written beside expressions, and parse JSX in the guard"
+        },
+        {
+          "hash": "a3f61870b",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate the last typed-in English and empty the guard's list"
+        },
+        {
+          "hash": "4a2e349e2",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate dashboards, Audit, Users, Docs and Form capture into French and Portuguese"
+        },
+        {
+          "hash": "b2194a341",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate Workflows into French and Portuguese"
+        },
+        {
+          "hash": "818657023",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate Terminology into French and Portuguese"
+        },
+        {
+          "hash": "dc3abc2d3",
+          "type": "fix",
+          "scope": "danger",
+          "title": "The key loader waits for a running factory reset"
+        },
+        {
+          "hash": "2b919f00d",
+          "type": "fix",
+          "scope": "danger",
+          "title": "Recover a held key on start, and run one factory reset at a time"
+        },
+        {
+          "hash": "8562ad1f5",
+          "type": "fix",
+          "scope": "forms",
+          "title": "Refuse a malformed Questionnaire as a file in Studio and the CLI"
+        },
+        {
+          "hash": "fa32578e6",
+          "type": "fix",
+          "scope": "danger",
+          "title": "Factory reset holds the kept settings in a table while it rebuilds"
+        },
+        {
+          "hash": "4f350d745",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Stop the sync settings listener before the sync runtime on close"
+        },
+        {
+          "hash": "8d4e3f405",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Restart hint only for a refused session for this server"
+        },
+        {
+          "hash": "49f39b09d",
+          "type": "fix",
+          "scope": "forms",
+          "title": "Import a form from the Questionnaire file that Export saves"
+        },
+        {
+          "hash": "877b61237",
+          "type": "fix",
+          "scope": "forms",
+          "title": "The entries list shows answers that hold several values"
+        },
+        {
+          "hash": "c15a4158f",
+          "type": "fix",
+          "scope": "settings",
+          "title": "Factory reset rebuilds reference data from the migrations"
+        },
+        {
+          "hash": "a2a4e4171",
+          "type": "fix",
+          "scope": "sync",
+          "title": "A sync setting saved from the CLI reaches the running server"
+        },
+        {
+          "hash": "bcb85e8d7",
+          "type": "fix",
+          "scope": "cli",
+          "title": "The MCP server says to restart the AI app when its sign-in was replaced"
+        },
+        {
           "hash": "d137849bb",
           "type": "fix",
           "scope": "cli-run",
