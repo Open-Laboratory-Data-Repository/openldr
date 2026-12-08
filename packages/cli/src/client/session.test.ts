@@ -18,6 +18,7 @@ vi.mock('@openldr/config', async (orig) => ({
 import { buildClientProgram } from '../program';
 import { listCommands } from '../command-list';
 import { CredentialError, findCredential } from './credentials';
+import { MCP_SESSION_STALE } from './request';
 import { REQUEST_TIMEOUT_MS } from './request';
 import { runLogin, runLogout, runWhoami, sessionFilePath, type LoginIo } from './session';
 
@@ -673,6 +674,23 @@ describe('the Docker wrapper: login --session-out and OPENLDR_SESSION', () => {
     expect(await runWhoami({ url: app.url, json: false }, w.io)).toBe(1);
     expect(w.err()).toBe('Sign in first: openldr login, or set OPENLDR_KEY.\n');
     expect(await readFile(file, 'utf8')).toBe(before);
+  });
+
+  it('under the MCP server, a refused handed-in session says to restart the AI app, without quoting it', async () => {
+    const app = await startApp();
+    app.live.add(COOKIE_B);
+    const viaMcp = { ...env(), OPENLDR_SESSION: handed(app.url, COOKIE_B), OPENLDR_VIA_MCP: '1' };
+    expect((await findCredential(viaMcp, app.url, place())).kind).toBe('session');
+    // The person signed in again on the host: the copy this server was handed is refused.
+    app.live.clear();
+    const e = await findCredential(viaMcp, app.url, place()).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(CredentialError);
+    expect((e as Error).message).toBe(MCP_SESSION_STALE);
+    expect((e as Error).message).not.toContain(COOKIE_B);
+    const w = makeIo({ env: viaMcp });
+    expect(await runWhoami({ url: app.url, json: false }, w.io)).toBe(1);
+    expect(w.err()).toContain(MCP_SESSION_STALE);
+    expect(w.err()).not.toContain(COOKIE_B);
   });
 
   it('an empty OPENLDR_SESSION is no session, and the file is still not read', async () => {

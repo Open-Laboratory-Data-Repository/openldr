@@ -56,8 +56,8 @@ describe('openldr mcp on the laptop', () => {
 
 describe('runChild', () => {
   it('child gets no stdin and the command words after the entry', async () => {
-    const seen: { file: string; args: readonly string[]; opts: { stdio: unknown } }[] = [];
-    const fake = ((file: string, args: readonly string[], opts: { stdio: unknown }) => {
+    const seen: { file: string; args: readonly string[]; opts: { stdio: unknown; env?: NodeJS.ProcessEnv } }[] = [];
+    const fake = ((file: string, args: readonly string[], opts: { stdio: unknown; env?: NodeJS.ProcessEnv }) => {
       seen.push({ file, args, opts });
       const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() });
       setImmediate(() => {
@@ -72,6 +72,9 @@ describe('runChild', () => {
     expect(seen[0]!.file).toBe(process.execPath);
     expect(seen[0]!.args).toEqual(['--flag', '/x/openldr.js', 'user', 'list', '--json']);
     expect(seen[0]!.opts.stdio).toEqual(['ignore', 'pipe', 'pipe']);
+    // The child knows it runs for the MCP server, and keeps the rest of this process's variables.
+    expect(seen[0]!.opts.env?.OPENLDR_VIA_MCP).toBe('1');
+    expect(seen[0]!.opts.env?.PATH).toBe(process.env.PATH);
   });
 
   it('keeps a character split across two chunks whole', async () => {

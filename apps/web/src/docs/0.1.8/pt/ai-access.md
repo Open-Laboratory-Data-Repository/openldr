@@ -32,7 +32,7 @@ Uma saída com mais de 200 000 caracteres é cortada, e o resultado diz isso.
 - **Comandos de recuperação.** `db reset`, `auth setup-code`, `user reset-password` e os outros comandos de recuperação não são oferecidos. Dispensam o início de sessão, por isso corre-os à mão no servidor.
 - **Comandos destrutivos sem pedir.** Um comando destrutivo, que apaga dados, os substitui sem volta, ou corta um acesso, é recusado a não ser que a chamada diga `confirm: true`. Diga claramente à IA quando quer essa alteração.
 - **Comandos além da sua conta.** Um comando que a conta não pode correr responde `This account lacks the capability <name>.`, tal como no terminal.
-- **Iniciar ou terminar sessão.** `login` e `logout` não são oferecidos. A IA usa a sessão que já existe.
+- **Iniciar ou terminar sessão.** `login` e `logout` não são oferecidos. A IA usa a sessão que já existe. Numa instalação de servidor, a IA usa a sessão que existia quando a aplicação de IA arrancou. Se voltar a iniciar sessão mais tarde, reinicie a aplicação de IA.
 
 ## Palavras-passe e chaves chegam à IA
 

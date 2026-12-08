@@ -32,7 +32,7 @@ Une sortie de plus de 200 000 caractères est coupée, et le résultat le dit.
 - **Les commandes de récupération.** `db reset`, `auth setup-code`, `user reset-password` et les autres commandes de récupération ne sont pas offertes. Elles se passent de connexion, donc vous les lancez à la main sur le serveur.
 - **Les commandes destructives sans le demander.** Une commande destructive, qui supprime des données, les écrase sans retour possible, ou coupe un accès, est refusée sauf si l'appel dit `confirm: true`. Dites clairement à l'IA quand vous voulez un tel changement.
 - **Les commandes au-delà de son compte.** Une commande que le compte ne peut pas lancer répond `This account lacks the capability <name>.`, comme au terminal.
-- **Se connecter ou se déconnecter.** `login` et `logout` ne sont pas offertes. L'IA utilise la connexion qui existe déjà.
+- **Se connecter ou se déconnecter.** `login` et `logout` ne sont pas offertes. L'IA utilise la connexion qui existe déjà. Sur une installation serveur, l'IA prend cette connexion au démarrage de votre application d'IA. Si vous vous reconnectez plus tard, redémarrez l'application d'IA.
 
 ## Les mots de passe et les clés arrivent à l'IA
 
