@@ -4,7 +4,7 @@ Un rôle regroupe des capacités, les permissions pour des actions précises. At
 
 Utilisez vos propres noms de rôles et besoins d'accès. Les images montrent un rôle temporaire Documentation reader dans une installation de test isolée. Aucune donnée d'entraînement n'est requise.
 
-Voir les rôles permet de consulter les rôles. Gérer les rôles permet de les créer, modifier, supprimer ou attribuer. Ouvrir Utilisateurs exige aussi Voir les utilisateurs. Créer ou modifier les identités exige Gérer les utilisateurs. Administrator est verrouillé. Les autres rôles système sont modifiables mais ne peuvent pas être supprimés.
+Voir les rôles permet de consulter les rôles. Gérer les rôles permet de les créer, modifier, supprimer ou attribuer. Ouvrir Utilisateurs exige aussi Voir les utilisateurs. Créer ou modifier les identités exige Gérer les utilisateurs. Administrateur est verrouillé. Les autres rôles système sont modifiables mais ne peuvent pas être supprimés.
 
 Pour l'installation et la CLI, lisez [Commencer ici](/docs/start-here). Ce guide couvre la page Rôles.
 
@@ -30,9 +30,9 @@ Sélectionnez la ligne d'un rôle. Lisez son nom, sa description et les capacit�
 
 ### 3. Vérifier le verrouillage
 
-Le rôle intégré Administrator affiche un avertissement et des champs en lecture seule. Sélectionnez **Fermer** en haut à droite après consultation.
+Le rôle intégré Administrateur affiche un avertissement et des champs en lecture seule. Sélectionnez **Fermer** en haut à droite après consultation.
 
-![Administrator est verrouillé. Ses capacités ne peuvent pas être modifiées.](roles-guide-locked-role.png)
+![Administrateur est verrouillé. Ses capacités ne peuvent pas être modifiées.](roles-guide-locked-role.png)
 
 **Résultat attendu :** lire un rôle ne modifie pas ses permissions.
 
@@ -148,7 +148,7 @@ Faites-le après l'installation d'un plugin qui ajoute ses propres permissions. 
 
 **Résultat attendu :** les personnes qui ont ce rôle peuvent lancer les actions du plugin qui demandent ces permissions. Si le plugin ne montre sa page qu'à certaines permissions, elles la voient maintenant dans le menu principal.
 
-Administrator reçoit toutes les permissions d'un plugin à son installation. Les autres rôles n'en reçoivent aucune tant que vous ne les activez pas.
+Administrateur reçoit toutes les permissions d'un plugin à son installation. Les autres rôles n'en reçoivent aucune tant que vous ne les activez pas.
 
 ## Supprimer un rôle personnalisé
 
@@ -194,7 +194,7 @@ Dans une installation de test, créez le rôle `Documentation reader`. Sélectio
 
 ## Avant de modifier les accès
 
-Administrator est verrouillé. Les autres rôles système sont modifiables mais ne peuvent pas être supprimés. Un slug enregistré ne peut pas changer.
+Administrateur est verrouillé. Les autres rôles système sont modifiables mais ne peuvent pas être supprimés. Un slug enregistré ne peut pas changer.
 
 Un rôle personnalisé créé avec le slug d'un rôle système, comme `lab_technician`, bloque ce rôle système. CE ne crée pas le rôle système tant que le slug est pris. `openldr roles doctor` signale ce rôle comme BLOCKED et se termine avec le code 1. Déplacez ses personnes vers un autre rôle et supprimez-le. Le démarrage suivant crée le rôle système.
 
@@ -204,11 +204,11 @@ Créer un rôle ne l'attribue à personne. Les attributions se gèrent dans Util
 
 Les permissions d'un plugin restent sur les rôles qui les ont quand le plugin est désactivé ou retiré. Son groupe quitte la page Rôles, et les permissions n'ouvrent plus rien. Enregistrer le rôle les garde. Quand le plugin est réinstallé, son groupe revient avec les mêmes interrupteurs activés. Pour retirer une permission, désactivez-la pendant que le plugin est installé. `openldr roles doctor` liste comme conservées les permissions laissées par un plugin retiré.
 
-**Trouver un patient** (`patients.find`), c'est-à-dire trouver un patient, est dans le groupe **Patients**. Elle permet à une page de plugin de trouver un patient dans les établissements de la personne, par un identifiant exact, ou par son nom avec la date de naissance complète. Elle n'ouvre pas l'index des patients. Une personne dont les données sont limitées à certains lieux la garde, et perd **Voir l’index des patients** (`patients.view`). Parmi les rôles système, seul Administrator l'a.
+**Trouver un patient** (`patients.find`), c'est-à-dire trouver un patient, est dans le groupe **Patients**. Elle permet à une page de plugin de trouver un patient dans les établissements de la personne, par un identifiant exact, ou par son nom avec la date de naissance complète. Elle n'ouvre pas l'index des patients. Une personne dont les données sont limitées à certains lieux la garde, et perd **Voir l’index des patients** (`patients.view`). Parmi les rôles système, seul Administrateur l'a.
 
 ## Dépannage
 
-**Le rôle est en lecture seule.** Vérifiez s'il s'agit du rôle Administrator verrouillé et si votre compte possède Gérer les rôles.
+**Le rôle est en lecture seule.** Vérifiez s'il s'agit du rôle Administrateur verrouillé et si votre compte possède Gérer les rôles.
 
 **Un nouveau rôle ne change aucun accès.** Créer le rôle enregistre seulement ses permissions. Utilisez Utilisateurs pour l'attribuer à la personne voulue.
 

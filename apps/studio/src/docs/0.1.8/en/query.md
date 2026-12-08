@@ -523,13 +523,13 @@ A query that breaks one of these rules is refused before it reaches the database
 
 ## Choose parameter types
 
-Text accepts a value read as `{{ param.variableId }}`. Select asks for one value from Options SQL. Its first returned column supplies the choices. Date range supplies `{{ param.from }}` and `{{ param.to }}`.
+`text` accepts a value read as `{{ param.variableId }}`. `select` asks for one value from Options SQL. Its first returned column supplies the choices. `daterange` supplies `{{ param.from }}` and `{{ param.to }}`.
 
 Choose a unique nonempty Variable ID for each parameter. The parameter row dots can move it up or down or remove it. Removing a parameter still referenced by SQL causes an unbound-parameter error.
 
 A blank optional value becomes an empty string. SQL must explicitly handle that empty value when it means no filter. Required does not invent a default. A report uses template parameters, so match its parameter key to the saved query definition.
 
-A saved query with a Date range parameter, such as `period`, can also run in Reports. Add a Date range template parameter in Report Designer. Reports supplies the selected dates to the query. Existing queries with Text parameters named `from` and `to` remain supported.
+A saved query with a `daterange` parameter, such as `period`, can also run in Reports. Add a Date range template parameter in Report Designer. Reports supplies the selected dates to the query. Existing queries with `text` parameters named `from` and `to` remain supported.
 
 ## Remove or regroup definitions
 
@@ -572,7 +572,7 @@ For a practice dataset, follow the optional count workflow in [Scheduled reports
 
 **An unbound parameter is reported.** Match every SQL parameter to a configured definition. Date ranges use the from and to values.
 
-**A Select list is empty.** Run its Options SQL in a separate tab. It may legitimately return no rows.
+**A `select` list is empty.** Run its Options SQL in a separate tab. It may legitimately return no rows.
 
 **A name already exists.** Choose another name. The naming sheet preserves the draft after a rejected duplicate name.
 

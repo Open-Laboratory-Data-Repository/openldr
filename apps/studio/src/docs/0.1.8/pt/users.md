@@ -50,7 +50,7 @@ Se introduziu uma palavra-passe, repita-a em **Confirmar palavra-passe**.
 
 Selecione o papel que permite as ações necessárias à pessoa. As novas contas usam **Técnico de laboratório** por predefinição.
 
-![Escolha o papel adequado. O exemplo usa Lab Technician.](users-guide-choose-role.png)
+![Escolha o papel adequado. O exemplo usa Técnico de laboratório.](users-guide-choose-role.png)
 
 ### 7. Completar o perfil
 

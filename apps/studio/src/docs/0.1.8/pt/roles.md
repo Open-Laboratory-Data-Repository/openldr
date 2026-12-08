@@ -4,7 +4,7 @@ Uma função agrupa capacidades, as permissões para ações específicas. Atrib
 
 Use os seus próprios nomes de funções e requisitos de acesso. As imagens mostram uma função temporária Documentation reader numa instalação de teste isolada. Não precisa de dados de prática.
 
-Precisa de Ver funções para consultar funções e de Gerir funções para criar, alterar, eliminar ou atribuir funções. Abrir Utilizadores também exige Ver utilizadores. Criar ou editar identidades exige Gerir utilizadores. Administrator está bloqueado. As restantes funções do sistema podem ser editadas, mas não eliminadas.
+Precisa de Ver funções para consultar funções e de Gerir funções para criar, alterar, eliminar ou atribuir funções. Abrir Utilizadores também exige Ver utilizadores. Criar ou editar identidades exige Gerir utilizadores. Administrador está bloqueado. As restantes funções do sistema podem ser editadas, mas não eliminadas.
 
 Para a instalação e a CLI, leia [Começar aqui](/docs/start-here). Este guia cobre a página Funções.
 
@@ -30,9 +30,9 @@ Selecione a linha de uma função. Leia o nome, a descrição e as capacidades s
 
 ### 3. Verificar se está bloqueada
 
-A função integrada Administrator mostra um aviso e campos apenas de leitura. Selecione **Fechar** no canto superior direito quando terminar.
+A função integrada Administrador mostra um aviso e campos apenas de leitura. Selecione **Fechar** no canto superior direito quando terminar.
 
-![Administrator está bloqueado. As suas capacidades não podem ser alteradas.](roles-guide-locked-role.png)
+![Administrador está bloqueado. As suas capacidades não podem ser alteradas.](roles-guide-locked-role.png)
 
 **Resultado esperado:** consultar uma função não altera as permissões.
 
@@ -148,7 +148,7 @@ Faça isto depois de instalar um plugin que acrescenta as suas próprias permiss
 
 **Resultado esperado:** as pessoas com esta função podem executar as ações do plugin que pedem estas permissões. Se o plugin só mostra a sua página a algumas permissões, passam a vê-la no menu principal.
 
-Administrator recebe todas as permissões de um plugin quando o plugin é instalado. As outras funções não recebem nenhuma até as ativar.
+Administrador recebe todas as permissões de um plugin quando o plugin é instalado. As outras funções não recebem nenhuma até as ativar.
 
 ## Eliminar uma função personalizada
 
@@ -194,7 +194,7 @@ Numa instalação de teste, crie a função `Documentation reader`. Selecione ap
 
 ## Antes de alterar o acesso
 
-Administrator está bloqueado. As restantes funções do sistema podem ser editadas, mas não eliminadas. Não pode alterar um slug guardado.
+Administrador está bloqueado. As restantes funções do sistema podem ser editadas, mas não eliminadas. Não pode alterar um slug guardado.
 
 Uma função personalizada criada com o slug de uma função do sistema, como `lab_technician`, bloqueia essa função do sistema. O CE não cria a função do sistema enquanto o slug estiver ocupado. `openldr roles doctor` indica essa função como BLOCKED e termina com o código 1. Passe as suas pessoas para outra função e elimine-a. O arranque seguinte cria a função do sistema.
 
@@ -204,11 +204,11 @@ Criar uma função não a atribui a ninguém. As atribuições são geridas em U
 
 As permissões de um plugin ficam nas funções que as têm quando o plugin é desativado ou removido. O seu grupo sai da página Funções, e as permissões deixam de abrir o que quer que seja. Guardar a função mantém-nas. Quando o plugin volta a ser instalado, o seu grupo regressa com os mesmos interruptores ativos. Para retirar uma permissão, desative-a enquanto o plugin está instalado. `openldr roles doctor` lista como mantidas as permissões que um plugin removido deixou.
 
-**Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, está no grupo **Pacientes**. Permite a uma página de plugin encontrar um paciente nas unidades da própria pessoa, por um identificador exato, ou pelo nome com a data de nascimento completa. Não abre o índice de pacientes. Uma pessoa cujos dados estão limitados a alguns locais mantém-na, e perde **Ver o índice de pacientes** (`patients.view`). Entre as funções do sistema, só Administrator a tem.
+**Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, está no grupo **Pacientes**. Permite a uma página de plugin encontrar um paciente nas unidades da própria pessoa, por um identificador exato, ou pelo nome com a data de nascimento completa. Não abre o índice de pacientes. Uma pessoa cujos dados estão limitados a alguns locais mantém-na, e perde **Ver o índice de pacientes** (`patients.view`). Entre as funções do sistema, só Administrador a tem.
 
 ## Resolução de problemas
 
-**A função está apenas de leitura.** Confira se abriu a função bloqueada Administrator e se a sua conta tem Gerir funções.
+**A função está apenas de leitura.** Confira se abriu a função bloqueada Administrador e se a sua conta tem Gerir funções.
 
 **Uma nova função não altera o acesso de ninguém.** Criá-la apenas guarda as permissões. Use Utilizadores para atribuir a função à pessoa pretendida.
 

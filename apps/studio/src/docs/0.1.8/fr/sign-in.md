@@ -91,7 +91,7 @@ Une nouvelle installation n'a aucun compte. Tant que personne n'a créé le prem
 5. Dans **Mot de passe** et **Répéter le mot de passe**, tapez le mot de passe.
 6. Sélectionnez **Créer l'administrateur**.
 
-**Résultat attendu :** vous êtes connecté au nom du nouvel administrateur, avec le rôle **Administrator**, et le [Premier démarrage](/docs/first-run) s'ouvre. La page ne revient plus sur cette installation.
+**Résultat attendu :** vous êtes connecté au nom du nouvel administrateur, avec le rôle **Administrateur**, et le [Premier démarrage](/docs/first-run) s'ouvre. La page ne revient plus sur cette installation.
 
 Relancer la commande remplace le code précédent. Tant que le premier administrateur n'existe pas, `openldr doctor` affiche un avertissement sur sa ligne Sign-in. Voir [Vérifications d'installation](/docs/setup-checks).
 
@@ -99,7 +99,7 @@ Dans l'application OpenLDR, vous sautez les étapes 1 et 3. L'application saisit
 
 ## Ajouter une personne avec un mot de passe temporaire
 
-Il faut l'autorisation **Gérer les utilisateurs**. Le rôle Administrator l'a.
+Il faut l'autorisation **Gérer les utilisateurs**. Le rôle Administrateur l'a.
 
 1. Ouvrez **Utilisateurs** dans le menu principal.
 2. Ouvrez le menu à trois points en haut à droite et sélectionnez **Nouvel utilisateur**.
