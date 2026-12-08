@@ -74,7 +74,7 @@ Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de e
 1. Abra **Ações do mapeamento** e selecione **Guardar**.
 2. Feche o painel de mapeamento.
 3. Selecione **Guardar** na barra do workflow.
-4. Leia o aviso do workflow de sistema e selecione **Save anyway** para esta alteração pretendida.
+4. Leia o aviso do workflow de sistema e selecione **Guardar mesmo assim** para esta alteração pretendida.
 5. Envie novamente o mesmo comando curl.
 6. Abra **Histórico** e escolha a nova execução pela hora.
 7. Selecione **Persist store** para consultar a saída guardada.
@@ -86,7 +86,7 @@ Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de e
 1. Abra **Patients** no menu principal.
 2. Escreva `Docs Example` em **Search name or identifier**.
 3. Selecione o paciente e consulte **Identifiers** e **Requests** na ficha.
-4. Abra **Dashboard** no menu principal.
+4. Abra **Painel** no menu principal.
 5. Escolha **Lab Overview (Sample)** no seletor de dashboards, se estiver disponível.
 6. Selecione **Atualizar** e procure `DEMO-TEST` em **Recent Orders**.
 
@@ -160,7 +160,7 @@ Selecione **Guardar** na barra de ferramentas.
 
 ### 6. Confirmar a alteração do sistema
 
-Leia o aviso de workflow de sistema e selecione **Save anyway** quando pretender a alteração.
+Leia o aviso de workflow de sistema e selecione **Guardar mesmo assim** quando pretender a alteração.
 
 ![Os workflows de sistema exigem confirmação explícita Save anyway.](workflows-guide-confirm-save.png)
 

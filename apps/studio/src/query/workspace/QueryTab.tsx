@@ -148,7 +148,7 @@ export function QueryTab({ tab }: { tab: QueryTabModel }): JSX.Element {
             hasMore={result.hasMore}
             onPageChange={(p) => void execute(lastValues, p)}
             onPageSizeChange={(n) => { setPageSize(n); void execute(lastValues, 0, n); }}
-            leftSlot={<span className="text-muted-foreground">{result.rowCount} rows · {result.ms}ms</span>}
+            leftSlot={<span className="text-muted-foreground">{t('query.resultSummary', { count: result.rowCount, ms: result.ms })}</span>}
           />
         )}
       </div>

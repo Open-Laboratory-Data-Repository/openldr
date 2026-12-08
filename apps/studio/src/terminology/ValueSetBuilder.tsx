@@ -191,7 +191,7 @@ export function ValueSetBuilder({
     <div className="flex h-full flex-col gap-3 overflow-auto p-3">
       <div className="-mx-3 -mt-3 flex items-center justify-between border-b border-border px-3 py-2">
         <h3 className="min-w-0 text-sm font-medium text-foreground">
-          <TruncatedText text={title.trim() || 'New value set'} className="min-w-0" />
+          <TruncatedText text={title.trim() || t('terminology.page.newValueSet')} className="min-w-0" />
         </h3>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -294,7 +294,7 @@ export function ValueSetBuilder({
                 {(inc.concept ?? []).map((c, k) => (
                   <div key={k} className="flex items-center gap-1">
                     <Input className="h-7 w-28 text-xs" value={c.code} onChange={(e) => updateConcept(i, k, 'code', e.target.value)} placeholder="code" disabled={readOnly} />
-                    <Input className="h-7 flex-1 text-xs" value={c.display ?? ''} onChange={(e) => updateConcept(i, k, 'display', e.target.value)} placeholder="display (optional)" disabled={readOnly} />
+                    <Input className="h-7 flex-1 text-xs" value={c.display ?? ''} onChange={(e) => updateConcept(i, k, 'display', e.target.value)} placeholder={t('terminology.valueSet.displayOptional')} disabled={readOnly} />
                     <button type="button" className="px-1 text-muted-foreground hover:text-destructive" onClick={() => removeConcept(i, k)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 ))}
@@ -339,7 +339,7 @@ export function ValueSetBuilder({
               {(exc.concept ?? []).map((c, k) => (
                 <div key={k} className="flex items-center gap-1">
                   <Input className="h-7 w-28 text-xs" value={c.code} onChange={(e) => updateExcludeConcept(i, k, 'code', e.target.value)} placeholder="code" disabled={readOnly} />
-                  <Input className="h-7 flex-1 text-xs" value={c.display ?? ''} onChange={(e) => updateExcludeConcept(i, k, 'display', e.target.value)} placeholder="display (optional)" disabled={readOnly} />
+                  <Input className="h-7 flex-1 text-xs" value={c.display ?? ''} onChange={(e) => updateExcludeConcept(i, k, 'display', e.target.value)} placeholder={t('terminology.valueSet.displayOptional')} disabled={readOnly} />
                   <button type="button" className="px-1 text-muted-foreground hover:text-destructive" onClick={() => removeExcludeConcept(i, k)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}

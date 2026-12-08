@@ -58,7 +58,7 @@ export function TablePagination({
           </SelectContent>
         </Select>
         <span className="min-w-0 max-w-full break-words text-muted-foreground">
-          {total === null ? t('table.unknownTotalRange', { from, to }) : <>{from}–{to} of {total}</>}
+          {total === null ? t('table.unknownTotalRange', { from, to }) : t('table.rangeOfTotal', { from, to, total })}
         </span>
         <div className="flex items-center gap-1">
           <Button

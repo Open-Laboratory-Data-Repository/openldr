@@ -78,7 +78,7 @@ function JsonSection({ title, value }: { title: string; value?: unknown }) {
         {hasValue ? (
           // Read-only, theme-aware CodeMirror JSON viewer (its own copy button lives
           // top-right). max-h-72 + internal scroller keeps long payloads inside the sheet.
-          <JsonView data={value} emptyLabel="None recorded." />
+          <JsonView data={value} emptyLabel={t('audit.detail.none')} />
         ) : (
           <p className="text-xs text-muted-foreground">{t('audit.detail.none')}</p>
         )}
@@ -93,9 +93,9 @@ function AuditEventSheet({ event, onOpenChange }: { event: AuditEvent | null; on
     <Sheet open={event !== null} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
         <SheetHeader className="border-b border-border px-6 py-4">
-          <SheetTitle>{event ? event.action : 'Audit event'}</SheetTitle>
+          <SheetTitle>{event ? event.action : t('audit.detail.title')}</SheetTitle>
           <SheetDescription>
-            {event ? `${formatTimestamp(event.occurredAt)} by ${event.actorName}` : 'Audit event details'}
+            {event ? t('audit.detail.when', { time: formatTimestamp(event.occurredAt), actor: event.actorName }) : t('audit.detail.description')}
           </SheetDescription>
         </SheetHeader>
         {event ? (
@@ -258,7 +258,7 @@ export function Audit() {
           total={total}
           onPageChange={table.setPage}
           onPageSizeChange={table.setPageSize}
-          leftSlot={<span className="text-muted-foreground">{total} events</span>}
+          leftSlot={<span className="text-muted-foreground">{t('audit.eventCount', { count: total })}</span>}
         />
 
         <AuditEventSheet event={selected} onOpenChange={(open) => { if (!open) setSelected(null); }} />

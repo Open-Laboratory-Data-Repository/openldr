@@ -19,15 +19,14 @@ function GroupView({ group, path, dimensions, onChange, isRoot }: {
     <div className={isRoot ? 'flex flex-col gap-1' : 'flex flex-col gap-1 rounded-md border border-border/70 bg-muted/30 p-2'}>
       <div className="flex items-center gap-1">
         <Select value={group.combinator} onValueChange={(v) => onChange((r) => setCombinator(r, path, v as 'and' | 'or'))}>
-          <SelectTrigger aria-label={t('dashboard.ui.matchType')} className="h-7 w-24 text-xs">
+          <SelectTrigger aria-label={t('dashboard.ui.matchType')} className="h-7 w-auto max-w-full text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="and">{t('dashboard.ui.all')}</SelectItem>
-            <SelectItem value="or">{t('dashboard.ui.any')}</SelectItem>
+            <SelectItem value="and">{t('dashboard.ui.allOfTheFollowing')}</SelectItem>
+            <SelectItem value="or">{t('dashboard.ui.anyOfTheFollowing')}</SelectItem>
           </SelectContent>
         </Select>
-        <span className="text-[11px] text-muted-foreground">of the following</span>
         <div className="ml-auto flex items-center gap-1">
           <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={t('dashboard.ui.addCondition')} onClick={() => onChange((r) => addRule(r, path, dimensions))}>
             <Plus className="h-3 w-3" />

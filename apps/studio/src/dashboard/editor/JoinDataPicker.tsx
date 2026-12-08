@@ -31,7 +31,7 @@ export function JoinDataPicker({ optionalJoins, adhoc, onApply, onCancel }: {
   return (
     <div className="flex flex-col gap-2 rounded-md border p-2 text-sm">
       <label>
-        Related data
+        {t('dashboard.ui.relatedData')}
         <Select value={alias} onValueChange={selectAlias}>
           <SelectTrigger aria-label={t('dashboard.ui.relatedData')} className="mt-1 w-full">
             <SelectValue />
@@ -44,7 +44,7 @@ export function JoinDataPicker({ optionalJoins, adhoc, onApply, onCancel }: {
         </Select>
       </label>
 
-      {join && <p className="text-xs text-muted-foreground">on {join.left} = {join.right}</p>}
+      {join && <p className="text-xs text-muted-foreground">{t('dashboard.ui.joinCondition', { left: join.left, right: join.right })}</p>}
 
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-xs text-muted-foreground">{t('common.columns')}</legend>

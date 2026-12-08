@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   AlertDialog,
@@ -80,8 +80,7 @@ export function DangerConfirmDialog({
         {!blocked && (
           <div className="flex flex-col gap-3 pt-2">
             <Label htmlFor="dangerConfirmInput" className="text-xs">
-              Type <code className="font-mono font-semibold">{confirmName}</code>{' '}
-              to confirm.
+              <Trans i18nKey="common.typeToConfirm" values={{ phrase: confirmName }} components={{ code: <code className="font-mono font-semibold" /> }} />
             </Label>
             <Input
               id="dangerConfirmInput"

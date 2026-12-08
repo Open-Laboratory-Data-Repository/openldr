@@ -19,7 +19,7 @@ export function ConditionNode({ id, data, selected }: NodeProps) {
         iconName={nodeData.iconName}
         iconUrl={nodeData.iconUrl}
         label={nodeData.label}
-        subtitle={nodeData.condition || 'No condition set'}
+        subtitle={nodeData.condition || t('workflows.canvas.noCondition')}
         selected={selected}
         hasOutput={false}
         extraHandles={
@@ -87,7 +87,7 @@ export function ConditionNode({ id, data, selected }: NodeProps) {
       iconName={nodeData.iconName}
       iconUrl={nodeData.iconUrl}
       label={nodeData.label}
-      subtitle={nodeData.condition || 'No condition set'}
+      subtitle={nodeData.condition || t('workflows.canvas.noCondition')}
       selected={selected}
       hasOutput={false}
       extraHandles={

@@ -74,7 +74,7 @@ export function Workflows() {
       <SaveRequestContext.Provider value={requestSave}>
         <div className="flex h-full flex-col">
           <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
-            <Link to="/workflows" className="text-xs text-muted-foreground hover:text-foreground hover:underline" data-testid="back-to-workflows">← Workflows</Link>
+            <Link to="/workflows" className="text-xs text-muted-foreground hover:text-foreground hover:underline" data-testid="back-to-workflows">{t('workflows.toolbar.backToList')}</Link>
           </div>
           <Toolbar
             onSave={() => requestSave()}
@@ -107,8 +107,8 @@ export function Workflows() {
           open={pendingProtectedSave !== null}
           onOpenChange={(o) => { if (!o) setPendingProtectedSave(null); }}
           title={t('workflows.list.saveSystemTitle')}
-          description="Form capture and automated ingest both run through this workflow. If your changes break it, clerks will not be able to save data and incoming data will stop being stored. You can restore the default from the workflow list."
-          confirmLabel="Save anyway"
+          description={t('workflows.toolbar.systemWarning')}
+          confirmLabel={t('workflows.list.saveAnyway')}
           onConfirm={() => { const opts = pendingProtectedSave ?? undefined; setPendingProtectedSave(null); void save(opts); }}
         />
       </SaveRequestContext.Provider>

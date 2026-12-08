@@ -119,7 +119,7 @@ export function NodeConfigPanel() {
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {tab === 'config' && <Form node={configNode} update={update} />}
-        {tab === 'input' && <JsonView data={runInput} emptyLabel="Run the workflow to see input data." />}
+        {tab === 'input' && <JsonView data={runInput} emptyLabel={t('workflows.config.runForInput')} />}
         {tab === 'output' && (
           <div className="space-y-3">
             {runError && (
@@ -142,7 +142,7 @@ export function NodeConfigPanel() {
             {runMeta !== undefined && runMeta !== null && (
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('workflows.config.items')}</p>
             )}
-            <JsonView data={runOutput} emptyLabel="Run the workflow to see output data." />
+            <JsonView data={runOutput} emptyLabel={t('workflows.config.runForOutput')} />
           </div>
         )}
       </div>

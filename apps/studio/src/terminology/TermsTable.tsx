@@ -348,7 +348,7 @@ export function TermsTable({
           setPage(0);
         }}
         leftSlot={
-          <span className="text-muted-foreground">{total} terms</span>
+          <span className="text-muted-foreground">{t('terminology.terms.termCount', { count: total })}</span>
         }
       />
 
@@ -361,7 +361,7 @@ export function TermsTable({
         title={t('terminology.terms.deleteTerm')}
         description={
           confirmDelete
-            ? `Permanently delete "${confirmDelete.display ?? confirmDelete.code}" (${confirmDelete.code})? This cannot be undone.`
+            ? t('terminology.terms.deleteConfirm', { name: confirmDelete.display ?? confirmDelete.code, code: confirmDelete.code })
             : undefined
         }
         confirmLabel="Delete"

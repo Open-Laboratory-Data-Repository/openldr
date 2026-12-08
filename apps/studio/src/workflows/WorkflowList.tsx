@@ -209,7 +209,7 @@ export function WorkflowList() {
                     <TableCell onClick={(event) => event.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" aria-label={`Actions for ${w.name}`}>
+                          <Button variant="ghost" size="icon" aria-label={t('workflows.list.actionsFor', { name: w.name })}>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -255,15 +255,15 @@ export function WorkflowList() {
             setPageSize(size);
             setPage(0);
           }}
-          leftSlot={<span className="text-muted-foreground">{filtered.length} workflows</span>}
+          leftSlot={<span className="text-muted-foreground">{t('workflows.list.workflowCount', { count: filtered.length })}</span>}
         />
 
         <ConfirmDialog
           open={pendingDelete !== null}
           onOpenChange={(o) => { if (!o) setPendingDelete(null); }}
-          title={`Delete ${pendingDelete?.name ?? ''}?`}
-          description="This permanently deletes the workflow design."
-          confirmLabel="Delete"
+          title={t('workflows.list.deleteTitle', { name: pendingDelete?.name ?? '' })}
+          description={t('workflows.list.deleteBody')}
+          confirmLabel={t('common.delete')}
           destructive
           onConfirm={() => { void onDelete(); }}
         />
@@ -271,9 +271,9 @@ export function WorkflowList() {
         <ConfirmDialog
           open={pendingReset !== null}
           onOpenChange={(o) => { if (!o) setPendingReset(null); }}
-          title={`Reset ${pendingReset?.name ?? ''} to its default?`}
-          description="Any changes you have made to this workflow will be discarded and the shipped design restored. This cannot be undone."
-          confirmLabel="Reset"
+          title={t('workflows.list.resetTitle', { name: pendingReset?.name ?? '' })}
+          description={t('workflows.list.resetBody')}
+          confirmLabel={t('workflows.list.resetConfirm')}
           destructive
           onConfirm={() => { void onReset(); }}
         />

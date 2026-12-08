@@ -150,7 +150,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>(none)</SelectItem>
+              <SelectItem value={NONE}>{t('dashboard.ui.noneOption')}</SelectItem>
               {dimOptions.map((d) => (
                 <SelectItem key={d.key} value={d.key}>
                   {d.label}
@@ -162,7 +162,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
 
         {dim?.kind === 'date' && dim.dateGrain && (
           <label className="mt-2 block text-sm">
-            Grain
+            {t('dashboard.ui.grain')}
             <Select value={value.dimension?.grain ?? 'month'} onValueChange={(g) => onChange(setGrainPatch(value, g))}>
               <SelectTrigger aria-label={t('dashboard.ui.grain')} className="mt-1 w-full">
                 <SelectValue />
@@ -187,7 +187,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>(none)</SelectItem>
+              <SelectItem value={NONE}>{t('dashboard.ui.noneOption')}</SelectItem>
               {dimOptions.map((d) => (
                 <SelectItem key={d.key} value={d.key}>
                   {d.label}
@@ -201,7 +201,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
     sort: (
       <SectionCard label={t('dashboard.ui.sort')} onRemove={() => removeSection('sort')}>
         <label className="text-sm">
-          Limit
+          {t('dashboard.ui.limit')}
           <Input
             type="number"
             min={1}
@@ -233,7 +233,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
         const label = meta?.label ?? alias;
         return (
           <SectionCard key={`__join_${alias}__`} label={t('dashboard.ui.joinTitle', { name: label })} onRemove={() => onChange(removeRelationshipPatch(value, alias))}>
-            {meta && <p className="mb-2 text-xs text-muted-foreground">on {meta.left} = {meta.right}</p>}
+            {meta && <p className="mb-2 text-xs text-muted-foreground">{t('dashboard.ui.joinCondition', { left: meta.left, right: meta.right })}</p>}
             <div className="flex flex-wrap gap-1">
               {cols.map((a) => (
                 <span key={a.key} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs">
@@ -336,7 +336,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
             }}
             className="self-start rounded-md border border-border bg-card px-3 py-1.5 text-xs hover:bg-muted"
           >
-            + Add a join
+            {t('dashboard.ui.addAJoin')}
           </button>
         )}
       </div>
@@ -412,7 +412,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>(not used)</SelectItem>
+                <SelectItem value={NONE}>{t('dashboard.ui.notUsed')}</SelectItem>
                 {bindableDimensions(f, filterDimOptions).map((d) => (
                   <SelectItem key={d.key} value={d.key}>{d.label}</SelectItem>
                 ))}
@@ -432,7 +432,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
     <div className="flex flex-col gap-3 py-2">
       <div className="mx-1 rounded-md border border-border bg-card p-3">
         <label className="text-sm">
-          Data
+          {t('dashboard.ui.data')}
           <Select value={value.model} onValueChange={(id) => onChange(setModelPatch(models, value, id))}>
             <SelectTrigger aria-label={t('dashboard.ui.data')} className="mt-1 w-full">
               <SelectValue />

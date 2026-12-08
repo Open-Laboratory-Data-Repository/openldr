@@ -66,7 +66,7 @@ export function CustomColumnEditor({ dims, existing, onAdd, onCancel }: {
   return (
     <div className="flex flex-col gap-2 rounded-md border p-2 text-sm">
       <label>
-        Operation
+        {t('dashboard.ui.operation')}
         <Select value={kind} onValueChange={(k) => setKind(k as 'concat' | 'arithmetic')}>
           <SelectTrigger aria-label={t('dashboard.ui.operation')} className="mt-1 w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -82,9 +82,9 @@ export function CustomColumnEditor({ dims, existing, onAdd, onCancel }: {
             <OperandInput key={i} operand={p} dims={dims} allowString numericOnly={false} onChange={(o) => setParts(parts.map((x, j) => (j === i ? o : x)))} />
           ))}
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant="ghost" className="h-6 self-start text-[11px]" onClick={() => setParts([...parts, defaultOperand('field')])}>+ part</Button>
+            <Button type="button" size="sm" variant="ghost" className="h-6 self-start text-[11px]" onClick={() => setParts([...parts, defaultOperand('field')])}>{t('dashboard.ui.addPart')}</Button>
             {parts.length > 1 && (
-              <Button type="button" size="sm" variant="ghost" className="h-6 self-start text-[11px]" onClick={() => setParts(parts.slice(0, -1))}>− part</Button>
+              <Button type="button" size="sm" variant="ghost" className="h-6 self-start text-[11px]" onClick={() => setParts(parts.slice(0, -1))}>{t('dashboard.ui.removePart')}</Button>
             )}
           </div>
         </div>
@@ -100,8 +100,8 @@ export function CustomColumnEditor({ dims, existing, onAdd, onCancel }: {
       )}
 
       <label>
-        Label
-        <Input aria-label={t('dashboard.ui.customColumnLabel')} className="mt-1 h-8" placeholder="(auto)" value={label} onChange={(e) => setLabel(e.target.value)} />
+        {t('dashboard.ui.label')}
+        <Input aria-label={t('dashboard.ui.customColumnLabel')} className="mt-1 h-8" placeholder={t('dashboard.ui.autoLabel')} value={label} onChange={(e) => setLabel(e.target.value)} />
       </label>
 
       <div className="flex gap-2">

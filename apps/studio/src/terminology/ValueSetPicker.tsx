@@ -58,8 +58,8 @@ export function ValueSetPicker({ onPick, placeholder, autoFocus, className }: Pr
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder={placeholder ?? 'Search value sets...'}
-        aria-label={placeholder ?? 'Search value sets'}
+        placeholder={placeholder ?? t('terminology.vsSearchPlaceholder')}
+        aria-label={placeholder ?? t('terminology.vsSearchPlaceholder')}
         autoFocus={autoFocus}
         className="h-9 text-sm"
       />
@@ -86,7 +86,7 @@ export function ValueSetPicker({ onPick, placeholder, autoFocus, className }: Pr
                   <TruncatedText text={vs.url} className="min-w-0 text-[11px] text-muted-foreground" />
                 </div>
                 <Badge variant="outline" className="shrink-0 text-[10px] uppercase tracking-wide">
-                  {vs.codeCount} codes
+                  {t('terminology.valueSet.codeCount', { count: vs.codeCount })}
                 </Badge>
               </button>
             ))

@@ -12,6 +12,7 @@ import {
   list,
   resolve,
   type DocAudience,
+  type DocDifficulty,
   type DocSection,
   type Locale,
 } from '../docs/registry';
@@ -158,16 +159,18 @@ function OnThisPage({ entries, active, pane }: {
   );
 }
 
-const AUDIENCE_LABELS: Record<DocAudience, string> = {
-  'all-users': 'All users',
-  'lab-users': 'Lab users',
-  'lab-managers': 'Lab managers',
-  administrators: 'Administrators',
+const AUDIENCE_KEYS: Record<DocAudience, string> = {
+  'all-users': 'docsPage.audienceAllUsers',
+  'lab-users': 'docsPage.audienceLabUsers',
+  'lab-managers': 'docsPage.audienceLabManagers',
+  administrators: 'docsPage.audienceAdministrators',
 };
 
-function titleCase(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
+const DIFFICULTY_KEYS: Record<DocDifficulty, string> = {
+  beginner: 'docsPage.difficultyBeginner',
+  intermediate: 'docsPage.difficultyIntermediate',
+  advanced: 'docsPage.difficultyAdvanced',
+};
 
 function GuideLink({
   section,
@@ -481,7 +484,7 @@ export function Docs() {
             <div className="min-w-0 flex-1">
             {!section ? (
               <p className="text-sm text-muted-foreground">
-                Documentation page not found.{' '}
+                {t('docsPage.pageNotFound')}{' '}
                 <Link to="/docs" className="text-primary">
                   {t('docsPage.allDocs')}
                 </Link>
@@ -496,7 +499,7 @@ export function Docs() {
                 <div className="mb-4 flex flex-wrap gap-2" aria-label={t('docsPage.metadata')}>
                   {section.audience.map((audience) => (
                     <Badge key={audience} variant="secondary">
-                      {AUDIENCE_LABELS[audience]}
+                      {t(AUDIENCE_KEYS[audience])}
                     </Badge>
                   ))}
                   {section.requiredRoles.length === 0 ? (
@@ -509,7 +512,7 @@ export function Docs() {
                     ))
                   )}
                   <Badge variant="outline">{t('docsPage.minutes', { count: section.estimatedMinutes })}</Badge>
-                  <Badge variant="outline">{titleCase(section.difficulty)}</Badge>
+                  <Badge variant="outline">{t(DIFFICULTY_KEYS[section.difficulty])}</Badge>
                 </div>
                 <div className="doc-content">
                   <DocMarkdown content={section.content} onImageClick={setLightbox} />
@@ -519,14 +522,14 @@ export function Docs() {
                     <div className="flex flex-wrap justify-between gap-3">
                       {previousSection ? (
                         <Link to={`/docs/${previousSection.slug}`} className="text-sm text-primary">
-                          Previous: {previousSection.title}
+                          {t('docsPage.previous', { title: previousSection.title })}
                         </Link>
                       ) : (
                         <span />
                       )}
                       {nextSection && (
                         <Link to={`/docs/${nextSection.slug}`} className="text-sm text-primary">
-                          Next: {nextSection.title}
+                          {t('docsPage.next', { title: nextSection.title })}
                         </Link>
                       )}
                     </div>

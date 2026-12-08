@@ -87,8 +87,7 @@ export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps
         )}
         {!executing && lastExecution && (
           <span className="text-xs text-muted-foreground">
-            {lastExecution.results.length} steps ·{' '}
-            {totalDuration(lastExecution.results)}ms
+            {t('workflows.execution.stepsSummary', { count: lastExecution.results.length, ms: totalDuration(lastExecution.results) })}
           </span>
         )}
         <div className="flex-1" />

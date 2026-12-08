@@ -342,7 +342,7 @@ Ouvrez les points du panneau et sélectionnez Import. Une seule définition inva
 
 Utilisez cette tâche si un workflow a déjà préparé les lignes nécessaires. Les autres tâches de ce guide ne nécessitent aucun jeu de données de workflow.
 
-Pour créer un jeu de données à partir d’une requête enregistrée, voyez **Enregistrer une requête comme jeu de données** plus bas. Un workflow peut aussi garder son résultat comme jeu de données : ajoutez **Materialize Dataset** après une étape **SQL Query**, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
+Pour créer un jeu de données à partir d’une requête enregistrée, voyez **Enregistrer une requête comme jeu de données** plus bas. Un workflow peut aussi garder son résultat comme jeu de données : ajoutez **Matérialiser un jeu de données** après une étape **Requête SQL**, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
 
 ### 1. Développer Datasets
 

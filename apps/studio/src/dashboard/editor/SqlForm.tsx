@@ -1,3 +1,4 @@
+import { Trans } from 'react-i18next';
 import { useEffect, useRef } from 'react';
 import { EditorView, basicSetup } from 'codemirror';
 import { sql as sqlLang } from '@codemirror/lang-sql';
@@ -41,7 +42,7 @@ export function SqlForm({ value, onChange }: { value: SqlQuery; onChange: (q: Sq
         onChange={(e) => onChange({ mode: 'sql', sql: e.target.value })}
       />
       <p className="text-xs text-muted-foreground">
-        Read-only SELECT/WITH only. Use {'{{'}variable{'}}'} for dashboard filters.
+        <Trans i18nKey="dashboard.ui.sqlHint" values={{ example: '{{variable}}' }} components={{ code: <code /> }} />
       </p>
     </div>
   );

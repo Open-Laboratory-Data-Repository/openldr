@@ -113,7 +113,7 @@ function WhereEditor({ value, dims, onChange }: { value: FilterCondition[]; dims
           </Button>
         </div>
       ))}
-      <Button type="button" size="sm" variant="ghost" className="h-6 self-start text-[11px]" onClick={() => onChange(addCondition(value, dims))}>+ condition</Button>
+      <Button type="button" size="sm" variant="ghost" className="h-6 self-start text-[11px]" onClick={() => onChange(addCondition(value, dims))}>{t('dashboard.ui.addConditionShort')}</Button>
     </div>
   );
 }

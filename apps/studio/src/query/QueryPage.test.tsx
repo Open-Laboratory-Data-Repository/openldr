@@ -54,10 +54,10 @@ describe('QueryPage workspace', () => {
   it('keeps a tab results when you switch away and back', async () => {
     render(<MemoryRouter><QueryPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /^Run$/ }));
-    expect(await screen.findByText('0 rows · 1ms')).toBeInTheDocument();
+    expect(await screen.findByText('0 rows · 1 ms')).toBeInTheDocument();
     act(() => useQueryStore.getState().setActive(vlInfo.id));
     act(() => useQueryStore.getState().setActive(facilities.id));
-    expect(screen.getByText('0 rows · 1ms')).toBeVisible();
+    expect(screen.getByText('0 rows · 1 ms')).toBeVisible();
     expect(queryApi.run).toHaveBeenCalledTimes(1);
   });
 });

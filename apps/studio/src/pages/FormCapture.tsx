@@ -157,7 +157,7 @@ export function FormCapture() {
             <TruncatedText text={schema?.name ?? form?.name ?? 'Form'} className="min-w-0 shrink text-sm font-semibold" />
             {form ? (
               <span className="ml-2 shrink-0 text-xs text-muted-foreground">
-                {form.versionLabel ?? 'No version'} · {form.fhirResourceType ?? 'Custom'}
+                {form.versionLabel ?? t('forms.capture.noVersion')} · {form.fhirResourceType ?? t('forms.capture.custom')}
               </span>
             ) : null}
           </div>

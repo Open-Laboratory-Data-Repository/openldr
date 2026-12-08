@@ -154,7 +154,8 @@ export function Sidebar() {
   const narrow = useIsNarrowViewport();
   useEffect(() => { if (narrow) setCollapsed(true); }, [narrow]);
   const [search, setSearch] = useState('');
-  const [pluginCats, setPluginCats] = useState<NodeCategory[]>([]);
+  // The plugin nodes as fetched. Their category is built on render, so it follows a language switch.
+  const [pluginNodes, setPluginNodes] = useState<WorkflowNodeDescriptor[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(() =>
     // Default: every category collapsed so the library reads as a compact index on first load.
     Object.fromEntries(nodeCategories.map((c) => [c.name, false])),
@@ -162,12 +163,8 @@ export function Sidebar() {
 
   useEffect(() => {
     void fetchWorkflowNodes()
-      .then((nodes) => {
-        const plugins = nodes.filter((n) => n.source === 'plugin');
-        if (plugins.length === 0) { setPluginCats([]); return; }
-        setPluginCats([{ name: t('workflows.sidebar.plugins'), icon: 'Puzzle', items: plugins.map((n) => pluginTemplate(n, t)) }]);
-      })
-      .catch(() => setPluginCats([]));
+      .then((nodes) => setPluginNodes(nodes.filter((n) => n.source === 'plugin')))
+      .catch(() => setPluginNodes([]));
   }, []);
 
   // The built-in catalog in the reader's language. A node with no key keeps its English name. A
@@ -183,8 +180,10 @@ export function Sidebar() {
         return { ...i, label, description, defaultData: data?.label === i.label ? ({ ...i.defaultData, label } as typeof i.defaultData) : i.defaultData };
       }),
     })),
-    ...pluginCats,
-  ], [pluginCats, t]);
+    ...(pluginNodes.length
+      ? [{ name: t('workflows.sidebar.plugins'), icon: 'Puzzle', items: pluginNodes.map((n) => pluginTemplate(n, t)) }]
+      : []),
+  ], [pluginNodes, t]);
 
   /** When a search term is entered, build a single synthetic "Search results" category. */
   const visibleCategories: NodeCategory[] = useMemo(() => {
@@ -304,7 +303,7 @@ export function Sidebar() {
         ))}
         {visibleCategories.every((c) => c.items.length === 0) && (
           <div className="px-2 py-6 text-center text-xs text-muted-foreground">
-            No nodes match “{search}”.
+            {t('workflows.sidebar.noMatch', { search })}
           </div>
         )}
       </div>

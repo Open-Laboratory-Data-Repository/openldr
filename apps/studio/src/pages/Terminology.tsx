@@ -650,8 +650,10 @@ export function Terminology(): JSX.Element {
                   {activeImportJob && (activeImportJob.status === 'queued' || activeImportJob.status === 'running') && (
                     <Badge variant="outline" className="text-[9px] uppercase">
                       {activeImportJob.status === 'queued'
-                        ? 'Import queued'
-                        : `Importing…${activeImportJob.total ? ` ${activeImportJob.processed}/${activeImportJob.total}` : ''}`}
+                        ? t('terminology.page.importQueued')
+                        : activeImportJob.total
+                          ? t('terminology.page.importingProgress', { done: activeImportJob.processed, total: activeImportJob.total })
+                          : t('terminology.terms.importing')}
                     </Badge>
                   )}
                   {activeImportJob?.status === 'interrupted' && (
@@ -828,7 +830,7 @@ export function Terminology(): JSX.Element {
                     className="px-6"
                     icon={<Library className="h-6 w-6" />}
                     title={t('terminology.page.emptyTitle')}
-                    body="Use the ⋯ menu to add one."
+                    body={t('terminology.page.useMenuToAdd')}
                   />
                 )}
 
@@ -975,10 +977,7 @@ export function Terminology(): JSX.Element {
                       }}
                       leftSlot={
                         <span className="text-muted-foreground">
-                          {activeSection.systems.length}{' '}
-                          {activeSection.systems.length === 1
-                            ? 'code system'
-                            : 'code systems'}
+                          {t('terminology.page.systemCount', { count: activeSection.systems.length })}
                         </span>
                       }
                     />
@@ -1104,7 +1103,7 @@ export function Terminology(): JSX.Element {
         <Sheet open={valueSetEditorOpen} onOpenChange={(o) => { if (!o) { setValueSetEditorOpen(false); setEditingValueSet(null); } }}>
           <SheetContent aria-describedby={undefined} className="w-full overflow-y-auto p-0 sm:max-w-2xl">
             <SheetHeader className="border-b border-border px-3 py-2">
-              <SheetTitle className="text-sm">{editingValueSet?.title ?? editingValueSet?.url ?? 'New value set'}</SheetTitle>
+              <SheetTitle className="text-sm">{editingValueSet?.title ?? editingValueSet?.url ?? t('terminology.page.newValueSet')}</SheetTitle>
             </SheetHeader>
             {valueSetEditorOpen && (
               <ValueSetBuilder
@@ -1140,7 +1139,7 @@ export function Terminology(): JSX.Element {
           ontologyType={browseSystem ? distributions[browseSystem.id]?.ontologyType : undefined}
           mode="browse"
           onPick={() => {}}
-          title={browseSystem ? `Browse ${browseSystem.systemName}` : undefined}
+          title={browseSystem ? t('terminology.mappingDialog.browseSystem', { name: browseSystem.systemName }) : undefined}
         />
 
         <OntologyDistributionDialog
@@ -1292,7 +1291,7 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
           <div className="flex items-start gap-2">
             <Checkbox id="distLicense" checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />
             <Label htmlFor="distLicense" className="text-xs leading-4">
-              I have accepted the license for this distribution.
+              {t('terminology.page.licenseAccepted')}
             </Label>
           </div>
           {busy && (
@@ -1300,7 +1299,7 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
               <div className="h-1.5 w-full overflow-hidden rounded bg-muted">
                 <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(pct * 100)}%` }} />
               </div>
-              <div className="text-xs text-muted-foreground">Uploading… {Math.round(pct * 100)}%</div>
+              <div className="text-xs text-muted-foreground">{t('terminology.page.uploadingPercent', { pct: Math.round(pct * 100) })}</div>
             </div>
           )}
         </div>

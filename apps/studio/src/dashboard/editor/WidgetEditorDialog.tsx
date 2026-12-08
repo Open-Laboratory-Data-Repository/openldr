@@ -5,7 +5,7 @@ import { sql as sqlLang } from '@codemirror/lang-sql';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { basicSetup } from 'codemirror';
 import { Play, MoreHorizontal, X } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 // Browser-safe subpath: recognize-sql.ts + the pure model registry only. The package root ('.')
 // also exports compile.ts/store.ts (kysely + @openldr/db) and must stay server-only — see
@@ -121,8 +121,8 @@ function ConfigPanel({
     <div className="space-y-3">
       {hasXY && (
         <>
-          <ColumnSelect label={widgetType === 'scatter-plot' ? 'X Column' : 'Category Column'} value={xKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, xAxisKey: v })} />
-          <ColumnSelect label={widgetType === 'scatter-plot' ? 'Y Column' : 'Value Column'} value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />
+          <ColumnSelect label={widgetType === 'scatter-plot' ? t('dashboard.ui.xColumn') : t('dashboard.ui.categoryColumn')} value={xKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, xAxisKey: v })} />
+          <ColumnSelect label={widgetType === 'scatter-plot' ? t('dashboard.ui.yColumn') : t('dashboard.ui.valueColumn')} value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />
         </>
       )}
       {valueOnly && <ColumnSelect label={t('dashboard.ui.valueColumn')} value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />}
@@ -594,7 +594,7 @@ export function WidgetEditorDialog({
                     {builderBlockedReason}
                   </span>
                 )}
-                <span className="text-[11px] tabular-nums text-muted-foreground">{(preview?.rows.length ?? 0).toLocaleString()} rows</span>
+                <span className="text-[11px] tabular-nums text-muted-foreground">{t('dashboard.ui.rowCount', { count: preview?.rows.length ?? 0 })}</span>
                 <div className="ml-auto flex items-center gap-1">
                   <Button variant="ghost" size="icon" className="h-7 w-7" title={t('dashboard.ui.runQuery')} aria-label={t('dashboard.ui.runQuery')} onClick={run} disabled={running || !sqlText.trim()}>
                     <Play className={`h-3.5 w-3.5 ${running ? 'animate-pulse' : ''}`} />
@@ -625,7 +625,7 @@ export function WidgetEditorDialog({
               </div>
             </div>
             <div className={cn('min-h-0 min-w-0 overflow-hidden rounded-md border border-border p-3 md:block md:flex-[2] md:rounded-b-none', mobileTab === 'preview' ? 'flex-1' : 'hidden')}>
-              {errorMsg ? <div className="text-sm text-destructive">{errorMsg}</div> : preview && preview.rows.length ? renderWidget(previewConfig, preview) : <EmptyPanel text={builderHasNoMeasure ? 'Add a measure to see results' : 'Run a query to see preview'} />}
+              {errorMsg ? <div className="text-sm text-destructive">{errorMsg}</div> : preview && preview.rows.length ? renderWidget(previewConfig, preview) : <EmptyPanel text={builderHasNoMeasure ? t('dashboard.ui.addMeasureToSee') : t('dashboard.ui.runToPreview')} />}
             </div>
           </div>
 
@@ -657,7 +657,7 @@ export function WidgetEditorDialog({
                   </tbody>
                 </table>
               ) : (
-                <EmptyPanel text="Run a query to see results" />
+                <EmptyPanel text={t('dashboard.ui.runToSeeResults')} />
               )}
             </div>
             <div className={cn('min-h-0 min-w-0 overflow-y-auto rounded-md border border-border p-3 md:block md:flex-[2] md:rounded-t-none md:border-t-0', mobileTab === 'style' ? 'flex-1' : 'hidden')}>
@@ -676,7 +676,7 @@ export function WidgetEditorDialog({
               {columns.length > 0 ? (
                 <ConfigPanel widgetType={type} columns={columns} visual={visual} onVisualChange={setVisual} xKey={xKey} yKey={yKey} />
               ) : (
-                <EmptyPanel text="Run a query to configure chart options" />
+                <EmptyPanel text={t('dashboard.ui.runToConfigureChart')} />
               )}
             </div>
           </div>
@@ -744,7 +744,7 @@ export function WidgetEditorDialog({
             <div className="min-h-0 flex-1 overflow-y-auto px-6">
               {detectedVars.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No {'{{variables}}'} detected. Add a placeholder like <code className="font-mono">{'{{ward}}'}</code> to your SQL to create one.
+                  <Trans i18nKey="dashboard.ui.noVariablesHint" values={{ variables: '{{variables}}', example: '{{ward}}' }} components={{ code: <code className="font-mono" /> }} />
                 </p>
               ) : (
                 detectedVars.map((v) => {
@@ -813,7 +813,7 @@ export function WidgetEditorDialog({
                                   updateDef({ options: val ? val.split(',').map((s) => s.trim()).filter(Boolean) : undefined });
                                 }}
                                 className="h-7 text-xs"
-                                placeholder="e.g. OPD, ICU, Emergency"
+                                placeholder={t('dashboard.ui.optionsExample')}
                               />
                             </VarRow>
                             <VarRow label={t('dashboard.ui.optionsSql')}>

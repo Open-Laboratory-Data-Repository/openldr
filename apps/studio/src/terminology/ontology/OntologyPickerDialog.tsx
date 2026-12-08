@@ -42,7 +42,7 @@ export function OntologyPickerDialog({
         onCloseAutoFocus={(e) => { if (returnFocusTo?.current) { e.preventDefault(); returnFocusTo.current.focus(); } }}
       >
         <SheetHeader className="border-b border-border px-3 py-2">
-          <SheetTitle className="text-sm">{title ?? `Browse ${systemName}`}</SheetTitle>
+          <SheetTitle className="text-sm">{title ?? t('terminology.mappingDialog.browseSystem', { name: systemName })}</SheetTitle>
           <SheetDescription className="sr-only">{t('terminology.ontology.pickerHint')}</SheetDescription>
         </SheetHeader>
         <div className="h-[calc(100dvh-3.25rem)]">

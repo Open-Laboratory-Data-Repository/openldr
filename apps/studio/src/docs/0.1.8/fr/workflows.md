@@ -74,7 +74,7 @@ Choisissez vos champs source à côté des libellés de laboratoire. Vous n'avez
 1. Ouvrez **Actions du mappage** et sélectionnez **Enregistrer**.
 2. Fermez le panneau de mappage.
 3. Sélectionnez **Enregistrer** dans la barre du workflow.
-4. Lisez l'avertissement du workflow système et sélectionnez **Save anyway** pour cette modification voulue.
+4. Lisez l'avertissement du workflow système et sélectionnez **Enregistrer quand même** pour cette modification voulue.
 5. Envoyez à nouveau la même commande curl.
 6. Ouvrez **Historique** et choisissez la nouvelle exécution selon son heure.
 7. Sélectionnez **Persist store** pour consulter sa sortie enregistrée.
@@ -86,7 +86,7 @@ Choisissez vos champs source à côté des libellés de laboratoire. Vous n'avez
 1. Ouvrez **Patients** dans le menu principal.
 2. Saisissez `Docs Example` dans **Search name or identifier**.
 3. Sélectionnez le patient et consultez **Identifiers** et **Requests** dans sa fiche.
-4. Ouvrez **Dashboard** dans le menu principal.
+4. Ouvrez **Tableau de bord** dans le menu principal.
 5. Choisissez **Lab Overview (Sample)** dans le sélecteur de tableau de bord, si disponible.
 6. Sélectionnez **Actualiser** et recherchez `DEMO-TEST` dans **Recent Orders**.
 
@@ -160,7 +160,7 @@ Sélectionnez **Enregistrer** dans la barre d'outils.
 
 ### 6. Confirmer la modification système
 
-Lisez l'avertissement du workflow système, puis sélectionnez **Save anyway** si vous souhaitez cette modification.
+Lisez l'avertissement du workflow système, puis sélectionnez **Enregistrer quand même** si vous souhaitez cette modification.
 
 ![Les workflows système exigent une confirmation explicite Save anyway.](workflows-guide-confirm-save.png)
 

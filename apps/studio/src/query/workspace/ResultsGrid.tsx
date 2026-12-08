@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/studio/src/query/workspace/ResultsGrid.tsx
 // Excel-like results grid backed by @glideapps/glide-data-grid (parity with the workbench
 // prototype): cell/range selection, copy (TSV via getCellsForSelection), header type icons and
@@ -57,6 +58,7 @@ function buildTheme(): Partial<Theme> {
 }
 
 export function ResultsGrid({ result }: { result: Omit<RunResult, 'ms'> | null }): JSX.Element {
+  const { t } = useTranslation();
   const [selection, setSelection] = useState<GridSelection | undefined>();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -158,15 +160,15 @@ export function ResultsGrid({ result }: { result: Omit<RunResult, 'ms'> | null }
             height={size.height}
           />
         ) : (
-          <StripedEmpty>{result ? 'No rows' : 'No results'}</StripedEmpty>
+          <StripedEmpty>{result ? t('query.noRows') : t('query.noResults')}</StripedEmpty>
         )}
       </div>
       {stats && (
         <div className="flex h-6 shrink-0 items-center gap-2 border-t border-border px-3 text-[11px] text-muted-foreground">
-          <span>{stats.rows}R &times; {stats.cols}C</span>
+          <span>{t('query.gridSize', { rows: stats.rows, cols: stats.cols })}</span>
           <span className="opacity-50">&middot;</span>
-          <span>{stats.cells} cells</span>
-          <span className="ml-1 opacity-60">&#8984;C to copy</span>
+          <span>{t('query.cellCount', { count: stats.cells })}</span>
+          <span className="ml-1 opacity-60">{t('query.copyHint')}</span>
         </div>
       )}
     </div>

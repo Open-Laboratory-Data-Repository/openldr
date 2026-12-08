@@ -188,7 +188,7 @@ export function OntologyDistributionDialog({
               {status === 'error' && (
                 <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{dist?.indexError ?? 'The ontology build failed.'}</span>
+                  <span>{dist?.indexError ?? t('terminology.ontology.buildFailed')}</span>
                 </div>
               )}
 
@@ -307,7 +307,7 @@ export function OntologyDistributionDialog({
         open={confirmUnlink}
         onOpenChange={setConfirmUnlink}
         title={t('terminology.ontology.unlinkTitle')}
-        description={`Unlink the ontology distribution for ${systemName}? The source files are not deleted.`}
+        description={t('terminology.ontology.unlinkConfirm', { name: systemName })}
         confirmLabel="Unlink"
         destructive
         onConfirm={() => {

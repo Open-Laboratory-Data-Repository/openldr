@@ -186,7 +186,7 @@ export function RunHistoryDrawer({ open, workflowId, onClose }: Props) {
                 {t('workflows.history.title')}
               </Button>
             ) : (
-              'Run history'
+              t('workflows.history.title')
             )}
           </SheetTitle>
           <SheetDescription className="break-all pr-8">{selected && historyTab === 'runs' ? selected.id : workflowId}</SheetDescription>

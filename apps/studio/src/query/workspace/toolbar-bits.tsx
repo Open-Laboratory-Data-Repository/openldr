@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/studio/src/query/workspace/toolbar-bits.tsx
 // Small shared bits for the query/table editor toolbars. Each Tooltip needs a TooltipProvider
 // ancestor — the toolbars wrap their row in one.
@@ -9,6 +10,7 @@ export type RunStatus = 'idle' | 'ok' | 'error';
 
 /** Circular run-status indicator with a tooltip: neutral (idle), green (ok), red (error). */
 export function StatusIcon({ status, message }: { status: RunStatus; message: string }): JSX.Element {
+  const { t } = useTranslation();
   const icon = status === 'ok'
     ? <CheckCircle2 className="h-4 w-4 text-green-500" />
     : status === 'error'
@@ -17,7 +19,7 @@ export function StatusIcon({ status, message }: { status: RunStatus; message: st
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="flex items-center" aria-label="run status" role="status">{icon}</span>
+        <span className="flex items-center" aria-label={t('query.runStatus')} role="status">{icon}</span>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="max-w-sm break-words">{message}</TooltipContent>
     </Tooltip>

@@ -756,7 +756,7 @@ function PropertiesBody({ template, selectedIds, onPatchElement, onPatchPage, on
           <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{t('reportDesigner.orientation')}</div>
           <Select value={template.orientation} onValueChange={(v) => onPatchPage({ orientation: v as Orientation }, { discrete: true })}>
             <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="portrait">portrait</SelectItem><SelectItem value="landscape">landscape</SelectItem></SelectContent>
+            <SelectContent><SelectItem value="portrait">{t('reportDesigner.portrait')}</SelectItem><SelectItem value="landscape">{t('reportDesigner.landscape')}</SelectItem></SelectContent>
           </Select>
         </div>
         <div>

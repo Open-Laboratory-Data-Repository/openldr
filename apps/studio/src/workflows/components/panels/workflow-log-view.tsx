@@ -1,4 +1,5 @@
 ﻿import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { useWorkflowStore } from '../../hooks/use-workflow-store';
 import type { LogEntry, LogLevel } from '@/api';
@@ -28,6 +29,7 @@ function formatTime(ts: number): string {
  * an optional filter chip for each node that has produced logs.
  */
 export function WorkflowLogView() {
+  const { t } = useTranslation();
   const nodeLogs = useWorkflowStore((s) => s.nodeLogs);
   const nodes = useWorkflowStore((s) => s.nodes);
   const nodeRunError = useWorkflowStore((s) => s.nodeRunError);
@@ -65,7 +67,7 @@ export function WorkflowLogView() {
                 : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
             )}
           >
-            all ({allEntries.length})
+            {t('workflows.execution.logAll', { count: allEntries.length })}
           </button>
           {nodeIdsWithLogs.map((id) => (
             <button
@@ -97,7 +99,7 @@ export function WorkflowLogView() {
         ))}
         {visible.length === 0 && errorNodes.length === 0 ? (
           <div className="text-muted-foreground/60">
-            No log output yet. Use a Log node or call <code>console.log</code> inside a Code node.
+            <Trans i18nKey="workflows.execution.logEmpty" components={{ code: <code /> }} />
           </div>
         ) : (
           visible.map((entry, i) => (

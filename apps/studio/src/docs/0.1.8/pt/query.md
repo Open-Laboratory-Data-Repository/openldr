@@ -342,7 +342,7 @@ Abra os pontos do painel e selecione Import. Uma definição inválida impede a 
 
 Use esta tarefa quando um workflow já preparou as linhas necessárias. As outras tarefas deste guia não exigem conjuntos de dados de workflow.
 
-Para criar um conjunto de dados a partir de uma consulta guardada, veja **Guardar uma consulta como conjunto de dados** abaixo. Um workflow também pode guardar o seu resultado como conjunto de dados: adicione **Materialize Dataset** depois de um passo **SQL Query**, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
+Para criar um conjunto de dados a partir de uma consulta guardada, veja **Guardar uma consulta como conjunto de dados** abaixo. Um workflow também pode guardar o seu resultado como conjunto de dados: adicione **Materializar conjunto de dados** depois de um passo **Consulta SQL**, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
 
 ### 1. Expandir Datasets
 

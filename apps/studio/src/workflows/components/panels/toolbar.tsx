@@ -73,7 +73,7 @@ export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executin
         ) : (
           <Save className="h-3.5 w-3.5" />
         )}
-        Save
+        {t('common.save')}
       </button>
       <button
         type="button"
@@ -86,7 +86,7 @@ export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executin
         ) : (
           <Play className="h-3.5 w-3.5 fill-current" />
         )}
-        Run
+        {t('common.run')}
       </button>
     </div>
   );

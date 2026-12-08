@@ -356,7 +356,7 @@ export function Forms() {
           total={view.total}
           onPageChange={table.setPage}
           onPageSizeChange={table.setPageSize}
-          leftSlot={<span className="text-muted-foreground">{view.total} forms</span>}
+          leftSlot={<span className="text-muted-foreground">{t('forms.formCount', { count: view.total })}</span>}
         />
 
         <ConfirmDialog
