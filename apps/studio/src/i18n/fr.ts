@@ -1010,6 +1010,7 @@ export const fr: EnShape = {
       logoReadError: 'Impossible de lire ce fichier.',
       invalid: {
         'too-long': '{{field}} est trop long.',
+    importUnreadable: 'Ce Questionnaire est illisible : ses éléments ou extensions ne sont pas dans la forme qu’écrit Exporter.',
         'not-a-data-uri': "Le logo doit être un fichier image téléversé, et non une adresse web — une image liée ne s'affiche pas dans le PDF.",
         'unsupported-image-type': 'Le logo doit être une image PNG ou JPEG.',
         'unknown-key': 'Paramètre non reconnu.',

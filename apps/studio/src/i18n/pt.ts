@@ -1010,6 +1010,7 @@ export const pt: EnShape = {
       logoReadError: 'Não foi possível ler esse ficheiro.',
       invalid: {
         'too-long': '{{field}} é demasiado longo.',
+    importUnreadable: 'Este Questionnaire não pode ser lido: os seus itens ou extensões não estão na forma que Exportar escreve.',
         'not-a-data-uri': 'O logótipo tem de ser um ficheiro de imagem carregado, não um endereço web — uma imagem ligada não aparece no PDF.',
         'unsupported-image-type': 'O logótipo tem de ser uma imagem PNG ou JPEG.',
         'unknown-key': 'Definição não reconhecida.',

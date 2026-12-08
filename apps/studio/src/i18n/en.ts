@@ -1014,6 +1014,7 @@ export const en = {
       logoReadError: 'Could not read that file.',
       invalid: {
         'too-long': '{{field}} is too long.',
+    importUnreadable: 'This Questionnaire cannot be read: its items or extensions are not in the shape Export writes.',
         'not-a-data-uri': 'The logo must be an uploaded image file, not a web address — a linked image does not render in the PDF.',
         'unsupported-image-type': 'Logo must be a PNG or JPEG image.',
         'unknown-key': 'Unrecognised setting.',

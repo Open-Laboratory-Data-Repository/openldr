@@ -19,7 +19,7 @@ import {
 } from '@/components/data-table';
 import { createForm, deleteForm, duplicateForm, downloadFormQuestionnaire, exportFormBundle, listForms, publishForm, setFormStatus, type FormDefinition, type FormStatus, type FormSummary } from '@/api';
 import { useAuth } from '@/auth/AuthProvider';
-import { formCreateFromImport } from './form-import';
+import { FormImportError, formCreateFromImport } from './form-import';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -182,7 +182,8 @@ export function Forms() {
       table.setPage(0);
       toast.success(t('forms.toastImported', { name: created.name }));
     } catch (err) {
-      actionFailed(err);
+      if (err instanceof FormImportError) toast.error(t('forms.importUnreadable'));
+      else actionFailed(err);
     }
   };
 

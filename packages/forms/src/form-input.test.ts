@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formCreateFromImport } from './form-input'
+import { FormImportError, formCreateFromImport } from './form-input'
 import { toQuestionnaire } from './to-questionnaire'
 import { makeField, makeSchema } from './__fixtures__/forms'
 import type { FormSchema } from './schema/form-schema'
@@ -39,6 +39,18 @@ describe('formCreateFromImport', () => {
     const q = { ...toQuestionnaire(form), title: undefined }
     expect(formCreateFromImport(JSON.parse(JSON.stringify(q)))).toBeNull()
     expect(formCreateFromImport({ resourceType: 'Questionnaire', title: '  ' })).toBeNull()
+  })
+
+  it('refuses a malformed Questionnaire with a FormImportError, not a crash', () => {
+    // Codex review of Task 5: fromQuestionnaire expects lists and parses JSON extensions.
+    const notAList = { resourceType: 'Questionnaire', title: 'Broken', item: 'not a list' }
+    const badExtension = {
+      resourceType: 'Questionnaire', title: 'Broken',
+      item: [{ linkId: 'a', type: 'string', text: 'A', extension: [{ url: 'urn:corlix:questionnaire:cardinality', valueString: '{ not json' }] }],
+    }
+    for (const q of [notAList, badExtension]) {
+      expect(() => formCreateFromImport(q)).toThrow(FormImportError)
+    }
   })
 
   it('imports a .form.json definition as before', () => {

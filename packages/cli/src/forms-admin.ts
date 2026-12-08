@@ -4,7 +4,7 @@ import {
   publishFormDefinition, recordAuditEvent, setFormDefinitionStatus, type FormAdminResult,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
-import { formCreateFromImport } from '@openldr/forms/pure';
+import { FormImportError, formCreateFromImport } from '@openldr/forms/pure';
 import { cliActor } from './cli-actor';
 import { formsCallerMayOpen } from './forms';
 import { redactError } from './redact-error';
@@ -51,7 +51,13 @@ export async function runFormsImport(file: string, opts: { json: boolean }): Pro
   } catch (err) {
     return refuse(err instanceof SyntaxError ? `${file} is not valid JSON` : `cannot read ${file}: ${redactError(err)}`);
   }
-  const input = formCreateFromImport(raw);
+  let input: ReturnType<typeof formCreateFromImport>;
+  try {
+    input = formCreateFromImport(raw);
+  } catch (err) {
+    if (err instanceof FormImportError) return refuse(`${file} is not a Questionnaire this can read: its items or extensions are not in the shape Export writes`);
+    throw err;
+  }
   if (!input) return refuse(`${file} has no form name; a form definition file has a text "name"`);
   return runAdmin('import', opts, (ctx) => createFormDefinition(ctx, input), (b) => {
     const f = b as Form;
