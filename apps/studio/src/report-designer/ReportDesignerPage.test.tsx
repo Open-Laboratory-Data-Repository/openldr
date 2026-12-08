@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { ReportDesignerPage } from './ReportDesignerPage';
-import { createReportDesign, updateReportDesign, deleteReportDesign, listReportDesigns, publishReportDesign } from '../api';
+import { createReportDesign, updateReportDesign, deleteReportDesign, getReportDesign, listReportDesigns, publishReportDesign } from '../api';
+import { MOCK_TEMPLATES } from './mockTemplates';
 
 // Mock the API layer: the list + single-design loads resolve from the mock seed data (which the
 // existing editor tests depend on), and the mutating calls resolve so we can assert they fire.
@@ -73,6 +74,22 @@ describe('ReportDesignerPage', () => {
     );
     expect(await screen.findByText('Select or create a template')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /New template/i })).toBeInTheDocument();
+  });
+
+  it('keeps a list load failure in the banner after the named design loads', async () => {
+    // The list fails first, then the design arrives: the order in which a clear could erase it.
+    let listFailed!: () => void;
+    const listDone = new Promise<void>((r) => { listFailed = r; });
+    vi.mocked(listReportDesigns).mockImplementationOnce(async () => { listFailed(); throw new Error('design list unavailable'); });
+    vi.mocked(getReportDesign).mockImplementationOnce(async () => {
+      await listDone;
+      await new Promise((r) => setTimeout(r, 0));
+      return MOCK_TEMPLATES.find((t) => t.id === 'rt-amr-summary')!;
+    });
+    await renderPage();
+    // The design named in the URL loaded, and that must not clear the list's failure.
+    expect(screen.getByLabelText('Report name')).toHaveValue('AMR summary');
+    expect(screen.getByText('design list unavailable')).toBeInTheDocument();
   });
 
   it('loads the design list into the explorer', async () => {

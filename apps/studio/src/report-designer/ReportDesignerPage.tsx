@@ -81,7 +81,9 @@ export function ReportDesignerPage(): JSX.Element {
   // so the user can still expand it. Widening leaves it as the user set it.
   const narrow = useIsNarrowViewport(1023);
   useEffect(() => { if (narrow) setCollapsed(true); }, [narrow]);
-  const [error, setError] = useState<string>();
+  // The banner shows load failures only, one state per load, so one load never clears the other's.
+  const [listError, setListError] = useState<string>();
+  const [designError, setDesignError] = useState<string>();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   // On phones the inspector is an off-canvas drawer (no room for a static column). It auto-opens
@@ -143,7 +145,7 @@ export function ReportDesignerPage(): JSX.Element {
 
   // Load the design list on mount.
   useEffect(() => {
-    listReportDesigns().then(setTemplates).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    listReportDesigns().then(setTemplates).catch((e) => setListError(e instanceof Error ? e.message : String(e)));
   }, []);
 
   // Load the design named in the URL when it isn't already the open one.
@@ -153,15 +155,15 @@ export function ReportDesignerPage(): JSX.Element {
     void getReportDesign(routeId)
       .then((d) => {
         if (cancelled) return;
-        // The banner holds load failures only, so a design that loads clears an earlier one.
-        setError(undefined);
+        // A design that loads clears an earlier design-load failure, not a list failure.
+        setDesignError(undefined);
         loadedIdRef.current = d.id;
         setTemplates((ts) => upsert(ts, d));
         setSelectedId(d.id);
         setSelectedIds([]);
         setEditingId(null);
       })
-      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); });
+      .catch((e) => { if (!cancelled) setDesignError(e instanceof Error ? e.message : String(e)); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId]);
@@ -555,7 +557,9 @@ export function ReportDesignerPage(): JSX.Element {
 
   return (
     <AppShell title={t('reportDesigner.title')} fullBleed>
-      {error && <div className="shrink-0 border-b border-border px-4 py-2 text-xs text-destructive">{error}</div>}
+      {(listError || designError) && (
+        <div className="shrink-0 border-b border-border px-4 py-2 text-xs text-destructive">{[listError, designError].filter(Boolean).join(' ')}</div>
+      )}
       <div className="flex h-full min-h-0">
         {collapsed ? (
           <div className="flex w-8 shrink-0 flex-col items-center border-r border-border py-2">
