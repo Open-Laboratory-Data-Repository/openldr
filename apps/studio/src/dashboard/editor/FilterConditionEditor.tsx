@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
 import type { ModelDimension } from '../../api';
+import { filterLabel } from '../filters/DashboardFilterBar';
 import { OPS, toLiteral, toValue, addCondition, updateCondition, removeCondition, setBound, type FilterCondition } from './conditionModel';
 
 export type { FilterCondition };
@@ -90,7 +91,7 @@ export function FilterConditionEditor({ value, dimensions, dashboardFilters = []
                 <SelectContent>
                   {dashboardFilters.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
-                      {f.label}
+                      {filterLabel(f, t)}
                     </SelectItem>
                   ))}
                 </SelectContent>

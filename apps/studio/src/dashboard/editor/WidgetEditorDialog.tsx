@@ -163,7 +163,7 @@ function ConfigPanel({
       )}
       {valueOnly && (
         <Field label={t('dashboard.ui.suffix')}>
-          <Input className="h-8 text-xs" value={String(visual.suffix ?? '')} placeholder='e.g. "%"' onChange={(e) => onVisualChange({ ...visual, suffix: e.target.value || undefined })} />
+          <Input className="h-8 text-xs" value={String(visual.suffix ?? '')} placeholder={t('common.forExample', { example: '"%"' })} onChange={(e) => onVisualChange({ ...visual, suffix: e.target.value || undefined })} />
         </Field>
       )}
     </div>
@@ -488,7 +488,7 @@ export function WidgetEditorDialog({
         <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 md:gap-0 md:overflow-hidden">
           {/* Mobile tab bar — switches the four panes on phones; hidden at md+ (2×2 grid shows all). */}
           <div role="tablist" aria-label={t('dashboard.ui.widgetEditorSections')} className="flex shrink-0 gap-1 rounded-md border border-border p-1 md:hidden">
-            {([['build', 'Build'], ['preview', 'Preview'], ['data', 'Data'], ['style', 'Style']] as const).map(([id, label]) => (
+            {([['build', 'dashboard.ui.tabBuild'], ['preview', 'dashboard.ui.tabPreview'], ['data', 'dashboard.ui.data'], ['style', 'dashboard.ui.tabStyle']] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -500,7 +500,7 @@ export function WidgetEditorDialog({
                   mobileTab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
                 )}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>

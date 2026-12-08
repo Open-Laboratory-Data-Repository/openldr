@@ -57,7 +57,7 @@ function literalText(source: string): string[] {
     if (ts.isJsxText(n)) { if (WORDS.test(n.text)) add(n.text); }
     else if (ts.isJsxAttribute(n) && n.initializer && ts.isStringLiteral(n.initializer)) {
       const name = n.name.getText(); const v = n.initializer.text;
-      if ((LABEL_ATTR.test(name) && /^[A-Z]/.test(v)) || (!NOT_TEXT.has(name) && !name.startsWith('data-') && /^[A-Z][a-z]+[ ,.!?]/.test(v))) add(v);
+      if ((LABEL_ATTR.test(name) && /^([A-Z]|e\.g\.)/.test(v)) || (!NOT_TEXT.has(name) && !name.startsWith('data-') && /^[A-Z][a-z]+[ ,.!?]/.test(v))) add(v);
     } else if (ts.isTemplateExpression(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isStringLiteral(n)) {
       const where = attributeOf(n);
       if (where !== 'call' && (where === null || !NOT_TEXT.has(where)) && !ts.isJsxAttribute(n.parent)) {
@@ -91,6 +91,7 @@ describe('no English text typed into a Studio page', () => {
     expect(literalText('<p>Next: {title}</p>')).toEqual(['Next:']);
     expect(literalText('<b aria-label={`Actions for ${name}`} />')).toEqual(['Actions for']);
     expect(literalText('<Confirm confirmLabel="Save anyway" />')).toEqual(['Save anyway']);
+    expect(literalText('<Input placeholder="e.g. 2.82" />')).toEqual(['e.g. 2.82']);
     expect(literalText('<p>{busy ? "Run history" : t("x")}</p>')).toEqual(['Run history']);
     expect(literalText('<p className={`flex gap-2 ${x}`}>{t("a", { b: "Not this" })}</p>')).toEqual([]);
   });

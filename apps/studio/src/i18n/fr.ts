@@ -195,6 +195,7 @@ export const fr: EnShape = {
     loadingLabel: "Chargement",
     confirmPhrase: "Phrase de confirmation",
     typeToConfirm: "Saisissez <code>{{phrase}}</code> pour confirmer.",
+    forExample: "p. ex. {{example}}",
   },
   table: {
     unknownTotalRange: "{{from}}–{{to}} (total inconnu)",
@@ -3352,6 +3353,9 @@ export const fr: EnShape = {
       runToConfigureChart: "Exécutez une requête pour régler les options du graphique",
       noVariablesHint: "Aucune <code>{{variables}}</code> détectée. Ajoutez un repère comme <code>{{example}}</code> dans votre SQL pour en créer une.",
       optionsExample: "ex. Consultations, Réanimation, Urgences",
+      tabBuild: "Construire",
+      tabPreview: "Aperçu",
+      tabStyle: "Style",
     },
   },
   widgetEditor: {

@@ -193,6 +193,7 @@ export const en = {
     loadingLabel: "Loading",
     confirmPhrase: "Confirm phrase",
     typeToConfirm: "Type <code>{{phrase}}</code> to confirm.",
+    forExample: "e.g. {{example}}",
   },
   table: {
     unknownTotalRange: "{{from}}–{{to}} (total unknown)",
@@ -3463,6 +3464,9 @@ export const en = {
       runToConfigureChart: "Run a query to configure chart options",
       noVariablesHint: "No <code>{{variables}}</code> detected. Add a placeholder like <code>{{example}}</code> to your SQL to create one.",
       optionsExample: "e.g. OPD, ICU, Emergency",
+      tabBuild: "Build",
+      tabPreview: "Preview",
+      tabStyle: "Style",
     },
   },
   widgetEditor: {

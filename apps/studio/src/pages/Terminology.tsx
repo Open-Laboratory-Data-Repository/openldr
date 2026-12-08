@@ -1286,7 +1286,7 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="distVersion">{t('terminology.page.versionOptional')}</Label>
-            <Input id="distVersion" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="e.g. 2.82" />
+            <Input id="distVersion" value={version} onChange={(e) => setVersion(e.target.value)} placeholder={t('common.forExample', { example: '2.82' })} />
           </div>
           <div className="flex items-start gap-2">
             <Checkbox id="distLicense" checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />

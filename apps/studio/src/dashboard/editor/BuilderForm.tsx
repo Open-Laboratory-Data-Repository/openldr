@@ -13,6 +13,7 @@ import { CustomColumnEditor } from './CustomColumnEditor';
 import { UserJoinBuilder } from './UserJoinBuilder';
 import { addCustomColumn, removeCustomColumn, customColumnKind } from './customColumns.model';
 import { emptyTree, filtersToTree } from './conditionTree.model';
+import { filterLabel } from '../filters/DashboardFilterBar';
 import {
   setModelPatch,
   setDimensionPatch,
@@ -69,7 +70,7 @@ function SectionCard({ label, onRemove, children }: {
 
 type SectionKey = 'summarize' | 'filter' | 'groupby' | 'breakdown' | 'sort';
 const SECTION_ORDER: SectionKey[] = ['summarize', 'filter', 'groupby', 'breakdown', 'sort'];
-const SECTION_LABEL: Record<SectionKey, string> = { summarize: 'Summarize', filter: 'Filter', groupby: 'Group by', breakdown: 'Breakdown', sort: 'Sort' };
+const SECTION_LABEL: Record<SectionKey, string> = { summarize: 'dashboard.ui.summarize', filter: 'dashboard.ui.filter', groupby: 'dashboard.ui.groupBy', breakdown: 'dashboard.ui.breakdown', sort: 'dashboard.ui.sort' };
 const SECTION_ICON: Record<SectionKey, LucideIcon> = { summarize: Sigma, filter: Filter, groupby: Rows3, breakdown: Columns3, sort: ArrowUpDown };
 
 export function BuilderForm({ models, value, dashboardFilters = [], joinableTables = [], onChange }: {
@@ -368,7 +369,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
             className="flex min-w-[76px] flex-col items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-xs hover:bg-muted"
           >
             <Icon size={16} aria-hidden="true" />
-            {SECTION_LABEL[k]}
+            {t(SECTION_LABEL[k])}
           </button>
         );
       })}
@@ -406,7 +407,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
         {dashboardFilters.map((f) => (
           <Fragment key={f.id}>
-            <span className="text-xs text-muted-foreground">{f.label}</span>
+            <span className="text-xs text-muted-foreground">{filterLabel(f, t)}</span>
             <Select value={boundField(f.id)} onValueChange={(key) => onChange(setFilterBindingPatch(value, f.id, key === NONE ? '' : key))}>
               <SelectTrigger aria-label={t('dashboard.ui.followField', { name: f.label })} className="h-8 w-full text-xs">
                 <SelectValue />
