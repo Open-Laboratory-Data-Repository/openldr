@@ -456,7 +456,7 @@ export function Terminology(): JSX.Element {
       setTermImportSystem(null);
       setTermsReloadKey((k) => k + 1);
       await reload();
-      toast.success(`Imported ${result.imported} term(s) into ${system.systemName}.`);
+      toast.success(t('terminology.page.termsImported', { count: result.imported, system: system.systemName }));
     } catch (err: unknown) {
       setTermImportSystem(null);
       toast.error(err instanceof Error ? err.message : String(err));
@@ -533,7 +533,7 @@ export function Terminology(): JSX.Element {
 
   const handleDistributionQueued = (_jobId: string): void => {
     setDistImportOpen(false);
-    toast.success("Import started — you’ll be notified when it completes.");
+    toast.success(t('terminology.page.importStarted'));
     if (distImportPublisherId) startPollingImportJob(distImportPublisherId, distImportSystemType);
   };
 
@@ -562,16 +562,16 @@ export function Terminology(): JSX.Element {
   };
 
   return (
-    <AppShell title="Terminology" fullBleed>
+    <AppShell title={t('terminology.page.title')} fullBleed>
       <div className="ui-scope flex h-full flex-col">
-        <input ref={fileInputRef} data-testid="valueset-import-input" type="file" accept=".json,.json.gz,.gz" className="hidden" aria-label="Import value set file" onChange={(e) => void handleVsImportFile(e)} />
+        <input ref={fileInputRef} data-testid="valueset-import-input" type="file" accept=".json,.json.gz,.gz" className="hidden" aria-label={t('terminology.page.importValueSetFile')} onChange={(e) => void handleVsImportFile(e)} />
         <input
           ref={termImportFileRef}
           data-testid="term-import-input"
           type="file"
           accept=".csv,.txt,.tsv,.rrf,.jsonl,.ndjson,.json"
           className="hidden"
-          aria-label="Import terminology file"
+          aria-label={t('terminology.page.importTerminologyFile')}
           onChange={(e) => void handleTermImportFile(e)}
         />
         <div className="flex flex-1 overflow-hidden">
@@ -586,14 +586,14 @@ export function Terminology(): JSX.Element {
           >
             {/* Rail header */}
             <div className="flex h-9 items-center gap-1 border-b border-border pl-3 pr-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {!railCollapsed && <span className="min-w-0 flex-1 truncate">Publishers</span>}
+              {!railCollapsed && <span className="min-w-0 flex-1 truncate">{t('terminology.page.publishers')}</span>}
               <Button
                 variant="ghost"
                 size="icon"
                 className={cn('h-7 w-7 shrink-0', railCollapsed && '-ml-2')}
                 onClick={() => setRailCollapsed((v) => !v)}
-                aria-label={railCollapsed ? 'Show publishers' : 'Hide publishers'}
-                title={railCollapsed ? 'Show publishers' : 'Hide publishers'}
+                aria-label={railCollapsed ? t('terminology.page.showPublishers') : t('terminology.page.hidePublishers')}
+                title={railCollapsed ? t('terminology.page.showPublishers') : t('terminology.page.hidePublishers')}
               >
                 {railCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </Button>
@@ -603,11 +603,11 @@ export function Terminology(): JSX.Element {
             <div className={cn('flex-1 overflow-auto', railCollapsed && 'hidden')}>
               {!loading && loadError && sections.length > 0 && <LoadStale className="px-3" />}
               {loading ? (
-                <LoadingState label="Loading…" className="min-h-40" />
+                <LoadingState label={t('common.loading')} className="min-h-40" />
               ) : loadError && sections.length === 0 ? (
                 <LoadFailed className="min-h-40 px-3" />
               ) : sections.length === 0 ? (
-                <p className="p-3 text-xs text-muted-foreground">No publishers yet.</p>
+                <p className="p-3 text-xs text-muted-foreground">{t('terminology.page.noPublishers')}</p>
               ) : (
                 sections.map(({ publisher: p }) => (
                   <button
@@ -634,13 +634,13 @@ export function Terminology(): JSX.Element {
           {/* ── Main pane ───────────────────────────────────────────────── */}
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {loading ? (
-              <LoadingState label="Loading terminology…" className="flex-1" />
+              <LoadingState label={t('terminology.page.loadingTerminology')} className="flex-1" />
             ) : loadError && !activeSection ? (
               <LoadFailed message={t('terminology.loadFailed')} />
             ) : !activeSection ? (
               /* No publisher selected */
               <StripedEmpty className="flex-1">
-                Select a publisher to browse its code systems and value sets.
+                {t('terminology.page.selectPublisher')}
               </StripedEmpty>
             ) : (
               <>
@@ -672,14 +672,14 @@ export function Terminology(): JSX.Element {
                         onClick={() => setPaneTab('systems')}
                         className={`rounded px-2 py-0.5 text-[11px] ${paneTab === 'systems' ? 'bg-[rgba(70,130,180,0.16)] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                       >
-                        Code systems
+                        {t('terminology.page.codeSystems')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setPaneTab('valuesets')}
                         className={`rounded px-2 py-0.5 text-[11px] ${paneTab === 'valuesets' ? 'bg-[rgba(70,130,180,0.16)] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                       >
-                        Value sets
+                        {t('terminology.page.valueSets')}
                       </button>
                     </div>
                   )}
@@ -693,7 +693,7 @@ export function Terminology(): JSX.Element {
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        aria-label="Actions"
+                        aria-label={t('common.actions')}
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
@@ -702,7 +702,7 @@ export function Terminology(): JSX.Element {
                     <DropdownMenuContent align="end">
                       {/* Publisher sub-menu */}
                       <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>Publisher</DropdownMenuSubTrigger>
+                        <DropdownMenuSubTrigger>{t('terminology.page.publisher')}</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           <DropdownMenuItem
                             onClick={() => {
@@ -710,7 +710,7 @@ export function Terminology(): JSX.Element {
                               setPublisherDialogOpen(true);
                             }}
                           >
-                            New
+                            {t('common.new')}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => {
@@ -718,7 +718,7 @@ export function Terminology(): JSX.Element {
                               setPublisherDialogOpen(true);
                             }}
                           >
-                            Edit
+                            {t('common.edit')}
                           </DropdownMenuItem>
                           {!activeSection.publisher.seeded && (
                             <>
@@ -727,7 +727,7 @@ export function Terminology(): JSX.Element {
                                 className="text-destructive focus:text-destructive"
                                 onClick={() => void handlePublisherDelete(activeSection.publisher)}
                               >
-                                Delete
+                                {t('common.delete')}
                               </DropdownMenuItem>
                             </>
                           )}
@@ -740,7 +740,7 @@ export function Terminology(): JSX.Element {
                           <>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => openDistImport(activeSection.publisher.id, st)}>
-                              Import distribution...
+                              {t('terminology.page.importDistributionMore')}
                             </DropdownMenuItem>
                             {activeImportJob?.status === 'interrupted' && (
                               <DropdownMenuItem onClick={() => { void continueImport(activeSection.publisher.id, st, activeImportJob.id); }}>
@@ -753,7 +753,7 @@ export function Terminology(): JSX.Element {
 
                       {/* Code system sub-menu */}
                       <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>Code system</DropdownMenuSubTrigger>
+                        <DropdownMenuSubTrigger>{t('terminology.page.codeSystem')}</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           {/* Only creating a new coding system is publisher-scoped; per-system actions
                               (edit / browse ontology / ontology distribution / delete) live on each
@@ -764,14 +764,14 @@ export function Terminology(): JSX.Element {
                               setSystemDialogOpen(true);
                             }}
                           >
-                            New
+                            {t('common.new')}
                           </DropdownMenuItem>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
 
                       {/* Term sub-menu - acts on the open code system */}
                       <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>Term</DropdownMenuSubTrigger>
+                        <DropdownMenuSubTrigger>{t('terminology.page.term')}</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           {activeSection.publisher.role !== 'external' && (
                             <DropdownMenuItem
@@ -783,7 +783,7 @@ export function Terminology(): JSX.Element {
                                 }
                               }}
                             >
-                              New
+                              {t('common.new')}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem
@@ -792,17 +792,17 @@ export function Terminology(): JSX.Element {
                               if (selectedSystem) openTermImport(selectedSystem);
                             }}
                           >
-                            Import terms...
+                            {t('terminology.page.importTermsMore')}
                           </DropdownMenuItem>
                           <DropdownMenuItem disabled={!selectedSystem} onSelect={() => { if (selectedSystem) downloadTermsTemplate(selectedSystem.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>
-                            Download template
+                            {t('common.downloadTemplate')}
                           </DropdownMenuItem>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
 
                       {/* Value set sub-menu */}
                       <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>Value set</DropdownMenuSubTrigger>
+                        <DropdownMenuSubTrigger>{t('terminology.page.valueSet')}</DropdownMenuSubTrigger>
                         <DropdownMenuSubContent>
                           <DropdownMenuItem
                             onClick={() => {
@@ -810,9 +810,9 @@ export function Terminology(): JSX.Element {
                               setValueSetEditorOpen(true);
                             }}
                           >
-                            New
+                            {t('common.new')}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>Import...</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>{t('common.importMore')}</DropdownMenuItem>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
 
@@ -827,7 +827,7 @@ export function Terminology(): JSX.Element {
                   <EmptyState
                     className="px-6"
                     icon={<Library className="h-6 w-6" />}
-                    title="No code systems or value sets yet"
+                    title={t('terminology.page.emptyTitle')}
                     body="Use the ⋯ menu to add one."
                   />
                 )}
@@ -842,10 +842,10 @@ export function Terminology(): JSX.Element {
                         <TableHeader className="sticky top-0 z-10 bg-background">
                           <TableRow>
                             <TableHead className="text-xs uppercase tracking-wide">
-                              Code
+                              {t('common.code')}
                             </TableHead>
                             <TableHead className="text-xs uppercase tracking-wide">
-                              Name
+                              {t('common.name')}
                             </TableHead>
                             <TableHead className="text-xs uppercase tracking-wide">
                               URL
@@ -894,7 +894,7 @@ export function Terminology(): JSX.Element {
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7"
-                                      aria-label="Actions"
+                                      aria-label={t('common.actions')}
                                     >
                                       <MoreHorizontal className="h-4 w-4" />
                                     </Button>
@@ -906,15 +906,15 @@ export function Terminology(): JSX.Element {
                                         setSystemDialogOpen(true);
                                       }}
                                     >
-                                      Edit coding system
+                                      {t('terminology.page.editCodingSystem')}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuSub>
-                                      <DropdownMenuSubTrigger>Terms</DropdownMenuSubTrigger>
+                                      <DropdownMenuSubTrigger>{t('terminology.page.terms')}</DropdownMenuSubTrigger>
                                       <DropdownMenuSubContent>
-                                        <DropdownMenuItem onClick={() => openTermImport(s)}>Import</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => openTermImport(s)}>{t('common.import')}</DropdownMenuItem>
                                         <DropdownMenuItem onSelect={() => { downloadTermsTemplate(s.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>
-                                          Download template
+                                          {t('common.downloadTemplate')}
                                         </DropdownMenuItem>
                                       </DropdownMenuSubContent>
                                     </DropdownMenuSub>
@@ -922,36 +922,36 @@ export function Terminology(): JSX.Element {
                                         The flat FHIR/UCUM/ICD reference systems have no ontology, so hide it there. */}
                                     {publisherSystemType(activeSection.publisher) && (
                                       <DropdownMenuSub>
-                                        <DropdownMenuSubTrigger>Ontology</DropdownMenuSubTrigger>
+                                        <DropdownMenuSubTrigger>{t('terminology.page.ontology')}</DropdownMenuSubTrigger>
                                         <DropdownMenuSubContent>
                                           <DropdownMenuItem
                                             disabled={distributions[s.id]?.indexStatus !== 'ready'}
                                             onClick={() => setBrowseSystem(s)}
                                           >
-                                            Browse
+                                            {t('common.browse')}
                                           </DropdownMenuItem>
-                                          <DropdownMenuItem onClick={() => setDistDialogSystem(s)}>Distribution</DropdownMenuItem>
+                                          <DropdownMenuItem onClick={() => setDistDialogSystem(s)}>{t('terminology.page.distribution')}</DropdownMenuItem>
                                         </DropdownMenuSubContent>
                                       </DropdownMenuSub>
                                     )}
                                     <DropdownMenuSeparator />
                                     {/* Danger zone: purge just the retained zip, or remove the whole system. */}
                                     <DropdownMenuSub>
-                                      <DropdownMenuSubTrigger className="text-destructive focus:text-destructive data-[state=open]:text-destructive">Delete</DropdownMenuSubTrigger>
+                                      <DropdownMenuSubTrigger className="text-destructive focus:text-destructive data-[state=open]:text-destructive">{t('common.delete')}</DropdownMenuSubTrigger>
                                       <DropdownMenuSubContent>
                                         {publisherSystemType(activeSection.publisher) && (
                                           <DropdownMenuItem
                                             className="text-destructive focus:text-destructive"
                                             onClick={() => handlePurgeDistribution(activeSection.publisher.id, publisherSystemType(activeSection.publisher)!, s.systemCode)}
                                           >
-                                            Distribution
+                                            {t('terminology.page.distribution')}
                                           </DropdownMenuItem>
                                         )}
                                         <DropdownMenuItem
                                           className="text-destructive focus:text-destructive"
                                           onClick={() => void handleSystemDelete(s)}
                                         >
-                                          Coding system
+                                          {t('terminology.page.codingSystem')}
                                         </DropdownMenuItem>
                                       </DropdownMenuSubContent>
                                     </DropdownMenuSub>
@@ -1023,12 +1023,12 @@ export function Terminology(): JSX.Element {
                               {vsTable.visibleColumns.map((c) => <TableCell key={c.id} className={c.cellClassName}>{c.accessor(vs)}</TableCell>)}
                               <TableCell onClick={(e) => e.stopPropagation()}>
                                 <DropdownMenu>
-                                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Actions"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('common.actions')}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => void openValueSet(vs.id)}>{vs.immutable ? 'View' : 'Edit'}</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => void handleValueSetDuplicate(vs.id)}>Duplicate</DropdownMenuItem>
-                                    <DropdownMenuItem onSelect={() => { downloadValueSetExport(vs.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>Export</DropdownMenuItem>
-                                    {!vs.immutable && (<><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handleValueSetDelete(vs)}>Delete</DropdownMenuItem></>)}
+                                    <DropdownMenuItem onClick={() => void openValueSet(vs.id)}>{vs.immutable ? t('common.view') : t('common.edit')}</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => void handleValueSetDuplicate(vs.id)}>{t('common.duplicate')}</DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={() => { downloadValueSetExport(vs.id).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>{t('common.export')}</DropdownMenuItem>
+                                    {!vs.immutable && (<><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handleValueSetDelete(vs)}>{t('common.delete')}</DropdownMenuItem></>)}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </TableCell>
@@ -1061,7 +1061,7 @@ export function Terminology(): JSX.Element {
                         className="h-7 text-xs"
                         onClick={() => setSelectedSystemId('')}
                       >
-                        ← Code systems
+                        ← {t('terminology.page.codeSystems')}
                       </Button>
                     </div>
                     <TermsTable
@@ -1156,7 +1156,7 @@ export function Terminology(): JSX.Element {
             const st = activeSection ? publisherSystemType(activeSection.publisher) : null;
             if (activeSection && st) {
               startPollingImportJob(activeSection.publisher.id, st);
-              toast.success('Rebuild started — you’ll be notified when it completes.');
+              toast.success(t('terminology.page.rebuildStarted'));
             }
           }}
         />
@@ -1222,6 +1222,7 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
   const [file, setFile] = useState<File | null>(null);
   const [version, setVersion] = useState('');
   const [accepted, setAccepted] = useState(false);
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [pct, setPct] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -1241,14 +1242,14 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="w-full p-0 sm:max-w-lg">
         <div className="border-b border-border px-4 py-3">
-          <DialogTitle className="text-sm">Import distribution</DialogTitle>
+          <DialogTitle className="text-sm">{t('terminology.page.importDistribution')}</DialogTitle>
           <DialogDescription className="mt-1 text-xs text-muted-foreground">
-            Upload an extracted distribution packaged as a .zip. It is stored and imported in the background.
+            {t('terminology.page.importDistributionHint')}
           </DialogDescription>
         </div>
         <div className="space-y-4 px-4 py-4">
           <div className="space-y-1.5">
-            <Label htmlFor="distFile">Distribution .zip</Label>
+            <Label htmlFor="distFile">{t('terminology.page.distributionZip')}</Label>
             <div
               role="button"
               tabIndex={0}
@@ -1271,7 +1272,7 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
                   {file.name} <span className="text-muted-foreground">({humanSize(file.size)})</span>
                 </span>
               ) : (
-                <span className="text-muted-foreground">Drag a distribution .zip here, or click to browse</span>
+                <span className="text-muted-foreground">{t('terminology.page.distributionDrop')}</span>
               )}
               <input
                 ref={inputRef}
@@ -1285,7 +1286,7 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="distVersion">Version (optional)</Label>
+            <Label htmlFor="distVersion">{t('terminology.page.versionOptional')}</Label>
             <Input id="distVersion" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="e.g. 2.82" />
           </div>
           <div className="flex items-start gap-2">
@@ -1305,10 +1306,10 @@ function ImportDistributionDialog({ open, onOpenChange, publisherId, systemType,
         </div>
         <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button size="sm" onClick={() => void handleImport()} disabled={!canImport}>
-            {busy ? 'Uploading…' : 'Upload & import'}
+            {busy ? t('terminology.page.uploading') : t('terminology.page.uploadAndImport')}
           </Button>
         </div>
       </DialogContent>

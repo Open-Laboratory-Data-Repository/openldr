@@ -14,6 +14,8 @@ const ALLOWED = new Set([
   'OpenLDR', 'LOINC', 'SNOMED CT', 'FHIR', 'SQL', 'CSV', 'JSON', 'PDF', 'XLSX', 'ICD-10', 'UCUM', 'DHIS2', 'WHONET',
   // Technical names and example codes shown as they are in every language.
   'UTC', 'Observation', 'INBOX', 'JavaScript', 'Excel', 'Apache-2.0', 'TZ_HFR', 'HIV VL', 'MICRO',
+  // An example path in a placeholder, as source text.
+  'D:\\\\terminology\\\\loinc',
 ]);
 
 /** Files that still have typed-in text. Only ever remove a file from this list. */
@@ -49,7 +51,6 @@ const NOT_YET: string[] = [
   'pages/FormCapture.tsx',
   'pages/Forms.tsx',
   'pages/settings/marketplace/MarketplaceTabs.tsx',
-  'pages/Terminology.tsx',
   'pages/Users.tsx',
   'query/workspace/QueryTab.tsx',
   'query/workspace/TableTab.tsx',
@@ -59,17 +60,6 @@ const NOT_YET: string[] = [
   'reports/ReportLibrary.tsx',
   'shell/ErrorBoundary.tsx',
   'shell/NotificationToaster.tsx',
-  'terminology/CodingSystemDialog.tsx',
-  'terminology/DangerConfirmDialog.tsx',
-  'terminology/ontology/OntologyBrowser.tsx',
-  'terminology/ontology/OntologyDistributionDialog.tsx',
-  'terminology/ontology/OntologyPickerDialog.tsx',
-  'terminology/PublisherDialog.tsx',
-  'terminology/TermDialog.tsx',
-  'terminology/TermMappingDialog.tsx',
-  'terminology/TermsTable.tsx',
-  'terminology/ValueSetBuilder.tsx',
-  'terminology/ValueSetPicker.tsx',
   'workflows/components/edge-types/custom-edge.tsx',
   'workflows/components/interaction-mode-toggle.tsx',
   'workflows/components/node-types/base-node.tsx',

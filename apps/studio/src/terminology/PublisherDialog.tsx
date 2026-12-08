@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
@@ -36,6 +37,7 @@ interface Props {
 }
 
 export function PublisherDialog({ open, onOpenChange, publisher, onSaved }: Props): JSX.Element {
+  const { t } = useTranslation();
   const editing = publisher !== null;
 
   const [name, setName] = useState('');
@@ -83,44 +85,44 @@ export function PublisherDialog({ open, onOpenChange, publisher, onSaved }: Prop
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border px-6 py-4">
           <SheetTitle>
-            {editing ? 'Edit publisher' : 'New publisher'}
+            {editing ? t('terminology.publisherForm.editTitle') : t('terminology.publisherForm.newTitle')}
           </SheetTitle>
           <SheetDescription>
-            Publishers group code systems and value sets by their source.
+            {t('terminology.publisherForm.intro')}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto">
           {/* Actions sit in a ⋯ menu on the section row, as FieldEditorSheet does (AGENTS.md section 5). */}
           <div className="flex items-center justify-between px-6 py-3">
-            <h3 className="text-sm font-medium text-foreground">Details</h3>
+            <h3 className="text-sm font-medium text-foreground">{t('common.details')}</h3>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Publisher actions">
+                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('terminology.publisherForm.actions')}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={saving || !canSave} onClick={() => void handleSave()}>
-                  {saving ? 'Saving…' : editing ? 'Save' : 'Create'}
+                  {saving ? t('common.saving') : editing ? t('common.save') : t('common.create')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onOpenChange(false)}>Cancel</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onOpenChange(false)}>{t('common.cancel')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
           <div className="border-t border-border" />
 
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-6 py-4">
-            <Label htmlFor="publisherName" className="text-xs">Name</Label>
+            <Label htmlFor="publisherName" className="text-xs">{t('common.name')}</Label>
             <Input
               id="publisherName"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Your Lab"
+              placeholder={t('terminology.publisherForm.namePlaceholder')}
               className="h-9 text-sm"
             />
 
-            <Label htmlFor="publisherRole" className="text-xs">Role</Label>
+            <Label htmlFor="publisherRole" className="text-xs">{t('terminology.publisherForm.role')}</Label>
             <div className="space-y-1">
               <Select
                 value={role}
@@ -131,18 +133,18 @@ export function PublisherDialog({ open, onOpenChange, publisher, onSaved }: Prop
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="local">Local</SelectItem>
-                  <SelectItem value="external">External</SelectItem>
+                  <SelectItem value="local">{t('terminology.publisherForm.local')}</SelectItem>
+                  <SelectItem value="external">{t('terminology.publisherForm.external')}</SelectItem>
                 </SelectContent>
               </Select>
               {seeded && (
                 <p className="text-[11px] text-muted-foreground">
-                  Built-in publishers have a fixed role.
+                  {t('terminology.publisherForm.fixedRole')}
                 </p>
               )}
             </div>
 
-            <Label htmlFor="publisherIcon" className="self-start pt-2 text-xs">Icon</Label>
+            <Label htmlFor="publisherIcon" className="self-start pt-2 text-xs">{t('terminology.publisherForm.icon')}</Label>
             <div className="space-y-1">
               <Input
                 id="publisherIcon"
@@ -151,7 +153,7 @@ export function PublisherDialog({ open, onOpenChange, publisher, onSaved }: Prop
                 className="h-9 text-sm"
               />
               <p className="text-[11px] text-muted-foreground">
-                Optional short glyph or emoji shown in the rail.
+                {t('terminology.publisherForm.iconHint')}
               </p>
             </div>
           </div>

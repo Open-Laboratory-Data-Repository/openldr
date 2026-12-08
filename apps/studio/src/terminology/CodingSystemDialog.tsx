@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
@@ -46,6 +47,7 @@ export function CodingSystemDialog({
   defaultPublisherId,
   onSaved,
 }: Props): JSX.Element {
+  const { t } = useTranslation();
   const editing = system !== null;
 
   const [systemCode, setSystemCode] = useState('');
@@ -106,35 +108,35 @@ export function CodingSystemDialog({
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border px-6 py-4">
           <SheetTitle>
-            {editing ? 'Edit coding system' : 'New coding system'}
+            {editing ? t('terminology.page.editCodingSystem') : t('terminology.codingSystem.newTitle')}
           </SheetTitle>
           <SheetDescription>
-            Coding systems group terms by origin (LOINC, SNOMED, ICD, etc.) and appear in the terminology picker.
+            {t('terminology.codingSystem.intro')}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto">
           {/* Actions sit in a ⋯ menu on the section row, as FieldEditorSheet does (AGENTS.md section 5). */}
           <div className="flex items-center justify-between px-6 py-3">
-            <h3 className="text-sm font-medium text-foreground">Details</h3>
+            <h3 className="text-sm font-medium text-foreground">{t('common.details')}</h3>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Coding system actions">
+                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('terminology.codingSystem.actions')}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={saving || !canSave} onClick={() => void handleSave()}>
-                  {saving ? 'Saving…' : editing ? 'Save' : 'Create'}
+                  {saving ? t('common.saving') : editing ? t('common.save') : t('common.create')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onOpenChange(false)}>Cancel</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onOpenChange(false)}>{t('common.cancel')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
           <div className="border-t border-border" />
 
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-6 py-4">
-            <Label htmlFor="systemCode" className="self-start pt-2 text-xs">System code</Label>
+            <Label htmlFor="systemCode" className="self-start pt-2 text-xs">{t('terminology.codingSystem.systemCode')}</Label>
             <div className="space-y-1">
               <Input
                 id="systemCode"
@@ -145,20 +147,20 @@ export function CodingSystemDialog({
                 disabled={editing}
               />
               <p className="text-[11px] text-muted-foreground">
-                Short uppercase identifier, e.g. LOINC, SNOMED-CT, ICD-10. Immutable once created.
+                {t('terminology.codingSystem.systemCodeHint')}
               </p>
             </div>
 
-            <Label htmlFor="systemName" className="text-xs">System name</Label>
+            <Label htmlFor="systemName" className="text-xs">{t('terminology.codingSystem.systemName')}</Label>
             <Input
               id="systemName"
               value={systemName}
               onChange={(e) => setSystemName(e.target.value)}
-              placeholder="Logical Observation Identifiers Names and Codes"
+              placeholder={t('terminology.codingSystem.namePlaceholder')}
               className="h-9 text-sm"
             />
 
-            <Label htmlFor="systemUrl" className="self-start pt-2 text-xs">Canonical URL</Label>
+            <Label htmlFor="systemUrl" className="self-start pt-2 text-xs">{t('terminology.valueSet.canonicalUrl')}</Label>
             <div className="space-y-1">
               <Input
                 id="systemUrl"
@@ -168,11 +170,11 @@ export function CodingSystemDialog({
                 className="h-9 text-sm font-mono"
               />
               <p className="text-[11px] text-muted-foreground">
-                Used in FHIR Coding.system. Leave blank for custom systems.
+                {t('terminology.codingSystem.urlHint')}
               </p>
             </div>
 
-            <Label htmlFor="systemVersion" className="text-xs">Version</Label>
+            <Label htmlFor="systemVersion" className="text-xs">{t('common.version')}</Label>
             <Input
               id="systemVersion"
               value={systemVersion}
@@ -181,7 +183,7 @@ export function CodingSystemDialog({
               className="h-9 text-sm font-mono"
             />
 
-            <Label htmlFor="systemDescription" className="self-start pt-2 text-xs">Description</Label>
+            <Label htmlFor="systemDescription" className="self-start pt-2 text-xs">{t('terminology.codingSystem.description')}</Label>
             <Textarea
               id="systemDescription"
               value={description}
@@ -190,10 +192,10 @@ export function CodingSystemDialog({
               className="resize-none text-sm"
             />
 
-            <Label htmlFor="systemPublisher" className="text-xs">Publisher</Label>
+            <Label htmlFor="systemPublisher" className="text-xs">{t('terminology.page.publisher')}</Label>
             <Select value={publisherId} onValueChange={setPublisherId}>
               <SelectTrigger id="systemPublisher" className="h-9 text-sm">
-                <SelectValue placeholder="Select a publisher" />
+                <SelectValue placeholder={t('terminology.valueSet.selectPublisher')} />
               </SelectTrigger>
               <SelectContent>
                 {publishers.map((p) => (
@@ -204,7 +206,7 @@ export function CodingSystemDialog({
               </SelectContent>
             </Select>
 
-            <Label htmlFor="systemActive" className="text-xs">Active</Label>
+            <Label htmlFor="systemActive" className="text-xs">{t('terminology.valueSet.active')}</Label>
             <Checkbox
               id="systemActive"
               checked={active}

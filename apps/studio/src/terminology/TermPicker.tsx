@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { searchTerms, type Term, type TermStatus } from '../api';
 import { Input } from '../components/ui/input';
@@ -17,30 +19,31 @@ export interface PickedTerm { system: string; code: string; display: string | nu
  *  code and not only by display text. */
 const DEFAULT_MIN_QUERY_LENGTH = 2;
 
-/** Inline English, matching `TermMappingDialog`'s own local `L`. Neither file is wired to
- *  `useTranslation`, so adding keys for this fragment alone would leave the dialog around it
- *  untranslated.
+/** The picker's text, from the language files.
  *
  *  The `live*` strings are worded differently from the strings the panel shows. Two reasons, both
  *  real: a listener wants the shortest form of the status, and a test querying by text then lands
  *  on exactly one node instead of matching the panel and the announcement at once. */
-const L = {
-  searchLabel: 'Search terms',
-  resultsLabel: 'Search results',
-  placeholder: 'Search terms…',
-  clear: 'Clear',
-  retry: 'Retry',
-  searchFailed: 'Could not search terms.',
-  noResults: 'No results',
-  minQuery: (n: number) => `Type at least ${n} characters to search.`,
-  liveMinQuery: (n: number) => `Enter ${n} or more characters.`,
-  liveSearching: 'Searching…',
-  liveFailed: 'Search failed.',
-  liveNoResults: 'No matching terms.',
-  liveCount: (n: number) => (n === 1 ? '1 result available.' : `${n} results available.`),
-  livePicked: (code: string, display: string | null) =>
-    display ? `Selected ${code} — ${display}` : `Selected ${code}`,
-} as const;
+function labels(t: TFunction) {
+  return {
+    searchLabel: t('terminology.termPicker.searchLabel'),
+    resultsLabel: t('terminology.termPicker.resultsLabel'),
+    placeholder: t('terminology.termPicker.placeholder'),
+    clear: t('terminology.termPicker.clear'),
+    retry: t('terminology.termPicker.retry'),
+    searchFailed: t('terminology.termPicker.searchFailed'),
+    noResults: t('terminology.termPicker.noResults'),
+    minQuery: (n: number) => t('terminology.termPicker.minQuery', { n }),
+    liveMinQuery: (n: number) => t('terminology.termPicker.liveMinQuery', { n }),
+    liveSearching: t('terminology.termPicker.liveSearching'),
+    liveFailed: t('terminology.termPicker.liveFailed'),
+    liveNoResults: t('terminology.termPicker.liveNoResults'),
+    liveCount: (n: number) => t('terminology.termPicker.liveCount', { count: n }),
+    livePicked: (code: string, display: string | null) =>
+      display ? t('terminology.termPicker.livePickedDisplay', { code, display }) : t('terminology.termPicker.livePicked', { code }),
+  };
+}
+type Labels = ReturnType<typeof labels>;
 
 /** What the dropdown is showing. These are four DIFFERENT things and were previously one empty
  *  `results` array, so a failed request and a search that found nothing looked identical — the
@@ -52,7 +55,7 @@ type SearchState =
   | { kind: 'ready'; rows: Term[] };
 
 /** The one-line form of `state`, for the polite live region. */
-function liveStatus(state: SearchState, minQueryLength: number): string {
+function liveStatus(L: Labels, state: SearchState, minQueryLength: number): string {
   switch (state.kind) {
     case 'below-minimum': return L.liveMinQuery(minQueryLength);
     case 'loading': return L.liveSearching;
@@ -80,6 +83,8 @@ export function TermPicker({ value, onChange, systemId, statuses, minQueryLength
    *  empty draws no line. Without it the rows look as they always have. */
   detail?: (term: Term) => string | null;
 }): JSX.Element {
+  const { t } = useTranslation();
+  const L = labels(t);
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ kind: 'below-minimum' });
   const [open, setOpen] = useState(false);
@@ -255,7 +260,7 @@ export function TermPicker({ value, onChange, systemId, statuses, minQueryLength
   // A pick is the freshest thing that happened, so it outranks the search status until the operator
   // types again. Nothing is announced while the panel is shut — otherwise mounting the picker would
   // read out "enter 2 or more characters" to someone who has not gone near it.
-  const liveMessage = pickedNotice !== '' ? pickedNotice : panelOpen ? liveStatus(state, minQueryLength) : '';
+  const liveMessage = pickedNotice !== '' ? pickedNotice : panelOpen ? liveStatus(L, state, minQueryLength) : '';
 
   return (
     <div ref={containerRef} className="relative">

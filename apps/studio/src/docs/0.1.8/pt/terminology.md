@@ -12,13 +12,13 @@ A leitura exige permissão para consultar terminologia. Criar, alterar e importa
 
 Uma ontologia organiza conceitos relacionados numa hierarquia. O navegador permite explorar um sistema de códigos importado sem o alterar. O administrador tem de carregar primeiro uma distribuição com a sua ontologia.
 
-1. Abra **Terminology** no menu principal.
+1. Abra **Terminologia** no menu principal.
 2. Selecione o publicador do sistema instalado, por exemplo **LOINC**.
 3. Abra os pontos à direita da linha desse sistema de códigos na tabela.
-4. Abra **Ontology** no menu da linha.
-5. Selecione **Browse**.
+4. Abra **Ontologia** no menu da linha.
+5. Selecione **Navegar**.
 
-**Resultado esperado:** abre uma ficha **Browse** com o nome do sistema. À esquerda estão a pesquisa e a hierarquia. À direita, uma mensagem pede que selecione um nó para ver os detalhes.
+**Resultado esperado:** abre uma ficha **Navegar** com o nome do sistema. À esquerda estão a pesquisa e a hierarquia. À direita, uma mensagem pede que selecione um nó para ver os detalhes.
 
 Selecionar o nome do sistema abre antes a lista simples de termos. Use o menu da linha para abrir o navegador de ontologia.
 
@@ -27,7 +27,7 @@ Selecionar o nome do sistema abre antes a lista simples de termos. Use o menu da
 Use o seu código ou nome de termo. O exemplo LOINC usa a entrada real `718-7`, apresentada como `Hgb Bld-mCnc` na distribuição carregada.
 
 1. Abra o navegador de ontologia como acima.
-2. Escreva um código ou parte do nome em **Search the ontology...**, acima da hierarquia.
+2. Escreva um código ou parte do nome em **Pesquisar na ontologia...**, acima da hierarquia.
 3. Espere pelas entradas correspondentes.
 4. Selecione a entrada pretendida depois de conferir o código completo. No exemplo, escolha `Hgb Bld-mCnc` com o código `718-7`.
 5. Leia os detalhes do conceito selecionado à direita.
@@ -48,11 +48,11 @@ Use o seu código ou nome de termo. O exemplo LOINC usa a entrada real `718-7`, 
 
 1. Selecione a linha do conceito na árvore ou nos resultados da pesquisa.
 2. Confira o nome apresentado e o código completo nos detalhes.
-3. Leia o tipo, por exemplo **CATEGORY** ou **TERM**, e a contagem **Children**.
-4. Selecione **Copy code** para o código apenas, ou **Copy code + display** para o código e o nome.
-5. Selecione **Close** no canto superior direito quando terminar.
+3. Leia o tipo, por exemplo **CATEGORY** ou **TERM**, e a contagem **Filhos**.
+4. Selecione **Copiar código** para o código apenas, ou **Copiar código + apresentação** para o código e o nome.
+5. Selecione **Fechar** no canto superior direito quando terminar.
 
-**Resultado esperado:** o conceito selecionado é copiado. No exemplo LOINC, **Copy code** dá `718-7`. **Copy code + display** dá `718-7  Hgb Bld-mCnc`. Consultar e copiar não cria um termo local nem altera as respostas permitidas num formulário.
+**Resultado esperado:** o conceito selecionado é copiado. No exemplo LOINC, **Copiar código** dá `718-7`. **Copiar código + apresentação** dá `718-7  Hgb Bld-mCnc`. Consultar e copiar não cria um termo local nem altera as respostas permitidas num formulário.
 
 ## Encontrar um código e consultar os detalhes
 
@@ -66,13 +66,13 @@ Selecione **Terminologia** no menu principal à esquerda.
 
 ### 2. Escolher o publicador
 
-Selecione o publicador que mantém a lista. Neste exemplo, escolha **System**.
+Selecione o publicador que mantém a lista. Neste exemplo, escolha **Sistema**.
 
 ![Captura do Studio: Escolher o publicador](terminology-guide-choose-publisher.png)
 
 ### 3. Selecionar Code systems
 
-Se o publicador oferecer os dois tipos de lista, selecione **Code systems** junto ao nome.
+Se o publicador oferecer os dois tipos de lista, selecione **Sistemas de códigos** junto ao nome.
 
 ![Captura do Studio: Selecionar Code systems](terminology-guide-code-systems-tab.png)
 
@@ -84,7 +84,7 @@ Selecione a lista a consultar. Este exemplo abre **REJECT-TEST**.
 
 ### 5. Pesquisar pelo código ou nome
 
-Introduza parte do código ou nome em **Search terms…**. Este exemplo usa `HAEM`.
+Introduza parte do código ou nome em **Pesquisar termos…**. Este exemplo usa `HAEM`.
 
 ![Captura do Studio: Pesquisar pelo código ou nome](terminology-guide-search-terms.png)
 
@@ -94,7 +94,7 @@ Introduza parte do código ou nome em **Search terms…**. Este exemplo usa `HAE
 
 ### 6. Abrir o termo
 
-Selecione a linha. O painel **Edit term** mostra o código, o nome, o estado e os outros detalhes.
+Selecione a linha. O painel **Editar termo** mostra o código, o nome, o estado e os outros detalhes.
 
 ![Captura do Studio: Abrir o termo](terminology-guide-open-term.png)
 
@@ -102,7 +102,7 @@ Selecione a linha. O painel **Edit term** mostra o código, o nome, o estado e o
 
 ### 7. Fechar o painel
 
-Selecione **Close** no canto superior direito para sair sem guardar alterações.
+Selecione **Fechar** no canto superior direito para sair sem guardar alterações.
 
 ![Captura do Studio: Fechar o painel](terminology-guide-close-term.png)
 
@@ -110,7 +110,7 @@ Selecione **Close** no canto superior direito para sair sem guardar alterações
 
 Crie um sistema de códigos quando a lista necessária ainda não existir. Escolha primeiro o publicador. As capturas usam System e mantêm Active selecionado.
 
-**System code** é o identificador curto e não pode mudar depois da criação. **System name** é o nome legível. **Canonical URL** identifica a lista nas trocas com outros sistemas. Pode ficar vazio numa lista personalizada. O OpenLDR preenche então `urn:openldr:cs:` seguido do código do sistema, para que a lista possa conter termos.
+**Código do sistema** é o identificador curto e não pode mudar depois da criação. **Nome do sistema** é o nome legível. **URL canónico** identifica a lista nas trocas com outros sistemas. Pode ficar vazio numa lista personalizada. O OpenLDR preenche então `urn:openldr:cs:` seguido do código do sistema, para que a lista possa conter termos.
 
 ### 1. Abrir o menu da página
 
@@ -120,37 +120,37 @@ Selecione os três pontos à direita do percurso do publicador, acima da tabela.
 
 ### 2. Abrir Code system
 
-Selecione **Code system** no menu.
+Selecione **Sistema de códigos** no menu.
 
 ![Captura do Studio: Abrir Code system](terminology-guide-code-system-menu.png)
 
 ### 3. Escolher New
 
-Selecione **New**. Abre-se o painel **New coding system**.
+Selecione **Novo**. Abre-se o painel **Novo sistema de codificação**.
 
 ![Captura do Studio: Escolher New](terminology-guide-new-code-system.png)
 
 ### 4. Introduzir o código do sistema
 
-Introduza um código único em **System code**. O exemplo usa `DOCS-GUIDE-REVIEW`.
+Introduza um código único em **Código do sistema**. O exemplo usa `DOCS-GUIDE-REVIEW`.
 
 ![Captura do Studio: Introduzir o código do sistema](terminology-guide-system-code.png)
 
 ### 5. Introduzir o nome
 
-Introduza o nome a apresentar em **System name**.
+Introduza o nome a apresentar em **Nome do sistema**.
 
 ![Captura do Studio: Introduzir o nome](terminology-guide-system-name.png)
 
 ### 6. Introduzir o URL canónico, se necessário
 
-Introduza o identificador da sua organização em **Canonical URL**. Numa lista personalizada, pode deixar o campo vazio. O OpenLDR preenche `urn:openldr:cs:` e o código do sistema.
+Introduza o identificador da sua organização em **URL canónico**. Numa lista personalizada, pode deixar o campo vazio. O OpenLDR preenche `urn:openldr:cs:` e o código do sistema.
 
 ![Captura do Studio: Introduzir o URL canónico, se necessário](terminology-guide-system-url.png)
 
 ### 7. Criar o sistema de códigos
 
-Selecione **Create** na parte inferior deste painel.
+Selecione **Criar** na parte inferior deste painel.
 
 ![Captura do Studio: Criar o sistema de códigos](terminology-guide-create-system.png)
 
@@ -170,37 +170,37 @@ Selecione o sistema que deve conter o termo. Use uma lista existente ou a criada
 
 ### 2. Abrir o menu dos termos
 
-Selecione os três pontos junto de **Search terms…** e do filtro de estado.
+Selecione os três pontos junto de **Pesquisar termos…** e do filtro de estado.
 
 ![Captura do Studio: Abrir o menu dos termos](terminology-guide-term-actions-step-2.png)
 
 ### 3. Escolher New term
 
-Selecione **New term**.
+Selecione **Novo termo**.
 
 ![Captura do Studio: Escolher New term](terminology-guide-new-term.png)
 
 ### 4. Introduzir o código
 
-Introduza o valor a guardar em **Code**. O exemplo usa `EXAMPLE-1`.
+Introduza o valor a guardar em **Código**. O exemplo usa `EXAMPLE-1`.
 
 ![Captura do Studio: Introduzir o código](terminology-guide-term-code.png)
 
 ### 5. Introduzir o nome apresentado
 
-Introduza um nome legível em **Display name**.
+Introduza um nome legível em **Nome apresentado**.
 
 ![Captura do Studio: Introduzir o nome apresentado](terminology-guide-term-display.png)
 
 ### 6. Abrir o menu do editor de termos
 
-Selecione os três pontos junto dos separadores **Details** e **Mappings**.
+Selecione os três pontos junto dos separadores **Detalhes** e **Mapeamentos**.
 
 ![Captura do Studio: Abrir o menu do editor de termos](terminology-guide-term-sheet-actions-step-6.png)
 
 ### 7. Escolher Create
 
-Selecione **Create** para guardar o novo termo.
+Selecione **Criar** para guardar o novo termo.
 
 ![Captura do Studio: Escolher Create](terminology-guide-create-term.png)
 
@@ -220,19 +220,19 @@ Selecione a linha do termo no sistema de códigos.
 
 ### 2. Alterar Display name
 
-Substitua o texto de **Display name**. O exemplo usa `Updated example label`.
+Substitua o texto de **Nome apresentado**. O exemplo usa `Updated example label`.
 
 ![Captura do Studio: Alterar Display name](terminology-guide-edit-term-name.png)
 
 ### 3. Abrir o menu do editor de termos
 
-Selecione os três pontos junto de **Details** e **Mappings**.
+Selecione os três pontos junto de **Detalhes** e **Mapeamentos**.
 
 ![Captura do Studio: Abrir o menu do editor de termos](terminology-guide-term-sheet-actions-step-3.png)
 
 ### 4. Escolher Save
 
-Selecione **Save**. Os termos existentes usam Save e os novos termos usam Create.
+Selecione **Guardar**. Os termos existentes usam Save e os novos termos usam Create.
 
 ![Captura do Studio: Escolher Save](terminology-guide-save-term.png)
 
@@ -255,19 +255,19 @@ Use o identificador do seu sistema e os seus termos. São permitidas linhas vazi
 
 ### 1. Abrir o menu dos termos
 
-Selecione os três pontos junto de **Search terms…**.
+Selecione os três pontos junto de **Pesquisar termos…**.
 
 ![Captura do Studio: Abrir o menu dos termos](terminology-guide-term-actions-step-1.png)
 
 ### 2. Descarregar o modelo, se necessário
 
-Selecione **Download template**. Prepare o ficheiro com os campos e exemplos do modelo.
+Selecione **Transferir o modelo**. Prepare o ficheiro com os campos e exemplos do modelo.
 
 ![Captura do Studio: Descarregar o modelo, se necessário](terminology-guide-download-template.png)
 
 ### 3. Escolher Import terms
 
-Abra novamente o menu dos termos e selecione **Import terms**.
+Abra novamente o menu dos termos e selecione **Importar termos**.
 
 ![Captura do Studio: Escolher Import terms](terminology-guide-import-terms.png)
 
@@ -283,7 +283,7 @@ Escolha o ficheiro na janela do computador. A importação começa após a sele�
 
 ## Consultar os códigos permitidos por um conjunto de valores
 
-Consulte um conjunto de valores para saber as respostas que um campo pode oferecer. As regras **Include** e **Exclude** definem a lista. **Expansion** apresenta os códigos obtidos.
+Consulte um conjunto de valores para saber as respostas que um campo pode oferecer. As regras **Incluir** e **Exclusões** definem a lista. **Expansão** apresenta os códigos obtidos.
 
 ### 1. Voltar à lista de sistemas
 
@@ -293,7 +293,7 @@ Se estiver aberta uma lista de termos, selecione **← Code systems**.
 
 ### 2. Selecionar Value sets
 
-Selecione **Value sets** junto ao nome do publicador. Este exemplo usa System.
+Selecione **Conjuntos de valores** junto ao nome do publicador. Este exemplo usa System.
 
 ![Captura do Studio: Selecionar Value sets](terminology-guide-value-sets-tab.png)
 
@@ -305,7 +305,7 @@ Selecione a linha. Este exemplo abre **Test rejection reasons**.
 
 ### 4. Ler Expansion
 
-Desloque-se até **Expansion** para consultar os códigos produzidos pelas regras.
+Desloque-se até **Expansão** para consultar os códigos produzidos pelas regras.
 
 ![Captura do Studio: Ler Expansion](terminology-guide-value-set-expansion.png)
 
@@ -323,31 +323,31 @@ Feche primeiro qualquer painel de edição. Selecione os três pontos junto ao p
 
 ### 2. Abrir Value set
 
-Selecione **Value set** no menu.
+Selecione **Conjunto de valores** no menu.
 
 ![Captura do Studio: Abrir Value set](terminology-guide-value-set-menu.png)
 
 ### 3. Escolher New
 
-Selecione **New** para abrir o editor.
+Selecione **Novo** para abrir o editor.
 
 ![Captura do Studio: Escolher New](terminology-guide-new-value-set.png)
 
 ### 4. Introduzir o URL do conjunto
 
-Introduza uma **Canonical URL** única. Use um URL diferente do sistema de códigos.
+Introduza uma **URL canónico** única. Use um URL diferente do sistema de códigos.
 
 ![Captura do Studio: Introduzir o URL do conjunto](terminology-guide-value-set-url.png)
 
 ### 5. Introduzir um título legível
 
-Introduza o nome da lista de códigos permitidos em **Title**.
+Introduza o nome da lista de códigos permitidos em **Título**.
 
 ![Captura do Studio: Introduzir um título legível](terminology-guide-value-set-title.png)
 
 ### 6. Escolher o sistema de códigos de origem
 
-Em **Include**, abra **System** e escolha a lista que contém os termos.
+Em **Incluir**, abra **Sistema** e escolha a lista que contém os termos.
 
 ![Captura do Studio: Escolher o sistema de códigos de origem](terminology-guide-value-set-system.png)
 
@@ -361,7 +361,7 @@ Selecione os três pontos no canto superior direito do editor do conjunto de val
 
 ### 8. Escolher Save
 
-Selecione **Save**. O editor calcula a expansão depois de guardar.
+Selecione **Guardar**. O editor calcula a expansão depois de guardar.
 
 ![Captura do Studio: Escolher Save](terminology-guide-save-value-set.png)
 
@@ -389,7 +389,7 @@ Selecione os três pontos à direita do percurso do publicador.
 
 ### 3. Escolher Import distribution...
 
-Selecione **Import distribution...**.
+Selecione **Importar distribuição...**.
 
 ![Captura do Studio: Escolher Import distribution...](terminology-guide-import-distribution.png)
 
@@ -397,7 +397,7 @@ Selecione **Import distribution...**.
 
 ![Captura do Studio: Escolher Import distribution...](terminology-guide-distribution-importer.png)
 
-Quando a importação termina, o OpenLDR ativa o sistema de códigos, para que as correspondências o possam propor. Um sistema importado antes desta versão pode continuar inativo. Se o SNOMED CT faltar na lista System de uma correspondência, abra os pontos da linha do SNOMED CT, escolha **Edit coding system**, marque **Active** e guarde.
+Quando a importação termina, o OpenLDR ativa o sistema de códigos, para que as correspondências o possam propor. Um sistema importado antes desta versão pode continuar inativo. Se o SNOMED CT faltar na lista System de uma correspondência, abra os pontos da linha do SNOMED CT, escolha **Editar sistema de codificação**, marque **Ativo** e guarde.
 
 Forneça o pacote de distribuição e trate da respetiva licença.
 
@@ -407,7 +407,7 @@ A lista de publicadores começa recolhida para deixar mais espaço para a tabela
 
 ### 1. Mostrar os publicadores
 
-Selecione **Show publishers** no canto superior esquerdo do painel Terminologia.
+Selecione **Mostrar editores** no canto superior esquerdo do painel Terminologia.
 
 ![Captura do Studio: Mostrar os publicadores](terminology-guide-phone-show-publishers.png)
 
@@ -419,7 +419,7 @@ Selecione o publicador pretendido.
 
 ### 3. Recolher a lista de publicadores
 
-Selecione **Hide publishers** para devolver a largura à tabela.
+Selecione **Ocultar editores** para devolver a largura à tabela.
 
 ![Captura do Studio: Recolher a lista de publicadores](terminology-guide-phone-hide-publishers.png)
 
@@ -435,7 +435,7 @@ Selecione **Hide publishers** para devolver a largura à tabela.
 
 ### Não consigo abrir o navegador de ontologia
 
-Use os pontos da linha do sistema de códigos, depois **Ontology** e **Browse**. Se faltar o sistema ou a sua ontologia pronta, peça ao administrador que prepare a distribuição aprovada. Os pontos do publicador servem para outras ações.
+Use os pontos da linha do sistema de códigos, depois **Ontologia** e **Navegar**. Se faltar o sistema ou a sua ontologia pronta, peça ao administrador que prepare a distribuição aprovada. Os pontos do publicador servem para outras ações.
 
 ### A pesquisa na ontologia mostra No matches
 

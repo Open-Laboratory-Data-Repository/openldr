@@ -153,16 +153,16 @@ export function OntologyDistributionDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="w-[560px] p-0">
           <div className="flex flex-col gap-1 border-b border-border px-6 py-0">
-            <DialogTitle>Ontology distribution for {systemName}</DialogTitle>
+            <DialogTitle>{t('terminology.ontology.distributionFor', { system: systemName })}</DialogTitle>
             {/* After a failed read, "no distribution is linked" would be a guess. */}
             {loadFailed && (
               <DialogDescription className="sr-only">{t('terminology.ontologyLoadFailed')}</DialogDescription>
             )}
             {!loadFailed && (status === 'none' || dist === null) && (
-              <DialogDescription>No ontology distribution is linked for this coding system.</DialogDescription>
+              <DialogDescription>{t('terminology.ontology.noneLinked')}</DialogDescription>
             )}
             {!loadFailed && status !== 'none' && dist !== null && (
-              <DialogDescription className="sr-only">Manage the linked ontology distribution.</DialogDescription>
+              <DialogDescription className="sr-only">{t('terminology.ontology.manage')}</DialogDescription>
             )}
           </div>
 
@@ -182,7 +182,7 @@ export function OntologyDistributionDialog({
               {!uploadManaged && dist?.stale && status !== 'error' && (
                 <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>This ontology index may be stale. Rebuild it before relying on browse results.</span>
+                  <span>{t('terminology.ontology.stale')}</span>
                 </div>
               )}
               {status === 'error' && (
@@ -194,22 +194,22 @@ export function OntologyDistributionDialog({
 
               {status === 'ready' && dist && (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-                  <dt className="text-muted-foreground">Type</dt>
+                  <dt className="text-muted-foreground">{t('common.type')}</dt>
                   <dd>
                     <Badge variant="outline" className="text-[9px] uppercase">
                       {dist.ontologyType}
                     </Badge>
                   </dd>
-                  <dt className="text-muted-foreground">Nodes</dt>
+                  <dt className="text-muted-foreground">{t('terminology.ontology.nodes')}</dt>
                   <dd className="font-mono text-foreground">{dist.nodeCount ?? '-'}</dd>
-                  <dt className="text-muted-foreground">Edges</dt>
+                  <dt className="text-muted-foreground">{t('terminology.ontology.edges')}</dt>
                   <dd className="font-mono text-foreground">{dist.edgeCount ?? '-'}</dd>
-                  <dt className="text-muted-foreground">Built at</dt>
+                  <dt className="text-muted-foreground">{t('terminology.ontology.builtAt')}</dt>
                   <dd className="text-foreground">{formatDate(dist.builtAt)}</dd>
                   {/* Source path is an ephemeral extraction dir for uploads — meaningless to show. */}
                   {!uploadManaged && (
                     <>
-                      <dt className="text-muted-foreground">Source path</dt>
+                      <dt className="text-muted-foreground">{t('terminology.ontology.sourcePath')}</dt>
                       <dd className="break-all font-mono text-foreground">{dist.sourcePath}</dd>
                     </>
                   )}
@@ -221,12 +221,12 @@ export function OntologyDistributionDialog({
               {!uploadManaged && (
                 <div className="space-y-2">
                   <Label htmlFor="ontologySourcePath" className="text-xs">
-                    Server path
+                    {t('terminology.ontology.serverPath')}
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       id="ontologySourcePath"
-                      aria-label="Server path"
+                      aria-label={t('terminology.ontology.serverPath')}
                       value={sourcePath}
                       onChange={(e) => setSourcePath(e.target.value)}
                       placeholder="D:\\terminology\\loinc"
@@ -240,15 +240,15 @@ export function OntologyDistributionDialog({
                       onClick={() => void runBuild('build')}
                     >
                       <FolderInput className="h-3.5 w-3.5" />
-                      Build
+                      {t('terminology.ontology.build')}
                     </Button>
                   </div>
                 </div>
               )}
               {uploadManaged && !loadFailed && (status === 'none' || dist === null) && (
                 <p className="text-xs text-muted-foreground">
-                  No ontology index yet. Use <span className="font-medium text-foreground">Rebuild</span> to
-                  build it from the stored distribution, or re-upload the distribution.
+                  {/* One sentence, no bold: splitting it around a tag breaks word order in other languages. */}
+                  {t('terminology.ontology.noIndexYet')}
                 </p>
               )}
 
@@ -261,7 +261,7 @@ export function OntologyDistributionDialog({
               {busy && !progress && (
                 <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-primary">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Building ontology index...</span>
+                  <span>{t('terminology.ontology.building')}</span>
                 </div>
               )}
 
@@ -269,7 +269,7 @@ export function OntologyDistributionDialog({
             )}
             <div className="flex items-center justify-between gap-2 border-t border-border px-6 py-3">
               <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => onOpenChange(false)}>
-                Close
+                {t('common.close')}
               </Button>
               <div className="flex justify-end gap-2">
                 {!loadFailed && (uploadManaged || canRebuild) && (
@@ -281,7 +281,7 @@ export function OntologyDistributionDialog({
                     onClick={() => void (uploadManaged ? handleReingest() : runBuild('rebuild'))}
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    Rebuild
+                    {t('terminology.ontology.rebuild')}
                   </Button>
                 )}
                 {dist && status !== 'none' && (
@@ -293,7 +293,7 @@ export function OntologyDistributionDialog({
                     onClick={() => setConfirmUnlink(true)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Unlink
+                    {t('terminology.ontology.unlink')}
                   </Button>
                 )}
               </div>
@@ -306,7 +306,7 @@ export function OntologyDistributionDialog({
       <ConfirmDialog
         open={confirmUnlink}
         onOpenChange={setConfirmUnlink}
-        title="Unlink ontology distribution"
+        title={t('terminology.ontology.unlinkTitle')}
         description={`Unlink the ontology distribution for ${systemName}? The source files are not deleted.`}
         confirmLabel="Unlink"
         destructive

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { RefObject } from 'react';
 import type { OntologyType } from '../../api';
 import {
@@ -33,6 +34,7 @@ export function OntologyPickerDialog({
   title,
   returnFocusTo,
 }: Props): JSX.Element {
+  const { t } = useTranslation();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -41,7 +43,7 @@ export function OntologyPickerDialog({
       >
         <SheetHeader className="border-b border-border px-3 py-2">
           <SheetTitle className="text-sm">{title ?? `Browse ${systemName}`}</SheetTitle>
-          <SheetDescription className="sr-only">Browse ontology terms and select a target concept.</SheetDescription>
+          <SheetDescription className="sr-only">{t('terminology.ontology.pickerHint')}</SheetDescription>
         </SheetHeader>
         <div className="h-[calc(100dvh-3.25rem)]">
           <OntologyBrowser

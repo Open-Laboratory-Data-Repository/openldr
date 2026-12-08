@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { MoreHorizontal, Network } from 'lucide-react';
 import { toast } from 'sonner';
@@ -49,56 +51,46 @@ const MAP_TYPE_VALUES: readonly MapType[] = [
 
 // ── en.json labels (inlined — no i18n dependency in web) ─────────────────────
 // Source: corlix/apps/desktop/src/renderer/i18n/locales/en.json terminology.mapping.*
-const L = {
-  editTitle: 'Edit mapping',
-  newTitle: 'New mapping',
-  sectionGeneral: 'General',
-  sectionStatus: 'Status',
-  target: 'Target',
-  mapType: 'Map type',
-  mapTypeOptions: {
-    'SAME-AS': 'Same as',
-    'NARROWER-THAN': 'Narrower than',
-    'BROADER-THAN': 'Broader than',
-    'RELATED-TO': 'Related to',
-    'UNMAPPED-FROM': 'Unmapped from',
-  } as Record<MapType, string>,
-  relationship: 'Relationship',
-  relationshipPlaceholder: 'e.g. equivalent',
-  owner: 'Owner',
-  ownerPlaceholder: 'e.g. WHO',
-  manualSystem: 'System',
-  manualCode: 'Code',
-  manualDisplay: 'Display',
-  manualDisplayPlaceholder: 'Human-readable label',
-  manualHint: 'Enter the target code directly.',
-  searchPlaceholder: 'Search terms…',
-  searchHint: 'Search for a term in the target system.',
-  switchToManual: 'Enter manually',
-  switchToSearch: 'Search terms',
-  isActive: 'Active mapping',
-  browseSystem: (name: string) => `Browse ${name}`,
-  // Distinct hints for two genuinely different disabled states (Fix 3, mapping-ux report):
-  // - `browseBuildingHint`: a distribution IS linked to this system, it just isn't indexed yet
-  //   (building, or errored) — accurate to say "available once built".
-  // - `browseNeverAvailableHint`: NO distribution is linked at all — a local/synthetic system such
-  //   as FACILITY-REGISTRY has no ontology to browse and never will via this dialog. Saying "once
-  //   built" here is actively misleading (it implies waiting helps); point at Search instead, which
-  //   is the mode that actually works for these systems.
-  browseBuildingHint: 'Available once the target system\'s ontology index is built.',
-  browseNeverAvailableHint: 'This system has no ontology to browse. Use Search terms instead.',
-  // Fix round 2 (mapping-targets report): when `lockedTargetSystem` is set and an existing
-  // mapping's stored `toSystem` disagrees with it, saving must never silently rewrite `toSystem` to
-  // the locked system. The field instead shows the REAL stored target, flagged, until the operator
-  // takes the explicit retarget action below.
-  targetMismatchHint: 'This mapping targets a different system than the one expected here. Saving will not change it.',
-  retargetAction: (name: string) => `Point at ${name} instead`,
-  // common.*
-  save: 'Save',
-  saving: 'Saving…',
-  create: 'Create',
-  cancel: 'Cancel',
-} as const;
+function labels(t: TFunction) {
+  return {
+    editTitle: t('terminology.mappingDialog.editTitle'),
+    newTitle: t('terminology.mappingDialog.newTitle'),
+    sectionGeneral: t('terminology.mappingDialog.sectionGeneral'),
+    sectionStatus: t('terminology.mappingDialog.sectionStatus'),
+    target: t('terminology.mappingDialog.target'),
+    mapType: t('terminology.mappingDialog.mapType'),
+    mapTypeOptions: {
+      "SAME-AS": t('terminology.mappingDialog.mapTypeOptions.SAME-AS'),
+      "NARROWER-THAN": t('terminology.mappingDialog.mapTypeOptions.NARROWER-THAN'),
+      "BROADER-THAN": t('terminology.mappingDialog.mapTypeOptions.BROADER-THAN'),
+      "RELATED-TO": t('terminology.mappingDialog.mapTypeOptions.RELATED-TO'),
+      "UNMAPPED-FROM": t('terminology.mappingDialog.mapTypeOptions.UNMAPPED-FROM'),
+    } as Record<MapType, string>,
+    relationship: t('terminology.mappingDialog.relationship'),
+    relationshipPlaceholder: t('terminology.mappingDialog.relationshipPlaceholder'),
+    owner: t('terminology.mappingDialog.owner'),
+    ownerPlaceholder: t('terminology.mappingDialog.ownerPlaceholder'),
+    manualSystem: t('terminology.mappingDialog.manualSystem'),
+    manualCode: t('terminology.mappingDialog.manualCode'),
+    manualDisplay: t('terminology.mappingDialog.manualDisplay'),
+    manualDisplayPlaceholder: t('terminology.mappingDialog.manualDisplayPlaceholder'),
+    manualHint: t('terminology.mappingDialog.manualHint'),
+    searchPlaceholder: t('terminology.mappingDialog.searchPlaceholder'),
+    searchHint: t('terminology.mappingDialog.searchHint'),
+    switchToManual: t('terminology.mappingDialog.switchToManual'),
+    switchToSearch: t('terminology.mappingDialog.switchToSearch'),
+    isActive: t('terminology.mappingDialog.isActive'),
+    browseSystem: (name: string) => t('terminology.mappingDialog.browseSystem', { name }),
+    browseBuildingHint: t('terminology.mappingDialog.browseBuildingHint'),
+    browseNeverAvailableHint: t('terminology.mappingDialog.browseNeverAvailableHint'),
+    targetMismatchHint: t('terminology.mappingDialog.targetMismatchHint'),
+    retargetAction: (name: string) => t('terminology.mappingDialog.retargetAction', { name }),
+    save: t('terminology.mappingDialog.save'),
+    saving: t('terminology.mappingDialog.saving'),
+    create: t('terminology.mappingDialog.create'),
+    cancel: t('terminology.mappingDialog.cancel'),
+  };
+}
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -140,6 +132,8 @@ export function TermMappingDialog({
   distributions?: Record<string, OntologyDistribution>;
   onSaved: (mapping: TermMapping, draftCreated: boolean) => void;
 }): JSX.Element {
+  const { t } = useTranslation();
+  const L = labels(t);
   const editing = mapping !== null;
   const locked = lockedTargetSystem !== null;
 
@@ -334,7 +328,7 @@ export function TermMappingDialog({
               <h3 className="text-sm font-medium text-foreground">{L.sectionGeneral}</h3>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Actions">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('common.actions')}>
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>

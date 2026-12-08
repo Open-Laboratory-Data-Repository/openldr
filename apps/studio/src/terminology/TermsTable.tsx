@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, Upload, Download, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,13 +44,8 @@ import { ConfirmDialog } from '../components/ui/confirm-dialog';
 // Radix Select.Item rejects empty-string values, so we use a sentinel for "All".
 const ALL_STATUS = '__all__';
 
-const STATUS_OPTIONS = [
-  { value: ALL_STATUS, label: 'All statuses' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'DEPRECATED', label: 'Deprecated' },
-  { value: 'DISABLED', label: 'Disabled' },
-] as const;
+// Labels come from terminology.terms.status.<value> (all, ACTIVE, DRAFT, ...).
+const STATUS_OPTIONS = [ALL_STATUS, 'ACTIVE', 'DRAFT', 'DEPRECATED', 'DISABLED'] as const;
 
 const DEBOUNCE_MS = 200;
 
@@ -64,6 +60,7 @@ export function TermsTable({
   reloadKey?: number;
   onOpenTerm: (term: Term | null) => void;
 }): JSX.Element {
+  const { t } = useTranslation();
   // ── search/filter state ──────────────────────────────────────────────────────
   const [q, setQ] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
@@ -158,7 +155,7 @@ export function TermsTable({
     setConfirmDelete(null);
     try {
       await deleteTerm(systemId, code);
-      toast.success(`Deleted ${code}`);
+      toast.success(t('terminology.terms.deleted', { code }));
       setLocalReload((n) => n + 1);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -175,7 +172,7 @@ export function TermsTable({
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search terms…"
+          placeholder={t('terminology.terms.search')}
           className="h-8 w-full min-w-0 text-sm md:max-w-md"
         />
 
@@ -188,8 +185,8 @@ export function TermsTable({
           </SelectTrigger>
           <SelectContent>
             {STATUS_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
+              <SelectItem key={o} value={o}>
+                {t(`terminology.terms.status.${o === ALL_STATUS ? 'all' : o}`)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -208,22 +205,22 @@ export function TermsTable({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Term actions">
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={t('terminology.terms.actions')}>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => onOpenTerm(null)}>
               <Plus className="mr-2 h-3.5 w-3.5" />
-              New term
+              {t('terminology.terms.newTerm')}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={importBusy} onSelect={() => fileRef.current?.click()}>
               <Upload className="mr-2 h-3.5 w-3.5" />
-              {importBusy ? 'Importing…' : 'Import terms'}
+              {importBusy ? t('terminology.terms.importing') : t('terminology.terms.importTerms')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { downloadTermsTemplate(systemId).catch((e) => toast.error(e instanceof Error ? e.message : String(e))); }}>
               <Download className="mr-2 h-3.5 w-3.5" />
-              Download template
+              {t('common.downloadTemplate')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -234,12 +231,12 @@ export function TermsTable({
         <Table wrapperClassName="min-h-0 flex-1">
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>
-              <TableHead className="w-32 text-xs uppercase tracking-wide">Code</TableHead>
-              <TableHead className="text-xs uppercase tracking-wide">Name</TableHead>
-              <TableHead className="w-28 text-xs uppercase tracking-wide">Class</TableHead>
-              <TableHead className="w-20 text-xs uppercase tracking-wide">Unit</TableHead>
-              <TableHead className="w-24 text-xs uppercase tracking-wide">Status</TableHead>
-              <TableHead className="w-24 text-right text-xs uppercase tracking-wide">Mappings</TableHead>
+              <TableHead className="w-32 text-xs uppercase tracking-wide">{t('common.code')}</TableHead>
+              <TableHead className="text-xs uppercase tracking-wide">{t('common.name')}</TableHead>
+              <TableHead className="w-28 text-xs uppercase tracking-wide">{t('terminology.terms.colClass')}</TableHead>
+              <TableHead className="w-20 text-xs uppercase tracking-wide">{t('terminology.terms.colUnit')}</TableHead>
+              <TableHead className="w-24 text-xs uppercase tracking-wide">{t('common.status')}</TableHead>
+              <TableHead className="w-24 text-right text-xs uppercase tracking-wide">{t('terminology.terms.colMappings')}</TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -247,7 +244,7 @@ export function TermsTable({
             {loading ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                  Searching…
+                  {t('common.searching')}
                 </TableCell>
               </TableRow>
             ) : loadError ? (
@@ -259,7 +256,7 @@ export function TermsTable({
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                  No terms found.
+                  {t('terminology.terms.noneFound')}
                 </TableCell>
               </TableRow>
             ) : (
@@ -314,21 +311,21 @@ export function TermsTable({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          aria-label="Actions"
+                          aria-label={t('common.actions')}
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => onOpenTerm(r)}>
-                          View
+                          {t('common.view')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onClick={() => setConfirmDelete(r)}
                         >
-                          Delete
+                          {t('common.delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -361,7 +358,7 @@ export function TermsTable({
         onOpenChange={(o) => {
           if (!o) setConfirmDelete(null);
         }}
-        title="Delete term"
+        title={t('terminology.terms.deleteTerm')}
         description={
           confirmDelete
             ? `Permanently delete "${confirmDelete.display ?? confirmDelete.code}" (${confirmDelete.code})? This cannot be undone.`

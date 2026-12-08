@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { listValueSets, type ValueSetSummary } from '../api';
 import { Input } from '../components/ui/input';
@@ -13,6 +14,7 @@ interface Props {
 
 /** Typeahead over locally-curated ValueSets; loads once, filters client-side. */
 export function ValueSetPicker({ onPick, placeholder, autoFocus, className }: Props): JSX.Element {
+  const { t } = useTranslation();
   const [all, setAll] = useState<ValueSetSummary[]>([]);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -64,9 +66,9 @@ export function ValueSetPicker({ onPick, placeholder, autoFocus, className }: Pr
       {open && (
         <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-md">
           {loading ? (
-            <div className="px-3 py-3 text-xs text-muted-foreground">Loading...</div>
+            <div className="px-3 py-3 text-xs text-muted-foreground">{t('common.loading')}</div>
           ) : results.length === 0 ? (
-            <div className="px-3 py-3 text-xs text-muted-foreground">No value sets found.</div>
+            <div className="px-3 py-3 text-xs text-muted-foreground">{t('terminology.valueSet.noValueSets')}</div>
           ) : (
             results.map((vs) => (
               <button

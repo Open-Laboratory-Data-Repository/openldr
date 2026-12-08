@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -66,6 +67,7 @@ export function ValueSetBuilder({
   onDelete,
   onDuplicate,
 }: ValueSetBuilderProps): JSX.Element {
+  const { t } = useTranslation();
   const readOnly = valueSet?.immutable ?? false;
 
   const [url, setUrl] = useState(valueSet?.url ?? '');
@@ -138,7 +140,7 @@ export function ValueSetBuilder({
 
   const handleSave = async (): Promise<void> => {
     if (!composeInput.url) {
-      toast.error('A canonical URL is required.');
+      toast.error(t('terminology.valueSet.urlRequired'));
       return;
     }
     try {
@@ -193,64 +195,64 @@ export function ValueSetBuilder({
         </h3>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Actions">
+            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t('common.actions')}>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {!readOnly && (
-              <DropdownMenuItem onClick={() => void handleSave()} disabled={!composeInput.url}>Save</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void handleSave()} disabled={!composeInput.url}>{t('common.save')}</DropdownMenuItem>
             )}
             {readOnly && valueSet && onDuplicate && (
-              <DropdownMenuItem onClick={() => onDuplicate(valueSet.id)}>Duplicate</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onDuplicate(valueSet.id)}>{t('common.duplicate')}</DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={onCancel}>Cancel</DropdownMenuItem>
+            <DropdownMenuItem onClick={onCancel}>{t('common.cancel')}</DropdownMenuItem>
             {savedId && (
-              <DropdownMenuItem disabled={previewBusy} onClick={() => void refreshPreview(savedId, composeInput.url)}>Re-expand</DropdownMenuItem>
+              <DropdownMenuItem disabled={previewBusy} onClick={() => void refreshPreview(savedId, composeInput.url)}>{t('terminology.valueSet.reExpand')}</DropdownMenuItem>
             )}
             {savedId && onExport && (
-              <DropdownMenuItem onClick={() => onExport(savedId)}>Export</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onExport(savedId)}>{t('common.export')}</DropdownMenuItem>
             )}
             {savedId && onDelete && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDelete(savedId)}>Delete</DropdownMenuItem>
+                <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => onDelete(savedId)}>{t('common.delete')}</DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {readOnly && <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">This value set is immutable (standard catalog). Duplicate it to make changes.</div>}
+      {readOnly && <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">{t('terminology.valueSet.immutable')}</div>}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="valueset-url" className="text-xs">Canonical URL</Label>
+          <Label htmlFor="valueset-url" className="text-xs">{t('terminology.valueSet.canonicalUrl')}</Label>
           <Input id="valueset-url" className="h-8 text-sm" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="urn:openldr:valueset:my-set" disabled={readOnly} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="valueset-title" className="text-xs">Title</Label>
+          <Label htmlFor="valueset-title" className="text-xs">{t('terminology.valueSet.title')}</Label>
           <Input id="valueset-title" className="h-8 text-sm" value={title} onChange={(e) => setTitle(e.target.value)} disabled={readOnly} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="valueset-version" className="text-xs">Version</Label>
+          <Label htmlFor="valueset-version" className="text-xs">{t('common.version')}</Label>
           <Input id="valueset-version" className="h-8 text-sm" value={version} onChange={(e) => setVersion(e.target.value)} disabled={readOnly} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Status</Label>
+          <Label className="text-xs">{t('common.status')}</Label>
           <Select value={status} onValueChange={setStatus} disabled={readOnly}>
             <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="draft">Draft</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="retired">Retired</SelectItem>
+              <SelectItem value="draft">{t('terminology.valueSet.draft')}</SelectItem>
+              <SelectItem value="active">{t('terminology.valueSet.active')}</SelectItem>
+              <SelectItem value="retired">{t('terminology.valueSet.retired')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Publisher</Label>
+          <Label className="text-xs">{t('terminology.page.publisher')}</Label>
           <Select value={publisherId} onValueChange={setPublisherId} disabled={readOnly}>
-            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Select a publisher" /></SelectTrigger>
+            <SelectTrigger className="h-8 text-sm"><SelectValue placeholder={t('terminology.valueSet.selectPublisher')} /></SelectTrigger>
             <SelectContent>
               {publishers.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
             </SelectContent>
@@ -259,24 +261,24 @@ export function ValueSetBuilder({
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Include</div>
+        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('terminology.valueSet.include')}</div>
         {includes.map((inc, i) => {
           if (inc.valueSet?.length) {
             return (
               <div key={inc._key} className="flex items-center gap-2 rounded-md border border-border p-2 text-xs">
-                <span className="text-muted-foreground">Import</span>
-                <span className="font-medium">Imports</span>
+                <span className="text-muted-foreground">{t('terminology.valueSet.importLabel')}</span>
+                <span className="font-medium">{t('terminology.valueSet.imports')}</span>
                 <TruncatedText text={inc.valueSet.join(', ')} className="min-w-0 flex-1 font-mono text-primary" />
-                <button type="button" className="ml-auto px-1 text-muted-foreground hover:text-destructive" onClick={() => removeInclude(i)} aria-label="Delete" disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" className="ml-auto px-1 text-muted-foreground hover:text-destructive" onClick={() => removeInclude(i)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             );
           }
           return (
             <div key={inc._key} className="space-y-2 rounded-md border border-border p-2">
               <div className="flex items-center gap-2">
-                <Label className="text-xs">System</Label>
+                <Label className="text-xs">{t('terminology.valueSet.system')}</Label>
                 <Select value={inc.system ?? SENTINEL_NO_SYSTEM} onValueChange={(v) => updateInclude(i, { system: v === SENTINEL_NO_SYSTEM ? undefined : v })} disabled={readOnly}>
-                  <SelectTrigger className="h-7 w-72 text-xs"><SelectValue placeholder="Pick a system" /></SelectTrigger>
+                  <SelectTrigger className="h-7 w-72 text-xs"><SelectValue placeholder={t('terminology.valueSet.pickSystem')} /></SelectTrigger>
                   <SelectContent>
                     {systems.map((s) => (
                       <SelectItem key={s.id} value={s.url ?? s.systemCode}>
@@ -286,18 +288,18 @@ export function ValueSetBuilder({
                     ))}
                   </SelectContent>
                 </Select>
-                <button type="button" className="ml-auto px-1 text-muted-foreground hover:text-destructive" onClick={() => removeInclude(i)} aria-label="Delete" disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" className="ml-auto px-1 text-muted-foreground hover:text-destructive" onClick={() => removeInclude(i)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
               <div className="space-y-1 pl-2">
                 {(inc.concept ?? []).map((c, k) => (
                   <div key={k} className="flex items-center gap-1">
                     <Input className="h-7 w-28 text-xs" value={c.code} onChange={(e) => updateConcept(i, k, 'code', e.target.value)} placeholder="code" disabled={readOnly} />
                     <Input className="h-7 flex-1 text-xs" value={c.display ?? ''} onChange={(e) => updateConcept(i, k, 'display', e.target.value)} placeholder="display (optional)" disabled={readOnly} />
-                    <button type="button" className="px-1 text-muted-foreground hover:text-destructive" onClick={() => removeConcept(i, k)} aria-label="Delete" disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button type="button" className="px-1 text-muted-foreground hover:text-destructive" onClick={() => removeConcept(i, k)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 ))}
                 {!readOnly && (
-                  <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => addConcept(i)}><Plus className="h-3 w-3" /> Add concept</button>
+                  <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => addConcept(i)}><Plus className="h-3 w-3" /> {t('terminology.valueSet.addConcept')}</button>
                 )}
               </div>
             </div>
@@ -305,23 +307,23 @@ export function ValueSetBuilder({
         })}
         {!readOnly && (
           <div className="space-y-1">
-            <Label className="text-xs">Import another value set</Label>
-            <ValueSetPicker onPick={(vs) => importValueSetClause(vs.url)} placeholder="Search value sets to import..." />
+            <Label className="text-xs">{t('terminology.valueSet.importAnother')}</Label>
+            <ValueSetPicker onPick={(vs) => importValueSetClause(vs.url)} placeholder={t('terminology.valueSet.searchToImport')} />
           </div>
         )}
         {!readOnly && (
-          <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => setIncludes((prev) => [...prev, emptyClause()])}><Plus className="h-3 w-3" /> Add include</button>
+          <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => setIncludes((prev) => [...prev, emptyClause()])}><Plus className="h-3 w-3" /> {t('terminology.valueSet.addInclude')}</button>
         )}
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Exclude</div>
+        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('terminology.valueSet.exclude')}</div>
         {excludes.map((exc, i) => (
           <div key={exc._key} className="space-y-2 rounded-md border border-border p-2">
             <div className="flex items-center gap-2">
-              <Label className="text-xs">System</Label>
+              <Label className="text-xs">{t('terminology.valueSet.system')}</Label>
               <Select value={exc.system ?? SENTINEL_NO_SYSTEM} onValueChange={(v) => updateExclude(i, { system: v === SENTINEL_NO_SYSTEM ? undefined : v })} disabled={readOnly}>
-                <SelectTrigger className="h-7 w-72 text-xs"><SelectValue placeholder="Pick a system" /></SelectTrigger>
+                <SelectTrigger className="h-7 w-72 text-xs"><SelectValue placeholder={t('terminology.valueSet.pickSystem')} /></SelectTrigger>
                 <SelectContent>
                   {systems.map((s) => (
                     <SelectItem key={s.id} value={s.url ?? s.systemCode}>
@@ -331,35 +333,35 @@ export function ValueSetBuilder({
                   ))}
                 </SelectContent>
               </Select>
-              <button type="button" className="ml-auto px-1 text-muted-foreground hover:text-destructive" onClick={() => removeExclude(i)} aria-label="Delete" disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
+              <button type="button" className="ml-auto px-1 text-muted-foreground hover:text-destructive" onClick={() => removeExclude(i)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
             <div className="space-y-1 pl-2">
               {(exc.concept ?? []).map((c, k) => (
                 <div key={k} className="flex items-center gap-1">
                   <Input className="h-7 w-28 text-xs" value={c.code} onChange={(e) => updateExcludeConcept(i, k, 'code', e.target.value)} placeholder="code" disabled={readOnly} />
                   <Input className="h-7 flex-1 text-xs" value={c.display ?? ''} onChange={(e) => updateExcludeConcept(i, k, 'display', e.target.value)} placeholder="display (optional)" disabled={readOnly} />
-                  <button type="button" className="px-1 text-muted-foreground hover:text-destructive" onClick={() => removeExcludeConcept(i, k)} aria-label="Delete" disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" className="px-1 text-muted-foreground hover:text-destructive" onClick={() => removeExcludeConcept(i, k)} aria-label={t('common.delete')} disabled={readOnly}><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
               {!readOnly && (
-                <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => addExcludeConcept(i)}><Plus className="h-3 w-3" /> Add concept</button>
+                <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => addExcludeConcept(i)}><Plus className="h-3 w-3" /> {t('terminology.valueSet.addConcept')}</button>
               )}
             </div>
           </div>
         ))}
         {!readOnly && (
-          <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => setExcludes((prev) => [...prev, emptyClause()])}><Plus className="h-3 w-3" /> Add exclude</button>
+          <button type="button" className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80" onClick={() => setExcludes((prev) => [...prev, emptyClause()])}><Plus className="h-3 w-3" /> {t('terminology.valueSet.addExclude')}</button>
         )}
       </div>
 
       <div className="flex-1 rounded-md border border-dashed border-border p-2">
-        <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Expansion ({preview.length})</div>
+        <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('terminology.valueSet.expansionCount', { count: preview.length })}</div>
         {savedId == null ? (
-          <p className="text-xs text-muted-foreground">Save to preview the expansion.</p>
+          <p className="text-xs text-muted-foreground">{t('terminology.valueSet.saveToPreview')}</p>
         ) : previewError ? (
           <LoadFailed className="min-h-0 justify-start px-0 text-left" />
         ) : preview.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Expansion is empty.</p>
+          <p className="text-xs text-muted-foreground">{t('terminology.valueSet.expansionEmpty')}</p>
         ) : (
           <ul className="space-y-0.5">
             {preview.map((c) => (

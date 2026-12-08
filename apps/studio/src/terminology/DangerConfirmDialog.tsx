@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   AlertDialog,
@@ -50,6 +51,7 @@ export function DangerConfirmDialog({
   blocked = false,
   onConfirm,
 }: Props): JSX.Element {
+  const { t } = useTranslation();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -83,7 +85,7 @@ export function DangerConfirmDialog({
             </Label>
             <Input
               id="dangerConfirmInput"
-              aria-label="Confirm name"
+              aria-label={t('terminology.del.confirmName')}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               className="h-9 text-sm"
@@ -96,7 +98,7 @@ export function DangerConfirmDialog({
 
         <AlertDialogFooter>
           {/* "Cancel" would imply something was pending; when blocked nothing is. */}
-          <AlertDialogCancel disabled={busy}>{blocked ? 'Close' : 'Cancel'}</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{blocked ? t('common.close') : t('common.cancel')}</AlertDialogCancel>
           {!blocked && (
             <AlertDialogAction
               disabled={!matches || busy}

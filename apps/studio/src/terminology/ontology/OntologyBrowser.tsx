@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Copy, Loader2, Search } from 'lucide-react';
 import {
@@ -52,12 +53,13 @@ interface TreeCtx {
 }
 
 function EmptyBranch({ depth }: { depth: number }): JSX.Element {
+  const { t } = useTranslation();
   return (
     <p
       className="py-1 pr-2 text-xs italic text-muted-foreground"
       style={{ paddingLeft: `${depth * 16 + 8}px` }}
     >
-      No entries.
+      {t('terminology.ontology.noEntries')}
     </p>
   );
 }
@@ -187,6 +189,7 @@ export function OntologyBrowser({
   ontologyType,
   onPick,
 }: OntologyBrowserProps): JSX.Element {
+  const { t } = useTranslation();
   const [roots, setRoots] = useState<OntologyNode[]>([]);
   const [rootsLoading, setRootsLoading] = useState(true);
   const [childCache, setChildCache] = useState<Map<string, OntologyNode[]>>(new Map());
@@ -350,7 +353,7 @@ export function OntologyBrowser({
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search the ontology..."
+              placeholder={t('terminology.ontology.search')}
               className="h-8 pl-7 text-sm"
             />
           </div>
@@ -361,10 +364,10 @@ export function OntologyBrowser({
             searching ? (
               <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Searching...
+                {t('common.searching')}
               </div>
             ) : searchResults.length === 0 ? (
-              <p className="px-3 py-8 text-center text-sm text-muted-foreground">No matches.</p>
+              <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t('common.noMatches')}</p>
             ) : (
               searchResults.map((node) => (
                 <button
@@ -386,10 +389,10 @@ export function OntologyBrowser({
           ) : rootsLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Searching...
+              {t('common.searching')}
             </div>
           ) : roots.length === 0 ? (
-            <p className="px-3 py-8 text-center text-sm text-muted-foreground">This index is empty.</p>
+            <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t('terminology.ontology.indexEmpty')}</p>
           ) : (
             roots.map((node) => (
               <TreeRow
@@ -416,7 +419,7 @@ export function OntologyBrowser({
           </div>
         ) : !detail ? (
           <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            Select a node to see details.
+            {t('terminology.ontology.selectNode')}
           </div>
         ) : (
           <div className="flex flex-col gap-3 p-4">
@@ -443,7 +446,7 @@ export function OntologyBrowser({
             </div>
 
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-              <dt className="text-muted-foreground">Children</dt>
+              <dt className="text-muted-foreground">{t('terminology.ontology.children')}</dt>
               <dd className="font-mono text-foreground">{detail.childCount}</dd>
               {detail.extra &&
                 Object.entries(detail.extra)
@@ -480,15 +483,14 @@ export function OntologyBrowser({
                   }
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  Copy FHIR coding
+                  {t('terminology.ontology.copyFhir')}
                 </Button>
               </div>
             )}
 
             {ontologyType === 'rxnorm' && RXNORM_CAVEAT_KINDS.has(detail.kind) && (
               <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-[11px] leading-snug text-muted-foreground">
-                RxNorm includes US prescribable drugs and packs; verify local formulary availability before using this
-                concept as a target.
+                {t('terminology.ontology.rxnormCaveat')}
               </p>
             )}
 
@@ -499,7 +501,7 @@ export function OntologyBrowser({
                   className="h-8 w-full gap-2 text-xs"
                   onClick={() => onPick?.({ code: detail.code, display: detail.display })}
                 >
-                  Use as target
+                  {t('terminology.ontology.useAsTarget')}
                 </Button>
               )}
               <div className="flex gap-2">
@@ -510,7 +512,7 @@ export function OntologyBrowser({
                   onClick={() => void copy(detail.code)}
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  Copy code
+                  {t('terminology.ontology.copyCode')}
                 </Button>
                 <Button
                   variant="outline"
@@ -519,10 +521,10 @@ export function OntologyBrowser({
                   onClick={() => void copy(`${detail.code}  ${detail.display}`)}
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  Copy code + display
+                  {t('terminology.ontology.copyCodeDisplay')}
                 </Button>
               </div>
-              {copied && <span className="text-center text-[11px] text-success">Copied</span>}
+              {copied && <span className="text-center text-[11px] text-success">{t('terminology.ontology.copied')}</span>}
             </div>
           </div>
         )}
