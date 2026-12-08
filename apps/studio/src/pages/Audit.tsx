@@ -47,8 +47,9 @@ function copyText(text: string): void {
 }
 
 function CopyButton({ value, label }: { value: string; label: string }) {
+  const { t } = useTranslation();
   return (
-    <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground" onClick={() => copyText(value)} title={`Copy ${label}`} aria-label={`Copy ${label}`}>
+    <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground" onClick={() => copyText(value)} title={t('audit.detail.copy', { label })} aria-label={t('audit.detail.copy', { label })}>
       <Copy className="h-3.5 w-3.5" />
     </Button>
   );
@@ -66,6 +67,7 @@ function DetailRow({ label, value, mono = false }: { label: string; value: strin
 }
 
 function JsonSection({ title, value }: { title: string; value?: unknown }) {
+  const { t } = useTranslation();
   const hasValue = value != null;
   return (
     <section className="border-t border-border">
@@ -78,7 +80,7 @@ function JsonSection({ title, value }: { title: string; value?: unknown }) {
           // top-right). max-h-72 + internal scroller keeps long payloads inside the sheet.
           <JsonView data={value} emptyLabel="None recorded." />
         ) : (
-          <p className="text-xs text-muted-foreground">None recorded.</p>
+          <p className="text-xs text-muted-foreground">{t('audit.detail.none')}</p>
         )}
       </div>
     </section>
@@ -86,6 +88,7 @@ function JsonSection({ title, value }: { title: string; value?: unknown }) {
 }
 
 function AuditEventSheet({ event, onOpenChange }: { event: AuditEvent | null; onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation();
   return (
     <Sheet open={event !== null} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
@@ -98,17 +101,17 @@ function AuditEventSheet({ event, onOpenChange }: { event: AuditEvent | null; on
         {event ? (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="border-b border-border">
-              <DetailRow label="Event ID" value={event.id} mono />
-              <DetailRow label="Timestamp" value={event.occurredAt} mono />
-              <DetailRow label="Actor" value={`${event.actorName}${event.actorId ? ` (${event.actorId})` : ''}`} />
-              <DetailRow label="Actor type" value={event.actorType} mono />
-              <DetailRow label="Action" value={event.action} mono />
-              <DetailRow label="Entity type" value={event.entityType} mono />
-              <DetailRow label="Entity ID" value={event.entityId} mono />
+              <DetailRow label={t('audit.detail.eventId')} value={event.id} mono />
+              <DetailRow label={t('audit.detail.timestamp')} value={event.occurredAt} mono />
+              <DetailRow label={t('audit.detail.actor')} value={`${event.actorName}${event.actorId ? ` (${event.actorId})` : ''}`} />
+              <DetailRow label={t('audit.detail.actorType')} value={event.actorType} mono />
+              <DetailRow label={t('audit.detail.action')} value={event.action} mono />
+              <DetailRow label={t('audit.detail.entityType')} value={event.entityType} mono />
+              <DetailRow label={t('audit.detail.entityId')} value={event.entityId} mono />
             </div>
-            <JsonSection title="Before" value={event.before} />
-            <JsonSection title="After" value={event.after} />
-            <JsonSection title="Metadata" value={event.metadata} />
+            <JsonSection title={t('audit.detail.before')} value={event.before} />
+            <JsonSection title={t('audit.detail.after')} value={event.after} />
+            <JsonSection title={t('audit.detail.metadata')} value={event.metadata} />
           </div>
         ) : null}
       </SheetContent>
@@ -231,7 +234,7 @@ export function Audit() {
               </TableHeader>
               <TableBody className="[&_tr:last-child]:border-b">
                 {events.map((event) => (
-                  <TableRow key={event.id} className="cursor-pointer transition-colors hover:bg-[rgba(70,130,180,0.08)]" onClick={() => { void openEvent(event); }} title="Open audit event details">
+                  <TableRow key={event.id} className="cursor-pointer transition-colors hover:bg-[rgba(70,130,180,0.08)]" onClick={() => { void openEvent(event); }} title={t('audit.detail.open')}>
                     {table.visibleColumns.map((c) => <TableCell key={c.id} className={c.cellClassName}>{c.accessor(event)}</TableCell>)}
                   </TableRow>
                 ))}
@@ -242,7 +245,7 @@ export function Audit() {
           {!loading && error && <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-destructive">{error}</div>}
           {!loading && !error && events.length === 0 && (
             table.filters.length === 0 ? (
-              <EmptyState icon={<ClipboardCheck className="h-6 w-6" />} title="No audit events" />
+              <EmptyState icon={<ClipboardCheck className="h-6 w-6" />} title={t('audit.detail.empty')} />
             ) : (
               <StripedEmpty className="flex-1">{t('audit.noMatch')}</StripedEmpty>
             )

@@ -18,25 +18,25 @@ Selecione **Audit** no menu principal.
 
 ### 2. Ler as colunas
 
-Leia **When**, **Actor**, **Action**, **Entity type** e **Entity ID**. Uma ação como user.update descreve a operação registada.
+Leia **Quando**, **Ator**, **Ação**, **Tipo de entidade** e **ID da entidade**. Uma ação como user.update descreve a operação registada.
 
 ![Ler When, Actor, Action e os detalhes do elemento antes de abrir um evento.](audit-guide-read-event-row.png)
 
 ### 3. Abrir Filter
 
-Selecione **Filter** acima da tabela.
+Selecione **Filtrar** acima da tabela.
 
 ![Usar Filter para encontrar uma ação ou autor.](audit-guide-filter-open.png)
 
 ### 4. Adicionar uma regra
 
-Selecione **Add filter**.
+Selecione **Adicionar filtro**.
 
 ![Escolher Add filter.](audit-guide-filter-add.png)
 
 ### 5. Escolher Action
 
-Abra o seletor de coluna e escolha **Action**. Mantenha **Equals** para um nome de ação exato.
+Abra o seletor de coluna e escolha **Ação**. Mantenha **Igual a** para um nome de ação exato.
 
 ![Escolher Action como coluna do filtro.](audit-guide-filter-action.png)
 
@@ -48,7 +48,7 @@ Introduza a ação a inspecionar. O exemplo usa `user.update` para alterações 
 
 ### 7. Aplicar o filtro
 
-Selecione **Apply**.
+Selecione **Aplicar**.
 
 ![Escolher Apply para pedir os eventos correspondentes.](audit-guide-filter-apply.png)
 
@@ -68,19 +68,19 @@ Selecione a linha correspondente. No painel, leia o identificador do evento, a d
 
 ### 2. Ler Before
 
-Desloque até **Before**. Contém os valores anteriores quando a ação os forneceu. **None recorded.** significa que não foi registada uma cópia desses valores.
+Desloque até **Antes**. Contém os valores anteriores quando a ação os forneceu. **Nada registado.** significa que não foi registada uma cópia desses valores.
 
 ![Before regista os valores anteriores quando a ação os fornece.](audit-guide-event-before.png)
 
 ### 3. Ler After
 
-Desloque até **After**. Compare os valores guardados com Before. São cópias registadas, não um editor.
+Desloque até **Depois**. Compare os valores guardados com Before. São cópias registadas, não um editor.
 
 ![After regista os valores guardados quando a ação os fornece.](audit-guide-event-after.png)
 
 ### 4. Ler Metadata
 
-Desloque até **Metadata** para consultar o contexto adicional registado.
+Desloque até **Metadados** para consultar o contexto adicional registado.
 
 ![Metadata contém contexto adicional quando a ação o regista.](audit-guide-event-metadata.png)
 
@@ -92,7 +92,7 @@ Use **Copy Event ID** junto do identificador para guardar uma referência na inv
 
 ### 6. Fechar o painel
 
-Selecione **Close** no canto superior direito.
+Selecione **Fechar** no canto superior direito.
 
 ![Close regressa à lista filtrada.](audit-guide-event-close.png)
 
@@ -104,7 +104,7 @@ Use esta tarefa para consultar eventos noutra página ou alterações registadas
 
 ### 1. Limpar o filtro quando necessário
 
-Abra Filter e escolha **Clear** para regressar a todos os eventos.
+Abra Filter e escolha **Limpar** para regressar a todos os eventos.
 
 ![Clear remove as regras de filtro ativas.](audit-guide-filter-clear.png)
 
@@ -130,7 +130,7 @@ Selecione **Previous page**.
 
 ### 5. Atualizar a lista
 
-Abra o menu de pontos da página e escolha **Refresh**. Os filtros atuais continuam aplicados.
+Abra o menu de pontos da página e escolha **Atualizar**. Os filtros atuais continuam aplicados.
 
 ![Abrir o menu de pontos de Audit.](audit-guide-refresh-actions.png)
 
@@ -144,7 +144,7 @@ Use a mesma página Audit no telemóvel. A tabela pode deslocar-se horizontalmen
 
 ### 1. Usar os filtros
 
-Use **Filter** acima da tabela para reduzir os resultados antes de ler linhas largas.
+Use **Filtrar** acima da tabela para reduzir os resultados antes de ler linhas largas.
 
 ![Filter continua disponível acima da tabela no telemóvel.](audit-guide-phone-filter.png)
 

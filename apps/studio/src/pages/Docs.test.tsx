@@ -284,7 +284,8 @@ describe('DocsLayout locale derivation', () => {
   it('uses English fallback when app language is fr', async () => {
     await i18n.changeLanguage('fr');
     renderAt('/docs');
-    expect(screen.getByText(/Shown in English/)).toBeInTheDocument();
+    // The banner itself is in French; the page under it is the English fallback.
+    expect(screen.getByText('Affiché en anglais. Pas encore traduit.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Start Here' })).toBeInTheDocument();
   });
 });

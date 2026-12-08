@@ -42,10 +42,10 @@ Adicione um widget para mostrar um gráfico, uma tabela ou um total. Escolha os 
 
 ### 1. Abrir o editor de widgets
 
-Um painel novo já está no modo de edição. Num painel existente, abra o menu de três pontos e selecione **Edit**.
+Um painel novo já está no modo de edição. Num painel existente, abra o menu de três pontos e selecione **Editar**.
 
 ![Edit no menu do painel.](dashboard-guide-bar-step-1-new-dashboard.png)
-Abra o menu de três pontos do painel e selecione **Add widget**.
+Abra o menu de três pontos do painel e selecione **Adicionar widget**.
 
 ![Add widget no menu de edição.](dashboard-guide-bar-step-2-add-widget.png)
 
@@ -61,21 +61,21 @@ Escreva um título que descreva o resultado. Por exemplo, use `Orders by test` p
 
 ### 3. Escolher os dados e o cálculo
 
-Em **Data**, escolha os registos a usar. Em **Summarize**, escolha o cálculo. **Count** conta registos. Os outros cálculos dependem dos dados escolhidos.
+Em **Dados**, escolha os registos a usar. Em **Resumir**, escolha o cálculo. **Count** conta registos. Os outros cálculos dependem dos dados escolhidos.
 
 ![Este exemplo usa Test Orders e Count. Escolha os dados e o cálculo para a sua pergunta.](dashboard-guide-bar-step-4-defaults.png)
 
 
 ### 4. Escolher um agrupamento, se necessário
 
-Para comparar categorias, selecione **Group by** e escolha um campo. Para um total único, deixe o widget sem agrupamento.
+Para comparar categorias, selecione **Agrupar por** e escolha um campo. Para um total único, deixe o widget sem agrupamento.
 
 ![Group by fica entre Filter e Breakdown.](dashboard-guide-bar-step-5-group-button.png)
 
 
 
 ![Os campos dependem de Data. Test cria um grupo por nome de exame.](dashboard-guide-bar-step-5-group-menu.png)
-Para uma data, use **Grain** para escolher um intervalo disponível.
+Para uma data, use **Granularidade** para escolher um intervalo disponível.
 
 ![Um agrupamento por Authored com Grain definido como week.](dashboard-guide-widget-date-grain.png)
 
@@ -84,10 +84,10 @@ Para uma data, use **Grain** para escolher um intervalo disponível.
 
 ### 5. Escolher a apresentação
 
-Abra o menu de três pontos do editor e selecione **Charts**.
+Abra o menu de três pontos do editor e selecione **Gráficos**.
 
 ![Charts abre a escolha da visualização.](dashboard-guide-bar-step-6-chart-menu.png)
-Escolha **Number** para um total, **Bar** para comparar categorias ou **Line** para mudanças ao longo do tempo.
+Escolha **Número** para um total, **Barras** para comparar categorias ou **Linhas** para mudanças ao longo do tempo.
 
 ![A escolha Visualization Type.](dashboard-guide-bar-step-6-bar-picker.png)
 
@@ -96,7 +96,7 @@ Escolha **Number** para um total, **Bar** para comparar categorias ou **Line** p
 
 ### 6. Guardar o widget
 
-Abra o menu de três pontos do editor e selecione **Save**.
+Abra o menu de três pontos do editor e selecione **Guardar**.
 
 ![O editor fecha depois de guardar.](dashboard-guide-bar-step-7-save.png)
 
@@ -110,7 +110,7 @@ Encontre o widget pelo título. Os widgets novos aparecem no fundo do painel. Co
 
 ### 8. Terminar a edição
 
-Abra o menu de três pontos do painel e selecione **Done**.
+Abra o menu de três pontos do painel e selecione **Concluído**.
 
 ![Done guarda o painel e sai do modo de edição.](dashboard-guide-dashboard-done.png)
 
@@ -181,7 +181,7 @@ Depois de importar os registos, use um painel no modo de edição. Vai contar os
 
 ### 1. Adicionar um widget
 
-Abra o menu de três pontos do painel e selecione **Add widget**.
+Abra o menu de três pontos do painel e selecione **Adicionar widget**.
 
 ![Adicionar um widget](dashboard-guide-bar-step-2-add-widget.png)
 
@@ -195,14 +195,14 @@ Escreva `Orders by test` no título no canto superior esquerdo.
 
 ### 3. Contar os pedidos
 
-Mantenha **Test Orders** em **Data** e **Count** em **Summarize**.
+Mantenha **Test Orders** em **Dados** e **Count** em **Resumir**.
 
 ![Contar os pedidos](dashboard-guide-bar-step-4-defaults.png)
 
 
 ### 4. Agrupar por exame
 
-Selecione **Group by**, depois **Test** na lista.
+Selecione **Agrupar por**, depois **Teste** na lista.
 
 ![Agrupar por exame](dashboard-guide-bar-step-5-group-button.png)
 
@@ -213,7 +213,7 @@ Selecione **Group by**, depois **Test** na lista.
 
 ### 5. Escolher barras
 
-Abra o menu do editor e selecione **Charts**. Em **Visualization Type**, escolha **Bar**.
+Abra o menu do editor e selecione **Gráficos**. Em **Tipo de visualização**, escolha **Barras**.
 
 ![Escolher barras](dashboard-guide-bar-step-6-chart-menu.png)
 
@@ -224,7 +224,7 @@ Abra o menu do editor e selecione **Charts**. Em **Visualization Type**, escolha
 
 ### 6. Guardar o widget
 
-Abra o menu do editor e selecione **Save**.
+Abra o menu do editor e selecione **Guardar**.
 
 ![Guardar o widget](dashboard-guide-bar-step-7-save.png)
 
@@ -263,7 +263,7 @@ Selecione **Lab Overview (Sample)** acima dos gráficos.
 
 ### 3. Definir as datas de outubro
 
-Abra **Period** e vá a outubro de 2026. Selecione **1**, depois **31**, e clique fora do calendário.
+Abra **Período** e vá a outubro de 2026. Selecione **1**, depois **31**, e clique fora do calendário.
 
 ![Definir as datas de outubro](dashboard-guide-filter-step-3-calendar.png)
 
@@ -274,14 +274,14 @@ Abra **Period** e vá a outubro de 2026. Selecione **1**, depois **31**, e cliqu
 
 ### 4. Escolher o exame
 
-Abra **Test** e selecione **HIV viral load**.
+Abra **Teste** e selecione **HIV viral load**.
 
 ![Escolher o exame](dashboard-guide-filter-step-4-test.png)
 
 
 ### 5. Escolher pedidos urgentes
 
-Abra **Priority** e selecione **urgent**.
+Abra **Prioridade** e selecione **urgent**.
 
 ![Escolher pedidos urgentes](dashboard-guide-filter-step-5-priority.png)
 
@@ -306,7 +306,7 @@ O que vê depende das permissões da sua função. Um administrador define-as em
 | --- | --- |
 | View dashboards | Abrir **Painel**, ler widgets, usar filtros, atualizar, exportar. |
 | Create dashboards | Usar **Novo painel** e **Importar**. |
-| Edit dashboards | Usar **Edit**, adicionar e alterar widgets e filtros, mover e redimensionar. |
+| Edit dashboards | Usar **Editar**, adicionar e alterar widgets e filtros, mover e redimensionar. |
 | Delete dashboards | Usar **Eliminar** no modo de edição. |
 
 Sem **View dashboards**, o Studio apresenta uma página de acesso negado e não carrega dados. A navegação, a documentação e a opção de terminar a sessão continuam a funcionar.
@@ -320,7 +320,7 @@ Duas definições também contam. São para administradores e estão descritas e
 
 Selecione **Atualizar**, o ícone com setas, para voltar a executar todos os widgets agora.
 
-Um widget também se pode atualizar sozinho. Os widgets de exemplo atualizam-se a cada 5 minutos. Para o definir, abra o widget no editor e escreva um número de segundos em **Refresh every (seconds)**, acima das opções do gráfico. O campo aparece antes de a consulta correr. Num telemóvel, está no separador **Style**.
+Um widget também se pode atualizar sozinho. Os widgets de exemplo atualizam-se a cada 5 minutos. Para o definir, abra o widget no editor e escreva um número de segundos em **Atualizar a cada (segundos)**, acima das opções do gráfico. O campo aparece antes de a consulta correr. Num telemóvel, está no separador **Style**.
 
 Como a atualização funciona:
 
@@ -331,24 +331,24 @@ Como a atualização funciona:
 
 ### Mudar o nome de um painel
 
-Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim por diante. Para lhe dar um nome, abra o **Dashboard menu**, escolha **Mudar o nome**, escreva o nome e escolha **Guardar** no menu **⋯** do painel lateral. **Mudar o nome** espera enquanto houver alterações por guardar. O painel de exemplo mantém o seu nome: o OpenLDR repõe-no quando o servidor reinicia.
+Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim por diante. Para lhe dar um nome, abra o **Menu do painel**, escolha **Mudar o nome**, escreva o nome e escolha **Guardar** no menu **⋯** do painel lateral. **Mudar o nome** espera enquanto houver alterações por guardar. O painel de exemplo mantém o seu nome: o OpenLDR repõe-no quando o servidor reinicia.
 
 ### O editor de widgets
 
 ![O editor de widgets. 1 Título. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Título.** Aparece no cartão do widget.
-2. **Data.** O que contar: **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Facilities**.
-3. **Summarize.** A medida. **Count** por predefinição. **Add measure** junta outra, como **Distinct Patients** ou **Avg Value**. **Formula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
-4. **Group by.** Divide a medida por um campo. Um campo de data pede também um **Grain**: dia, semana, mês, trimestre ou ano.
+2. **Data.** O que contar: **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Unidades**.
+3. **Summarize.** A medida. **Count** por predefinição. **Adicionar medida** junta outra, como **Distinct Patients** ou **Avg Value**. **Fórmula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
+4. **Group by.** Divide a medida por um campo. Um campo de data pede também um **Granularidade**: dia, semana, mês, trimestre ou ano.
 5. **Builder** ou **SQL.** Passar para SQL mostra a consulta que o Builder escreveu. Só a pode editar com **SQL bruto no painel** ativada.
-6. **Editor menu.** **Tables** lista os campos. **Charts** escolhe a imagem. **Filters** define as variáveis SQL. **Save** guarda. **Delete** remove um widget guardado.
+6. **Editor menu.** **Tabelas** lista os campos. **Gráficos** escolhe a imagem. **Filtros** define as variáveis SQL. **Guardar** guarda. **Eliminar** remove um widget guardado.
 
-A fila de botões por baixo de **Summarize** junta outras partes: **Filter**, **Group by**, **Breakdown**, **Sort**, **Join data** e **Custom column**, por esta ordem. Cada parte tem um **×** para a retirar.
+A fila de botões por baixo de **Resumir** junta outras partes: **Filtro**, **Agrupar por**, **Desagregação**, **Ordenar**, **Juntar dados** e **Coluna personalizada**, por esta ordem. Cada parte tem um **×** para a retirar.
 
-Em baixo à esquerda vê as linhas brutas. Em baixo à direita fica o estilo: que coluna é a categoria, qual é o valor, e a cor. Num telemóvel, estas zonas passam a quatro separadores: **Build**, **Preview**, **Data** e **Style**.
+Em baixo à esquerda vê as linhas brutas. Em baixo à direita fica o estilo: que coluna é a categoria, qual é o valor, e a cor. Num telemóvel, estas zonas passam a quatro separadores: **Build**, **Preview**, **Dados** e **Style**.
 
-Para alterar um widget guardado, entre no modo de edição, abra o menu de três pontos do widget e selecione **Edit**.
+Para alterar um widget guardado, entre no modo de edição, abra o menu de três pontos do widget e selecione **Editar**.
 
 ### Tipos de gráfico
 
@@ -369,7 +369,7 @@ Para alterar um widget guardado, entre no modo de edição, abra o menu de três
 | Table | As próprias linhas | Nenhuma |
 | Traffic Light | Bom, atenção ou mau | Coluna de valor, verde a partir de, âmbar a partir de, sufixo |
 
-**Breakdown** junta uma coluna `series`, por exemplo uma por prioridade. Os gráficos de barras, barras horizontais, linhas e áreas desenham uma série por valor, cada uma com a sua cor e uma legenda. Um gráfico circular ou um funil soma os valores e mostra um total por rótulo. **Table** mostra a coluna `series` tal como vem.
+**Desagregação** junta uma coluna `series`, por exemplo uma por prioridade. Os gráficos de barras, barras horizontais, linhas e áreas desenham uma série por valor, cada uma com a sua cor e uma legenda. Um gráfico circular ou um funil soma os valores e mostra um total por rótulo. **Tabela** mostra a coluna `series` tal como vem.
 
 ## Exemplo 3: pedidos por semana
 
@@ -377,12 +377,12 @@ Mostre quantos pedidos chegam em cada semana.
 
 ![Um gráfico de linhas dos pedidos por semana.](dashboard-trend.mp4)
 
-1. Fique no modo de edição. Abra o menu de três pontos e selecione **Add widget**.
+1. Fique no modo de edição. Abra o menu de três pontos e selecione **Adicionar widget**.
 2. Escreva o título `Orders per week`.
-3. Selecione **Group by** e escolha **Authored**. Authored é a data em que o pedido foi feito.
-4. Em **Grain**, escolha **week**.
-5. Abra o **Editor menu**, selecione **Charts** e escolha **Line**.
-6. Abra o **Editor menu** e selecione **Save**.
+3. Selecione **Agrupar por** e escolha **Authored**. Authored é a data em que o pedido foi feito.
+4. Em **Granularidade**, escolha **week**.
+5. Abra o **Menu do editor**, selecione **Gráficos** e escolha **Linhas**.
+6. Abra o **Menu do editor** e selecione **Guardar**.
 
 **Resultado esperado:** uma linha com um ponto por semana, da semana de 30 de agosto à semana de 25 de outubro de 2026. A semana com mais pedidos é a de 4 de outubro.
 
@@ -394,18 +394,18 @@ Conte os resultados marcados como altos.
 
 ![Um widget de número que conta os resultados altos.](dashboard-number.mp4)
 
-1. Abra o menu de três pontos e selecione **Add widget**.
+1. Abra o menu de três pontos e selecione **Adicionar widget**.
 2. Escreva o título `High results`.
-3. Abra **Data** e escolha **Results**.
-4. Selecione **Filter** e depois **Add condition**.
+3. Abra **Dados** e escolha **Results**.
+4. Selecione **Filtro** e depois **Adicionar condição**.
 5. Defina o campo como **Interpretation**. Deixe o operador em **eq**, que quer dizer igual. Escreva `H` como valor.
-6. **Number** já é o tipo de gráfico. Abra o **Editor menu** e selecione **Save**.
+6. **Número** já é o tipo de gráfico. Abra o **Menu do editor** e selecione **Guardar**.
 
 **Resultado esperado:** o widget mostra 22.
 
 O exemplo usa os indicadores habituais: `H` alto, `L` baixo, `N` normal, `A` anormal. Para contar os altos e os baixos juntos, defina o operador como **in** e o valor como `H, L`. Isso dá 27.
 
-Operadores de filtro: **eq** igual, **in** qualquer um de uma lista, **contains** contém um texto, **gte** maior ou igual, **lte** menor ou igual, **between** entre dois valores. **Add group** aninha condições. **Match type** escolhe se todas as condições ou qualquer uma delas tem de se verificar.
+Operadores de filtro: **eq** igual, **in** qualquer um de uma lista, **contains** contém um texto, **gte** maior ou igual, **lte** menor ou igual, **between** entre dois valores. **Adicionar grupo** aninha condições. **Tipo de correspondência** escolhe se todas as condições ou qualquer uma delas tem de se verificar.
 
 ## Mover e redimensionar widgets
 
@@ -416,7 +416,7 @@ No modo de edição, cada cartão mostra uma pega junto ao título.
 - **Mover.** Arraste um cartão pelo título. Os outros afastam-se para dar espaço.
 - **Redimensionar.** Arraste o canto inferior direito de um cartão.
 
-As alterações ficam guardadas sozinhas cerca de um segundo e meio depois de parar. **Done**, no menu de três pontos, também guarda e sai do modo de edição.
+As alterações ficam guardadas sozinhas cerca de um segundo e meio depois de parar. **Concluído**, no menu de três pontos, também guarda e sai do modo de edição.
 
 ![O menu do painel no modo de edição.](dashboard-menu-edit.png)
 
@@ -428,12 +428,12 @@ O painel de exemplo tem três filtros. O seu painel novo não tem nenhum. Junte 
 
 ![Adicionar um filtro Period.](dashboard-filter-add.mp4)
 
-1. No modo de edição, abra o menu de três pontos e selecione **Edit filters**. O painel **Filtros do painel** abre.
+1. No modo de edição, abra o menu de três pontos e selecione **Editar filtros**. O painel **Filtros do painel** abre.
 2. Abra **Ações do filtro**, os três pontos no topo do painel, e selecione **Adicionar filtro**.
 3. Em **Identificador da variável**, escreva `period`.
 4. Em **Rótulo**, escreva `Period`.
-5. Em **Type**, escolha **Intervalo de datas**.
-6. Abra **Ações do filtro** e selecione **Guardar**. Depois selecione **Done** no menu de três pontos.
+5. Em **Tipo**, escolha **Intervalo de datas**.
+6. Abra **Ações do filtro** e selecione **Guardar**. Depois selecione **Concluído** no menu de três pontos.
 
 ![O painel de filtros. Os tokens a usar em SQL aparecem junto a cada filtro.](dashboard-filter-editor.png)
 
@@ -446,9 +446,9 @@ Tipos de filtro:
 | Data | Um dia | `{{id}}` |
 | Intervalo de datas | Um primeiro e um último dia | `{{id_from}}` e `{{id_to}}` |
 
-Um filtro de texto pode preencher a sua lista com **SQL das opções**. O filtro **Test** do exemplo usa `SELECT DISTINCT panel_desc FROM lab_requests WHERE panel_desc IS NOT NULL ORDER BY panel_desc`. Qualquer filtro pode ter um **Valor predefinido**.
+Um filtro de texto pode preencher a sua lista com **SQL das opções**. O filtro **Teste** do exemplo usa `SELECT DISTINCT panel_desc FROM lab_requests WHERE panel_desc IS NOT NULL ORDER BY panel_desc`. Qualquer filtro pode ter um **Valor predefinido**.
 
-> **Um filtro só muda os widgets ligados a ele.** Um widget SQL fica ligado quando o seu SQL usa os tokens do filtro e as suas variáveis estão definidas em **Filters**. Um widget do Builder liga-se no bloco **Dashboard filters** do Builder: escolha o campo que cada filtro restringe, por exemplo **Authored** para **Period**. Um filtro ligado substitui a condição do widget nesse mesmo campo. O exemplo seguinte mostra como ligar um filtro ao SQL.
+> **Um filtro só muda os widgets ligados a ele.** Um widget SQL fica ligado quando o seu SQL usa os tokens do filtro e as suas variáveis estão definidas em **Filtros**. Um widget do Builder liga-se no bloco **Filtros do painel** do Builder: escolha o campo que cada filtro restringe, por exemplo **Authored** para **Período**. Um filtro ligado substitui a condição do widget nesse mesmo campo. O exemplo seguinte mostra como ligar um filtro ao SQL.
 
 ## Exemplo 5: um widget escrito em SQL
 
@@ -469,7 +469,7 @@ Na linha de comandos, execute `./openldr settings flags set dashboard.raw_sql tr
 
 ![Escrever o widget SQL, executá-lo e escolher um gráfico Row.](dashboard-sql.mp4)
 
-1. Escolha **Novo painel** no seletor. Abra o menu de três pontos e selecione **Edit** e depois **Add widget**.
+1. Escolha **Novo painel** no seletor. Abra o menu de três pontos e selecione **Editar** e depois **Adicionar widget**.
 2. Escreva o título `Orders by requesting site`.
 3. Selecione **SQL**. Substitua o texto do editor por:
 
@@ -483,8 +483,8 @@ GROUP BY requester_display
 ORDER BY value DESC
 ```
 
-4. Selecione **Run query**, o botão de reprodução. As linhas mostram 23, 22 e 15.
-5. Abra o **Editor menu**, selecione **Charts** e escolha **Row**.
+4. Selecione **Executar consulta**, o botão de reprodução. As linhas mostram 23, 22 e 15.
+5. Abra o **Menu do editor**, selecione **Gráficos** e escolha **Barras horizontais**.
 
 Chame `label` à coluna de categoria e `value` à coluna de número. Os gráficos procuram primeiro esses nomes. O estilo pode apontá-los para outras colunas.
 
@@ -494,10 +494,10 @@ Chame `label` à coluna de categoria e `value` à coluna de número. Os gráfico
 
 ![Abrir Filters, definir o tipo como Date Range e ligá-lo a Period.](dashboard-sql-variables.mp4)
 
-1. Abra o **Editor menu** e selecione **Filters**. O painel **Variables** lista `{{period_from}}` e `{{period_to}}`.
-2. Defina **Type** como **Date Range**. As duas variáveis juntam-se numa só, chamada `period`.
+1. Abra o **Menu do editor** e selecione **Filtros**. O painel **Variáveis** lista `{{period_from}}` e `{{period_to}}`.
+2. Defina **Tipo** como **Intervalo de datas**. As duas variáveis juntam-se numa só, chamada `period`.
 3. Defina **Dashboard Filter** como **Period (period)**.
-4. Feche o painel. Abra o **Editor menu** e selecione **Save**. Depois selecione **Done** no menu de três pontos.
+4. Feche o painel. Abra o **Menu do editor** e selecione **Guardar**. Depois selecione **Concluído** no menu de três pontos.
 
 Só aparecem em **Dashboard Filter** os filtros do mesmo tipo. **Test Value** permite experimentar um valor no editor sem mexer no painel.
 
@@ -505,11 +505,11 @@ Só aparecem em **Dashboard Filter** os filtros do mesmo tipo. **Test Value** pe
 
 ![Escolher outubro de 2026 em Period. Só o widget SQL muda.](dashboard-filter-apply.mp4)
 
-Selecione **Period** e escolha de 1 a 31 de outubro de 2026.
+Selecione **Período** e escolha de 1 a 31 de outubro de 2026.
 
-**Resultado esperado:** Orders by requesting site passa a 12, 11 e 9. Os widgets do Builder não mudam, porque nenhum está ligado a **Period**.
+**Resultado esperado:** Orders by requesting site passa a 12, 11 e 9. Os widgets do Builder não mudam, porque nenhum está ligado a **Período**.
 
-Uma etiqueta de variável vermelha por cima do SQL quer dizer que a variável não se resolve. Ou o seu tipo já não coincide com o filtro ligado, ou um intervalo de datas está escrito como `{{period}}` em vez de `{{period_from}}` e `{{period_to}}`. Abra **Filters** no **Editor menu** para ler a mensagem.
+Uma etiqueta de variável vermelha por cima do SQL quer dizer que a variável não se resolve. Ou o seu tipo já não coincide com o filtro ligado, ou um intervalo de datas está escrito como `{{period}}` em vez de `{{period_from}}` e `{{period_to}}`. Abra **Filtros** no **Menu do editor** para ler a mensagem.
 
 ## Exportar, importar e copiar
 
@@ -547,7 +547,7 @@ Um administrador pode limitar uma pessoa a algumas unidades, distritos ou regiõ
 - Em **Lab Overview (Sample)**, só **Order → Report Pipeline** e **Recent Orders** são SQL, por isso só esses dois mostram a nota.
 - Um filtro cujas opções vêm do SQL não oferece opções. Escreva o valor.
 - Pacientes, amostras e unidades não são oferecidos como dados, porque as suas linhas não indicam nenhuma unidade.
-- Um pedido cuja unidade ainda não é conhecida não é contado. Um novo código de unidade conta depois de ser mapeado em **Facilities** e de as unidades dos relatórios mostrarem **Current**.
+- Um pedido cuja unidade ainda não é conhecida não é contado. Um novo código de unidade conta depois de ser mapeado em **Unidades** e de as unidades dos relatórios mostrarem **Current**.
 
 ## Eliminar um painel
 
@@ -583,7 +583,7 @@ O limite conta os grupos da base antes de o painel agrupar datas, somar séries 
 
 O PostgreSQL, o MySQL, o MariaDB e o SQL Server param todos o trabalho da base no tempo limite. O SQL Server também repõe cada ligação partilhada depois de uma consulta, para que os limites de linhas e bloqueios nunca afetem a seguinte.
 
-**Exposição de dados**, também em Definições, decide que colunas extra do armazém o Builder pode oferecer, por exemplo em **Join data**. Veja [Exposição de dados](/docs/data-exposure).
+**Exposição de dados**, também em Definições, decide que colunas extra do armazém o Builder pode oferecer, por exemplo em **Juntar dados**. Veja [Exposição de dados](/docs/data-exposure).
 
 ## Resolução de problemas
 
@@ -599,7 +599,7 @@ O PostgreSQL, o MySQL, o MariaDB e o SQL Server param todos o trabalho da base n
 - **Não aparece nenhum painel.** Ainda não existe nenhum. A página vazia oferece **Novo painel** e **Importar**.
 - **Edit não aparece no menu.** A sua função não tem **Edit dashboards**.
 - **O SQL não se pode editar, ou guardar mostra `raw SQL widgets are disabled`.** Ative **SQL bruto no painel**. Veja [Ativar os widgets SQL](#ativar-os-widgets-sql).
-- **Um widget ignora a barra de filtros.** Não está ligado a esse filtro. Num widget do Builder, escolha um campo no bloco **Dashboard filters**. Um widget SQL só segue um filtro quando o seu SQL usa os tokens e as suas variáveis estão ligadas em **Filters**.
+- **Um widget ignora a barra de filtros.** Não está ligado a esse filtro. Num widget do Builder, escolha um campo no bloco **Filtros do painel**. Um widget SQL só segue um filtro quando o seu SQL usa os tokens e as suas variáveis estão ligadas em **Filtros**.
 - **Breakdown não muda nada no meu gráfico circular.** Um gráfico circular ou um funil soma os valores de Breakdown. Use um gráfico de barras para os ver lado a lado.
 - **Um widget mostra um erro de tempo ou de linhas.** Atingiu o tempo limite ou o limite de linhas. Veja [Limites e definições](#limites-e-definicoes).
 - **Um widget novo não está visível.** Os widgets novos vão para o fundo da grelha. Desça a página.

@@ -18,25 +18,25 @@ Sélectionnez **Audit** dans le menu principal.
 
 ### 2. Lire les colonnes
 
-Lisez **When**, **Actor**, **Action**, **Entity type** et **Entity ID**. Une action comme user.update décrit l'opération enregistrée.
+Lisez **Quand**, **Acteur**, **Action**, **Type d’entité** et **ID d’entité**. Une action comme user.update décrit l'opération enregistrée.
 
 ![Lire When, Actor, Action et les détails de l'élément avant d'ouvrir un événement.](audit-guide-read-event-row.png)
 
 ### 3. Ouvrir Filter
 
-Sélectionnez **Filter** au-dessus du tableau.
+Sélectionnez **Filtrer** au-dessus du tableau.
 
 ![Utiliser Filter pour rechercher une action ou un auteur.](audit-guide-filter-open.png)
 
 ### 4. Ajouter une règle
 
-Sélectionnez **Add filter**.
+Sélectionnez **Ajouter un filtre**.
 
 ![Choisir Add filter.](audit-guide-filter-add.png)
 
 ### 5. Choisir Action
 
-Ouvrez le sélecteur de colonne et choisissez **Action**. Gardez **Equals** pour un nom d'action exact.
+Ouvrez le sélecteur de colonne et choisissez **Action**. Gardez **Égal à** pour un nom d'action exact.
 
 ![Choisir Action comme colonne de filtre.](audit-guide-filter-action.png)
 
@@ -48,7 +48,7 @@ Saisissez l'action à examiner. L'exemple utilise `user.update` pour les changem
 
 ### 7. Appliquer le filtre
 
-Sélectionnez **Apply**.
+Sélectionnez **Appliquer**.
 
 ![Choisir Apply pour demander les événements correspondants.](audit-guide-filter-apply.png)
 
@@ -68,19 +68,19 @@ Sélectionnez la ligne correspondante. Dans le panneau, lisez l'identifiant de l
 
 ### 2. Lire Before
 
-Descendez jusqu'à **Before**. Cette section contient les anciennes valeurs si l'action les a fournies. **None recorded.** indique qu'aucun instantané n'a été enregistré.
+Descendez jusqu'à **Avant**. Cette section contient les anciennes valeurs si l'action les a fournies. **Rien d'enregistré.** indique qu'aucun instantané n'a été enregistré.
 
 ![Before contient les anciennes valeurs si l'action les a fournies.](audit-guide-event-before.png)
 
 ### 3. Lire After
 
-Descendez jusqu'à **After**. Comparez les valeurs enregistrées à Before. Ces copies enregistrées ne sont pas un éditeur.
+Descendez jusqu'à **Après**. Comparez les valeurs enregistrées à Before. Ces copies enregistrées ne sont pas un éditeur.
 
 ![After contient les valeurs enregistrées si l'action les a fournies.](audit-guide-event-after.png)
 
 ### 4. Lire Metadata
 
-Descendez jusqu'à **Metadata** pour consulter le contexte supplémentaire enregistré.
+Descendez jusqu'à **Métadonnées** pour consulter le contexte supplémentaire enregistré.
 
 ![Metadata contient le contexte supplémentaire enregistré par l'action.](audit-guide-event-metadata.png)
 
@@ -92,7 +92,7 @@ Utilisez **Copy Event ID** près de l'identifiant pour conserver une référence
 
 ### 6. Fermer le panneau
 
-Sélectionnez **Close** en haut à droite.
+Sélectionnez **Fermer** en haut à droite.
 
 ![Close ramène à la liste filtrée.](audit-guide-event-close.png)
 
@@ -104,7 +104,7 @@ Utilisez cette tâche pour consulter une autre page ou les changements enregistr
 
 ### 1. Effacer le filtre si nécessaire
 
-Ouvrez Filter et choisissez **Clear** pour retrouver tous les événements.
+Ouvrez Filter et choisissez **Effacer** pour retrouver tous les événements.
 
 ![Clear retire les règles de filtre actives.](audit-guide-filter-clear.png)
 
@@ -130,7 +130,7 @@ Sélectionnez **Previous page**.
 
 ### 5. Actualiser la liste
 
-Ouvrez le menu à points de la page et choisissez **Refresh**. Les filtres actuels restent appliqués.
+Ouvrez le menu à points de la page et choisissez **Actualiser**. Les filtres actuels restent appliqués.
 
 ![Ouvrir le menu à points d'Audit.](audit-guide-refresh-actions.png)
 
@@ -144,7 +144,7 @@ Utilisez la même page Audit sur téléphone. Le tableau peut défiler horizonta
 
 ### 1. Utiliser les filtres
 
-Utilisez **Filter** au-dessus du tableau pour réduire les résultats avant de lire les lignes larges.
+Utilisez **Filtrer** au-dessus du tableau pour réduire les résultats avant de lire les lignes larges.
 
 ![Filter reste disponible au-dessus du tableau sur téléphone.](audit-guide-phone-filter.png)
 

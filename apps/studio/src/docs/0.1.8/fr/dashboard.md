@@ -42,10 +42,10 @@ Ajoutez un widget pour afficher un graphique, un tableau ou un total. Choisissez
 
 ### 1. Ouvrir l'éditeur de widget
 
-Un nouveau tableau de bord est déjà en mode modification. Pour un tableau existant, ouvrez son menu à trois points et sélectionnez **Edit**.
+Un nouveau tableau de bord est déjà en mode modification. Pour un tableau existant, ouvrez son menu à trois points et sélectionnez **Modifier**.
 
 ![Edit dans le menu du tableau de bord.](dashboard-guide-bar-step-1-new-dashboard.png)
-Ouvrez le menu à trois points du tableau et sélectionnez **Add widget**.
+Ouvrez le menu à trois points du tableau et sélectionnez **Ajouter un widget**.
 
 ![Add widget dans le menu de modification.](dashboard-guide-bar-step-2-add-widget.png)
 
@@ -61,21 +61,21 @@ Saisissez un titre qui décrit le résultat. Par exemple, utilisez `Orders by te
 
 ### 3. Choisir les données et le calcul
 
-Dans **Data**, choisissez les dossiers à utiliser. Dans **Summarize**, choisissez le calcul. **Count** compte les dossiers. Les autres calculs dépendent des données choisies.
+Dans **Données**, choisissez les dossiers à utiliser. Dans **Résumer**, choisissez le calcul. **Count** compte les dossiers. Les autres calculs dépendent des données choisies.
 
 ![Cet exemple utilise Test Orders et Count. Choisissez les données et le calcul adaptés à votre question.](dashboard-guide-bar-step-4-defaults.png)
 
 
 ### 4. Choisir un regroupement si nécessaire
 
-Pour comparer des catégories, sélectionnez **Group by**, puis un champ. Pour un total unique, ne choisissez aucun regroupement.
+Pour comparer des catégories, sélectionnez **Grouper par**, puis un champ. Pour un total unique, ne choisissez aucun regroupement.
 
 ![Group by se trouve entre Filter et Breakdown.](dashboard-guide-bar-step-5-group-button.png)
 
 
 
 ![Les champs dépendent de Data. Test forme un groupe par nom d'examen.](dashboard-guide-bar-step-5-group-menu.png)
-Pour une date, utilisez **Grain** pour choisir un intervalle disponible.
+Pour une date, utilisez **Granularité** pour choisir un intervalle disponible.
 
 ![Un regroupement par Authored avec Grain réglé sur week.](dashboard-guide-widget-date-grain.png)
 
@@ -84,10 +84,10 @@ Pour une date, utilisez **Grain** pour choisir un intervalle disponible.
 
 ### 5. Choisir l'affichage
 
-Ouvrez le menu à trois points de l'éditeur et sélectionnez **Charts**.
+Ouvrez le menu à trois points de l'éditeur et sélectionnez **Graphiques**.
 
 ![Charts ouvre le choix de visualisation.](dashboard-guide-bar-step-6-chart-menu.png)
-Choisissez **Number** pour un total, **Bar** pour comparer des catégories ou **Line** pour une évolution dans le temps.
+Choisissez **Nombre** pour un total, **Barres** pour comparer des catégories ou **Lignes** pour une évolution dans le temps.
 
 ![Le choix Visualization Type.](dashboard-guide-bar-step-6-bar-picker.png)
 
@@ -96,7 +96,7 @@ Choisissez **Number** pour un total, **Bar** pour comparer des catégories ou **
 
 ### 6. Enregistrer le widget
 
-Ouvrez le menu à trois points de l'éditeur et sélectionnez **Save**.
+Ouvrez le menu à trois points de l'éditeur et sélectionnez **Enregistrer**.
 
 ![L'éditeur se ferme après l'enregistrement.](dashboard-guide-bar-step-7-save.png)
 
@@ -110,7 +110,7 @@ Retrouvez le widget par son titre. Les nouveaux widgets apparaissent en bas du t
 
 ### 8. Terminer la modification
 
-Ouvrez le menu à trois points du tableau de bord et sélectionnez **Done**.
+Ouvrez le menu à trois points du tableau de bord et sélectionnez **Terminé**.
 
 ![Done enregistre le tableau et quitte le mode modification.](dashboard-guide-dashboard-done.png)
 
@@ -181,7 +181,7 @@ Après l'import, utilisez un tableau en mode modification. Vous allez compter le
 
 ### 1. Ajouter un widget
 
-Ouvrez le menu à trois points du tableau et sélectionnez **Add widget**.
+Ouvrez le menu à trois points du tableau et sélectionnez **Ajouter un widget**.
 
 ![Ajouter un widget](dashboard-guide-bar-step-2-add-widget.png)
 
@@ -195,14 +195,14 @@ Saisissez `Orders by test` dans le titre en haut à gauche.
 
 ### 3. Compter les demandes
 
-Conservez **Test Orders** dans **Data** et **Count** dans **Summarize**.
+Conservez **Test Orders** dans **Données** et **Count** dans **Résumer**.
 
 ![Compter les demandes](dashboard-guide-bar-step-4-defaults.png)
 
 
 ### 4. Regrouper par examen
 
-Sélectionnez **Group by**, puis **Test** dans la liste.
+Sélectionnez **Grouper par**, puis **Test** dans la liste.
 
 ![Regrouper par examen](dashboard-guide-bar-step-5-group-button.png)
 
@@ -213,7 +213,7 @@ Sélectionnez **Group by**, puis **Test** dans la liste.
 
 ### 5. Choisir des barres
 
-Ouvrez le menu de l'éditeur et sélectionnez **Charts**. Dans **Visualization Type**, choisissez **Bar**.
+Ouvrez le menu de l'éditeur et sélectionnez **Graphiques**. Dans **Type de visualisation**, choisissez **Barres**.
 
 ![Choisir des barres](dashboard-guide-bar-step-6-chart-menu.png)
 
@@ -224,7 +224,7 @@ Ouvrez le menu de l'éditeur et sélectionnez **Charts**. Dans **Visualization T
 
 ### 6. Enregistrer le widget
 
-Ouvrez le menu de l'éditeur et sélectionnez **Save**.
+Ouvrez le menu de l'éditeur et sélectionnez **Enregistrer**.
 
 ![Enregistrer le widget](dashboard-guide-bar-step-7-save.png)
 
@@ -263,7 +263,7 @@ Sélectionnez **Lab Overview (Sample)** au-dessus des graphiques.
 
 ### 3. Choisir les dates d'octobre
 
-Ouvrez **Period** et allez en octobre 2026. Sélectionnez **1**, puis **31**, et cliquez hors du calendrier.
+Ouvrez **Période** et allez en octobre 2026. Sélectionnez **1**, puis **31**, et cliquez hors du calendrier.
 
 ![Choisir les dates d'octobre](dashboard-guide-filter-step-3-calendar.png)
 
@@ -281,7 +281,7 @@ Ouvrez **Test** et sélectionnez **HIV viral load**.
 
 ### 5. Choisir les demandes urgentes
 
-Ouvrez **Priority** et sélectionnez **urgent**.
+Ouvrez **Priorité** et sélectionnez **urgent**.
 
 ![Choisir les demandes urgentes](dashboard-guide-filter-step-5-priority.png)
 
@@ -306,7 +306,7 @@ Ce que vous voyez dépend des autorisations de votre rôle. Un administrateur le
 | --- | --- |
 | View dashboards | Ouvrir **Tableau de bord**, lire les widgets, utiliser les filtres, actualiser, exporter. |
 | Create dashboards | Utiliser **Nouveau tableau de bord** et **Importer**. |
-| Edit dashboards | Utiliser **Edit**, ajouter et modifier des widgets et des filtres, déplacer et redimensionner. |
+| Edit dashboards | Utiliser **Modifier**, ajouter et modifier des widgets et des filtres, déplacer et redimensionner. |
 | Delete dashboards | Utiliser **Supprimer** en mode modification. |
 
 Sans **View dashboards**, Studio affiche une page d'accès refusé et ne charge aucune donnée. La navigation, la documentation et la déconnexion restent accessibles.
@@ -320,7 +320,7 @@ Deux paramètres comptent aussi. Ils sont réservés aux administrateurs et déc
 
 Sélectionnez **Actualiser**, l'icône en forme de flèches, pour relancer tous les widgets tout de suite.
 
-Un widget peut aussi s'actualiser seul. Les widgets d'exemple s'actualisent toutes les 5 minutes. Pour en régler un, ouvrez le widget dans l'éditeur et tapez un nombre de secondes dans **Refresh every (seconds)**, au-dessus des options du graphique. Le champ s'affiche avant que la requête ait tourné. Sur un téléphone, il est dans l'onglet **Style**.
+Un widget peut aussi s'actualiser seul. Les widgets d'exemple s'actualisent toutes les 5 minutes. Pour en régler un, ouvrez le widget dans l'éditeur et tapez un nombre de secondes dans **Actualiser toutes les (secondes)**, au-dessus des options du graphique. Le champ s'affiche avant que la requête ait tourné. Sur un téléphone, il est dans l'onglet **Style**.
 
 Comment l'actualisation se comporte :
 
@@ -331,24 +331,24 @@ Comment l'actualisation se comporte :
 
 ### Renommer un tableau de bord
 
-Chaque nouveau tableau de bord s'appelle **Nouveau tableau de bord**, puis **Nouveau tableau de bord (2)**, et ainsi de suite. Pour lui donner un nom, ouvrez le **Dashboard menu**, choisissez **Renommer**, tapez le nom, puis choisissez **Enregistrer** dans le menu **⋯** du volet. **Renommer** attend tant que des modifications ne sont pas enregistrées. Le tableau de bord d'exemple garde son nom : OpenLDR le rétablit au redémarrage du serveur.
+Chaque nouveau tableau de bord s'appelle **Nouveau tableau de bord**, puis **Nouveau tableau de bord (2)**, et ainsi de suite. Pour lui donner un nom, ouvrez le **Menu du tableau de bord**, choisissez **Renommer**, tapez le nom, puis choisissez **Enregistrer** dans le menu **⋯** du volet. **Renommer** attend tant que des modifications ne sont pas enregistrées. Le tableau de bord d'exemple garde son nom : OpenLDR le rétablit au redémarrage du serveur.
 
 ### L'éditeur de widget
 
 ![L'éditeur de widget. 1 Titre. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Titre.** Affiché sur la carte du widget.
-2. **Data.** Ce qu'il faut compter : **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Facilities**.
-3. **Summarize.** La mesure. **Count** par défaut. **Add measure** en ajoute une autre, comme **Distinct Patients** ou **Avg Value**. **Formula** divise une mesure par une autre, par exemple pour montrer un pourcentage.
-4. **Group by.** Répartit la mesure selon un champ. Un champ de date demande aussi un **Grain** : jour, semaine, mois, trimestre ou année.
+2. **Data.** Ce qu'il faut compter : **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Établissements**.
+3. **Summarize.** La mesure. **Count** par défaut. **Ajouter une mesure** en ajoute une autre, comme **Distinct Patients** ou **Avg Value**. **Formule** divise une mesure par une autre, par exemple pour montrer un pourcentage.
+4. **Group by.** Répartit la mesure selon un champ. Un champ de date demande aussi un **Granularité** : jour, semaine, mois, trimestre ou année.
 5. **Builder** ou **SQL.** Passer à SQL montre la requête écrite par le Builder. Vous ne pouvez la modifier que si **SQL brut pour les tableaux de bord** est activé.
-6. **Editor menu.** **Tables** liste les champs. **Charts** choisit l'image. **Filters** règle les variables SQL. **Save** enregistre. **Delete** supprime un widget enregistré.
+6. **Editor menu.** **Tableaux** liste les champs. **Graphiques** choisit l'image. **Filtres** règle les variables SQL. **Enregistrer** enregistre. **Supprimer** supprime un widget enregistré.
 
-La rangée de boutons sous **Summarize** ajoute d'autres parties : **Filter**, **Group by**, **Breakdown**, **Sort**, **Join data** et **Custom column**, dans cet ordre. Chaque partie a un **×** pour la retirer.
+La rangée de boutons sous **Résumer** ajoute d'autres parties : **Filtre**, **Grouper par**, **Ventilation**, **Trier**, **Joindre des données** et **Colonne personnalisée**, dans cet ordre. Chaque partie a un **×** pour la retirer.
 
-En bas à gauche, on voit les lignes brutes. En bas à droite se trouve le style : quelle colonne sert de catégorie, laquelle sert de valeur, et la couleur. Sur un téléphone, ces zones deviennent quatre onglets : **Build**, **Preview**, **Data** et **Style**.
+En bas à gauche, on voit les lignes brutes. En bas à droite se trouve le style : quelle colonne sert de catégorie, laquelle sert de valeur, et la couleur. Sur un téléphone, ces zones deviennent quatre onglets : **Build**, **Preview**, **Données** et **Style**.
 
-Pour modifier un widget enregistré, passez en mode modification, ouvrez le menu à trois points du widget et sélectionnez **Edit**.
+Pour modifier un widget enregistré, passez en mode modification, ouvrez le menu à trois points du widget et sélectionnez **Modifier**.
 
 ### Types de graphiques
 
@@ -369,7 +369,7 @@ Pour modifier un widget enregistré, passez en mode modification, ouvrez le menu
 | Table | Les lignes elles-mêmes | Aucune |
 | Traffic Light | Bon, à surveiller ou mauvais | Colonne de valeur, vert à partir de, orange à partir de, suffixe |
 
-**Breakdown** ajoute une colonne `series`, par exemple une par priorité. Les graphiques en barres, en lignes horizontales, en ligne et en aires dessinent une série par valeur, chacune de sa couleur, avec une légende. Un camembert ou un entonnoir additionne les valeurs et montre un total par libellé. **Table** affiche la colonne `series` telle quelle.
+**Ventilation** ajoute une colonne `series`, par exemple une par priorité. Les graphiques en barres, en lignes horizontales, en ligne et en aires dessinent une série par valeur, chacune de sa couleur, avec une légende. Un camembert ou un entonnoir additionne les valeurs et montre un total par libellé. **Tableau** affiche la colonne `series` telle quelle.
 
 ## Exemple 3 : demandes par semaine
 
@@ -377,12 +377,12 @@ Montrez combien de demandes arrivent chaque semaine.
 
 ![Un graphique en ligne des demandes par semaine.](dashboard-trend.mp4)
 
-1. Restez en mode modification. Ouvrez le menu à trois points et sélectionnez **Add widget**.
+1. Restez en mode modification. Ouvrez le menu à trois points et sélectionnez **Ajouter un widget**.
 2. Tapez le titre `Orders per week`.
-3. Sélectionnez **Group by** et choisissez **Authored**. Authored est la date de la demande.
-4. Dans **Grain**, choisissez **week**.
-5. Ouvrez l'**Editor menu**, sélectionnez **Charts**, puis choisissez **Line**.
-6. Ouvrez l'**Editor menu** et sélectionnez **Save**.
+3. Sélectionnez **Grouper par** et choisissez **Authored**. Authored est la date de la demande.
+4. Dans **Granularité**, choisissez **week**.
+5. Ouvrez l'**Menu de l'éditeur**, sélectionnez **Graphiques**, puis choisissez **Lignes**.
+6. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Enregistrer**.
 
 **Résultat attendu :** une ligne avec un point par semaine, de la semaine du 30 août à celle du 25 octobre 2026. La semaine la plus chargée est celle du 4 octobre.
 
@@ -394,18 +394,18 @@ Comptez les résultats marqués hauts.
 
 ![Un widget chiffre qui compte les résultats hauts.](dashboard-number.mp4)
 
-1. Ouvrez le menu à trois points et sélectionnez **Add widget**.
+1. Ouvrez le menu à trois points et sélectionnez **Ajouter un widget**.
 2. Tapez le titre `High results`.
-3. Ouvrez **Data** et choisissez **Results**.
-4. Sélectionnez **Filter**, puis **Add condition**.
+3. Ouvrez **Données** et choisissez **Results**.
+4. Sélectionnez **Filtre**, puis **Ajouter une condition**.
 5. Réglez le champ sur **Interpretation**. Laissez l'opérateur sur **eq**, qui veut dire égal. Tapez `H` comme valeur.
-6. **Number** est déjà le type de graphique. Ouvrez l'**Editor menu** et sélectionnez **Save**.
+6. **Nombre** est déjà le type de graphique. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Enregistrer**.
 
 **Résultat attendu :** le widget affiche 22.
 
 L'exemple utilise les indicateurs habituels : `H` haut, `L` bas, `N` normal, `A` anormal. Pour compter ensemble les hauts et les bas, réglez l'opérateur sur **in** et la valeur sur `H, L`. Cela donne 27.
 
-Opérateurs de filtre : **eq** égal, **in** l'un d'une liste, **contains** contient un texte, **gte** supérieur ou égal, **lte** inférieur ou égal, **between** entre deux valeurs. **Add group** imbrique des conditions. **Match type** choisit si toutes les conditions ou l'une d'elles doivent être vraies.
+Opérateurs de filtre : **eq** égal, **in** l'un d'une liste, **contains** contient un texte, **gte** supérieur ou égal, **lte** inférieur ou égal, **between** entre deux valeurs. **Ajouter un groupe** imbrique des conditions. **Type de correspondance** choisit si toutes les conditions ou l'une d'elles doivent être vraies.
 
 ## Déplacer et redimensionner les widgets
 
@@ -416,7 +416,7 @@ En mode modification, chaque carte montre une poignée à côté de son titre.
 - **Déplacer.** Faites glisser une carte par son titre. Les autres se décalent pour faire de la place.
 - **Redimensionner.** Faites glisser le coin en bas à droite d'une carte.
 
-Les changements s'enregistrent seuls environ une seconde et demie après votre dernier geste. **Done**, dans le menu à trois points, enregistre aussi et quitte le mode modification.
+Les changements s'enregistrent seuls environ une seconde et demie après votre dernier geste. **Terminé**, dans le menu à trois points, enregistre aussi et quitte le mode modification.
 
 ![Le menu du tableau de bord en mode modification.](dashboard-menu-edit.png)
 
@@ -428,12 +428,12 @@ Le tableau de bord d'exemple a trois filtres. Votre nouveau tableau de bord n'en
 
 ![Ajouter un filtre Period.](dashboard-filter-add.mp4)
 
-1. En mode modification, ouvrez le menu à trois points et sélectionnez **Edit filters**. Le panneau **Filtres du tableau de bord** s'ouvre.
+1. En mode modification, ouvrez le menu à trois points et sélectionnez **Modifier les filtres**. Le panneau **Filtres du tableau de bord** s'ouvre.
 2. Ouvrez **Actions du filtre**, les trois points en haut du panneau, et sélectionnez **Ajouter un filtre**.
 3. Dans **Identifiant de variable**, tapez `period`.
 4. Dans **Libellé**, tapez `Period`.
 5. Dans **Type**, choisissez **Plage de dates**.
-6. Ouvrez **Actions du filtre** et sélectionnez **Enregistrer**. Puis sélectionnez **Done** dans le menu à trois points.
+6. Ouvrez **Actions du filtre** et sélectionnez **Enregistrer**. Puis sélectionnez **Terminé** dans le menu à trois points.
 
 ![Le panneau des filtres. Les jetons à utiliser en SQL s'affichent à côté de chaque filtre.](dashboard-filter-editor.png)
 
@@ -448,7 +448,7 @@ Types de filtres :
 
 Un filtre texte peut remplir sa liste avec **SQL des options**. Le filtre **Test** de l'exemple utilise `SELECT DISTINCT panel_desc FROM lab_requests WHERE panel_desc IS NOT NULL ORDER BY panel_desc`. Tout filtre peut avoir une **Valeur par défaut**.
 
-> **Un filtre ne change que les widgets qui lui sont reliés.** Un widget SQL est relié quand son SQL utilise les jetons du filtre et que ses variables sont réglées dans **Filters**. Un widget du Builder se relie dans le bloc **Dashboard filters** du Builder : choisissez le champ que chaque filtre restreint, par exemple **Authored** pour **Period**. Un filtre relié remplace la condition du widget sur ce même champ. L'exemple suivant montre comment relier un filtre au SQL.
+> **Un filtre ne change que les widgets qui lui sont reliés.** Un widget SQL est relié quand son SQL utilise les jetons du filtre et que ses variables sont réglées dans **Filtres**. Un widget du Builder se relie dans le bloc **Filtres du tableau de bord** du Builder : choisissez le champ que chaque filtre restreint, par exemple **Authored** pour **Période**. Un filtre relié remplace la condition du widget sur ce même champ. L'exemple suivant montre comment relier un filtre au SQL.
 
 ## Exemple 5 : un widget écrit en SQL
 
@@ -469,7 +469,7 @@ En ligne de commande, lancez `./openldr settings flags set dashboard.raw_sql tru
 
 ![Écrire le widget SQL, l'exécuter et choisir un graphique Row.](dashboard-sql.mp4)
 
-1. Choisissez **Nouveau tableau de bord** dans le sélecteur. Ouvrez le menu à trois points et sélectionnez **Edit**, puis **Add widget**.
+1. Choisissez **Nouveau tableau de bord** dans le sélecteur. Ouvrez le menu à trois points et sélectionnez **Modifier**, puis **Ajouter un widget**.
 2. Tapez le titre `Orders by requesting site`.
 3. Sélectionnez **SQL**. Remplacez le texte de l'éditeur par :
 
@@ -483,8 +483,8 @@ GROUP BY requester_display
 ORDER BY value DESC
 ```
 
-4. Sélectionnez **Run query**, le bouton lecture. Les lignes affichent 23, 22 et 15.
-5. Ouvrez l'**Editor menu**, sélectionnez **Charts**, puis choisissez **Row**.
+4. Sélectionnez **Exécuter la requête**, le bouton lecture. Les lignes affichent 23, 22 et 15.
+5. Ouvrez l'**Menu de l'éditeur**, sélectionnez **Graphiques**, puis choisissez **Barres horizontales**.
 
 Nommez la colonne de catégorie `label` et la colonne de nombre `value`. Les graphiques cherchent ces noms en premier. Le panneau de style peut les diriger vers d'autres colonnes.
 
@@ -494,10 +494,10 @@ Nommez la colonne de catégorie `label` et la colonne de nombre `value`. Les gra
 
 ![Ouvrir Filters, régler le type sur Date Range et le relier à Period.](dashboard-sql-variables.mp4)
 
-1. Ouvrez l'**Editor menu** et sélectionnez **Filters**. Le panneau **Variables** liste `{{period_from}}` et `{{period_to}}`.
-2. Réglez **Type** sur **Date Range**. Les deux variables n'en font plus qu'une, nommée `period`.
+1. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Filtres**. Le panneau **Variables** liste `{{period_from}}` et `{{period_to}}`.
+2. Réglez **Type** sur **Période**. Les deux variables n'en font plus qu'une, nommée `period`.
 3. Réglez **Dashboard Filter** sur **Period (period)**.
-4. Fermez le panneau. Ouvrez l'**Editor menu** et sélectionnez **Save**. Puis sélectionnez **Done** dans le menu à trois points.
+4. Fermez le panneau. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Enregistrer**. Puis sélectionnez **Terminé** dans le menu à trois points.
 
 Seuls les filtres du même type apparaissent dans **Dashboard Filter**. **Test Value** permet d'essayer une valeur dans l'éditeur sans toucher au tableau de bord.
 
@@ -505,11 +505,11 @@ Seuls les filtres du même type apparaissent dans **Dashboard Filter**. **Test V
 
 ![Choisir octobre 2026 dans Period. Seul le widget SQL change.](dashboard-filter-apply.mp4)
 
-Sélectionnez **Period** et choisissez du 1er au 31 octobre 2026.
+Sélectionnez **Période** et choisissez du 1er au 31 octobre 2026.
 
-**Résultat attendu :** Orders by requesting site passe à 12, 11 et 9. Les widgets du Builder ne changent pas, car aucun n'est relié à **Period**.
+**Résultat attendu :** Orders by requesting site passe à 12, 11 et 9. Les widgets du Builder ne changent pas, car aucun n'est relié à **Période**.
 
-Une pastille de variable rouge au-dessus du SQL veut dire que la variable ne peut pas être résolue. Soit son type ne correspond plus au filtre relié, soit une plage de dates est écrite `{{period}}` au lieu de `{{period_from}}` et `{{period_to}}`. Ouvrez **Filters** dans l'**Editor menu** pour lire le message.
+Une pastille de variable rouge au-dessus du SQL veut dire que la variable ne peut pas être résolue. Soit son type ne correspond plus au filtre relié, soit une plage de dates est écrite `{{period}}` au lieu de `{{period_from}}` et `{{period_to}}`. Ouvrez **Filtres** dans l'**Menu de l'éditeur** pour lire le message.
 
 ## Exporter, importer et copier
 
@@ -547,7 +547,7 @@ Un administrateur peut limiter une personne à certains établissements, distric
 - Sur **Lab Overview (Sample)**, seuls **Order → Report Pipeline** et **Recent Orders** sont en SQL, donc seuls ces deux affichent la note.
 - Un filtre dont les choix viennent du SQL n'offre aucun choix. Tapez la valeur.
 - Les patients, les échantillons et les établissements ne sont pas proposés comme données, car leurs lignes ne nomment aucun établissement.
-- Une demande dont l'établissement n'est pas encore connu n'est pas comptée. Un nouveau code d'établissement compte une fois qu'il est mis en correspondance dans **Facilities** et que les établissements des rapports affichent **Current**.
+- Une demande dont l'établissement n'est pas encore connu n'est pas comptée. Un nouveau code d'établissement compte une fois qu'il est mis en correspondance dans **Établissements** et que les établissements des rapports affichent **Current**.
 
 ## Supprimer un tableau de bord
 
@@ -583,7 +583,7 @@ Le plafond compte les groupes de la base avant que le tableau de bord regroupe l
 
 PostgreSQL, MySQL, MariaDB et SQL Server arrêtent tous le travail de la base au délai. SQL Server réinitialise aussi chaque connexion partagée après une requête, pour que les limites de lignes et de verrous ne touchent jamais la suivante.
 
-**Exposition des données**, aussi dans Paramètres, décide quelles colonnes supplémentaires de l'entrepôt le Builder peut proposer, par exemple dans **Join data**. Voir [Exposition des données](/docs/data-exposure).
+**Exposition des données**, aussi dans Paramètres, décide quelles colonnes supplémentaires de l'entrepôt le Builder peut proposer, par exemple dans **Joindre des données**. Voir [Exposition des données](/docs/data-exposure).
 
 ## Dépannage
 
@@ -599,7 +599,7 @@ PostgreSQL, MySQL, MariaDB et SQL Server arrêtent tous le travail de la base au
 - **Aucun tableau de bord n'apparaît.** Il n'en existe encore aucun. La page vide propose **Nouveau tableau de bord** et **Importer**.
 - **Edit n'apparaît pas dans le menu.** Votre rôle n'a pas **Edit dashboards**.
 - **Le SQL n'est pas modifiable, ou l'enregistrement affiche `raw SQL widgets are disabled`.** Activez **SQL brut pour les tableaux de bord**. Voir [Activer les widgets SQL](#activer-les-widgets-sql).
-- **Un widget ignore la barre de filtres.** Il n'est pas relié à ce filtre. Pour un widget du Builder, choisissez un champ dans son bloc **Dashboard filters**. Un widget SQL ne suit un filtre que si son SQL utilise les jetons et si ses variables sont reliées dans **Filters**.
+- **Un widget ignore la barre de filtres.** Il n'est pas relié à ce filtre. Pour un widget du Builder, choisissez un champ dans son bloc **Filtres du tableau de bord**. Un widget SQL ne suit un filtre que si son SQL utilise les jetons et si ses variables sont reliées dans **Filtres**.
 - **Breakdown ne change rien à mon camembert.** Un camembert ou un entonnoir additionne les valeurs de Breakdown. Utilisez un graphique en barres pour les voir côte à côte.
 - **Un widget affiche une erreur de délai ou de lignes.** Il a atteint le délai ou le plafond de lignes. Voir [Limites et paramètres](#limites-et-parametres).
 - **Un nouveau widget n'est pas visible.** Les nouveaux widgets vont en bas de la grille. Faites défiler vers le bas.

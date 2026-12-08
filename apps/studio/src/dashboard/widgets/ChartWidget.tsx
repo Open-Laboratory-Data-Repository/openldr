@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   ResponsiveContainer, BarChart, Bar, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell,
   ScatterChart, Scatter, FunnelChart, Funnel, XAxis, YAxis, ZAxis, Tooltip, CartesianGrid, Legend,
@@ -17,10 +18,11 @@ const TOOLTIP_PROPS = {
 } as const;
 
 export function ChartWidget({ config, result }: { config: WidgetConfig; result: ReportResult }) {
+  const { t } = useTranslation();
   // No data → render an empty-state message instead of an axes-only chart whose hover
   // cursor/tooltip would otherwise flash a white box.
   if (!result.rows || result.rows.length === 0) {
-    return <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">No data</div>;
+    return <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">{t('dashboard.ui.noData')}</div>;
   }
   const x = (config.visual.xAxisKey as string) ?? 'label';
   const y = (config.visual.yAxisKey as string) ?? 'value';

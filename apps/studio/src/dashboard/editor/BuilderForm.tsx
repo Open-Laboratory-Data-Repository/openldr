@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Sigma, Filter, Rows3, Columns3, ArrowUpDown, Blend, Grid2x2Plus, type LucideIcon } from 'lucide-react';
@@ -47,13 +48,14 @@ const DATE_GRAINS = ['day', 'week', 'month', 'year'];
 function SectionCard({ label, onRemove, children }: {
   label: string; onRemove: () => void; children: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mx-1 rounded-md border border-border bg-card p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm font-medium">{label}</span>
         <button
           type="button"
-          aria-label={`Remove ${label.toLowerCase()}`}
+          aria-label={t('dashboard.ui.removeNamed', { name: label.toLowerCase() })}
           className="text-muted-foreground hover:text-foreground"
           onClick={onRemove}
         >
@@ -73,6 +75,7 @@ const SECTION_ICON: Record<SectionKey, LucideIcon> = { summarize: Sigma, filter:
 export function BuilderForm({ models, value, dashboardFilters = [], joinableTables = [], onChange }: {
   models: QueryModel[]; value: BuilderQuery; dashboardFilters?: DashboardFilterDef[]; joinableTables?: ClientJoinableTable[]; onChange: (q: BuilderQuery) => void;
 }) {
+  const { t } = useTranslation();
   const model = models.find((m) => m.id === value.model) ?? models[0];
   const baseColumns = model?.tableColumns ?? [];
   const userJoins = value.userJoins ?? [];
@@ -126,12 +129,12 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
   // The optional-section cards, keyed by section, rendered only when shown.
   const sectionNodes: Record<SectionKey, ReactNode> = {
     summarize: (
-      <SectionCard label="Summarize" onRemove={() => removeSection('summarize')}>
+      <SectionCard label={t('dashboard.ui.summarize')} onRemove={() => removeSection('summarize')}>
         <MeasuresEditor value={measuresOf(value)} model={model} onChange={(list) => onChange(setMeasuresPatch(value, list))} />
       </SectionCard>
     ),
     filter: (
-      <SectionCard label="Filter" onRemove={() => removeSection('filter')}>
+      <SectionCard label={t('dashboard.ui.filter')} onRemove={() => removeSection('filter')}>
         <FilterTreeEditor
           value={value.filterTree ?? (value.filters?.length ? filtersToTree(value.filters) : emptyTree())}
           dimensions={filterDimOptions}
@@ -140,10 +143,10 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
       </SectionCard>
     ),
     groupby: (
-      <SectionCard label="Group by" onRemove={() => removeSection('groupby')}>
+      <SectionCard label={t('dashboard.ui.groupBy')} onRemove={() => removeSection('groupby')}>
         <label className="text-sm">
           <Select value={value.dimension?.key ?? NONE} onValueChange={(key) => onChange(setDimensionPatch(value, key === NONE ? '' : key))}>
-            <SelectTrigger aria-label="Group by" className="w-full">
+            <SelectTrigger aria-label={t('dashboard.ui.groupBy')} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -161,7 +164,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
           <label className="mt-2 block text-sm">
             Grain
             <Select value={value.dimension?.grain ?? 'month'} onValueChange={(g) => onChange(setGrainPatch(value, g))}>
-              <SelectTrigger aria-label="Grain" className="mt-1 w-full">
+              <SelectTrigger aria-label={t('dashboard.ui.grain')} className="mt-1 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -177,10 +180,10 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
       </SectionCard>
     ),
     breakdown: (
-      <SectionCard label="Breakdown" onRemove={() => removeSection('breakdown')}>
+      <SectionCard label={t('dashboard.ui.breakdown')} onRemove={() => removeSection('breakdown')}>
         <label className="text-sm">
           <Select value={value.breakdown?.key ?? NONE} onValueChange={(key) => onChange(setBreakdownPatch(value, key === NONE ? '' : key))}>
-            <SelectTrigger aria-label="Breakdown" className="w-full">
+            <SelectTrigger aria-label={t('dashboard.ui.breakdown')} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -196,19 +199,19 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
       </SectionCard>
     ),
     sort: (
-      <SectionCard label="Sort" onRemove={() => removeSection('sort')}>
+      <SectionCard label={t('dashboard.ui.sort')} onRemove={() => removeSection('sort')}>
         <label className="text-sm">
           Limit
           <Input
             type="number"
             min={1}
-            aria-label="Limit"
+            aria-label={t('dashboard.ui.limit')}
             className="mt-1 h-8 w-full text-xs"
-            placeholder="All rows"
+            placeholder={t('dashboard.ui.allRows')}
             value={value.limit ?? ''}
             onChange={(e) => onChange(setLimitPatch(value, e.target.value === '' ? undefined : Number(e.target.value)))}
           />
-          <span className="mt-0.5 block text-[11px] text-muted-foreground">Top rows by the first measure, highest first.</span>
+          <span className="mt-0.5 block text-[11px] text-muted-foreground">{t('dashboard.ui.topRowsByTheFirstMeasure')}</span>
         </label>
       </SectionCard>
     ),
@@ -229,13 +232,13 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
         const cols = adhoc.filter((a) => a.join === alias);
         const label = meta?.label ?? alias;
         return (
-          <SectionCard key={`__join_${alias}__`} label={`Join: ${label}`} onRemove={() => onChange(removeRelationshipPatch(value, alias))}>
+          <SectionCard key={`__join_${alias}__`} label={t('dashboard.ui.joinTitle', { name: label })} onRemove={() => onChange(removeRelationshipPatch(value, alias))}>
             {meta && <p className="mb-2 text-xs text-muted-foreground">on {meta.left} = {meta.right}</p>}
             <div className="flex flex-wrap gap-1">
               {cols.map((a) => (
                 <span key={a.key} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs">
                   {a.label}
-                  <button type="button" aria-label={`Remove ${a.label}`} onClick={() => onChange(removeAdhocDimensionPatch(value, a.key))}>×</button>
+                  <button type="button" aria-label={t('dashboard.ui.removeNamed', { name: a.label })} onClick={() => onChange(removeAdhocDimensionPatch(value, a.key))}>×</button>
                 </span>
               ))}
             </div>
@@ -257,12 +260,12 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
     )),
     ...(customColumns.length > 0
       ? [
-          <SectionCard key="__customcols__" label="Custom columns" onRemove={() => onChange(customColumns.reduce((q, c) => removeCustomColumn(q, c.key), value))}>
+          <SectionCard key="__customcols__" label={t('dashboard.ui.customColumns')} onRemove={() => onChange(customColumns.reduce((q, c) => removeCustomColumn(q, c.key), value))}>
             <div className="flex flex-wrap gap-1">
               {customColumns.map((c) => (
                 <span key={c.key} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs">
                   {c.label}
-                  <button type="button" aria-label={`Remove ${c.label}`} onClick={() => onChange(removeCustomColumn(value, c.key))}>×</button>
+                  <button type="button" aria-label={t('dashboard.ui.removeNamed', { name: c.label })} onClick={() => onChange(removeCustomColumn(value, c.key))}>×</button>
                 </span>
               ))}
             </div>
@@ -281,28 +284,28 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Join data"
+                aria-label={t('dashboard.ui.joinData')}
                 onClick={() => { setShowCustom(false); setShowPicker(true); }}
                 className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card hover:bg-muted"
               >
                 <Blend size={15} aria-hidden="true" />
               </button>
             </TooltipTrigger>
-            <TooltipContent>Join data</TooltipContent>
+            <TooltipContent>{t('dashboard.ui.joinData')}</TooltipContent>
           </Tooltip>
         ) : null}
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
-              aria-label="Custom column"
+              aria-label={t('dashboard.ui.customColumn')}
               onClick={() => { setShowPicker(false); setShowCustom(true); }}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card hover:bg-muted"
             >
               <Grid2x2Plus size={15} aria-hidden="true" />
             </button>
           </TooltipTrigger>
-          <TooltipContent>Custom column</TooltipContent>
+          <TooltipContent>{t('dashboard.ui.customColumn')}</TooltipContent>
         </Tooltip>
       </div>
     </TooltipProvider>
@@ -376,7 +379,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
           className="flex min-w-[76px] flex-col items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-xs hover:bg-muted"
         >
           <Blend size={16} aria-hidden="true" />
-          Join data
+          {t('dashboard.ui.joinData')}
         </button>
       ) : null}
       <button
@@ -385,7 +388,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
         className="flex min-w-[76px] flex-col items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-xs hover:bg-muted"
       >
         <Grid2x2Plus size={16} aria-hidden="true" />
-        Custom column
+        {t('dashboard.ui.customColumn')}
       </button>
     </div>
   );
@@ -398,14 +401,14 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
     Object.entries(value.variableBindings ?? {}).find(([, id]) => id === filterId)?.[0] ?? NONE;
   const filterBindings = dashboardFilters.length > 0 ? (
     <div key="__dashboard_filters__" className="mx-1 rounded-md border border-border bg-card p-3">
-      <span className="text-sm font-medium">Dashboard filters</span>
-      <p className="mb-2 text-[11px] text-muted-foreground">Pick the field each filter narrows. Leave it unused to ignore that filter.</p>
+      <span className="text-sm font-medium">{t('dashboard.ui.dashboardFilters')}</span>
+      <p className="mb-2 text-[11px] text-muted-foreground">{t('dashboard.ui.pickTheFieldEachFilterNarrows')}</p>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
         {dashboardFilters.map((f) => (
           <Fragment key={f.id}>
             <span className="text-xs text-muted-foreground">{f.label}</span>
             <Select value={boundField(f.id)} onValueChange={(key) => onChange(setFilterBindingPatch(value, f.id, key === NONE ? '' : key))}>
-              <SelectTrigger aria-label={`Follow ${f.label}`} className="h-8 w-full text-xs">
+              <SelectTrigger aria-label={t('dashboard.ui.followField', { name: f.label })} className="h-8 w-full text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -431,7 +434,7 @@ export function BuilderForm({ models, value, dashboardFilters = [], joinableTabl
         <label className="text-sm">
           Data
           <Select value={value.model} onValueChange={(id) => onChange(setModelPatch(models, value, id))}>
-            <SelectTrigger aria-label="Data" className="mt-1 w-full">
+            <SelectTrigger aria-label={t('dashboard.ui.data')} className="mt-1 w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

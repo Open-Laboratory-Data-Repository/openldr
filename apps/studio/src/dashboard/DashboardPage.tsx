@@ -251,7 +251,7 @@ export function DashboardPage() {
       <div className="ui-scope flex min-h-full flex-col overflow-y-auto">
         <div className="flex items-center justify-between px-4 py-3">
           <Select value={current.id} onValueChange={(id) => setCurrent(all.find((d) => d.id === id)!)}>
-            <SelectTrigger aria-label="Dashboard" className="w-56">
+            <SelectTrigger aria-label={t('dashboard.ui.dashboard')} className="w-56">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -266,8 +266,8 @@ export function DashboardPage() {
           <Button
             size="icon"
             variant="ghost"
-            aria-label="Refresh"
-            title="Refresh"
+            aria-label={t('common.refresh')}
+            title={t('common.refresh')}
             className="h-8 w-8 text-muted-foreground"
             onClick={() => setRefreshKey((k) => k + 1)}
           >
@@ -275,7 +275,7 @@ export function DashboardPage() {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="ghost" aria-label="Dashboard menu" className="h-8 w-8">
+              <Button size="icon" variant="ghost" aria-label={t('dashboard.ui.dashboardMenu')} className="h-8 w-8">
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -311,11 +311,11 @@ export function DashboardPage() {
                     }}
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    Add widget
+                    {t('dashboard.ui.addWidget')}
                   </DropdownMenuItem>
                   <DropdownMenuItem disabled={creating} onSelect={() => { if (!creatingRef.current) setFilterEditorOpen(true); }}>
                     <SlidersHorizontal className="mr-2 h-4 w-4" />
-                    Edit filters
+                    {t('dashboard.ui.editFilters')}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -328,7 +328,7 @@ export function DashboardPage() {
                     }}
                   >
                     <Check className="mr-2 h-4 w-4" />
-                    Done
+                    {t('common.done')}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -342,7 +342,7 @@ export function DashboardPage() {
               ) : mayEdit ? (
                 <DropdownMenuItem onSelect={() => setEditing(true)}>
                   <Pencil className="mr-2 h-4 w-4" />
-                  Edit
+                  {t('common.edit')}
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuSeparator />

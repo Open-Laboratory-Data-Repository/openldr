@@ -106,6 +106,7 @@ function useActiveHeading(pane: RefObject<HTMLDivElement | null>, entries: TocEn
 function OnThisPage({ entries, active, pane }: {
   entries: TocEntry[]; active: string | null; pane: RefObject<HTMLDivElement | null>;
 }) {
+  const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   const reveal = useCallback((target: HTMLElement | null) => {
     const list = listRef.current;
@@ -126,9 +127,9 @@ function OnThisPage({ entries, active, pane }: {
     return () => observer.disconnect();
   }, [active, entries, pane, reveal]);
   return (
-    <nav aria-label="On this page" className="sticky top-0 hidden max-h-[calc(100dvh-9rem)] w-56 shrink-0 self-start xl:flex xl:flex-col">
+    <nav aria-label={t('docsPage.onThisPage')} className="sticky top-0 hidden max-h-[calc(100dvh-9rem)] w-56 shrink-0 self-start xl:flex xl:flex-col">
       <div className="shrink-0 px-3 pb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60">
-        On this page
+        {t('docsPage.onThisPage')}
       </div>
       {/* Only code and keyboard focus move this list. Wheel input scrolls the article. */}
       <div ref={listRef} className="min-h-0 overflow-hidden" onFocus={(event) => reveal(event.target)}>
@@ -177,6 +178,7 @@ function GuideLink({
   activeSlug: string;
   onSelect?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Link
       to={`/docs/${section.slug}`}
@@ -191,7 +193,7 @@ function GuideLink({
       <span>{section.title}</span>
       {section.status === 'coming-soon' && (
         <Badge variant="outline" className="ml-2 align-middle text-[10px]">
-          Coming soon
+          {t('docsPage.comingSoon')}
         </Badge>
       )}
     </Link>
@@ -277,7 +279,7 @@ export function Docs() {
     if (!section) return;
     setExportError(null);
     exportDocs({ scope, format, active: section, all: sections }).catch(() => {
-      setExportError(`Could not export this page as ${format.toUpperCase()}.`);
+      setExportError(t('docsPage.exportFailed', { format: format.toUpperCase() }));
     });
   };
 
@@ -290,9 +292,9 @@ export function Docs() {
           className={narrow ? 'h-11 w-11 shrink-0' : undefined}
           onClick={() => setCollapsed((c) => !c)}
           aria-label={
-            collapsed ? 'Expand documentation sidebar' : 'Collapse documentation sidebar'
+            collapsed ? t('docsPage.expandSidebar') : t('docsPage.collapseSidebar')
           }
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? t('docsPage.expandShort') : t('docsPage.collapseShort')}
         >
           {collapsed ? (
             <PanelLeftOpen className="h-4 w-4" />
@@ -303,10 +305,10 @@ export function Docs() {
         {!collapsed && (
           <Input
             className="min-w-0"
-            placeholder="Search…"
+            placeholder={t('docsPage.searchPlaceholder')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            aria-label="Search documentation"
+            aria-label={t('docsPage.search')}
           />
         )}
       </div>
@@ -315,9 +317,9 @@ export function Docs() {
           <Select value={version} onValueChange={setVersion}>
             <SelectTrigger
               className="h-8 w-full gap-1 px-2 text-xs"
-              aria-label="Documentation version"
+              aria-label={t('docsPage.versionLabel')}
             >
-              <span className="text-muted-foreground">Version</span>
+              <span className="text-muted-foreground">{t('common.version')}</span>
               <span className="ml-auto text-right"><SelectValue /></span>
             </SelectTrigger>
             <SelectContent align="start" className="w-[var(--radix-select-trigger-width)]">
@@ -332,13 +334,13 @@ export function Docs() {
       )}
       {!collapsed && (
         <nav
-          aria-label="Documentation sections"
+          aria-label={t('docsPage.sections')}
           className="flex flex-1 flex-col overflow-y-auto py-1"
         >
           {query.trim() ? (
             <>
               <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/60">
-                Search results
+                {t('docsPage.searchResults')}
               </div>
               {navSections.map((navSection) => (
                 <GuideLink
@@ -375,7 +377,7 @@ export function Docs() {
               ))
           )}
           {navSections.length === 0 && (
-            <p className="px-3 py-2 text-sm text-muted-foreground">No results.</p>
+            <p className="px-3 py-2 text-sm text-muted-foreground">{t('docsPage.noResults')}</p>
           )}
         </nav>
       )}
@@ -383,7 +385,7 @@ export function Docs() {
   );
 
   return (
-    <AppShell title="Documentation" fullBleed>
+    <AppShell title={t('docsPage.title')} fullBleed>
       {/* Edge-to-edge: no outer frame or padding — structure comes only from the
           sidebar border-r and the matching h-12 header separators (corlix style). */}
       <div className="ui-scope flex min-h-0 flex-1 overflow-hidden">
@@ -393,7 +395,7 @@ export function Docs() {
             <aside className="flex w-12 shrink-0 flex-col border-r border-border">
               <div className="flex h-12 shrink-0 items-center justify-center border-b border-border">
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Expand documentation sidebar">
+                  <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={t('docsPage.expandSidebar')}>
                     <PanelLeftOpen className="h-4 w-4" />
                   </Button>
                 </SheetTrigger>
@@ -429,7 +431,7 @@ export function Docs() {
               // Every task remains available, including those outside the pinned panel's view.
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label="On this page">
+                  <Button variant="ghost" size="icon" aria-label={t('docsPage.onThisPage')}>
                     <ListTree className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -448,7 +450,7 @@ export function Docs() {
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Download documentation">
+                <Button variant="ghost" size="icon" aria-label={t('docsPage.download')}>
                   <Download className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -456,17 +458,17 @@ export function Docs() {
                 {(['page', 'all'] as ExportScope[]).map((scope) => (
                   <DropdownMenuSub key={scope}>
                     <DropdownMenuSubTrigger>
-                      {scope === 'page' ? 'This page' : 'All docs'}
+                      {scope === 'page' ? t('docsPage.thisPage') : t('docsPage.allDocs')}
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent>
                       <DropdownMenuItem onSelect={() => onExport(scope, 'md')}>
-                        Markdown (.md)
+                        {t('docsPage.markdown')}
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => onExport(scope, 'pdf')}>
                         PDF (.pdf)
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => onExport(scope, 'docx')}>
-                        Word (.docx)
+                        {t('docsPage.word')}
                       </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
@@ -481,24 +483,24 @@ export function Docs() {
               <p className="text-sm text-muted-foreground">
                 Documentation page not found.{' '}
                 <Link to="/docs" className="text-primary">
-                  All docs
+                  {t('docsPage.allDocs')}
                 </Link>
               </p>
             ) : (
               <>
                 {section.localeUsed !== locale && (
                   <p className="mb-3 text-xs text-muted-foreground">
-                    Shown in English — not yet translated.
+                    {t('docsPage.notTranslated')}
                   </p>
                 )}
-                <div className="mb-4 flex flex-wrap gap-2" aria-label="Guide metadata">
+                <div className="mb-4 flex flex-wrap gap-2" aria-label={t('docsPage.metadata')}>
                   {section.audience.map((audience) => (
                     <Badge key={audience} variant="secondary">
                       {AUDIENCE_LABELS[audience]}
                     </Badge>
                   ))}
                   {section.requiredRoles.length === 0 ? (
-                    <Badge variant="outline">No special role</Badge>
+                    <Badge variant="outline">{t('docsPage.noRole')}</Badge>
                   ) : (
                     section.requiredRoles.map((role) => (
                       <Badge key={role} variant="outline">
@@ -506,7 +508,7 @@ export function Docs() {
                       </Badge>
                     ))
                   )}
-                  <Badge variant="outline">About {section.estimatedMinutes} minutes</Badge>
+                  <Badge variant="outline">{t('docsPage.minutes', { count: section.estimatedMinutes })}</Badge>
                   <Badge variant="outline">{titleCase(section.difficulty)}</Badge>
                 </div>
                 <div className="doc-content">
@@ -530,7 +532,7 @@ export function Docs() {
                     </div>
                     {relatedSections.length > 0 && (
                       <div className="mt-4">
-                        <h2 className="text-base font-semibold">Related guides</h2>
+                        <h2 className="text-base font-semibold">{t('docsPage.related')}</h2>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {relatedSections.map((relatedSection) => (
                             <Link

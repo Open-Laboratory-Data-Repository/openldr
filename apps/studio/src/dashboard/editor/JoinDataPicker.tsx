@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import type { ClientOptionalJoin } from '../../api';
 import type { AdhocDimension } from './builderForm.model';
@@ -19,6 +20,7 @@ export function JoinDataPicker({ optionalJoins, adhoc, onApply, onCancel }: {
   onApply: (alias: string, joinLabel: string, columns: string[]) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const [alias, setAlias] = useState(optionalJoins[0]?.alias ?? '');
   const [checked, setChecked] = useState<string[]>(() => columnsForAlias(adhoc, optionalJoins[0]?.alias ?? ''));
   const join = optionalJoins.find((j) => j.alias === alias);
@@ -31,7 +33,7 @@ export function JoinDataPicker({ optionalJoins, adhoc, onApply, onCancel }: {
       <label>
         Related data
         <Select value={alias} onValueChange={selectAlias}>
-          <SelectTrigger aria-label="Related data" className="mt-1 w-full">
+          <SelectTrigger aria-label={t('dashboard.ui.relatedData')} className="mt-1 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -45,7 +47,7 @@ export function JoinDataPicker({ optionalJoins, adhoc, onApply, onCancel }: {
       {join && <p className="text-xs text-muted-foreground">on {join.left} = {join.right}</p>}
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-xs text-muted-foreground">Columns</legend>
+        <legend className="mb-1 text-xs text-muted-foreground">{t('common.columns')}</legend>
         {(join?.exposableColumns ?? []).map((c) => (
           <label key={c} className="flex items-center gap-2 text-xs">
             <input type="checkbox" aria-label={c} checked={checked.includes(c)} onChange={() => toggle(c)} />
@@ -56,9 +58,9 @@ export function JoinDataPicker({ optionalJoins, adhoc, onApply, onCancel }: {
 
       <div className="flex gap-2">
         <Button type="button" size="sm" disabled={!alias} onClick={() => onApply(alias, join?.label ?? alias, checked)}>
-          Apply
+          {t('common.apply')}
         </Button>
-        <Button type="button" size="sm" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="button" size="sm" variant="secondary" onClick={onCancel}>{t('common.cancel')}</Button>
       </div>
     </div>
   );
