@@ -6,6 +6,12 @@
       "version": "v0.1.21",
       "entries": [
         {
+          "hash": "d76f8c9ca",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Show built-in role names and the forms View/Run action in the reader's language"
+        },
+        {
           "hash": "610fd62f8",
           "type": "fix",
           "scope": "studio",
