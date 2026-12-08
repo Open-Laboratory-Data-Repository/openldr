@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AppSettingRecord, AppSettingStore } from '@openldr/db';
+import type { AppSettingRecord, AppSettingStore, AppSettingUpdater } from '@openldr/db';
 import { createReportCategoriesService, REPORT_CATEGORIES_SETTING_KEY } from './report-categories';
 
-function fakeStore(initial: Record<string, string> = {}): AppSettingStore & { data: Map<string, string> } {
+function fakeStore(initial: Record<string, string> = {}): AppSettingStore & AppSettingUpdater & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
   return {
     data,
@@ -16,6 +16,9 @@ function fakeStore(initial: Record<string, string> = {}): AppSettingStore & { da
     async set(key: string, value: string, updatedBy: string | null) {
       data.set(key, value);
       void updatedBy;
+    },
+    async update(key: string, change: (old: string | null) => string) {
+      data.set(key, change(data.get(key) ?? null));
     },
   };
 }

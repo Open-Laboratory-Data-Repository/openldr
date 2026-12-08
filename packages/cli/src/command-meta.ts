@@ -444,10 +444,18 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // report-defs-routes.ts:10-11.
   'report-def delete': { kind: 'app', capability: 'reports.edit_templates', destructive: true }, // :42
   'report-def list': { kind: 'app', capability: 'reports.view' }, // :13
+  'report-def add': { kind: 'app', capability: 'reports.edit_templates' }, // :22
+  // Studio's publish toggle is PUT :31; the CLI changes the status column alone.
+  'report-def set-status': { kind: 'app', capability: 'reports.edit_templates' }, // :31
+  // report-categories-routes.ts:10-11.
+  'report-def categories list': { kind: 'app', capability: 'reports.view' }, // :15
+  'report-def categories add': { kind: 'app', capability: 'reports.edit_templates' }, // :17
+  'report-def categories remove': { kind: 'app', capability: 'reports.edit_templates', destructive: true }, // :17
 
   // report-designs-routes.ts:12-14.
   'report-design delete': { kind: 'app', capability: 'reports.edit_templates', destructive: true }, // :146
   'report-design list': { kind: 'app', capability: 'reports.view' }, // :16
+  'report-design copy': { kind: 'app', capability: 'reports.edit_templates' }, // POST :31
   'report-design publish': { kind: 'app', capability: 'reports.edit_templates' }, // :105
   'report-design versions': { kind: 'app', capability: 'reports.view' }, // :114
 

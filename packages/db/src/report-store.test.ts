@@ -84,4 +84,24 @@ describe('createReportStore', () => {
     expect(log).toHaveLength(3);
     expect(log[2]).toMatchObject({ op: 'delete', content_hash: null });
   });
+
+  it('setStatus changes only the status and logs the new hash', async () => {
+    const store = createReportStore(db, referenceCapture);
+    await store.create({ ...base, status: 'draft' });
+    // An edit saved by someone else between a read and this call must survive.
+    await store.update('r1', { ...base, status: 'draft', name: 'edited elsewhere' });
+    const after = await store.setStatus('r1', 'published');
+    expect(after).toMatchObject({ status: 'published', name: 'edited elsewhere' });
+    expect(await store.get('r1')).toMatchObject({ status: 'published', name: 'edited elsewhere' });
+    const log = await refLog(db, 'r1');
+    expect(log).toHaveLength(3);
+    expect(log[2]).toMatchObject({ op: 'upsert' });
+    expect(log[2].content_hash).not.toBe(log[1].content_hash);
+  });
+
+  it('setStatus on a missing id returns undefined and logs nothing', async () => {
+    const store = createReportStore(db, referenceCapture);
+    expect(await store.setStatus('nope', 'published')).toBeUndefined();
+    expect(await refLog(db, 'nope')).toHaveLength(0);
+  });
 });

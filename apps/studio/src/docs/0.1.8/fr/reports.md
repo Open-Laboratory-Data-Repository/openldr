@@ -451,6 +451,18 @@ Utilisez `./openldr` dans votre dossier installé sous Linux ou macOS, `.\openld
 
 Remplacez REPORT_ID par l'entrée listée avec la première commande. Remplacez les dates et chemins de sortie par vos valeurs. L'exécution JSON vérifiée avec la CLI a renvoyé une ligne avec requests égal à zéro.
 
+## Gérer la bibliothèque avec la CLI
+
+```shell
+./openldr report-def categories list
+./openldr report-def add --name "Monthly TB summary" --design DESIGN_ID --query QUERY_ID --category CATEGORY_ID
+./openldr report-def set-status REPORT_ID draft
+./openldr report-def categories add CATEGORY_ID "Category label"
+./openldr report-def categories remove CATEGORY_ID --force
+```
+
+`report-def add` fait ce que fait **New report**. La conception, la requête et la catégorie doivent déjà exister sur cette installation. Le rapport est publié tout de suite. Ajoutez `--draft` pour le garder en brouillon. `set-status` publie ou dépublie un rapport, sans rien changer d'autre. Une catégorie qu'un rapport utilise encore ne peut pas être retirée. Chaque changement est audité comme dans le Studio.
+
 ## Résultats facultatifs de vérification
 
 L'usage normal nécessite vos rapports et vos données reçues. Aucun lot documentaire n'est requis. Pour construire le même petit rapport, utilisez la requête facultative dans [Créateur de rapports](/docs/report-designer#reference-facultative-d-exercice).

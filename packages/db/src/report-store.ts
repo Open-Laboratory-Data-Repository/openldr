@@ -42,6 +42,9 @@ export interface ReportStore {
   get(id: string): Promise<ReportRecord | undefined>;
   create(r: ReportRecord): Promise<ReportRecord>;
   update(id: string, r: ReportRecord): Promise<ReportRecord>;
+  /** Change only the status column, so an edit saved at the same time keeps its other fields.
+   *  Returns the stored row, or undefined when no report has this id. */
+  setStatus(id: string, status: string): Promise<ReportRecord | undefined>;
   remove(id: string): Promise<void>;
 }
 
@@ -83,6 +86,15 @@ export function createReportStore(db: Kysely<InternalSchema>, capture?: Referenc
       return db.transaction().execute(async (trx) => {
         await trx.updateTable('reports').set({ ...toRow({ ...r, id }) } as never).where('id', '=', id).execute();
         // Hash the read-back (persisted) row, not the input, so the log never diverges from storage.
+        const persisted = fromRow((await trx.selectFrom('reports').selectAll().where('id', '=', id).executeTakeFirst()) as Record<string, unknown>);
+        if (capture) await capture.record(trx, 'report', id, 'upsert', hashOf(persisted));
+        return persisted;
+      });
+    },
+    async setStatus(id, status) {
+      return db.transaction().execute(async (trx) => {
+        const changed = await trx.updateTable('reports').set({ status } as never).where('id', '=', id).executeTakeFirst();
+        if (Number(changed.numUpdatedRows) === 0) return undefined;
         const persisted = fromRow((await trx.selectFrom('reports').selectAll().where('id', '=', id).executeTakeFirst()) as Record<string, unknown>);
         if (capture) await capture.record(trx, 'report', id, 'upsert', hashOf(persisted));
         return persisted;

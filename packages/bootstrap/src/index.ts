@@ -2692,6 +2692,10 @@ export { createNumberSettings } from './number-settings';
 export type { NumberSettings, ResolvedNumberSetting } from './number-settings';
 export { createReportCategoriesService, REPORT_CATEGORIES_SETTING_KEY } from './report-categories';
 export type { ReportCategoriesService } from './report-categories';
+export {
+  newReportDefId, createReportDef, missingReportDefReferences, setReportDefStatus, checkReportDesign,
+  createReportDesign, copyReportDesign, addReportCategory, removeReportCategory, type ReportAdminResult,
+} from './report-admin';
 export { createActivityService } from './activity-service';
 export { createWarehouseDatasetService, createDatasetRefresher, datasetNotBuiltMessage, withDatasetMessage, listDatasetsWithState, explorerGroupName, QueryDatasetRuleError, QUERY_DATASET_PREFIX, type WarehouseDatasetService, type PackDataset, type DatasetBuildResult, type DatasetListItem } from './warehouse-datasets';
 export { queryDatasetEligibility, loadQueryDatasetContext, type QueryDatasetRefusal, type QueryDatasetContext } from './query-dataset-eligibility';

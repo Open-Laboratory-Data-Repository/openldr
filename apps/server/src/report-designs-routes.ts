@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { AppContext } from '@openldr/bootstrap';
-import { ReportDesignSchema, designRunValues, findInvalidImageSources, findTransposedTotals, findUnsortedHeaderRows } from '@openldr/report-designer/pure';
+import { checkReportDesign, createReportDesign, type AppContext } from '@openldr/bootstrap';
+import { ReportDesignSchema, designRunValues } from '@openldr/report-designer/pure';
 import { renderReportDesignPdf, resolveDesignTables } from '@openldr/report-designer';
 import { runStoredQuery, type RunStoredQueryDeps } from './run-stored-query';
 import { recordAudit } from './audit-helper';
@@ -29,75 +29,21 @@ export function registerReportDesignRoutes(
   // ⛔ Deliberately not a zod refinement either — `fromRow` parses stored designs through the same
   // schema, so a refinement would run on READ and make such a design permanently unopenable.
   app.post('/api/report-designs', MANAGE, async (req, reply) => {
-    const p = ReportDesignSchema.safeParse(req.body);
-    if (!p.success) { reply.code(400); return { error: p.error.message }; }
-    // Same shape as the image gate, and for the same reason it is here rather than in the schema:
-    // a table that lifts its first data row into the header prints whatever row the query happened
-    // to return first unless `sortBy` says which row that is.
-    const unsorted = findUnsortedHeaderRows(p.data);
-    if (unsorted.length > 0) {
-      reply.code(400);
-      const error = `a header row needs sortBy: ${unsorted.map((u) => u.elementId).join(', ')}`;
-      return { error, unsortedHeaderRows: unsorted };
-    }
-    // Same boundary, same reason: summing across a transposed table adds organisms together.
-    const transposedTotals = findTransposedTotals(p.data);
-    if (transposedTotals.length > 0) {
-      reply.code(400);
-      const error = `a transposed table cannot total: ${transposedTotals.map((u) => u.elementId).join(', ')}`;
-      return { error, transposedTotals };
-    }
-    const invalidImages = findInvalidImageSources(p.data);
-    if (invalidImages.length > 0) {
-      reply.code(400);
-      // The bare 'invalid image source' string used to be the whole message the studio's error
-      // extractor (which reads only `body.error`) ever surfaces as a toast — opaque on an install
-      // with N images across M pages, and worse on autosave's 1.2s debounce with no click to
-      // correlate. Name the offending element(s) IN the string; keep `invalidImages` for programmatic
-      // callers.
-      const error = `invalid image source: ${invalidImages.map((i) => `${i.elementId} (${i.reason})`).join(', ')}`;
-      return { error, invalidImages };
-    }
-    const created = await ctx.reportDesigns.create(p.data);
-    await recordAudit(ctx, req, { action: 'report-design.create', entityType: 'report-design', entityId: created.id, before: null, after: created });
-    reply.code(201);
-    return created;
+    // The same checks and store call `openldr report-design copy` uses (bootstrap report-admin.ts).
+    const r = await createReportDesign(ctx, req.body);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.put('/api/report-designs/:id', MANAGE, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const p = ReportDesignSchema.safeParse(req.body);
-    if (!p.success) { reply.code(400); return { error: p.error.message }; }
-    // Same shape as the image gate, and for the same reason it is here rather than in the schema:
-    // a table that lifts its first data row into the header prints whatever row the query happened
-    // to return first unless `sortBy` says which row that is.
-    const unsorted = findUnsortedHeaderRows(p.data);
-    if (unsorted.length > 0) {
-      reply.code(400);
-      const error = `a header row needs sortBy: ${unsorted.map((u) => u.elementId).join(', ')}`;
-      return { error, unsortedHeaderRows: unsorted };
-    }
-    // Same boundary, same reason: summing across a transposed table adds organisms together.
-    const transposedTotals = findTransposedTotals(p.data);
-    if (transposedTotals.length > 0) {
-      reply.code(400);
-      const error = `a transposed table cannot total: ${transposedTotals.map((u) => u.elementId).join(', ')}`;
-      return { error, transposedTotals };
-    }
-    const invalidImages = findInvalidImageSources(p.data);
-    if (invalidImages.length > 0) {
-      reply.code(400);
-      // The bare 'invalid image source' string used to be the whole message the studio's error
-      // extractor (which reads only `body.error`) ever surfaces as a toast — opaque on an install
-      // with N images across M pages, and worse on autosave's 1.2s debounce with no click to
-      // correlate. Name the offending element(s) IN the string; keep `invalidImages` for programmatic
-      // callers.
-      const error = `invalid image source: ${invalidImages.map((i) => `${i.elementId} (${i.reason})`).join(', ')}`;
-      return { error, invalidImages };
-    }
+    // The same save checks as POST, from one place (bootstrap report-admin.ts).
+    const checked = checkReportDesign(req.body);
+    if (!checked.ok) { reply.code(checked.result.status); return checked.result.body; }
     const before = await ctx.reportDesigns.get(id);
     if (!before) { reply.code(404); return { error: 'not found' }; }
-    const after = await ctx.reportDesigns.update(id, p.data);
+    const after = await ctx.reportDesigns.update(id, checked.design);
     await recordAudit(ctx, req, { action: 'report-design.update', entityType: 'report-design', entityId: id, before, after });
     return after;
   });

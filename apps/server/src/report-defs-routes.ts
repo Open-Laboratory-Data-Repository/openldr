@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { AppContext } from '@openldr/bootstrap';
+import { createReportDef, type AppContext } from '@openldr/bootstrap';
 import { ReportDefSchema } from '@openldr/reporting';
 import { recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
@@ -19,13 +19,12 @@ export function registerReportDefRoutes(
     return r;
   });
 
+  // The same function `openldr report-def add` calls (bootstrap report-admin.ts).
   app.post('/api/report-defs', MANAGE, async (req, reply) => {
-    const p = ReportDefSchema.safeParse(req.body);
-    if (!p.success) { reply.code(400); return { error: p.error.message }; }
-    const created = await ctx.reportDefs.create(p.data as never);
-    await recordAudit(ctx, req, { action: 'report-def.create', entityType: 'report-def', entityId: created.id, before: null, after: created });
-    reply.code(201);
-    return created;
+    const r = await createReportDef(ctx, req.body);
+    if (r.audit) await recordAudit(ctx, req, r.audit);
+    reply.code(r.status);
+    return r.body;
   });
 
   app.put('/api/report-defs/:id', MANAGE, async (req, reply) => {

@@ -19,6 +19,7 @@ import { runFormsSubmit } from './forms-submit';
 import { runFormsCopy, runFormsDelete, runFormsExport, runFormsExportBundle, runFormsImport, runFormsPublish, runFormsStatus } from './forms-admin';
 import { runList as runReportDesignList, runDelete as runReportDesignDelete, runPublish as runReportDesignPublish, runVersions as runReportDesignVersions } from './report-design';
 import { runList as runReportDefList, runDelete as runReportDefDelete } from './report-def';
+import { runReportDefAdd, runReportDefSetStatus, runReportDesignCopy, runReportCategoriesList, runReportCategoriesAdd, runReportCategoriesRemove } from './report-admin';
 import { runIngest, runPipelineStatus, runPipelineRetry, runPipelineLogs, runQueueStatus, runProvenanceAudit } from './ingest';
 import { runPluginInstall, runPluginList, runPluginTest, runPluginRun, runPluginRemove } from './plugin';
 import { runPluginVersionRemove, runWholePluginRemove } from './plugin-removal';
@@ -1865,6 +1866,12 @@ export function buildProgram(): Command {
   reportDesign.command('publish <id>').description('Publish the design as a new immutable revision').action(async (id: string) => {
     try { process.exitCode = await runReportDesignPublish(id); } catch (err) { process.stderr.write(`report-design publish failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
+  reportDesign.command('copy <id>').description('Copy a design as a draft under a new id, as Duplicate does')
+    .option('--name <name>', 'name for the copy (default: Copy of <name>)')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, opts: { name?: string; json: boolean }) => {
+      try { process.exitCode = await runReportDesignCopy(id, opts); } catch (err) { process.stderr.write(`report-design copy failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   reportDesign.command('versions <id>').description('List a design\'s published revisions').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runReportDesignVersions(id, opts); } catch (err) { process.stderr.write(`report-design versions failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
@@ -1873,6 +1880,37 @@ export function buildProgram(): Command {
   reportDef.command('list').description('List report definitions').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runReportDefList(opts); } catch (err) { process.stderr.write(`report-def list failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
+  reportDef.command('add').description('Add a report to the library, as New report does. Published unless --draft.')
+    .requiredOption('--name <name>', 'report name')
+    .requiredOption('--design <designId>', 'report design id (report-design list)')
+    .requiredOption('--query <queryId>', 'id of the saved query that fills it')
+    .requiredOption('--category <categoryId>', 'category id (report-def categories list)')
+    .option('--description <text>', 'description shown on the Reports page')
+    .option('--draft', 'keep it as a draft', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { name: string; design: string; query: string; category: string; description?: string; draft: boolean; json: boolean }) => {
+      try { process.exitCode = await runReportDefAdd(opts); } catch (err) { process.stderr.write(`report-def add failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  reportDef.command('set-status <id> <status>').description('Publish or unpublish a library report: draft or published')
+    .option('--json', 'emit JSON', false)
+    .action(async (id: string, status: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runReportDefSetStatus(id, status, opts); } catch (err) { process.stderr.write(`report-def set-status failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  const reportCategories = reportDef.command('categories').description('The categories the Reports page groups reports by');
+  reportCategories.command('list').description('List report categories').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+    try { process.exitCode = await runReportCategoriesList(opts); } catch (err) { process.stderr.write(`report-def categories list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+  });
+  reportCategories.command('add <categoryId> <label>').description('Add a report category at the end of the list')
+    .option('--json', 'emit JSON', false)
+    .action(async (categoryId: string, label: string, opts: { json: boolean }) => {
+      try { process.exitCode = await runReportCategoriesAdd(categoryId, label, opts); } catch (err) { process.stderr.write(`report-def categories add failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  reportCategories.command('remove <categoryId>').description('Remove a report category no report uses. Refuses without --force.')
+    .option('--force', 'remove it', false)
+    .option('--json', 'emit JSON', false)
+    .action(async (categoryId: string, opts: { force: boolean; json: boolean }) => {
+      try { process.exitCode = await runReportCategoriesRemove(categoryId, opts); } catch (err) { process.stderr.write(`report-def categories remove failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   reportDef.command('delete <id>').description('Delete a report definition (destructive)').option('--force', 'confirm deletion', false).action(async (id: string, opts: { force: boolean }) => {
     try { process.exitCode = await runReportDefDelete(id, opts); } catch (err) { process.stderr.write(`report-def delete failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });

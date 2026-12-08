@@ -360,6 +360,8 @@ Un Letterhead utilise l'identité du laboratoire configurée dans Settings. Il p
 
 More actions inclut Duplicate et Delete. Duplicate démarre une conception distincte pour une variante. Delete supprime définitivement une conception après confirmation. Vérifiez d'abord les rapports liés.
 
+Avec la CLI, `./openldr report-design copy DESIGN_ID --name "Nouveau nom"` fait la même copie en brouillon que Duplicate.
+
 Restore dans Versions modifie la copie de travail et peut être annulé. Prévisualisez la conception restaurée avant de la publier volontairement. Une autre révision ne nécessite pas un autre rapport de bibliothèque pour la même conception.
 
 Create report from this design ajoute une entrée de bibliothèque distincte. Il ne remplace pas Publish revision. Une conception publiée absente de Reports exige encore la création de bibliothèque.
