@@ -14,7 +14,7 @@ Lisez les notes de version et les exigences de migration de la cible avant d'arr
 
 ### 1. Ouvrir General
 
-Ouvrez **Settings**, puis **General**.
+Ouvrez **Paramètres**, puis **Général**.
 
 ![Ouvrez Settings, puis General pour lire la version en cours.](upgrading-guide-general.png)
 

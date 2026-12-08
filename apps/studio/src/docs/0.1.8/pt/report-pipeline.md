@@ -4,7 +4,7 @@ Use dois workflows quando um relatório exige dados preparados e um modelo de li
 
 Comece com a sua consulta de relatório e o seu livro. Não são necessários dados de exemplo. A pequena contagem abaixo também executa num armazém vazio. O livro opcional de prática encontra-se no fim.
 
-Precisa de **Edit workflows** e **Run workflows**. Configurar conectores de base ou correio também exige **Manage connectors**. Leia [Workflows](/docs/workflows) para os controlos da área de desenho.
+Precisa de **Editar fluxos de trabalho** e **Executar fluxos de trabalho**. Configurar conectores de base ou correio também exige **Gerir conectores**. Leia [Workflows](/docs/workflows) para os controlos da área de desenho.
 
 Crie e verifique o livro antes de acrescentar um nó de envio. As capturas usam uma instalação de teste separada. As definições de correio servem apenas de explicação. Não foi enviado correio durante esta verificação.
 
@@ -66,13 +66,13 @@ Ligue a saída de SQL Query à entrada de Materialize Dataset.
 
 ### 3. Dar um nome ao conjunto
 
-Abra a configuração de Materialize Dataset. Defina **Dataset name** com o nome escolhido. O exemplo usa `request_summary`.
+Abra a configuração de Materialize Dataset. Defina **Nome do conjunto de dados** com o nome escolhido. O exemplo usa `request_summary`.
 
 ![Escolher um nome estável. Uma execução posterior substitui as linhas guardadas.](report-pipeline-guide-dataset-name.png)
 
 ### 4. Guardar a definição
 
-Selecione **Save**.
+Selecione **Guardar**.
 
 ![Guardar a definição antes de executar.](report-pipeline-guide-build-save.png)
 
@@ -98,7 +98,7 @@ Verifique o conjunto antes de criar o livro. Uma consulta de contagem tem uma li
 
 ### 1. Abrir Datasets
 
-Selecione **Datasets** na barra do workflow.
+Selecione **Conjuntos de dados** na barra do workflow.
 
 ![Datasets abre os conjuntos de dados guardados dos workflows.](report-pipeline-guide-datasets-button.png)
 
@@ -176,7 +176,7 @@ Selecione Save. Carregar um modelo exige um identificador de workflow guardado.
 
 ### 2. Carregar o modelo
 
-Abra a configuração de Excel Template, selecione **Upload template** e escolha o ficheiro .xlsx. A chave do artefacto é preenchida após carregar.
+Abra a configuração de Excel Template, selecione **Carregar o modelo** e escolha o ficheiro .xlsx. A chave do artefacto é preenchida após carregar.
 
 ![Carregar o seu livro .xlsx com uma linha de cabeçalhos.](report-pipeline-guide-template-upload.png)
 
@@ -184,25 +184,25 @@ Abra a configuração de Excel Template, selecione **Upload template** e escolha
 
 ### 3. Definir a primeira célula de dados
 
-Defina **Start cell** como a célula de dados superior esquerda. Use A2 quando a primeira linha contém os cabeçalhos.
+Defina **Célula inicial** como a célula de dados superior esquerda. Use A2 quando a primeira linha contém os cabeçalhos.
 
 ![A2 escreve dados por baixo do cabeçalho da primeira linha.](report-pipeline-guide-start-cell.png)
 
 ### 4. Associar as colunas por ordem
 
-Em **Columns (ordered)**, introduza os nomes dos campos recebidos separados por vírgulas. O exemplo de contagem usa apenas `requests`.
+Em **Colunas (por ordem)**, introduza os nomes dos campos recebidos separados por vírgulas. O exemplo de contagem usa apenas `requests`.
 
 ![Listar os campos recebidos pela ordem das colunas do livro.](report-pipeline-guide-template-columns.png)
 
 ### 5. Escolher um cabeçalho de filtro opcional
 
-Defina **Auto-filter header cell** como A1 para um filtro na primeira linha ou deixe vazio.
+Defina **Célula de cabeçalho do filtro automático** como A1 para um filtro na primeira linha ou deixe vazio.
 
 ![A1 ativa um filtro na linha de cabeçalhos.](report-pipeline-guide-auto-filter.png)
 
 ### 6. Dar um nome ao ficheiro produzido
 
-Defina **File name**, por exemplo `request-summary.xlsx`.
+Defina **Nome do ficheiro**, por exemplo `request-summary.xlsx`.
 
 ![Definir o nome do ficheiro a descarregar.](report-pipeline-guide-file-name.png)
 
@@ -250,7 +250,7 @@ Abra o primeiro workflow e arraste Schedule de Node library para a área de dese
 
 ### 2. Definir a expressão cron
 
-Abra a configuração de Schedule. Defina **Cron Expression** para a hora pretendida. `0 6 * * *` significa 06:00 todos os dias no fuso escolhido.
+Abra a configuração de Schedule. Defina **Expressão cron** para a hora pretendida. `0 6 * * *` significa 06:00 todos os dias no fuso escolhido.
 
 ![Definir uma expressão cron de cinco partes para a hora de reconstrução.](report-pipeline-guide-schedule-cron.png)
 
@@ -318,7 +318,7 @@ Escolha Plain text ou HTML conforme o texto escrito.
 
 ### 7. Anexar o campo do livro
 
-Defina **Attachment field** como `file`, o campo de saída de Excel Template. Um valor vazio não envia anexo.
+Defina **Campo do anexo** como `file`, o campo de saída de Excel Template. Um valor vazio não envia anexo.
 
 ![Usar file para anexar a saída de Excel Template.](report-pipeline-guide-email-attachment.png)
 

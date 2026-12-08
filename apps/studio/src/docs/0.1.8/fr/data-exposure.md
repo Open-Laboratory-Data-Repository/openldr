@@ -14,7 +14,7 @@ Utilisez cette tâche lorsqu'une colonne supplémentaire ne doit plus être prop
 
 ### 1. Ouvrir Settings et Data Exposure
 
-Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **Data Exposure**.
+Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Exposition des données**.
 
 ![Ouvrez votre menu utilisateur en bas à gauche.](data-exposure-guide-user-menu.png)
 
@@ -30,25 +30,25 @@ Trouvez la table contenant la colonne. L'exemple utilise **Patient**. Vérifiez 
 
 ### 3. Vérifier l'état actuel
 
-Lisez **Shown** ou **Hidden** près de l'interrupteur. L'exemple commence avec `managing_organization` à Shown.
+Lisez **Visible** ou **Masquée** près de l'interrupteur. L'exemple commence avec `managing_organization` à Shown.
 
 ![Shown indique que la colonne supplémentaire est proposée dans le créateur de tableaux de bord.](data-exposure-guide-shown-column.png)
 
 ### 4. Désactiver la colonne
 
-Désactivez son interrupteur. Le brouillon indique maintenant **Hidden**.
+Désactivez son interrupteur. Le brouillon indique maintenant **Masquée**.
 
 ![Désactivez l'interrupteur pour marquer la colonne supplémentaire Hidden.](data-exposure-guide-hide-column.png)
 
 ### 5. Vérifier l'indicateur de modifications
 
-**Unsaved changes** signifie que le brouillon n'a pas encore modifié la politique enregistrée.
+**Modifications non enregistrées** signifie que le brouillon n'a pas encore modifié la politique enregistrée.
 
 ![Unsaved changes indique que la politique n'est pas encore appliquée.](data-exposure-guide-unsaved.png)
 
 ### 6. Enregistrer la politique
 
-Ouvrez les points de la page en haut à droite et sélectionnez **Save**.
+Ouvrez les points de la page en haut à droite et sélectionnez **Enregistrer**.
 
 ![Ouvrez les points de la page Data Exposure.](data-exposure-guide-page-actions.png)
 
@@ -70,7 +70,7 @@ Vérifiez l'interrupteur modifié. L'exemple a réactivé la colonne masquée sa
 
 ### 2. Choisir Discard
 
-Ouvrez les points de la page et sélectionnez **Discard**.
+Ouvrez les points de la page et sélectionnez **Annuler les modifications**.
 
 ![Discard recharge la politique enregistrée et retire les modifications du brouillon.](data-exposure-guide-discard-menu.png)
 
@@ -84,25 +84,25 @@ Utilisez cette tâche seulement après avoir décidé que les utilisateurs des t
 
 ### 1. Vérifier le badge PII
 
-Trouvez la bonne table et la bonne colonne. L'exemple utilise `surname` dans Patient, marqué **PII** et Hidden.
+Trouvez la bonne table et la bonne colonne. L'exemple utilise `surname` dans Patient, marqué **DPI** et **Masquée**.
 
 ![PII identifie les colonnes contenant des informations permettant d'identifier une personne.](data-exposure-guide-pii-hidden.png)
 
 ### 2. Lire et confirmer l'avertissement
 
-Activez l'interrupteur. Lisez l'avertissement, puis sélectionnez **Un-hide** pour approuver le brouillon. Sélectionnez Cancel pour garder la colonne masquée.
+Activez l'interrupteur. Lisez l'avertissement, puis sélectionnez **Rendre visible** pour approuver le brouillon. Sélectionnez Cancel pour garder la colonne masquée.
 
 ![Lisez l'avertissement d'exposition avant de choisir Un-hide.](data-exposure-guide-pii-confirm.png)
 
 ### 3. Vérifier l'état du brouillon
 
-La colonne indique maintenant **Shown**. La politique comporte encore des modifications non enregistrées.
+La colonne indique maintenant **Visible**. La politique comporte encore des modifications non enregistrées.
 
 ![La confirmation marque la colonne Shown dans le brouillon. Save reste nécessaire pour l'appliquer.](data-exposure-guide-pii-draft.png)
 
 ### 4. Enregistrer l'approbation
 
-Ouvrez les points de la page et sélectionnez **Save**.
+Ouvrez les points de la page et sélectionnez **Enregistrer**.
 
 ![Choisissez Save pour appliquer la politique de colonnes.](data-exposure-guide-save-pii.png)
 
@@ -122,7 +122,7 @@ Trouvez la colonne et désactivez son interrupteur. L'exemple masque à nouveau 
 
 ### 2. Enregistrer la nouvelle politique
 
-Ouvrez les points de la page et sélectionnez **Save**.
+Ouvrez les points de la page et sélectionnez **Enregistrer**.
 
 ![Choisissez Save pour appliquer la politique de colonnes.](data-exposure-guide-save-rehide.png)
 
@@ -140,7 +140,7 @@ Trouvez la bonne colonne et activez son interrupteur. L'exemple rétablit `manag
 
 ### 2. Enregistrer la politique
 
-Ouvrez les points de la page et sélectionnez **Save**.
+Ouvrez les points de la page et sélectionnez **Enregistrer**.
 
 ![Choisissez Save pour appliquer la politique de colonnes.](data-exposure-guide-restore-column.png)
 

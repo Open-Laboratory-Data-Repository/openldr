@@ -16,7 +16,7 @@ Use esta tarefa para registar um pedido pretendido no formulário publicado Lab 
 
 ### 1. Abrir Forms
 
-Selecione **Forms** no menu principal.
+Selecione **Formulários** no menu principal.
 
 ![Forms está no menu principal à esquerda.](forms-guide-open-page.png)
 
@@ -198,13 +198,13 @@ Introduza um nome que descreva a tarefa. O exemplo usa `Example request form`.
 
 ### 3. Escolher a versão FHIR
 
-Abra **FHIR Version** e escolha a versão exigida pelos registos. O exemplo seleciona **R4 (most common)**.
+Abra **Versão FHIR** e escolha a versão exigida pelos registos. O exemplo seleciona **R4 (a mais comum)**.
 
 ![Escolha a versão FHIR dos recursos de destino. Este exemplo usa R4.](forms-guide-builder-fhir-version.png)
 
 ### 4. Escolher o tipo de recurso
 
-Abra **Resource Type**, encontre **ServiceRequest** e selecione-o para este exemplo de pedido.
+Abra **Tipo de recurso**, encontre **ServiceRequest** e selecione-o para este exemplo de pedido.
 
 ![Selecione ServiceRequest para construir um formulário de pedido.](forms-guide-builder-resource.png)
 
@@ -256,7 +256,7 @@ Abra os pontos do pacote e selecione **Add 5 fields**.
 
 ### 7. Guardar o rascunho
 
-Abra os pontos do construtor no canto superior direito e selecione **Save draft**.
+Abra os pontos do construtor no canto superior direito e selecione **Guardar rascunho**.
 
 ![Abra Builder actions para pré-visualizar e guardar.](forms-guide-builder-actions-step-7.png)
 
@@ -278,13 +278,13 @@ Selecione Edit no campo **Reference Number** do construtor.
 
 ### 2. Alterar Display Label
 
-Em **Display Label**, introduza `Requisition reference`.
+Em **Rótulo apresentado**, introduza `Requisition reference`.
 
 ![Display Label altera o texto visto pela pessoa que introduz dados.](forms-guide-field-label.png)
 
 ### 3. Introduzir uma indicação
 
-Em **Placeholder**, introduza `Enter the requisition number`. Esta indicação aparece no campo vazio.
+Em **Texto de exemplo**, introduza `Enter the requisition number`. Esta indicação aparece no campo vazio.
 
 ![Placeholder fornece uma indicação curta num campo vazio.](forms-guide-field-placeholder.png)
 
@@ -332,7 +332,7 @@ Selecione os pontos no cabeçalho do painel Preview.
 
 ### 3. Preencher respostas de exemplo
 
-Selecione **Fill example**.
+Selecione **Preencher exemplo**.
 
 ![Fill example fornece respostas de demonstração sem guardar uma resposta.](forms-guide-preview-fill.png)
 
@@ -362,7 +362,7 @@ Use esta tarefa quando o desenho estiver pronto. Publicar guarda o desenho atual
 
 ### 1. Guardar o rascunho editado
 
-Abra os pontos do construtor e selecione **Save draft**.
+Abra os pontos do construtor e selecione **Guardar rascunho**.
 
 ![Save draft guarda o desenho atualizado sem o publicar.](forms-guide-draft-save-edited.png)
 
@@ -388,7 +388,7 @@ Use esta tarefa antes de publicar uma alteração posterior. O exemplo muda apen
 
 ### 1. Alterar a indicação
 
-Abra o editor de Requisition reference. Altere **Placeholder** para `Enter the reference from the paper form` e use os pontos do campo para Save.
+Abra o editor de Requisition reference. Altere **Texto de exemplo** para `Enter the reference from the paper form` e use os pontos do campo para Save.
 
 ![Faça a alteração a comparar. O exemplo muda a indicação do campo.](forms-guide-version-draft-change.png)
 
@@ -408,7 +408,7 @@ Abra o seletor esquerdo e escolha o instantâneo publicado a comparar. O exemplo
 
 ### 4. Verificar a versão à direita
 
-Mantenha **Current draft** no seletor direito para comparar o desenho atual do construtor. Também pode escolher outra versão publicada.
+Mantenha **Rascunho atual** no seletor direito para comparar o desenho atual do construtor. Também pode escolher outra versão publicada.
 
 ![O lado To pode ser Current draft ou outra versão publicada.](forms-guide-compare-to.png)
 
@@ -432,7 +432,7 @@ Use esta tarefa após comparar uma alteração com uma versão publicada.
 
 ### 1. Guardar o rascunho alterado
 
-Abra os pontos do construtor e selecione **Save draft**.
+Abra os pontos do construtor e selecione **Guardar rascunho**.
 
 ![Guarde a alteração revista em rascunho antes de publicar.](forms-guide-changed-save-draft.png)
 
@@ -610,7 +610,7 @@ Archive mantém a definição e impede o uso para envios. Delete elimina definit
 
 ### 1. Regressar a Forms
 
-Selecione **Forms** no menu principal. Encontre a cópia a retirar.
+Selecione **Formulários** no menu principal. Encontre a cópia a retirar.
 
 ![Forms está no menu principal à esquerda.](forms-guide-open-page.png)
 

@@ -99,7 +99,7 @@ Na aplicação OpenLDR, salta os passos 1 e 3. A aplicação introduz o código 
 
 ## Juntar uma pessoa com uma palavra-passe temporária
 
-Precisa da permissão **Manage users**. A função Administrator tem-na.
+Precisa da permissão **Gerir utilizadores**. A função Administrator tem-na.
 
 1. Abra **Utilizadores** no menu principal.
 2. Abra o menu de três pontos no canto superior direito e selecione **Novo utilizador**.
@@ -115,7 +115,7 @@ Entregue a palavra-passe temporária diretamente à pessoa, em pessoa ou por tel
 
 ## Repor a palavra-passe de alguém
 
-Faça-o quando uma pessoa se esquece da palavra-passe, ou quando pensa que outra pessoa a conhece. Precisa da permissão **Reset passwords**.
+Faça-o quando uma pessoa se esquece da palavra-passe, ou quando pensa que outra pessoa a conhece. Precisa da permissão **Repor palavras-passe**.
 
 1. Abra **Utilizadores** no menu principal.
 2. Na linha da pessoa, abra o menu de três pontos e selecione **Repor palavra-passe**.
@@ -130,7 +130,7 @@ Uma palavra-passe que escreva em vez de usar **Gerar** segue as mesmas regras: 1
 
 ## Terminar as sessões de alguém
 
-Faça-o quando uma pessoa perde um telemóvel ou um portátil, ou deixa um computador partilhado com a sessão iniciada. Precisa da permissão **Force logout**.
+Faça-o quando uma pessoa perde um telemóvel ou um portátil, ou deixa um computador partilhado com a sessão iniciada. Precisa da permissão **Forçar o fim de sessão**.
 
 1. Abra **Utilizadores** no menu principal.
 2. Na linha da pessoa, abra o menu de três pontos e selecione **Forçar término de sessão**.

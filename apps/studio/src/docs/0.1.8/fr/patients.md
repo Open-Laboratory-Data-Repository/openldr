@@ -6,9 +6,9 @@ Trouvez les patients reçus avec les données de laboratoire, lisez leurs identi
 
 Utilisez vos fiches reçues et vos systèmes d'identifiants. Aucun jeu de données de documentation n'est nécessaire. Les images montrent des patients fictifs sur une installation de test. Des [données d'exercice facultatives](#exercice-facultatif-avec-des-patients-fictifs) se trouvent à la fin.
 
-**View patient index** permet une liste masquée et les recherches par identifiant exact. **View patient identifiers** permet les noms complets, identifiants, dates de naissance, coordonnées et recherches par nom. Ces consultations non masquées sont auditées. Les images utilisent ce droit.
+**Voir l’index des patients** permet une liste masquée et les recherches par identifiant exact. **Voir les identifiants des patients** permet les noms complets, identifiants, dates de naissance, coordonnées et recherches par nom. Ces consultations non masquées sont auditées. Les images utilisent ce droit.
 
-**Manage patient index** permet les réglages des systèmes d'identifiants et les décisions sur les doublons. Un laboratoire recevant ses libellés du central ne peut pas les modifier ici.
+**Gérer l’index des patients** permet les réglages des systèmes d'identifiants et les décisions sur les doublons. Un laboratoire recevant ses libellés du central ne peut pas les modifier ici.
 
 ## Trouver un patient et lire ses détails
 
@@ -24,7 +24,7 @@ Sélectionnez **Patients** dans le menu principal, puis l'onglet **Patients**.
 
 ### 2. Rechercher la personne
 
-Dans **Search name or identifier**, saisissez un nom ou identifiant. Sans droit de consulter les identifiants, le champ affiche **Exact identifier** et exige la valeur complète.
+Dans **Rechercher un nom ou un identifiant**, saisissez un nom ou identifiant. Sans droit de consulter les identifiants, le champ affiche **Identifiant exact** et exige la valeur complète.
 
 ![Avec le droit de consulter les identifiants, la recherche trouve une partie du nom.](patients-guide-search-name.png)
 
@@ -36,7 +36,7 @@ Lisez le nom, le sexe, l'âge, les identifiants affichés et le nombre de demand
 
 ### 4. Ouvrir le patient
 
-Sélectionnez la ligne. **Identity** dans le panneau Patient montre les détails source. Les points de la ligne proposent aussi **View**.
+Sélectionnez la ligne. **Identité** dans le panneau Patient montre les détails source. Les points de la ligne proposent aussi **View**.
 
 ![Sélectionnez la ligne du patient pour ouvrir ses détails en lecture seule.](patients-guide-open-row.png)
 
@@ -46,19 +46,19 @@ Sélectionnez la ligne. **Identity** dans le panneau Patient montre les détails
 
 ### 5. Lire les identifiants
 
-Sous **Identifiers**, lisez chaque système et valeur. Un libellé change le nom affiché, pas la valeur source.
+Sous **Identifiants**, lisez chaque système et valeur. Un libellé change le nom affiché, pas la valeur source.
 
 ![Identifiers montre les systèmes et valeurs reçus pour ce patient.](patients-guide-identifiers.png)
 
 ### 6. Lire les demandes
 
-Sous **Requests**, vérifiez les dates de commande, panels, établissements demandeurs, statuts et nombres de résultats. Utilisez la pagination s'il reste des lignes.
+Sous **Demandes**, vérifiez les dates de commande, panels, établissements demandeurs, statuts et nombres de résultats. Utilisez la pagination s'il reste des lignes.
 
 ![Requests montre les commandes, statuts et nombres de résultats du patient.](patients-guide-requests.png)
 
 ### 7. Fermer le panneau
 
-Sélectionnez **Close** en haut à droite pour revenir à la liste.
+Sélectionnez **Fermer** en haut à droite pour revenir à la liste.
 
 ![Close revient à la liste des patients.](patients-guide-close-details-step-7.png)
 
@@ -70,13 +70,13 @@ Un système d'identifiants est l'URI indiquant le type d'une valeur d'identifian
 
 ### 1. Ouvrir Identifier systems
 
-Sélectionnez **Identifier systems** en haut de Patients. Il liste les systèmes reçus et les nombres de patients.
+Sélectionnez **Systèmes d'identifiants** en haut de Patients. Il liste les systèmes reçus et les nombres de patients.
 
 ![Identifier systems liste les types d'identifiants reçus.](patients-guide-identifier-tab.png)
 
 ### 2. Choisir Edit pour le système
 
-Ouvrez les points de la bonne ligne et sélectionnez **Edit**. Vérifiez l'URI avant de modifier les réglages.
+Ouvrez les points de la bonne ligne et sélectionnez **Modifier**. Vérifiez l'URI avant de modifier les réglages.
 
 ![Ouvrez les points du système à nommer.](patients-guide-identifier-row-actions.png)
 
@@ -84,19 +84,19 @@ Ouvrez les points de la bonne ligne et sélectionnez **Edit**. Vérifiez l'URI a
 
 ### 3. Saisir le libellé
 
-Dans **Label**, saisissez un nom lisible. L'exemple fictif utilise `Example ID`. Laissez vide pour utiliser le nom fourni par la source.
+Dans **Libellé**, saisissez un nom lisible. L'exemple fictif utilise `Example ID`. Laissez vide pour utiliser le nom fourni par la source.
 
 ![Donnez au système un nom reconnaissable. L'exemple utilise Example ID.](patients-guide-identifier-label.png)
 
 ### 4. Choisir si ses valeurs sont affichées
 
-Activez **Show in the list** pour inclure ce système dans la colonne Identifiers du tableau Patients.
+Activez **Afficher dans la liste** pour inclure ce système dans la colonne Identifiers du tableau Patients.
 
 ![Show in the list inclut ce système d'identifiants dans le tableau des patients.](patients-guide-identifier-list.png)
 
 ### 5. Vérifier sa participation aux recherches
 
-Gardez **Search matches it** activé pour les valeurs utiles à l'identification. Désactivez-le pour un système de valeurs génériques qui ne doit pas identifier une personne. Ce réglage affecte aussi les doublons par identifiant identique.
+Gardez **La recherche le trouve** activé pour les valeurs utiles à l'identification. Désactivez-le pour un système de valeurs génériques qui ne doit pas identifier une personne. Ce réglage affecte aussi les doublons par identifiant identique.
 
 ![Search matches it définit si les identifiants du système participent aux recherches.](patients-guide-identifier-searchable.png)
 
@@ -108,7 +108,7 @@ Sélectionnez les points de ce panneau de réglages.
 
 ### 7. Enregistrer les réglages
 
-Sélectionnez **Save**.
+Sélectionnez **Enregistrer**.
 
 ![Save enregistre le libellé et les choix d'affichage et de recherche.](patients-guide-identifier-save.png)
 
@@ -148,25 +148,25 @@ Sélectionnez **Filter** au-dessus de la liste.
 
 ### 2. Ajouter un filtre
 
-Sélectionnez **Add filter**.
+Sélectionnez **Ajouter un filtre**.
 
 ![Add filter commence une règle Status.](patients-guide-filter-add.png)
 
 ### 3. Vérifier la règle Status
 
-Utilisez la colonne **Status** et gardez **Equals**.
+Utilisez la colonne **Status** et gardez **Égal à**.
 
 ![Choisissez Status et gardez l'opérateur Equals.](patients-guide-filter-status.png)
 
 ### 4. Choisir Merged
 
-Sélectionnez la valeur **Merged**.
+Sélectionnez la valeur **Fusionné**.
 
 ![Choisissez Merged pour consulter les fiches inactives ou remplacées.](patients-guide-filter-merged.png)
 
 ### 5. Appliquer le filtre
 
-Sélectionnez **Apply**.
+Sélectionnez **Appliquer**.
 
 ![Apply actualise la liste avec cette règle Status.](patients-guide-filter-apply.png)
 
@@ -188,13 +188,13 @@ Sélectionnez la ligne du patient fusionné. Un remplacement signalé ajoute un 
 
 ### 2. Ouvrir les actions du panneau Patient
 
-Sélectionnez les points à côté de **Identity**.
+Sélectionnez les points à côté de **Identité**.
 
 ![Un remplacement signalé ajoute un menu à points au panneau Patient.](patients-guide-merged-actions-step-2.png)
 
 ### 3. Suivre le remplacement
 
-Sélectionnez **Open the patient this record was merged into**.
+Sélectionnez **Ouvrir le patient dans lequel ce dossier a été fusionné**.
 
 ![Open the patient this record was merged into suit le remplacement source.](patients-guide-merged-replacement.png)
 
@@ -208,7 +208,7 @@ Examinez les éléments avant de décider si les fiches décrivent la même pers
 
 ### 1. Ouvrir Duplicates
 
-Sélectionnez **Duplicates** en haut de Patients.
+Sélectionnez **Doublons** en haut de Patients.
 
 ![Duplicates liste les groupes pouvant représenter une même personne.](patients-guide-duplicates-tab.png)
 
@@ -220,7 +220,7 @@ Vérifiez pourquoi chaque groupe est proposé et son nombre de patients. L'exemp
 
 ### 3. Ouvrir le groupe
 
-Sélectionnez sa ligne pour ouvrir **Likely duplicates**.
+Sélectionnez sa ligne pour ouvrir **Doublons probables**.
 
 ![Sélectionnez la ligne du groupe pour examiner ses membres.](patients-guide-duplicate-open.png)
 
@@ -232,7 +232,7 @@ Lisez les éléments, identifiants et détails d'identité disponibles. La compa
 
 ### 5. Ouvrir un membre si nécessaire
 
-Utilisez les points du membre et sélectionnez **Open patient** pour consulter sa fiche complète et ses demandes.
+Utilisez les points du membre et sélectionnez **Ouvrir le patient** pour consulter sa fiche complète et ses demandes.
 
 ![Chaque membre a son menu à points pour ouvrir sa fiche complète.](patients-guide-member-actions.png)
 
@@ -248,13 +248,13 @@ Faites-le uniquement après avoir vérifié qu'il s'agit de personnes différent
 
 ### 1. Revenir au groupe
 
-Si le panneau Patient d'un membre est ouvert, sélectionnez **Close** pour revenir à Likely duplicates.
+Si le panneau Patient d'un membre est ouvert, sélectionnez **Fermer** pour revenir à Likely duplicates.
 
 ![Close revient à la liste des patients.](patients-guide-close-details-step-1.png)
 
 ### 2. Saisir une raison si utile
 
-Dans **Reason**, indiquez pourquoi les personnes sont différentes. L'exemple décrit explicitement sa démonstration fictive.
+Dans **Motif**, indiquez pourquoi les personnes sont différentes. L'exemple décrit explicitement sa démonstration fictive.
 
 ![Après confirmation de personnes différentes, saisissez la raison de la décision.](patients-guide-duplicate-reason.png)
 
@@ -266,7 +266,7 @@ Sélectionnez les points à côté du titre Evidence.
 
 ### 4. Marquer le groupe comme personnes différentes
 
-Sélectionnez **Mark as not duplicates**.
+Sélectionnez **Marquer comme pas des doublons**.
 
 ![Mark as not duplicates masque ce groupe examiné dans Open. Il ne fusionne ni ne supprime de patients.](patients-guide-duplicate-mark.png)
 
@@ -280,7 +280,7 @@ Annulez ainsi une décision Not duplicates pour renvoyer le groupe à l'examen.
 
 ### 1. Choisir Not duplicates
 
-Dans Duplicates, ouvrez **Status** et choisissez **Not duplicates**.
+Dans Duplicates, ouvrez **Status** et choisissez **Pas des doublons**.
 
 ![Utilisez Status pour trouver les groupes marqués comme non doublons.](patients-guide-duplicate-status.png)
 
@@ -294,7 +294,7 @@ Sélectionnez sa ligne.
 
 ### 3. Choisir Show again
 
-Ouvrez les points du groupe et sélectionnez **Show again**.
+Ouvrez les points du groupe et sélectionnez **Afficher à nouveau**.
 
 ![Utilisez les points du groupe pour enregistrer votre décision.](patients-guide-duplicate-actions.png)
 

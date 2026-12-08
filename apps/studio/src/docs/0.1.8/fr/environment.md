@@ -14,7 +14,7 @@ Vérifiez l'application avant de choisir un fichier de configuration. Un dépôt
 
 ### 1. Ouvrir General
 
-Ouvrez **Settings**, puis **General**.
+Ouvrez **Paramètres**, puis **Général**.
 
 ![Ouvrez Settings, puis General.](environment-guide-general.png)
 

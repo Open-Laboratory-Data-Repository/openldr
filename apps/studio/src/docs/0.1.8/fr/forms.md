@@ -16,7 +16,7 @@ Utilisez cette tâche pour enregistrer une demande voulue dans votre formulaire 
 
 ### 1. Ouvrir Forms
 
-Sélectionnez **Forms** dans le menu principal.
+Sélectionnez **Formulaires** dans le menu principal.
 
 ![Forms se trouve dans le menu principal à gauche.](forms-guide-open-page.png)
 
@@ -198,13 +198,13 @@ Saisissez un nom décrivant sa tâche. L'exemple utilise `Example request form`.
 
 ### 3. Choisir la version FHIR
 
-Ouvrez **FHIR Version** et choisissez la version requise par vos dossiers. L'exemple sélectionne **R4 (most common)**.
+Ouvrez **Version FHIR** et choisissez la version requise par vos dossiers. L'exemple sélectionne **R4 (la plus courante)**.
 
 ![Choisissez la version FHIR des ressources cibles. Cet exemple utilise R4.](forms-guide-builder-fhir-version.png)
 
 ### 4. Choisir le type de ressource
 
-Ouvrez **Resource Type**, trouvez **ServiceRequest** et sélectionnez-le pour cet exemple de demande.
+Ouvrez **Type de ressource**, trouvez **ServiceRequest** et sélectionnez-le pour cet exemple de demande.
 
 ![Sélectionnez ServiceRequest pour construire un formulaire de demande.](forms-guide-builder-resource.png)
 
@@ -256,7 +256,7 @@ Ouvrez les points du pack et sélectionnez **Add 5 fields**.
 
 ### 7. Enregistrer le brouillon
 
-Ouvrez les points du créateur en haut à droite et sélectionnez **Save draft**.
+Ouvrez les points du créateur en haut à droite et sélectionnez **Enregistrer le brouillon**.
 
 ![Ouvrez Builder actions pour prévisualiser et enregistrer.](forms-guide-builder-actions-step-7.png)
 
@@ -278,13 +278,13 @@ Sélectionnez Edit du champ **Reference Number** dans le créateur.
 
 ### 2. Modifier Display Label
 
-Dans **Display Label**, saisissez `Requisition reference`.
+Dans **Libellé affiché**, saisissez `Requisition reference`.
 
 ![Display Label change le texte visible pour la personne qui saisit.](forms-guide-field-label.png)
 
 ### 3. Saisir une indication
 
-Dans **Placeholder**, saisissez `Enter the requisition number`. Cette indication apparaît dans le champ vide.
+Dans **Texte indicatif**, saisissez `Enter the requisition number`. Cette indication apparaît dans le champ vide.
 
 ![Placeholder donne une courte indication dans un champ vide.](forms-guide-field-placeholder.png)
 
@@ -332,7 +332,7 @@ Sélectionnez les points dans l'en-tête du panneau Preview.
 
 ### 3. Remplir les réponses d'exemple
 
-Sélectionnez **Fill example**.
+Sélectionnez **Remplir un exemple**.
 
 ![Fill example fournit des réponses de démonstration sans enregistrer de réponse.](forms-guide-preview-fill.png)
 
@@ -362,7 +362,7 @@ Utilisez cette tâche quand le modèle est prêt. Publier conserve le modèle ac
 
 ### 1. Enregistrer le brouillon modifié
 
-Ouvrez les points du créateur et sélectionnez **Save draft**.
+Ouvrez les points du créateur et sélectionnez **Enregistrer le brouillon**.
 
 ![Save draft conserve le modèle modifié sans le publier.](forms-guide-draft-save-edited.png)
 
@@ -388,7 +388,7 @@ Utilisez cette tâche avant de publier une modification ultérieure. L'exemple c
 
 ### 1. Modifier l'indication
 
-Ouvrez l'éditeur Requisition reference. Remplacez **Placeholder** par `Enter the reference from the paper form`, puis utilisez les points du champ pour Save.
+Ouvrez l'éditeur Requisition reference. Remplacez **Texte indicatif** par `Enter the reference from the paper form`, puis utilisez les points du champ pour Save.
 
 ![Faites la modification à comparer. L'exemple change l'indication du champ.](forms-guide-version-draft-change.png)
 
@@ -408,7 +408,7 @@ Ouvrez le sélecteur gauche et choisissez l'instantané publié à comparer. L'e
 
 ### 4. Vérifier la version de droite
 
-Gardez **Current draft** dans le sélecteur droit pour comparer le modèle actuel du créateur. Vous pouvez aussi choisir une autre version publiée.
+Gardez **Brouillon actuel** dans le sélecteur droit pour comparer le modèle actuel du créateur. Vous pouvez aussi choisir une autre version publiée.
 
 ![Le côté To peut être Current draft ou une autre version publiée.](forms-guide-compare-to.png)
 
@@ -432,7 +432,7 @@ Utilisez cette tâche après comparaison avec une version publiée.
 
 ### 1. Enregistrer le brouillon modifié
 
-Ouvrez les points du créateur et sélectionnez **Save draft**.
+Ouvrez les points du créateur et sélectionnez **Enregistrer le brouillon**.
 
 ![Enregistrez la modification vérifiée en brouillon avant publication.](forms-guide-changed-save-draft.png)
 
@@ -610,7 +610,7 @@ Archive conserve la définition en arrêtant son usage pour les envois. Delete s
 
 ### 1. Revenir dans Forms
 
-Sélectionnez **Forms** dans le menu principal. Trouvez la copie à retirer.
+Sélectionnez **Formulaires** dans le menu principal. Trouvez la copie à retirer.
 
 ![Forms se trouve dans le menu principal à gauche.](forms-guide-open-page.png)
 

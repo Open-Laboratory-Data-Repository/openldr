@@ -14,7 +14,7 @@ Verifique a aplicação antes de escolher um ficheiro de configuração. Um repo
 
 ### 1. Abrir General
 
-Abra **Settings** e depois **General**.
+Abra **Settings** e depois **Geral**.
 
 ![Abra Settings e depois General.](environment-guide-general.png)
 

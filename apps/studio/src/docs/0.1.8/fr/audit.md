@@ -110,7 +110,7 @@ Ouvrez Filter et choisissez **Effacer** pour retrouver tous les événements.
 
 ### 2. Choisir la taille de page
 
-Ouvrez **Rows per page** en bas et choisissez une taille. L'exemple choisit **10**.
+Ouvrez **Lignes par page** en bas et choisissez une taille. L'exemple choisit **10**.
 
 ![Utiliser Rows per page pour changer le nombre d'événements affichés.](audit-guide-page-size.png)
 
@@ -118,13 +118,13 @@ Ouvrez **Rows per page** en bas et choisissez une taille. L'exemple choisit **10
 
 ### 3. Lire la page suivante
 
-Sélectionnez **Next page** lorsque cette commande est disponible.
+Sélectionnez **Page suivante** lorsque cette commande est disponible.
 
 ![Next page lit le groupe d'événements suivant.](audit-guide-next-page.png)
 
 ### 4. Revenir à la page précédente
 
-Sélectionnez **Previous page**.
+Sélectionnez **Page précédente**.
 
 ![Previous page revient au groupe précédent.](audit-guide-previous-page.png)
 

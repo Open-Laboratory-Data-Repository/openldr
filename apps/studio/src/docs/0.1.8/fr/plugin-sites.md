@@ -26,7 +26,7 @@ Un panneau est disponible seulement si un plugin actif le déclare et si vous av
 
 ### 1. Ouvrir Side panels
 
-Sélectionnez **Side panels** près de la cloche de notifications. Ce bouton apparaît seulement si un panneau est disponible.
+Sélectionnez **Panneaux latéraux** près de la cloche de notifications. Ce bouton apparaît seulement si un panneau est disponible.
 
 ![Side panels apparaît lorsqu'un plugin accessible déclare un panneau.](plugin-sites-guide-panel-button.png)
 
@@ -50,7 +50,7 @@ Choisissez une autre page dans le menu principal. Le panneau reste ouvert avec s
 
 ### 5. Fermer le panneau
 
-Sélectionnez **Close** en haut à droite du panneau.
+Sélectionnez **Fermer** en haut à droite du panneau.
 
 ![Close rend l'espace à la page principale.](plugin-sites-guide-close.png)
 
@@ -62,7 +62,7 @@ Ces interrupteurs s'appliquent à tout le laboratoire. Chaque changement s'enreg
 
 ### 1. Ouvrir Marketplace
 
-Ouvrez **Settings**, puis **Marketplace**.
+Ouvrez **Paramètres**, puis **Marketplace**.
 
 ![Ouvrir Settings puis Marketplace.](plugin-sites-guide-marketplace.png)
 
@@ -86,13 +86,13 @@ Sélectionnez les points du détail du plugin.
 
 ### 5. Choisir Places
 
-Sélectionnez **Places**. Cette action apparaît seulement si le plugin déclare une carte ou un panneau.
+Sélectionnez **Emplacements**. Cette action apparaît seulement si le plugin déclare une carte ou un panneau.
 
 ![Places apparaît seulement pour un plugin déclarant une carte ou un panneau.](plugin-sites-guide-places.png)
 
 ### 6. Modifier Dashboard card
 
-Désactivez **Dashboard card** pour masquer cette carte. Réactivez-le pour la rétablir.
+Désactivez **Carte du tableau de bord** pour masquer cette carte. Réactivez-le pour la rétablir.
 
 ![Dashboard card enregistre chaque changement immédiatement.](plugin-sites-guide-card-switch.png)
 
@@ -108,7 +108,7 @@ Un interrupteur désactivé indique une carte masquée. En cas d'échec d'enregi
 
 ### 2. Modifier Side panel séparément
 
-Désactivez **Side panel** pour masquer ce panneau. Il possède son propre interrupteur.
+Désactivez **Panneau latéral** pour masquer ce panneau. Il possède son propre interrupteur.
 
 ![Side panel se règle séparément.](plugin-sites-guide-panel-switch.png)
 
@@ -138,7 +138,7 @@ Utilisez le contenu du panneau. La page sous-jacente est recouverte.
 
 ### 3. Revenir à la page principale
 
-Sélectionnez **Close** en haut à droite du panneau.
+Sélectionnez **Fermer** en haut à droite du panneau.
 
 ![Fermer le panneau pour revenir à la page principale.](plugin-sites-guide-phone-close.png)
 

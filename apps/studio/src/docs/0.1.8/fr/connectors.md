@@ -2,7 +2,7 @@
 
 Enregistrez une connexion une fois, puis choisissez-la dans les workflows, Custom Queries et les rapports. Un connecteur conserve les paramètres et les identifiants chiffrés.
 
-Vous avez besoin de **Manage connectors**. Utilisez votre base ou votre compte de service. Les captures utilisent un compte fictif de rapports en lecture seule sur une base Postgres isolée.
+Vous avez besoin de **Gérer les connecteurs**. Utilisez votre base ou votre compte de service. Les captures utilisent un compte fictif de rapports en lecture seule sur une base Postgres isolée.
 
 Une nouvelle installation crée un connecteur d'entrepôt pour le moteur configuré. Les captures utilisent **Target Warehouse (Postgres)**. Les requêtes et rapports intégrés utilisent ce connecteur. Vérifiez leurs dépendances avant de le modifier.
 
@@ -22,13 +22,13 @@ Sélectionnez votre menu de compte en bas de la barre principale.
 
 ### 2. Ouvrir Settings
 
-Choisissez **Settings** dans le menu du compte.
+Choisissez **Paramètres** dans le menu du compte.
 
 ![Choisir Settings dans le menu utilisateur.](connectors-guide-settings-menu.png)
 
 ### 3. Ouvrir Connectors
 
-Sélectionnez **Connectors** dans Settings.
+Sélectionnez **Connecteurs** dans Settings.
 
 ![Ouvrir Settings puis Connectors.](connectors-guide-open.png)
 
@@ -40,7 +40,7 @@ Sélectionnez les points au-dessus du tableau.
 
 ### 5. Choisir Add connector
 
-Sélectionnez **Add connector**.
+Sélectionnez **Ajouter un connecteur**.
 
 ![Choisir Add connector.](connectors-guide-add.png)
 
@@ -52,13 +52,13 @@ Saisissez un nom reconnaissable dans le sélecteur. L'exemple utilise `Example r
 
 ### 7. Choisir Host
 
-Définissez **Category** sur **Host** pour une connexion intégrée de base, de messagerie ou de fichiers.
+Définissez **Catégorie** sur **Hôte** pour une connexion intégrée de base, de messagerie ou de fichiers.
 
 ![Choisir Host pour les connexions intégrées de base, de messagerie ou de fichiers.](connectors-guide-host-option.png)
 
 ### 8. Choisir le type de service
 
-Définissez **Database type** sur le service réel. L'exemple utilise **Postgres**. La liste contient aussi les services de messagerie et de fichiers.
+Définissez **Type de base de données** sur le service réel. L'exemple utilise **Postgres**. La liste contient aussi les services de messagerie et de fichiers.
 
 ![Choisir le vrai type de service. L'exemple utilise Postgres.](connectors-guide-type.png)
 
@@ -68,19 +68,19 @@ Continuez dans le panneau ouvert. Les champs dépendent du type choisi. Cet exem
 
 ### 1. Saisir l'adresse de la base
 
-Remplissez **Host**, **Port** et **Database**. L'adresse montrée appartient à cette installation de test. Utilisez l'adresse de votre serveur.
+Remplissez **Hôte**, **Port** et **Base de données**. L'adresse montrée appartient à cette installation de test. Utilisez l'adresse de votre serveur.
 
 ![Saisir l'hôte, le port et la base accessibles depuis le serveur OpenLDR.](connectors-guide-address.png)
 
 ### 2. Saisir le compte
 
-Remplissez **User** et **Password** avec le compte de base. Un test de connexion n'établit pas quelles tables ce compte peut lire.
+Remplissez **Utilisateur** et **Mot de passe** avec le compte de base. Un test de connexion n'établit pas quelles tables ce compte peut lire.
 
 ![Utiliser un compte autorisé à lire les données nécessaires.](connectors-guide-account.png)
 
 ### 3. Vérifier le chiffrement du transport
 
-Réglez **Use SSL** selon les exigences de la base. L'exemple local le désactive. Les autres types ont leurs propres paramètres de transport.
+Réglez **Utiliser SSL** selon les exigences de la base. L'exemple local le désactive. Les autres types ont leurs propres paramètres de transport.
 
 ![Régler Use SSL selon la base. L'exemple isolé n'utilise pas SSL.](connectors-guide-ssl.png)
 
@@ -92,7 +92,7 @@ Sélectionnez les points dans l'en-tête du panneau.
 
 ### 5. Enregistrer le connecteur
 
-Sélectionnez **Save**.
+Sélectionnez **Enregistrer**.
 
 ![Save conserve le connecteur et les identifiants chiffrés.](connectors-guide-save.png)
 
@@ -112,7 +112,7 @@ Ouvrez les points de la ligne et choisissez **Test**.
 
 ### 2. Lire le résultat
 
-Attendez **Connection OK** ou un échec sous le menu de ligne. Une connexion réussie ne prouve pas la réussite d'une requête ou d'un envoi de courriel.
+Attendez **Connexion réussie** ou un échec sous le menu de ligne. Une connexion réussie ne prouve pas la réussite d'une requête ou d'un envoi de courriel.
 
 ![Connection OK confirme que ce serveur peut se connecter avec le compte enregistré.](connectors-guide-test-result.png)
 
@@ -124,7 +124,7 @@ Modifiez directement les paramètres ordinaires. Les mots de passe restent vides
 
 ### 1. Ouvrir Edit
 
-Sur la bonne ligne, ouvrez les points et choisissez **Edit**.
+Sur la bonne ligne, ouvrez les points et choisissez **Modifier**.
 
 ![Edit ouvre les paramètres ordinaires enregistrés.](connectors-guide-edit.png)
 
@@ -136,7 +136,7 @@ Vérifiez l'hôte, le port, la base et l'utilisateur. Un mot de passe défini mo
 
 ### 3. Enregistrer les changements
 
-Ouvrez les points du panneau et choisissez **Save**. L'exemple garde le mot de passe vide pour le conserver. Testez ensuite le connecteur.
+Ouvrez les points du panneau et choisissez **Enregistrer**. L'exemple garde le mot de passe vide pour le conserver. Testez ensuite le connecteur.
 
 ![Enregistrer avec le mot de passe vide conserve celui déjà stocké.](connectors-guide-save-kept.png)
 
@@ -154,7 +154,7 @@ Recherchez par nom, type ou hôte autorisé aux plugins.
 
 ### 2. Désactiver Enabled
 
-Désactivez **Enabled** sur la bonne ligne. Les requêtes et workflows qui en dépendent peuvent échouer pendant sa désactivation.
+Désactivez **Activé** sur la bonne ligne. Les requêtes et workflows qui en dépendent peuvent échouer pendant sa désactivation.
 
 ![Enabled peut empêcher temporairement l'utilisation du connecteur.](connectors-guide-toggle.png)
 
@@ -178,7 +178,7 @@ Ouvrez les points de la ligne et choisissez **Remove**.
 
 ### 2. Vérifier la confirmation
 
-Vérifiez le nom. Choisissez **Remove** pour supprimer ou **Cancel** pour conserver. La capture conserve l'exemple pour les tâches suivantes.
+Vérifiez le nom. Choisissez **Remove** pour supprimer ou **Annuler** pour conserver. La capture conserve l'exemple pour les tâches suivantes.
 
 ![Vérifier le nom du connecteur avant de confirmer la suppression.](connectors-guide-remove-confirm.png)
 
@@ -214,7 +214,7 @@ Utilisez la recherche, puis les points de la ligne ou Enabled.
 
 ### 2. Lire ou modifier les paramètres
 
-Choisissez **Edit** dans les points de la ligne. Le panneau remplit l'écran. Faites-le défiler pour les formulaires longs.
+Choisissez **Modifier** dans les points de la ligne. Le panneau remplit l'écran. Faites-le défiler pour les formulaires longs.
 
 ![Le panneau d'édition remplit l'écran du téléphone.](connectors-guide-phone-edit.png)
 

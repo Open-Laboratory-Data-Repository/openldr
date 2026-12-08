@@ -12,7 +12,7 @@ Use esta tarefa quando conhece o tipo de ação a investigar. Também pode filtr
 
 ### 1. Abrir Audit
 
-Selecione **Audit** no menu principal.
+Selecione **Auditoria** no menu principal.
 
 ![Selecionar Audit no menu principal.](audit-guide-open-audit.png)
 
@@ -110,7 +110,7 @@ Abra Filter e escolha **Limpar** para regressar a todos os eventos.
 
 ### 2. Escolher o tamanho da página
 
-Abra **Rows per page** em baixo e escolha um tamanho. O exemplo escolhe **10**.
+Abra **Linhas por página** em baixo e escolha um tamanho. O exemplo escolhe **10**.
 
 ![Usar Rows per page para alterar o número de eventos apresentados.](audit-guide-page-size.png)
 
@@ -118,13 +118,13 @@ Abra **Rows per page** em baixo e escolha um tamanho. O exemplo escolhe **10**.
 
 ### 3. Ler a página seguinte
 
-Selecione **Next page** quando estiver disponível.
+Selecione **Página seguinte** quando estiver disponível.
 
 ![Next page lê o grupo seguinte de eventos.](audit-guide-next-page.png)
 
 ### 4. Regressar à página anterior
 
-Selecione **Previous page**.
+Selecione **Página anterior**.
 
 ![Previous page regressa ao grupo anterior.](audit-guide-previous-page.png)
 

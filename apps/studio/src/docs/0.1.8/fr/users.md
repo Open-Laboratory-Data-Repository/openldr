@@ -16,7 +16,7 @@ Effectuez cette tâche lorsqu'une personne a besoin de son propre accès. Vérif
 
 ### 1. Ouvrir Users
 
-Sélectionnez **Users** dans le menu principal.
+Sélectionnez **Utilisateurs** dans le menu principal.
 
 ![Sélectionnez Users dans le menu principal.](users-guide-open-users.png)
 
@@ -234,7 +234,7 @@ Vérifiez le nom d'utilisateur et sélectionnez **Forcer la déconnexion**.
 
 Effectuez cette tâche lorsqu'un agent IA ou un script doit lancer des commandes `openldr` sous son propre compte. Il agit avec la clé, sans qu'une personne se connecte. Cela exige Manage users. Créez d'abord le compte de l'IA avec **Créer un compte opérateur** plus haut. Laissez **Mot de passe** vide, et choisissez le rôle le plus restreint qui suffit au travail.
 
-1. Sélectionnez **Users** dans le menu principal.
+1. Sélectionnez **Utilisateurs** dans le menu principal.
 2. Recherchez le compte de l'IA par son nom d'utilisateur.
 3. Ouvrez les points de sa ligne et sélectionnez **Clés d'accès**.
 4. Ouvrez les points en haut à droite du panneau et sélectionnez **Nouvelle clé**.
@@ -253,7 +253,7 @@ La même clé sert aussi à une application d'IA qui parle à OpenLDR par MCP, �
 
 Effectuez cette tâche lorsque le travail de l'IA est terminé, ou lorsqu'une clé a pu fuiter.
 
-1. Sélectionnez **Users** dans le menu principal.
+1. Sélectionnez **Utilisateurs** dans le menu principal.
 2. Recherchez le compte par son nom d'utilisateur.
 3. Ouvrez les points de sa ligne et sélectionnez **Clés d'accès**.
 4. Trouvez la clé par son nom et ses premiers caractères.
@@ -266,7 +266,7 @@ Effectuez cette tâche lorsque le travail de l'IA est terminé, ou lorsqu'une cl
 
 Faites-le quand une personne ne doit voir les chiffres des tableaux de bord que pour son établissement, son district ou sa région. Il faut le droit de gérer les rôles.
 
-1. Sélectionnez **Users** dans le menu principal.
+1. Sélectionnez **Utilisateurs** dans le menu principal.
 2. Trouvez le compte, ouvrez les points de sa ligne et sélectionnez **Modifier**.
 3. Sélectionnez **Données** et choisissez **Limité**.
 4. Sélectionnez **Ajouter une région**, **Ajouter un district** ou **Ajouter un établissement**, puis choisissez un lieu. Recommencez pour chaque lieu.
@@ -276,7 +276,7 @@ Faites-le quand une personne ne doit voir les chiffres des tableaux de bord que 
 
 Les lieux viennent du registre des établissements : on les choisit, on ne les tape jamais. Un district est listé avec sa région, car deux régions peuvent avoir un district du même nom. Une limite liste au plus 300 lieux ; au-delà, choisissez leur district ou leur région. **Limité** sans aucun lieu ne montre aucun chiffre de tableau de bord.
 
-Un utilisateur limité perd ces droits, quel que soit son rôle : rapports, patients, requêtes, exports, workflows, connecteurs, audit, activité, corrections en attente, registre des établissements et synchronisation. Il ne peut ni créer ni modifier de tableau de bord, et un widget écrit en SQL affiche **Non disponible avec votre limite de données**. Il garde les formulaires. Sur un formulaire, la limite décide de l'établissement qu'il peut saisir et des saisies qu'il voit. Lisez [Formulaires](/docs/forms). La limite ne couvre pas la recherche de patients dans un formulaire. Pour les patients, il perd **View patient index** (`patients.view`), **View patient identifiers** (`patients.view_identifiers`) et **Manage patient index** (`patients.manage`). Il garde **Find a patient** (`patients.find`), c'est-à-dire trouver un patient, quand son rôle le lui donne. Une page de plugin, comme une page de laboratoire, peut alors trouver un patient dans ses propres établissements, par un identifiant exact, ou par son nom avec la date de naissance complète. Il ne peut pas parcourir la liste des patients. Lisez [Rôles](/docs/roles).
+Un utilisateur limité perd ces droits, quel que soit son rôle : rapports, patients, requêtes, exports, workflows, connecteurs, audit, activité, corrections en attente, registre des établissements et synchronisation. Il ne peut ni créer ni modifier de tableau de bord, et un widget écrit en SQL affiche **Non disponible avec votre limite de données**. Il garde les formulaires. Sur un formulaire, la limite décide de l'établissement qu'il peut saisir et des saisies qu'il voit. Lisez [Formulaires](/docs/forms). La limite ne couvre pas la recherche de patients dans un formulaire. Pour les patients, il perd **Voir l’index des patients** (`patients.view`), **Voir les identifiants des patients** (`patients.view_identifiers`) et **Gérer l’index des patients** (`patients.manage`). Il garde **Trouver un patient** (`patients.find`), c'est-à-dire trouver un patient, quand son rôle le lui donne. Une page de plugin, comme une page de laboratoire, peut alors trouver un patient dans ses propres établissements, par un identifiant exact, ou par son nom avec la date de naissance complète. Il ne peut pas parcourir la liste des patients. Lisez [Rôles](/docs/roles).
 
 ## Utiliser Users sur un téléphone
 

@@ -2,7 +2,7 @@
 
 Utilisez Marketplace pour examiner et installer des plugins, modèles de formulaire, rapports et packs de contenu. Les paquets viennent de registres, des listes de fichiers fournies par un éditeur.
 
-**View marketplace** permet de parcourir les paquets disponibles et installés. **Manage marketplace** permet d'installer, désactiver, retirer et gérer les registres.
+**Voir la place de marché** permet de parcourir les paquets disponibles et installés. **Gérer la place de marché** permet d'installer, désactiver, retirer et gérer les registres.
 
 Commencez par le registre approuvé par votre organisation. Une installation neuve inclut Default registry sur GitHub. Le serveur doit pouvoir le joindre pour lire les paquets.
 
@@ -14,7 +14,7 @@ Vérifiez sa source et son usage avant de le choisir. Installer un plugin lui ac
 
 ### 1. Ouvrir Marketplace
 
-Ouvrez **Settings**, puis **Marketplace**.
+Ouvrez **Paramètres**, puis **Marketplace**.
 
 ![Ouvrez Settings, puis Marketplace.](marketplace-guide-open.png)
 

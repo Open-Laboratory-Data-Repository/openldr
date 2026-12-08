@@ -2,7 +2,7 @@
 
 Use Diagnose quando um conector de anfitrião guardado não consegue ligar. Verifica as definições, o nome do servidor, a porta, a autenticação e a versão do servidor, por ordem.
 
-Precisa de **Manage connectors**. O diagnóstico parte do servidor OpenLDR com as credenciais guardadas. Abre uma ligação de teste sem importar dados.
+Precisa de **Gerir conectores**. O diagnóstico parte do servidor OpenLDR com as credenciais guardadas. Abre uma ligação de teste sem importar dados.
 
 Use a sua ligação guardada. As imagens mostram uma ligação Postgres real e isolada e uma instância SQL Server ausente de propósito. Um exemplo de falha não prova uma autenticação SQL Server válida.
 
@@ -12,13 +12,13 @@ Comece por uma ligação que já usa, ou pelo conector do armazém numa instala�
 
 ### 1. Abrir Connectors
 
-Abra **Settings** e depois **Connectors**.
+Abra **Settings** e depois **Conectores**.
 
 ![Abra Settings e depois Connectors.](connector-diagnose-guide-open.png)
 
 ### 2. Escolher Diagnose
 
-Abra os pontos da linha do conector de anfitrião e selecione **Diagnose**. As verificações começam quando o painel abre.
+Abra os pontos da linha do conector de anfitrião e selecione **Diagnosticar**. As verificações começam quando o painel abre.
 
 ![Escolha Diagnose na linha de um conector de anfitrião.](connector-diagnose-guide-diagnose.png)
 
@@ -30,13 +30,13 @@ Leia o estado e a mensagem de cada passo. Um aviso dá orientação sem parar as
 
 ### 4. Ler os resultados da ligação
 
-Verifique **Port**, **Login** e **Server version**. O exemplo Postgres local passa todas as verificações.
+Verifique **Porta**, **Início de sessão** e **Versão do servidor**. O exemplo Postgres local passa todas as verificações.
 
 ![Port, Login e Server version confirmam a ligação testada.](connector-diagnose-guide-login.png)
 
 ### 5. Repetir quando necessário
 
-Abra os pontos do painel de diagnóstico e selecione **Run again**. Usa as definições atualmente guardadas.
+Abra os pontos do painel de diagnóstico e selecione **Executar de novo**. Usa as definições atualmente guardadas.
 
 ![Run again repete as verificações com as definições guardadas.](connector-diagnose-guide-again.png)
 
@@ -48,13 +48,13 @@ Pergunte ao operador da base de dados se tem uma instância com nome, uma porta 
 
 ### 1. Adicionar um conector de anfitrião
 
-Feche o diagnóstico. Abra os pontos de Connectors e escolha **Add connector**. Introduza um nome útil e defina Category como **Host**.
+Feche o diagnóstico. Abra os pontos de Connectors e escolha **Adicionar conector**. Introduza um nome útil e defina Category como **Host**.
 
 ![Escolha Add connector para uma ligação SQL Server.](connector-diagnose-guide-add.png)
 
 ### 2. Escolher Microsoft SQL
 
-Defina **Database type** como **Microsoft SQL**.
+Defina **Tipo de base de dados** como **Microsoft SQL**.
 
 ![Escolha Microsoft SQL.](connector-diagnose-guide-sql-type.png)
 
@@ -66,19 +66,19 @@ Introduza **Host**. Um valor colado `SERVER\INSTANCE` divide-se entre Host e Ins
 
 ### 4. Introduzir a base de dados e a conta
 
-Preencha **Database**, **User** e **Password**. Para uma conta Windows, preencha Windows domain e use o nome de utilizador sem domínio. Deixe o domínio vazio para uma conta SQL.
+Preencha **Base de dados**, **Utilizador** e **Palavra-passe**. Para uma conta Windows, preencha Windows domain e use o nome de utilizador sem domínio. Deixe o domínio vazio para uma conta SQL.
 
 ![Introduza a base e a conta. Windows domain aplica-se apenas a contas Windows.](connector-diagnose-guide-login-fields.png)
 
 ### 5. Verificar a encriptação
 
-**Encrypt** começa ligado. Siga os requisitos de encriptação e certificado do operador do servidor. Trust server certificate aceita um certificado sem a validação habitual.
+**Encriptar** começa ligado. Siga os requisitos de encriptação e certificado do operador do servidor. Trust server certificate aceita um certificado sem a validação habitual.
 
 ![Encrypt começa ligado. Adapte a encriptação e o certificado ao servidor.](connector-diagnose-guide-encryption.png)
 
 ### 6. Guardar o conector
 
-Abra os pontos do painel e escolha **Save**.
+Abra os pontos do painel e escolha **Guardar**.
 
 ![Save guarda as definições antes do diagnóstico.](connector-diagnose-guide-save.png)
 
@@ -90,7 +90,7 @@ O diagnóstico para na primeira verificação com falha. Os passos seguintes fic
 
 ### 1. Diagnosticar a linha guardada
 
-Abra os pontos da linha e escolha **Diagnose**.
+Abra os pontos da linha e escolha **Diagnosticar**.
 
 ![Escolha Diagnose na instância com nome guardada.](connector-diagnose-guide-bad-diagnose.png)
 
@@ -108,7 +108,7 @@ Aqui Port, Login e Server version não foram tentados. Uma autenticação ignora
 
 ### 4. Corrigir as definições guardadas
 
-Feche o diagnóstico, abra os pontos da linha e escolha **Edit**. Verifique Host e Instance name. Se o operador fornecer uma porta TCP fixa, limpe Instance name e introduza essa porta. Guarde a alteração e volte a diagnosticar.
+Feche o diagnóstico, abra os pontos da linha e escolha **Editar**. Verifique Host e Instance name. Se o operador fornecer uma porta TCP fixa, limpe Instance name e introduza essa porta. Guarde a alteração e volte a diagnosticar.
 
 ![Verifique o servidor e a instância. Em alternativa, limpe Instance name e introduza a porta TCP fixa real.](connector-diagnose-guide-correction.png)
 

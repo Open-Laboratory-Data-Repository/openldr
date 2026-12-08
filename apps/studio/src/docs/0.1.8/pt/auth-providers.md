@@ -112,7 +112,7 @@ OIDC genérico mantém os papéis e controlos de acesso locais. A criação de c
 
 ### 1. Abrir Users
 
-Selecione **Users**. Leia o aviso sobre administração do fornecedor acima da tabela.
+Selecione **Utilizadores**. Leia o aviso sobre administração do fornecedor acima da tabela.
 
 ![OIDC genérico mantém os controlos locais sem administração das contas do fornecedor.](auth-providers-guide-users.png)
 
@@ -124,7 +124,7 @@ Confirme o nome de utilizador e a informação de identidade disponível antes d
 
 ### 3. Usar as ações locais da linha
 
-Abra os pontos da linha. **Edit role** altera os papéis OpenLDR. Disable bloqueia esta conta em OpenLDR. Não desativa a conta nem termina as sessões do fornecedor.
+Abra os pontos da linha. **Editar função** altera os papéis OpenLDR. Disable bloqueia esta conta em OpenLDR. Não desativa a conta nem termina as sessões do fornecedor.
 
 ![A linha oferece ações locais de papéis e acesso.](auth-providers-guide-local-actions.png)
 
@@ -142,7 +142,7 @@ Selecione o menu de utilizador no canto inferior esquerdo.
 
 ### 2. Escolher Sign out
 
-Selecione **Sign out**. Studio limpa a sua sessão e usa a saída do fornecedor quando disponível.
+Selecione **Terminar sessão**. Studio limpa a sua sessão e usa a saída do fornecedor quando disponível.
 
 ![Sign out limpa a sessão da aplicação e usa a saída do fornecedor quando disponível.](auth-providers-guide-sign-out.png)
 

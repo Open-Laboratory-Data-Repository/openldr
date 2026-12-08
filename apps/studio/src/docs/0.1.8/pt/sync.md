@@ -2,7 +2,7 @@
 
 Distributed sync liga uma instalação de laboratório a uma instalação central do OpenLDR. O laboratório envia os registos clínicos. O central fornece a configuração e a terminologia partilhadas para leitura no laboratório.
 
-Precisa de **View sync** para ler estados e eventos. **Manage sync** permite configurar, gerir sites e decidir sobre divergências. O central inscreve laboratórios em Settings, Sites. O laboratório configura a ligação em Settings, Distributed sync.
+Precisa de **Ver a sincronização** para ler estados e eventos. **Gerir a sincronização** permite configurar, gerir sites e decidir sobre divergências. O central inscreve laboratórios em Settings, Sites. O laboratório configura a ligação em Settings, Distributed sync.
 
 Para uma ligação real, obtenha o identificador do site, URL central, emissor OIDC, identificador do cliente e segredo único na inscrição central. Esta exige administração de clientes Keycloak. Mantenha os valores privados e use HTTPS.
 
@@ -32,7 +32,7 @@ Use os valores emitidos pelo administrador central. Os valores das capturas apon
 
 ### 1. Abrir Distributed sync
 
-No laboratório, abra **Settings** e depois **Distributed sync**.
+No laboratório, abra **Settings** e depois **Sincronização distribuída**.
 
 ![O laboratório configura a ligação em Settings, Distributed sync.](sync-guide-open.png)
 
@@ -44,13 +44,13 @@ Mantenha o separador **Settings**.
 
 ### 3. Verificar Enable sync
 
-Mantenha **Enable sync** desligado enquanto introduz os valores. Ative-o quando estiverem prontos. Desligado, mantém ambos os processos inativos.
+Mantenha **Ativar sincronização** desligado enquanto introduz os valores. Ative-o quando estiverem prontos. Desligado, mantém ambos os processos inativos.
 
 ![Enable sync controla a execução dos processos de envio e receção.](sync-guide-enabled.png)
 
 ### 4. Escolher Direction
 
-Use Push to central apenas para dados do laboratório, Pull from central apenas para configuração partilhada ou **Bidirectional** para ambos.
+Use Push to central apenas para dados do laboratório, Pull from central apenas para configuração partilhada ou **Bidirecional** para ambos.
 
 ![Escolha Push to central, Pull from central ou Bidirectional.](sync-guide-direction.png)
 
@@ -72,23 +72,23 @@ Continue no separador Sync Settings. Use as credenciais fornecidas pelo central 
 
 ### 1. Introduzir o emissor e o identificador do cliente
 
-Copie **OIDC issuer URL** e **Client ID** exatamente da inscrição central.
+Copie **URL do emissor OIDC** e **ID do cliente** exatamente da inscrição central.
 
 ![Use o emissor OIDC e o identificador do cliente fornecidos pelo central.](sync-guide-issuer.png)
 
 ### 2. Introduzir o segredo único
 
-Preencha **Client secret**. O campo está oculto e só permite escrita. A captura contém um valor fictício que não permite autenticar.
+Preencha **Segredo do cliente**. O campo está oculto e só permite escrita. A captura contém um valor fictício que não permite autenticar.
 
 ![Introduza o segredo único. Continua oculto. Este valor fictício é inutilizável.](sync-guide-secret.png)
 
 ### 3. Definir o intervalo
 
-Escolha **Sync interval (minutes)** entre 1 e 1440. A predefinição é 15.
+Escolha **Intervalo de sincronização (minutos)** entre 1 e 1440. A predefinição é 15.
 
 ![Escolha um intervalo de sincronização entre 1 e 1440 minutos.](sync-guide-interval.png)
 
-Por baixo, ative **Keep a live link to central** se este site tiver uma ligação estável. Os planos e as tarefas de utilizador do central chegam então em segundos, e não na sincronização seguinte. Para isso, o site mantém uma chamada aberta ao central. Cada alteração continua à espera da aprovação de um administrador do site. Desativado, as alterações chegam na sincronização seguinte. Definido pela linha de comandos com `openldr settings sync set liveLink true`, entra em vigor no próximo arranque do servidor.
+Por baixo, ative **Manter uma ligação direta ao central** se este site tiver uma ligação estável. Os planos e as tarefas de utilizador do central chegam então em segundos, e não na sincronização seguinte. Para isso, o site mantém uma chamada aberta ao central. Cada alteração continua à espera da aprovação de um administrador do site. Desativado, as alterações chegam na sincronização seguinte. Definido pela linha de comandos com `openldr settings sync set liveLink true`, entra em vigor no próximo arranque do servidor.
 
 ### 4. Abrir as ações do separador
 
@@ -98,7 +98,7 @@ Ative Enable sync quando estiver pronto e abra os pontos da barra de separadores
 
 ### 5. Guardar a configuração
 
-Selecione **Save**. As alterações iniciam, param ou reconfiguram os processos de imediato, sem reiniciar a API.
+Selecione **Guardar**. As alterações iniciam, param ou reconfiguram os processos de imediato, sem reiniciar a API.
 
 ![Save aplica a configuração sem reiniciar a API.](sync-guide-save.png)
 
@@ -112,13 +112,13 @@ Use Activity para determinar se a ligação guardada funciona.
 
 ### 1. Abrir Activity
 
-Selecione o separador **Activity**. Leia os estados de envio e receção, Pending push, Last checked e Last success.
+Selecione o separador **Atividade**. Leia os estados de envio e receção, Pending push, Last checked e Last success.
 
 ![Activity mostra o estado atual dos processos e os eventos.](sync-guide-activity.png)
 
 ### 2. Pedir um ciclo
 
-Abra os pontos do separador e escolha **Sync now** para pedir um ciclo imediato. Não executa um ciclo com a sincronização desligada.
+Abra os pontos do separador e escolha **Sincronizar agora** para pedir um ciclo imediato. Não executa um ciclo com a sincronização desligada.
 
 ![Sync now pede um ciclo imediato.](sync-guide-now.png)
 
@@ -130,7 +130,7 @@ Leia o evento, a direção, o número de registos e o detalhe. Este exemplo regi
 
 ### 4. Abrir o evento
 
-Selecione a linha para abrir o painel **Sync event**.
+Selecione a linha para abrir o painel **Evento de sincronização**.
 
 ![Abra um evento para ler o erro completo e os metadados.](sync-guide-detail.png)
 
@@ -262,7 +262,7 @@ Uma instalação feita antes da página Rede pode mostrar a lista como definida 
 Para um teste, o central e o laboratório podem ser duas instalações num só computador. Dentro do servidor do laboratório, `localhost` é o próprio laboratório, por isso o central não está lá. Use `host.docker.internal`, um nome deste computador. O certificado que o instalador cria para o central contém-no. Se o central usar um certificado seu, use antes um nome que esse certificado contenha e que o servidor do laboratório consiga contactar:
 
 - No central, inscreva o site com o URL do central `https://host.docker.internal:<porta HTTPS do central>`.
-- No laboratório, introduza esse URL do central. Em **OIDC issuer URL**, use o da inscrição com `localhost` trocado por `host.docker.internal`.
+- No laboratório, introduza esse URL do central. Em **URL do emissor OIDC**, use o da inscrição com `localhost` trocado por `host.docker.internal`.
 - Confie no certificado do central no laboratório, como diz a secção acima.
 
 Uma instalação feita antes de este nome existir pode não o conhecer no Linux, e a sincronização mostra então **fetch failed**. Execute de novo o instalador na pasta dessa instalação: ele atualiza o `docker-compose.yml` dessa instalação.
