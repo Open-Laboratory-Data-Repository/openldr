@@ -68,7 +68,7 @@ Ouvrez **Paramètres**, puis **Marketplace**.
 
 ### 2. Choisir Installed
 
-Utilisez l'onglet **Installed**.
+Utilisez l'onglet **Installés**.
 
 ![Choisir Installed pour trouver le plugin.](plugin-sites-guide-installed.png)
 

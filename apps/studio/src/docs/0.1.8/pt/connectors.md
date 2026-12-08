@@ -22,7 +22,7 @@ Selecione o menu da sua conta no fundo da barra lateral principal.
 
 ### 2. Abrir Settings
 
-Escolha **Settings** no menu da conta.
+Escolha **Definições** no menu da conta.
 
 ![Escolher Settings no menu de utilizador.](connectors-guide-settings-menu.png)
 
@@ -106,7 +106,7 @@ Faça um teste após criar o conector ou alterar as credenciais.
 
 ### 1. Escolher Test
 
-Abra os pontos da linha e escolha **Test**.
+Abra os pontos da linha e escolha **Testar**.
 
 ![Test connection verifica as credenciais guardadas.](connectors-guide-test.png)
 
@@ -154,7 +154,7 @@ Pesquise pelo nome, tipo ou endereço permitido aos plugins.
 
 ### 2. Desligar Enabled
 
-Desligue **Enabled** na linha correta. As consultas e workflows que dependem dele podem falhar enquanto estiver desativado.
+Desligue **Ativado** na linha correta. As consultas e workflows que dependem dele podem falhar enquanto estiver desativado.
 
 ![Enabled pode impedir temporariamente o uso do conector.](connectors-guide-toggle.png)
 

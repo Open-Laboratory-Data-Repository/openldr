@@ -338,7 +338,7 @@ Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim p
 ![O editor de widgets. 1 Título. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Título.** Aparece no cartão do widget.
-2. **Data.** O que contar: **Test Orders**, **Results**, **Relatórios**, **Amostras**, **Patients** ou **Unidades**.
+2. **Data.** O que contar: **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Facilities**.
 3. **Summarize.** A medida. **Count** por predefinição. **Adicionar medida** junta outra, como **Distinct Patients** ou **Avg Value**. **Fórmula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
 4. **Group by.** Divide a medida por um campo. Um campo de data pede também um **Granularidade**: dia, semana, mês, trimestre ou ano.
 5. **Construtor** ou **SQL.** Passar para SQL mostra a consulta que o Builder escreveu. Só a pode editar com **SQL bruto no painel** ativada.

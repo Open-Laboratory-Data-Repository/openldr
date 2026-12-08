@@ -14,7 +14,7 @@ Use esta tarefa para verificar as ações permitidas por uma função existente.
 
 ### 1. Abrir Settings e Roles
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Funções**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e selecione **Funções**.
 
 ![Abra o menu de utilizador no canto inferior esquerdo.](roles-guide-open-user-menu.png)
 
@@ -140,7 +140,7 @@ Abra os pontos do painel e selecione **Guardar**.
 
 Faça isto depois de instalar um plugin que acrescenta as suas próprias permissões. Elas aparecem num grupo com o nome do plugin.
 
-1. Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Funções**.
+1. Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e selecione **Funções**.
 2. Encontre a função, abra os pontos da sua linha e selecione **Editar**.
 3. Desloque o painel até ao grupo com o nome do plugin.
 4. Ative cada permissão do plugin de que a função precisa. Leia a descrição junto de cada interruptor.
@@ -204,7 +204,7 @@ Criar uma função não a atribui a ninguém. As atribuições são geridas em U
 
 As permissões de um plugin ficam nas funções que as têm quando o plugin é desativado ou removido. O seu grupo sai da página Roles, e as permissões deixam de abrir o que quer que seja. Guardar a função mantém-nas. Quando o plugin volta a ser instalado, o seu grupo regressa com os mesmos interruptores ativos. Para retirar uma permissão, desative-a enquanto o plugin está instalado. `openldr roles doctor` lista como mantidas as permissões que um plugin removido deixou.
 
-**Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, está no grupo **Patients**. Permite a uma página de plugin encontrar um paciente nas unidades da própria pessoa, por um identificador exato, ou pelo nome com a data de nascimento completa. Não abre o índice de pacientes. Uma pessoa cujos dados estão limitados a alguns locais mantém-na, e perde **Ver o índice de pacientes** (`patients.view`). Entre as funções do sistema, só Administrator a tem.
+**Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, está no grupo **Pacientes**. Permite a uma página de plugin encontrar um paciente nas unidades da própria pessoa, por um identificador exato, ou pelo nome com a data de nascimento completa. Não abre o índice de pacientes. Uma pessoa cujos dados estão limitados a alguns locais mantém-na, e perde **Ver o índice de pacientes** (`patients.view`). Entre as funções do sistema, só Administrator a tem.
 
 ## Resolução de problemas
 

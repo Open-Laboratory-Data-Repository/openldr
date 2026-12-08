@@ -14,7 +14,7 @@ Use esta tarefa ao comunicar um problema ou decidir se agenda uma atualização.
 
 ### 1. Abrir Settings e General
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **Geral**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e depois **Geral**.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](settings-guide-user-menu.png)
 

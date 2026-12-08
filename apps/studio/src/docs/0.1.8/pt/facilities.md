@@ -4,7 +4,7 @@ Dê nomes, códigos e localizações consistentes às unidades dos seus dados. A
 
 **Esta configuração é opcional.** O OpenLDR pode receber e processar dados antes de configurar Facilities. Recomendamos completar a configuração durante a utilização do sistema para identificar as unidades nos relatórios.
 
-**Registo** contém as unidades adicionadas ou importadas. **Observed** contém os códigos recebidos e mostra a unidade correspondente. Adicionar uma unidade e ligar um código recebido são tarefas distintas.
+**Registo** contém as unidades adicionadas ou importadas. **Observadas** contém os códigos recebidos e mostra a unidade correspondente. Adicionar uma unidade e ligar um código recebido são tarefas distintas.
 
 Um **registo** é uma lista mantida por uma organização, como um diretório nacional ou a lista da sua organização. **System** seleciona esse registo. O URI e o **Facility code** identificam a unidade em conjunto.
 
@@ -48,7 +48,7 @@ Em **URI canónico**, use o identificador fornecido pela organização responsá
 
 ### 5. Introduzir o nome
 
-Em **Display name**, introduza o nome que as pessoas devem escolher. O exemplo usa `Example facility register`.
+Em **Nome de exibição**, introduza o nome que as pessoas devem escolher. O exemplo usa `Example facility register`.
 
 ![Captura do Studio: Introduzir o nome](facilities-guide-register-name.png)
 
@@ -60,7 +60,7 @@ Em **Código**, introduza um identificador curto para o registo. O exemplo usa `
 
 ### 7. Registar a origem
 
-Abra o menu deste painel e selecione **Register**.
+Abra o menu deste painel e selecione **Registar**.
 
 ![Captura do Studio: Registar a origem](facilities-guide-register-actions.png)
 
@@ -404,7 +404,7 @@ A correspondência exata liga um código recebido à unidade com o mesmo código
 
 ### 1. Abrir Observed
 
-Selecione **Observed** ao lado de Registry.
+Selecione **Observadas** ao lado de Registry.
 
 ![Captura do Studio: Abrir Observed](facilities-guide-observed-tab.png)
 
@@ -502,7 +502,7 @@ Selecione **Registo** no topo para consultar a lista de unidades.
 
 ### 2. Escolher Observed
 
-Selecione **Observed** para consultar os códigos recebidos.
+Selecione **Observadas** para consultar os códigos recebidos.
 
 ![Captura do Studio: Escolher Observed](facilities-guide-phone-observed.png)
 

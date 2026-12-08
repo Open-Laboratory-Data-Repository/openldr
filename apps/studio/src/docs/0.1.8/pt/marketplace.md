@@ -14,7 +14,7 @@ Verifique a origem e a finalidade antes de escolher um pacote. Instalar um plugi
 
 ### 1. Abrir Marketplace
 
-Abra **Settings** e depois **Marketplace**.
+Abra **Definições** e depois **Marketplace**.
 
 ![Abra Settings e depois Marketplace.](marketplace-guide-open.png)
 

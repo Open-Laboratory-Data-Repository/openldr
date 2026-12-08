@@ -146,7 +146,7 @@ Dans Danger Zone, sélectionnez les points près de **Réinitialiser les tableau
 
 ### 2. Choisir Reset
 
-Sélectionnez **Reset**.
+Sélectionnez **Réinitialiser**.
 
 ![Choisir Reset.](settings-guide-reset-dashboards-menu.png)
 
@@ -164,7 +164,7 @@ Saisissez `reset dashboards` exactement comme indiqué.
 
 ### 5. Confirmer Reset
 
-Sélectionnez **Reset** pour exécuter l'opération. Attendez sa fin.
+Sélectionnez **Réinitialiser** pour exécuter l'opération. Attendez sa fin.
 
 ![Confirmer Reset seulement pour l'opération voulue.](settings-guide-reset-dashboards-confirm.png)
 
@@ -184,7 +184,7 @@ Dans Danger Zone, sélectionnez les points près de **Vider le journal d'audit**
 
 ### 2. Choisir Clear
 
-Sélectionnez **Clear**.
+Sélectionnez **Vider**.
 
 ![Choisir Clear.](settings-guide-clear-audit-menu.png)
 
@@ -202,7 +202,7 @@ Saisissez `clear audit` exactement comme indiqué.
 
 ### 5. Confirmer Clear
 
-Sélectionnez **Clear** pour exécuter l'opération. Attendez sa fin.
+Sélectionnez **Vider** pour exécuter l'opération. Attendez sa fin.
 
 ![Confirmer Clear seulement pour l'opération voulue.](settings-guide-clear-audit-confirm.png)
 

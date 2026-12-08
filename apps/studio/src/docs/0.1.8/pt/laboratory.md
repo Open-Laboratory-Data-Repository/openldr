@@ -12,7 +12,7 @@ Faça esta tarefa após a instalação ou quando os dados do laboratório emisso
 
 ### 1. Abrir Settings e Laboratory
 
-Abra o menu do utilizador no canto inferior esquerdo, escolha **Settings** e depois **Laboratório**.
+Abra o menu do utilizador no canto inferior esquerdo, escolha **Definições** e depois **Laboratório**.
 
 ![Abra o menu do utilizador no canto inferior esquerdo.](laboratory-guide-user-menu.png)
 
@@ -28,7 +28,7 @@ Introduza o nome do laboratório emissor em **Nome do laboratório**. O exemplo 
 
 ### 3. Introduzir a morada
 
-Introduza em **Address** a morada a imprimir no cabeçalho. Pode ocupar várias linhas.
+Introduza em **Morada** a morada a imprimir no cabeçalho. Pode ocupar várias linhas.
 
 ![Introduza a morada que os modelos de relatório devem imprimir.](laboratory-guide-address.png)
 

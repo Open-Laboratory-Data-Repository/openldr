@@ -14,7 +14,7 @@ Utilisez une requête en lecture seule qui renvoie les colonnes nécessaires au 
 
 ### 1. Créer un workflow
 
-Ouvrez Workflows, puis Workflow actions et choisissez **New**.
+Ouvrez Workflows, puis Workflow actions et choisissez **Nouveau**.
 
 ![New ouvre un workflow vide.](report-pipeline-guide-build-new.png)
 
@@ -78,7 +78,7 @@ Sélectionnez **Enregistrer**.
 
 ### 5. Armer le workflow
 
-Sélectionnez **Run**.
+Sélectionnez **Exécuter**.
 
 ![Run arme le déclencheur manuel.](report-pipeline-guide-build-run.png)
 

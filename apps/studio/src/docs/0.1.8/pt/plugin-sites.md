@@ -62,13 +62,13 @@ Estes interruptores aplicam-se a todo o laboratório. Cada alteração guarda im
 
 ### 1. Abrir Marketplace
 
-Abra **Settings** e depois **Marketplace**.
+Abra **Definições** e depois **Marketplace**.
 
 ![Abrir Settings e depois Marketplace.](plugin-sites-guide-marketplace.png)
 
 ### 2. Escolher Installed
 
-Use o separador **Installed**.
+Use o separador **Instalados**.
 
 ![Escolher Installed para encontrar o plugin.](plugin-sites-guide-installed.png)
 

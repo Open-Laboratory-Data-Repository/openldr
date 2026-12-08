@@ -225,7 +225,7 @@ Verifique cada coluna sugerida. Name é obrigatório. Corrija um campo pelo sele
 
 ### 5. Continuar para Values
 
-Abra os pontos do painel de importação e selecione **Next**.
+Abra os pontos do painel de importação e selecione **Seguinte**.
 
 ![Next está nos pontos do painel de importação.](test-catalog-guide-import-next-actions.png)
 
@@ -255,7 +255,7 @@ Ao adicionar uma categoria, verifique ou altere o código gerado. Este exemplo a
 
 ### 4. Continuar para Review
 
-Abra os pontos do painel e selecione **Next**.
+Abra os pontos do painel e selecione **Seguinte**.
 
 ![Next calcula as contagens de revisão com as suas decisões de valores.](test-catalog-guide-import-values-next.png)
 
@@ -487,7 +487,7 @@ Faça esta tarefa depois de chegarem os dados laboratoriais habituais. Se Observ
 
 ### 1. Abrir Observed
 
-Selecione **Observed** no topo. Tests lista os códigos recebidos com pedidos.
+Selecione **Observados** no topo. Tests lista os códigos recebidos com pedidos.
 
 ![Observed lista códigos de testes e resultados recebidos das origens.](test-catalog-guide-observed-tab.png)
 

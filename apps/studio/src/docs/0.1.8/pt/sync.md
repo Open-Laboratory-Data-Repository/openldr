@@ -14,7 +14,7 @@ O administrador central tem de inscrever o laboratório antes de o operador conf
 
 ### 1. Abrir Sites no central
 
-Abra **Settings** e depois **Sites**.
+Abra **Definições** e depois **Sites**.
 
 ![O central gere os laboratórios inscritos em Settings, Sites.](sync-guide-sites.png)
 
@@ -32,13 +32,13 @@ Use os valores emitidos pelo administrador central. Os valores das capturas apon
 
 ### 1. Abrir Distributed sync
 
-No laboratório, abra **Settings** e depois **Sincronização distribuída**.
+No laboratório, abra **Definições** e depois **Sincronização distribuída**.
 
 ![O laboratório configura a ligação em Settings, Distributed sync.](sync-guide-open.png)
 
 ### 2. Escolher Settings
 
-Mantenha o separador **Settings**.
+Mantenha o separador **Configurações**.
 
 ![Mantenha Settings para configurar o laboratório.](sync-guide-settings.png)
 

@@ -14,7 +14,7 @@ Use esta tarefa quando uma equipa precisar de uma barra lateral mais curta e de 
 
 ### 1. Abrir Settings e Layouts
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Disposições**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e selecione **Disposições**.
 
 ![Abra o menu de utilizador no canto inferior esquerdo.](layouts-guide-user-menu.png)
 

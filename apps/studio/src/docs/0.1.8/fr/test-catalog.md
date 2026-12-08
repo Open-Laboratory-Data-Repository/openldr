@@ -225,7 +225,7 @@ Vérifiez chaque colonne suggérée. Name est obligatoire. Corrigez un champ ave
 
 ### 5. Continuer vers Values
 
-Ouvrez les points du panneau d'importation et sélectionnez **Next**.
+Ouvrez les points du panneau d'importation et sélectionnez **Suivant**.
 
 ![Next se trouve dans les points du panneau d'importation.](test-catalog-guide-import-next-actions.png)
 
@@ -255,7 +255,7 @@ Lors d'un ajout, vérifiez ou changez le code généré. Cet exemple ajoute une 
 
 ### 4. Continuer vers Review
 
-Ouvrez les points du panneau et sélectionnez **Next**.
+Ouvrez les points du panneau et sélectionnez **Suivant**.
 
 ![Next calcule les nombres à examiner avec vos décisions de valeurs.](test-catalog-guide-import-values-next.png)
 

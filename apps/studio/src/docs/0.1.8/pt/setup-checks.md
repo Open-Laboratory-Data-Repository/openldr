@@ -12,7 +12,7 @@ Faça estas verificações antes de disponibilizar a instalação ao pessoal. Ex
 
 ### 1. Abrir Settings e Setup checks
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **Verificações de instalação**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e depois **Verificações de instalação**.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](setup-checks-guide-user-menu.png)
 

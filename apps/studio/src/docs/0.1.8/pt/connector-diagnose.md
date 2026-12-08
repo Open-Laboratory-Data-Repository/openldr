@@ -12,7 +12,7 @@ Comece por uma ligação que já usa, ou pelo conector do armazém numa instala�
 
 ### 1. Abrir Connectors
 
-Abra **Settings** e depois **Conectores**.
+Abra **Definições** e depois **Conectores**.
 
 ![Abra Settings e depois Connectors.](connector-diagnose-guide-open.png)
 

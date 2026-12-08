@@ -36,7 +36,7 @@ Lisez le nom, le sexe, l'âge, les identifiants affichés et le nombre de demand
 
 ### 4. Ouvrir le patient
 
-Sélectionnez la ligne. **Identité** dans le panneau Patient montre les détails source. Les points de la ligne proposent aussi **View**.
+Sélectionnez la ligne. **Identité** dans le panneau Patient montre les détails source. Les points de la ligne proposent aussi **Voir**.
 
 ![Sélectionnez la ligne du patient pour ouvrir ses détails en lecture seule.](patients-guide-open-row.png)
 
@@ -142,7 +142,7 @@ Effectuez cette tâche si la source a désactivé une fiche ou signalé son remp
 
 ### 1. Ouvrir Filter
 
-Sélectionnez **Filter** au-dessus de la liste.
+Sélectionnez **Filtrer** au-dessus de la liste.
 
 ![Utilisez Filter pour inclure les fiches marquées Merged par la source.](patients-guide-filter-open.png)
 
@@ -154,7 +154,7 @@ Sélectionnez **Ajouter un filtre**.
 
 ### 3. Vérifier la règle Status
 
-Utilisez la colonne **Status** et gardez **Égal à**.
+Utilisez la colonne **Statut** et gardez **Égal à**.
 
 ![Choisissez Status et gardez l'opérateur Equals.](patients-guide-filter-status.png)
 
@@ -280,7 +280,7 @@ Annulez ainsi une décision Not duplicates pour renvoyer le groupe à l'examen.
 
 ### 1. Choisir Not duplicates
 
-Dans Duplicates, ouvrez **Status** et choisissez **Pas des doublons**.
+Dans Duplicates, ouvrez **Statut** et choisissez **Pas des doublons**.
 
 ![Utilisez Status pour trouver les groupes marqués comme non doublons.](patients-guide-duplicate-status.png)
 
@@ -302,7 +302,7 @@ Ouvrez les points du groupe et sélectionnez **Afficher à nouveau**.
 
 ### 4. Revenir à Open
 
-Utilisez **Status** pour choisir **Open**.
+Utilisez **Statut** pour choisir **Ouverts**.
 
 ![Choisissez Open pour revenir aux groupes non résolus.](patients-guide-duplicate-status-open.png)
 

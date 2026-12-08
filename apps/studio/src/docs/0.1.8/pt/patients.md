@@ -16,7 +16,7 @@ Verifique assim quem uma ficha da origem descreve e os seus pedidos laboratoriai
 
 ### 1. Abrir Patients
 
-Selecione **Patients** no menu principal e use o separador **Patients**.
+Selecione **Pacientes** no menu principal e use o separador **Pacientes**.
 
 ![Patients está no menu principal à esquerda.](patients-guide-open-page.png)
 
@@ -84,7 +84,7 @@ Abra os pontos da linha certa e selecione **Editar**. Verifique o URI antes de a
 
 ### 3. Introduzir o nome
 
-Em **Label**, introduza um nome legível. O exemplo fictício usa `Example ID`. Deixe vazio para usar o nome fornecido pela origem.
+Em **Etiqueta**, introduza um nome legível. O exemplo fictício usa `Example ID`. Deixe vazio para usar o nome fornecido pela origem.
 
 ![Dê um nome reconhecível ao sistema. O exemplo usa Example ID.](patients-guide-identifier-label.png)
 
@@ -122,7 +122,7 @@ Pesquise pelo valor do identificador, não pelo nome do sistema. Pode aparecer m
 
 ### 1. Voltar a Patients e pesquisar
 
-Selecione **Patients** e introduza o valor do identificador. O exemplo pesquisa `DOCS-001`.
+Selecione **Pacientes** e introduza o valor do identificador. O exemplo pesquisa `DOCS-001`.
 
 ![Patients lista fichas recebidas dos sistemas de origem.](patients-guide-patients-tab.png)
 
@@ -142,7 +142,7 @@ Faça esta tarefa quando a origem desativou uma ficha ou comunicou uma substitui
 
 ### 1. Abrir Filter
 
-Selecione **Filter** acima da lista de pacientes.
+Selecione **Filtrar** acima da lista de pacientes.
 
 ![Use Filter para incluir fichas marcadas Merged pela origem.](patients-guide-filter-open.png)
 
@@ -302,7 +302,7 @@ Abra os pontos do grupo e selecione **Mostrar de novo**.
 
 ### 4. Voltar a Open
 
-Use **Status** para escolher **Open**.
+Use **Status** para escolher **Abertos**.
 
 ![Escolha Open para voltar aos grupos de duplicados por resolver.](patients-guide-duplicate-status-open.png)
 

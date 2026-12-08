@@ -60,7 +60,7 @@ Dans **Code**, saisissez un identifiant court pour le registre. L'exemple utilis
 
 ### 7. Enregistrer la source
 
-Ouvrez le menu de ce panneau et sélectionnez **Register**.
+Ouvrez le menu de ce panneau et sélectionnez **Enregistrer**.
 
 ![Capture de Studio : Enregistrer la source](facilities-guide-register-actions.png)
 

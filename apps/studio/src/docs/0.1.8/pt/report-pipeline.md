@@ -14,7 +14,7 @@ Use uma consulta só de leitura que devolva as colunas necessárias ao livro. Es
 
 ### 1. Criar um workflow
 
-Abra Workflows, depois Workflow actions e escolha **New**.
+Abra Workflows, depois Workflow actions e escolha **Novo**.
 
 ![New abre um workflow vazio.](report-pipeline-guide-build-new.png)
 
@@ -78,7 +78,7 @@ Selecione **Guardar**.
 
 ### 5. Preparar o workflow
 
-Selecione **Run**.
+Selecione **Executar**.
 
 ![Run prepara o acionador manual.](report-pipeline-guide-build-run.png)
 

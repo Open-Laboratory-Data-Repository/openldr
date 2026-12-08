@@ -83,7 +83,7 @@ Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de e
 
 ## Encontrar os registos de ensaio guardados
 
-1. Abra **Patients** no menu principal.
+1. Abra **Pacientes** no menu principal.
 2. Escreva `Docs Example` em **Pesquisar nome ou identificador**.
 3. Selecione o paciente e consulte **Identificadores** e **Pedidos** na ficha.
 4. Abra **Painel** no menu principal.

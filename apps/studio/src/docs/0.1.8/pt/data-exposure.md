@@ -14,7 +14,7 @@ Use esta tarefa quando uma coluna adicional deixar de ser proposta no construtor
 
 ### 1. Abrir Settings e Data Exposure
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Exposição de dados**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e selecione **Exposição de dados**.
 
 ![Abra o menu de utilizador no canto inferior esquerdo.](data-exposure-guide-user-menu.png)
 

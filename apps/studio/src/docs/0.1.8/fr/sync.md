@@ -72,7 +72,7 @@ Continuez dans l'onglet Sync Settings. Utilisez les identifiants fournis pour ce
 
 ### 1. Saisir l'émetteur et l'identifiant client
 
-Copiez exactement **URL de l'émetteur OIDC** et **Client ID** depuis l'inscription centrale.
+Copiez exactement **URL de l'émetteur OIDC** et **Identifiant client** depuis l'inscription centrale.
 
 ![Utilisez l'émetteur OIDC et l'identifiant client fournis par le central.](sync-guide-issuer.png)
 

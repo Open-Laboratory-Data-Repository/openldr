@@ -172,13 +172,13 @@ Vérifiez les workflows, requêtes et rapports dépendants avant toute suppressi
 
 ### 1. Choisir Remove
 
-Ouvrez les points de la ligne et choisissez **Remove**.
+Ouvrez les points de la ligne et choisissez **Supprimer**.
 
 ![Remove supprime le connecteur et ses identifiants enregistrés.](connectors-guide-remove.png)
 
 ### 2. Vérifier la confirmation
 
-Vérifiez le nom. Choisissez **Remove** pour supprimer ou **Annuler** pour conserver. La capture conserve l'exemple pour les tâches suivantes.
+Vérifiez le nom. Choisissez **Supprimer** pour supprimer ou **Annuler** pour conserver. La capture conserve l'exemple pour les tâches suivantes.
 
 ![Vérifier le nom du connecteur avant de confirmer la suppression.](connectors-guide-remove-confirm.png)
 

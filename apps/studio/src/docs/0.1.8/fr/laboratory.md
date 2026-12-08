@@ -72,7 +72,7 @@ Effectuez cette tâche lorsque le logo actuel ne doit plus apparaître dans les 
 
 ### 1. Effacer le logo du brouillon
 
-Sélectionnez **Clear** à côté de Logo. Seul le brouillon change.
+Sélectionnez **Effacer** à côté de Logo. Seul le brouillon change.
 
 ![Clear retire le logo actuel du brouillon.](laboratory-guide-clear-logo.png)
 
