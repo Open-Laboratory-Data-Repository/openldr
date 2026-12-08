@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "f7a26359c",
+          "type": "fix",
+          "scope": "reports",
+          "title": "Lock the status read, and lock report add and category remove on the category"
+        },
+        {
+          "hash": "c0b5ebcac",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Add, publish and categorise library reports, and copy designs, from the CLI"
+        },
+        {
           "hash": "ddbe11584",
           "type": "fix",
           "scope": "server",
