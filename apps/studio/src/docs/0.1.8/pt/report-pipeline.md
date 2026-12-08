@@ -366,7 +366,7 @@ Também pode abrir os conjuntos em Conjuntos de dados de [Consultas](/docs/query
 
 Agende o workflow do livro para depois da hora prevista de conclusão da atualização. Reserve tempo para a consulta de origem. Um simples intervalo não garante que um primeiro workflow invulgarmente lento terminou. Verifique a hora de atualização do conjunto e Histórico.
 
-Executar manual também usa o conjunto atualmente guardado. Não reconstrói automaticamente o primeiro workflow. Execute novamente o primeiro quando precisa de dados recentes.
+A execução manual também usa o conjunto atualmente guardado. Não reconstrói automaticamente o primeiro workflow. Execute novamente o primeiro quando precisa de dados recentes.
 
 ## Resolução de problemas
 

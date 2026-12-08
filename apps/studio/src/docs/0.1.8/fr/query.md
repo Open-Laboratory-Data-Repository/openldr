@@ -523,13 +523,13 @@ Une requête qui ne respecte pas l'une de ces règles est refusée avant d'attei
 
 ## Choisir les types de paramètres
 
-Text accepte une valeur lue avec `{{ param.variableId }}`. Select demande une valeur issue d'SQL des options. Sa première colonne fournit les choix. Date range fournit `{{ param.from }}` et `{{ param.to }}`.
+`text` accepte une valeur lue avec `{{ param.variableId }}`. `select` demande une valeur issue du SQL des options. Sa première colonne fournit les choix. `daterange` fournit `{{ param.from }}` et `{{ param.to }}`.
 
 Choisissez un ID de variable unique et non vide par paramètre. Les points de sa ligne permettent de le monter, descendre ou supprimer. Supprimer un paramètre encore référencé dans le SQL provoque une erreur de paramètre non lié.
 
 Une valeur facultative vide devient une chaîne vide. Le SQL doit la traiter explicitement si elle signifie aucun filtre. Requis ne crée pas de valeur par défaut. Un rapport utilise les paramètres du modèle. Faites correspondre leur clé à la définition de requête.
 
-Une requête enregistrée avec un paramètre Date range, comme `period`, peut aussi être exécutée dans Rapports. Ajoutez un paramètre de modèle Date range dans Concepteur de rapports. Rapports transmet les dates choisies à la requête. Les requêtes existantes avec des paramètres Text nommés `from` et `to` restent compatibles.
+Une requête enregistrée avec un paramètre `daterange`, comme `period`, peut aussi être exécutée dans Rapports. Ajoutez un paramètre de modèle Plage de dates dans Concepteur de rapports. Rapports transmet les dates choisies à la requête. Les requêtes existantes avec des paramètres `text` nommés `from` et `to` restent compatibles.
 
 ## Supprimer ou regrouper les définitions
 

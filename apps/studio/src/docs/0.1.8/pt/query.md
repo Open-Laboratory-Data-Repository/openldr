@@ -523,13 +523,13 @@ Uma consulta que não cumpra uma destas regras é recusada antes de chegar à ba
 
 ## Escolher os tipos de parâmetros
 
-Text aceita um valor lido com `{{ param.variableId }}`. Select pede um valor de SQL das opções. A primeira coluna devolvida fornece as escolhas. Date range fornece `{{ param.from }}` e `{{ param.to }}`.
+`text` aceita um valor lido com `{{ param.variableId }}`. `select` pede um valor do SQL das opções. A primeira coluna devolvida fornece as escolhas. `daterange` fornece `{{ param.from }}` e `{{ param.to }}`.
 
 Escolha um ID da variável único e não vazio por parâmetro. Os pontos da linha permitem subi-lo, descê-lo ou removê-lo. Remover um parâmetro ainda referido pelo SQL causa um erro de parâmetro não associado.
 
 Um valor opcional vazio torna-se uma cadeia vazia. O SQL tem de a tratar explicitamente quando significa ausência de filtro. Obrigatório não cria uma predefinição. Um relatório usa parâmetros do modelo. Faça corresponder a chave à definição da consulta.
 
-Uma consulta guardada com um parâmetro Date range, como `period`, também pode ser executada em Relatórios. Acrescente um parâmetro de modelo Date range em Designer de relatórios. Relatórios fornece as datas escolhidas à consulta. As consultas existentes com parâmetros Text chamados `from` e `to` continuam compatíveis.
+Uma consulta guardada com um parâmetro `daterange`, como `period`, também pode ser executada em Relatórios. Acrescente um parâmetro de modelo Intervalo de datas em Designer de relatórios. Relatórios fornece as datas escolhidas à consulta. As consultas existentes com parâmetros `text` chamados `from` e `to` continuam compatíveis.
 
 ## Remover ou reagrupar definições
 

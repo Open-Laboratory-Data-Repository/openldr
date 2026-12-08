@@ -366,7 +366,7 @@ Vous pouvez aussi ouvrir les jeux sous Jeux de données dans [Requêtes](/docs/q
 
 Planifiez le classeur après l'heure prévue de fin d'actualisation. Prévoyez le temps de la requête source. Un simple décalage ne garantit pas qu'un premier workflow particulièrement lent est terminé. Vérifiez l'heure de mise à jour du jeu et Historique.
 
-Exécuter manuel utilise aussi le jeu actuellement enregistré. Il ne reconstruit pas automatiquement le premier workflow. Relancez celui-ci quand des données fraîches sont nécessaires.
+L’exécution manuelle utilise aussi le jeu actuellement enregistré. Il ne reconstruit pas automatiquement le premier workflow. Relancez celui-ci quand des données fraîches sont nécessaires.
 
 ## Résolution de problèmes
 
