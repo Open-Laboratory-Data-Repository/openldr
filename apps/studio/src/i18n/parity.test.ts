@@ -97,6 +97,17 @@ describe('system role names', () => {
     const names = (en.users as { roleNames: Record<string, string> }).roleNames;
     expect(SYSTEM_ROLES.filter((r) => names[r.slug] !== r.name).map((r) => r.slug)).toEqual([]);
   });
+
+  it('every system role has a description in en, fr and pt, and the English one is the seeded text', () => {
+    const missing: string[] = [];
+    for (const [lang, res] of [['en', en], ['fr', fr], ['pt', pt]] as const) {
+      const d = (res.users as { roleDescriptions: Record<string, unknown> }).roleDescriptions;
+      for (const r of SYSTEM_ROLES) if (typeof d[r.slug] !== 'string' || (d[r.slug] as string).trim() === '') missing.push(`${lang} ${r.slug}`);
+    }
+    expect(missing).toEqual([]);
+    const enD = (en.users as { roleDescriptions: Record<string, string> }).roleDescriptions;
+    expect(SYSTEM_ROLES.filter((r) => enD[r.slug] !== r.description).map((r) => r.slug)).toEqual([]);
+  });
 });
 
 // Forms row action: French and Portuguese readers saw the English View/Run.
