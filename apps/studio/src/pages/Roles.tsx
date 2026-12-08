@@ -19,7 +19,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { listRoles, deleteRole, type RoleRecord } from '@/api';
 import { RoleSheet } from '@/roles/RoleSheet';
 import { SettingsHeader } from './settings/SettingsHeader';
-import { roleLabel } from '@/roles/roleLabel';
+import { roleDescription, roleLabel } from '@/roles/roleLabel';
 
 /**
  * Settings → Roles: lists capability-based roles and hosts the create/edit sheet.
@@ -87,7 +87,7 @@ export function Roles() {
     },
     {
       id: 'description', labelKey: 'roles.colDescription', type: 'text', defaultVisible: true, cellClassName: 'max-w-[24rem] text-muted-foreground',
-      accessor: (r) => (r.description ? <TruncatedText text={r.description} className="max-w-[24rem]" /> : <span>-</span>),
+      accessor: (r) => { const d = roleDescription(r, t); return d ? <TruncatedText text={d} className="max-w-[24rem]" /> : <span>-</span>; },
     },
     {
       id: 'memberCount', labelKey: 'roles.colMembers', type: 'number', defaultVisible: true, headClassName: 'w-28', cellClassName: 'text-muted-foreground',
@@ -99,7 +99,7 @@ export function Roles() {
   // number, which is what this getter supplies instead of the rendered node.
   const valueGetters = useMemo(() => ({
     name: (r: RoleRecord) => roleLabel(r, t),
-    description: (r: RoleRecord) => r.description ?? '',
+    description: (r: RoleRecord) => roleDescription(r, t),
     memberCount: (r: RoleRecord) => r.memberCount,
   }), [t]);
 

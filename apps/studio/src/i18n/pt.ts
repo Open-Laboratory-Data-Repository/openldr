@@ -340,6 +340,13 @@ export const pt: EnShape = {
       data_analyst: 'Analista de dados',
       system_auditor: 'Auditor do sistema',
     },
+    roleDescriptions: {
+      lab_admin: 'Acesso total a todas as capacidades.',
+      lab_manager: 'Gerir conteúdos e análises; sem administração, utilizadores nem definições.',
+      lab_technician: 'Registo de dados na bancada: apenas preencher e submeter formulários.',
+      data_analyst: 'Ver painéis, executar e exportar relatórios, usar a página Consulta.',
+      system_auditor: 'Supervisão só de leitura, mais o registo de auditoria.',
+    },
     accessKeys: {
       menuItem: 'Chaves de acesso',
       title: 'Chaves de acesso de {{username}}',

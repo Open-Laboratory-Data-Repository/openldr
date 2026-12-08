@@ -8,3 +8,11 @@ export function roleLabel(role: { slug: string; name: string; isSystem: boolean 
   const seeded = role.isSystem ? SYSTEM_ROLES.find((r) => r.slug === role.slug) : undefined;
   return seeded && seeded.name === role.name ? t(`users.roleNames.${role.slug}`, { defaultValue: role.name }) : role.name;
 }
+
+/** The description to show for a role, by the same rule as roleLabel: a built-in role that still has
+ *  its seeded description shows it in the reader's language (users.roleDescriptions). */
+export function roleDescription(role: { slug: string; description: string | null; isSystem: boolean }, t: Translate): string {
+  const text = role.description ?? '';
+  const seeded = role.isSystem ? SYSTEM_ROLES.find((r) => r.slug === role.slug) : undefined;
+  return seeded && text && seeded.description === text ? t(`users.roleDescriptions.${role.slug}`, { defaultValue: text }) : text;
+}

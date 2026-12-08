@@ -336,6 +336,13 @@ export const en = {
       data_analyst: 'Data Analyst',
       system_auditor: 'System Auditor',
     },
+    roleDescriptions: {
+      lab_admin: 'Full access to every capability.',
+      lab_manager: 'Manage content and analytics; no admin, users, or settings.',
+      lab_technician: 'Bench data entry — fill and submit forms only.',
+      data_analyst: 'View dashboards, run and export reports, use the query workbench.',
+      system_auditor: 'Read-only oversight plus the audit log.',
+    },
     accessKeys: {
       menuItem: 'Access keys',
       title: 'Access keys for {{username}}',
