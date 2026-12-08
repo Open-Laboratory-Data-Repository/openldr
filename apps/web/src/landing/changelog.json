@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "ddbe11584",
+          "type": "fix",
+          "scope": "server",
+          "title": "One zod copy, so a bad workflow or dashboard body gets 400 instead of 500"
+        },
+        {
           "hash": "b3350e3a1",
           "type": "fix",
           "scope": "workflows",
