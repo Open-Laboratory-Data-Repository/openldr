@@ -6,7 +6,7 @@ Donnez aux établissements de vos données des noms, des codes et des localisati
 
 **Registre** contient les établissements ajoutés ou importés. **Observés** contient les codes reçus et indique leur établissement de destination. Ajouter un établissement et relier un code reçu sont deux tâches distinctes.
 
-Un **registre** est une liste maintenue par un organisme, par exemple un annuaire national ou la liste de votre organisation. **Système** sélectionne ce registre. Son URI et le **Facility code** identifient ensemble l'établissement.
+Un **registre** est une liste maintenue par un organisme, par exemple un annuaire national ou la liste de votre organisation. **System** sélectionne ce registre. Son URI et le **Facility code** identifient ensemble l'établissement.
 
 Utilisez votre propre registre, vos informations et vos fichiers. Les captures montrent des établissements fictifs. Aucune donnée d'exemple n'est nécessaire. Les [fichiers de pratique facultatifs](#pratique-facultative-avec-des-donnees-fictives) sont à la fin.
 
@@ -14,7 +14,7 @@ La lecture nécessite **Voir les établissements**. L'ajout, la modification, l'
 
 ## Enregistrer la source de votre liste
 
-Faites cette opération une seule fois par registre. Si votre registre apparaît déjà sous **Système** ou **Registre national**, utilisez-le et passez cette tâche. Ne créez pas une seconde source pour le même registre.
+Faites cette opération une seule fois par registre. Si votre registre apparaît déjà sous **System** ou **Registre national**, utilisez-le et passez cette tâche. Ne créez pas une seconde source pour le même registre.
 
 ### 1. Ouvrir Facilities
 
@@ -90,7 +90,7 @@ Dans **Registre**, ouvrez le menu de la page et sélectionnez **Ajouter un étab
 
 ### 2. Choisir System
 
-Sous **Système**, choisissez la source enregistrée de cet établissement. Le nom sélectionne son URI canonique.
+Sous **System**, choisissez la source enregistrée de cet établissement. Le nom sélectionne son URI canonique.
 
 ![Capture de Studio : Choisir System](facilities-guide-add-system.png)
 
@@ -330,7 +330,7 @@ Pour cet exemple, choisissez **Active** pour Operating. Pour votre fichier, choi
 
 ### 3. Définir le sens de Closed
 
-Pour cet exemple, choisissez **Inactif** pour Closed. Ne fusionnez pas des sens différents uniquement pour supprimer un avertissement.
+Pour cet exemple, choisissez **Inactive** pour Closed. Ne fusionnez pas des sens différents uniquement pour supprimer un avertissement.
 
 ![Capture de Studio : Définir le sens de Closed](facilities-guide-map-closed.png)
 

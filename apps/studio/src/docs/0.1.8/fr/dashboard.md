@@ -338,7 +338,7 @@ Chaque nouveau tableau de bord s'appelle **Nouveau tableau de bord**, puis **Nou
 ![L'éditeur de widget. 1 Titre. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Titre.** Affiché sur la carte du widget.
-2. **Data.** Ce qu'il faut compter : **Test Orders**, **Résultats**, **Rapports**, **Prélèvements**, **Patients** ou **Établissements**.
+2. **Data.** Ce qu'il faut compter : **Test Orders**, **Results**, **Rapports**, **Prélèvements**, **Patients** ou **Établissements**.
 3. **Summarize.** La mesure. **Count** par défaut. **Ajouter une mesure** en ajoute une autre, comme **Distinct Patients** ou **Avg Value**. **Formule** divise une mesure par une autre, par exemple pour montrer un pourcentage.
 4. **Group by.** Répartit la mesure selon un champ. Un champ de date demande aussi un **Granularité** : jour, semaine, mois, trimestre ou année.
 5. **Générateur** ou **SQL.** Passer à SQL montre la requête écrite par le Builder. Vous ne pouvez la modifier que si **SQL brut pour les tableaux de bord** est activé.
@@ -396,7 +396,7 @@ Comptez les résultats marqués hauts.
 
 1. Ouvrez le menu à trois points et sélectionnez **Ajouter un widget**.
 2. Tapez le titre `High results`.
-3. Ouvrez **Données** et choisissez **Résultats**.
+3. Ouvrez **Données** et choisissez **Results**.
 4. Sélectionnez **Filtre**, puis **Ajouter une condition**.
 5. Réglez le champ sur **Interpretation**. Laissez l'opérateur sur **eq**, qui veut dire égal. Tapez `H` comme valeur.
 6. **Nombre** est déjà le type de graphique. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Enregistrer**.

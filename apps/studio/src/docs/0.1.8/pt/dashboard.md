@@ -338,7 +338,7 @@ Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim p
 ![O editor de widgets. 1 Título. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Título.** Aparece no cartão do widget.
-2. **Data.** O que contar: **Test Orders**, **Resultados**, **Relatórios**, **Amostras**, **Patients** ou **Unidades**.
+2. **Data.** O que contar: **Test Orders**, **Results**, **Relatórios**, **Amostras**, **Patients** ou **Unidades**.
 3. **Summarize.** A medida. **Count** por predefinição. **Adicionar medida** junta outra, como **Distinct Patients** ou **Avg Value**. **Fórmula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
 4. **Group by.** Divide a medida por um campo. Um campo de data pede também um **Granularidade**: dia, semana, mês, trimestre ou ano.
 5. **Construtor** ou **SQL.** Passar para SQL mostra a consulta que o Builder escreveu. Só a pode editar com **SQL bruto no painel** ativada.
@@ -396,7 +396,7 @@ Conte os resultados marcados como altos.
 
 1. Abra o menu de três pontos e selecione **Adicionar widget**.
 2. Escreva o título `High results`.
-3. Abra **Dados** e escolha **Resultados**.
+3. Abra **Dados** e escolha **Results**.
 4. Selecione **Filtro** e depois **Adicionar condição**.
 5. Defina o campo como **Interpretation**. Deixe o operador em **eq**, que quer dizer igual. Escreva `H` como valor.
 6. **Número** já é o tipo de gráfico. Abra o **Menu do editor** e selecione **Guardar**.

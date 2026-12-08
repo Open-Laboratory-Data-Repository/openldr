@@ -6,7 +6,7 @@ Dê nomes, códigos e localizações consistentes às unidades dos seus dados. A
 
 **Registo** contém as unidades adicionadas ou importadas. **Observed** contém os códigos recebidos e mostra a unidade correspondente. Adicionar uma unidade e ligar um código recebido são tarefas distintas.
 
-Um **registo** é uma lista mantida por uma organização, como um diretório nacional ou a lista da sua organização. **Sistema** seleciona esse registo. O URI e o **Facility code** identificam a unidade em conjunto.
+Um **registo** é uma lista mantida por uma organização, como um diretório nacional ou a lista da sua organização. **System** seleciona esse registo. O URI e o **Facility code** identificam a unidade em conjunto.
 
 Use o seu próprio registo, os seus dados e ficheiros. As capturas mostram unidades fictícias. Não precisa de dados de exemplo. Os [ficheiros de prática opcionais](#pratica-opcional-com-dados-ficticios) estão no fim.
 
@@ -14,7 +14,7 @@ A consulta exige **Ver unidades**. Adicionar, editar, importar e ligar exige **G
 
 ## Registar a origem da lista de unidades
 
-Faça isto uma vez por registo. Se o registo já aparece em **Sistema** ou **Registo nacional**, use-o e passe esta tarefa. Não crie outra origem para o mesmo registo.
+Faça isto uma vez por registo. Se o registo já aparece em **System** ou **Registo nacional**, use-o e passe esta tarefa. Não crie outra origem para o mesmo registo.
 
 ### 1. Abrir Facilities
 
@@ -90,7 +90,7 @@ Em **Registo**, abra o menu da página e selecione **Adicionar unidade**.
 
 ### 2. Escolher System
 
-Em **Sistema**, selecione a origem registada desta unidade. O nome seleciona o URI canónico.
+Em **System**, selecione a origem registada desta unidade. O nome seleciona o URI canónico.
 
 ![Captura do Studio: Escolher System](facilities-guide-add-system.png)
 
@@ -120,7 +120,7 @@ Introduza a zona real da unidade. As sugestões vêm das localizações já intr
 
 ### 7. Introduzir District e outras localizações obrigatórias
 
-Este formulário também exige **Distrito**. Preencha o distrito da unidade. Complete Region ou Council quando tiver esses dados.
+Este formulário também exige **District**. Preencha o distrito da unidade. Complete Region ou Council quando tiver esses dados.
 
 ![Captura do Studio: Introduzir District e outras localizações obrigatórias](facilities-guide-add-district.png)
 
@@ -330,7 +330,7 @@ Neste exemplo, escolha **Active** para Operating. No seu ficheiro, escolha o val
 
 ### 3. Definir o significado de Closed
 
-Neste exemplo, escolha **Inativo** para Closed. Não junte significados diferentes apenas para remover um aviso.
+Neste exemplo, escolha **Inactive** para Closed. Não junte significados diferentes apenas para remover um aviso.
 
 ![Captura do Studio: Definir o significado de Closed](facilities-guide-map-closed.png)
 

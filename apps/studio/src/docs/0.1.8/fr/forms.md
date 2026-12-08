@@ -682,7 +682,7 @@ Enregistrer ou restaurer un contenu différent peut remettre un formulaire Publi
 
 Le panneau d'une saisie affiche chaque réponse sous le libellé actuel du champ. Si vous renommez un champ, les saisies plus anciennes affichent aussi le nouveau libellé.
 
-Les formulaires **Utilisateurs** et **Facility** remplissent les pages Utilisateurs et Établissements. La liste des formulaires ne les montre qu'aux personnes qui ont **Modifier les formulaires**. Sur une nouvelle installation, le formulaire **Lab order** ne s'ouvre que pour les rôles Lab Technician et Lab Manager. Une personne qui gère les rôles ou modifie les formulaires l'ouvre toujours. Une installation qui avait déjà ce formulaire garde sa liste d'accès.
+Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et Établissements. La liste des formulaires ne les montre qu'aux personnes qui ont **Modifier les formulaires**. Sur une nouvelle installation, le formulaire **Lab order** ne s'ouvre que pour les rôles Lab Technician et Lab Manager. Une personne qui gère les rôles ou modifie les formulaires l'ouvre toujours. Une installation qui avait déjà ce formulaire garde sa liste d'accès.
 
 ## Dépannage
 

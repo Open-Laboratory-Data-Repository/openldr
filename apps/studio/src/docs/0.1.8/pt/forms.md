@@ -682,7 +682,7 @@ Guardar ou restaurar conteúdo diferente pode devolver um formulário Published 
 
 O painel de um registo mostra cada resposta com o rótulo atual do campo. Se mudar o nome de um campo, os registos mais antigos também mostram o novo rótulo.
 
-Os formulários **Utilizadores** e **Facility** preenchem as páginas Utilizadores e Unidades. A lista de formulários só os mostra a quem tem **Editar formulários**. Numa instalação nova, o formulário **Lab order** só abre para as funções Lab Technician e Lab Manager. Quem gere funções ou edita formulários abre-o sempre. Uma instalação que já tinha o formulário mantém a sua lista de acesso.
+Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Unidades. A lista de formulários só os mostra a quem tem **Editar formulários**. Numa instalação nova, o formulário **Lab order** só abre para as funções Lab Technician e Lab Manager. Quem gere funções ou edita formulários abre-o sempre. Uma instalação que já tinha o formulário mantém a sua lista de acesso.
 
 ## Resolução de problemas
 
