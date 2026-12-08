@@ -232,29 +232,29 @@ Defina **Nome do fluxo** com um nome útil. O exemplo usa `Warehouse row count`.
 
 ![Dê nome ao workflow antes de guardar.](workflows-guide-name.png)
 
-### 4. Encontrar Manual Trigger
+### 4. Encontrar Acionador manual
 
-Em Node library, pesquise `Manual Trigger`.
+Em **Biblioteca de nós**, pesquise `Acionador manual`.
 
-![Pesquise Manual Trigger em Node library.](workflows-guide-find-manual.png)
+![Pesquise Acionador manual na biblioteca de nós.](workflows-guide-find-manual.png)
 
 ### 5. Adicionar o acionador
 
 Arraste **Acionador manual** para uma parte vazia do quadro.
 
-![Arraste Manual Trigger para o quadro.](workflows-guide-manual-card.png)
+![Arraste Acionador manual para o quadro.](workflows-guide-manual-card.png)
 
-### 6. Adicionar SQL Query
+### 6. Adicionar Consulta SQL
 
-Pesquise `SQL Query` e arraste-o para junto do acionador. Limpe a pesquisa da biblioteca quando terminar.
+Pesquise `Consulta SQL` e arraste-o para junto do acionador. Limpe a pesquisa da biblioteca quando terminar.
 
-![Arraste SQL Query para a direita do acionador.](workflows-guide-sql-card.png)
+![Arraste Consulta SQL para a direita do acionador.](workflows-guide-sql-card.png)
 
 ### 7. Ligar os nós
 
-Arraste o ponto à direita de Manual Trigger para o ponto à esquerda de SQL Query. Confirme que uma linha os liga.
+Arraste o ponto à direita de **Acionador manual** para o ponto à esquerda de **Consulta SQL**. Confirme que uma linha os liga.
 
-![Ligue a saída direita do acionador à entrada esquerda de SQL Query.](workflows-guide-connect.png)
+![Ligue a saída direita do acionador à entrada esquerda de Consulta SQL.](workflows-guide-connect.png)
 
 ## Configurar e executar a contagem
 
@@ -262,7 +262,7 @@ Continue com os dois nós ligados. Esta consulta de leitura conta os pedidos já
 
 ### 1. Introduzir a consulta
 
-Selecione SQL Query e a roda Configure. Em **SQL (apenas SELECT)**, introduza `SELECT COUNT(*) AS requests FROM lab_requests`. Esta consulta lê o esquema de relatórios.
+Selecione **Consulta SQL** e a roda **Configurar**. Em **SQL (apenas SELECT)**, introduza `SELECT COUNT(*) AS requests FROM lab_requests`. Esta consulta lê o esquema de relatórios.
 
 ![Use uma consulta de leitura sobre o esquema de relatórios.](workflows-guide-sql.png)
 
@@ -280,13 +280,13 @@ Selecione **Executar**. O acionador manual espera pela próxima ação.
 
 ### 4. Iniciar o acionador
 
-Selecione o botão de reprodução **Clique para executar** em Manual Trigger.
+Selecione o botão de reprodução **Clique para executar** em **Acionador manual**.
 
 ![Selecione o botão de reprodução no acionador manual para iniciar a execução.](workflows-guide-fire-trigger.png)
 
 ### 5. Ler a contagem
 
-Depois de aparecer Completed, abra SQL Query e selecione **Saída**. Leia o valor `requests`. A contagem pode diferir da imagem.
+Depois de aparecer Completed, abra **Consulta SQL** e selecione **Saída**. Leia o valor `requests`. A contagem pode diferir da imagem.
 
 ![A saída contém a contagem atual de pedidos, que pode ser zero.](workflows-guide-sql-output.png)
 
@@ -422,7 +422,7 @@ Use apenas numa instalação de teste. [Descarregue um Bundle com um paciente fi
 
 ## Escolher outros nós
 
-Node library agrupa acionadores, bases de dados, comunicação, ficheiros e transformações. Pesquise pelo nome do nó. Uma entrada cinzenta Coming soon não pode executar.
+**Biblioteca de nós** agrupa acionadores, bases de dados, comunicação, ficheiros e transformações. Pesquise pelo nome do nó. Uma entrada cinzenta **Brevemente** não pode executar.
 
 Use Postgres, MySQL ou Microsoft SQL com um conector correspondente ativado. SQL Query lê diretamente o esquema de relatórios. Load Dataset lê linhas de workflow guardadas. Materialize Dataset substitui as linhas guardadas sob um nome de conjunto de dados.
 

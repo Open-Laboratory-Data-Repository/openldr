@@ -232,29 +232,29 @@ Définissez un nom utile dans **Nom du flux**. L'exemple utilise `Warehouse row 
 
 ![Nommez le workflow avant de l'enregistrer.](workflows-guide-name.png)
 
-### 4. Trouver Manual Trigger
+### 4. Trouver Déclencheur manuel
 
-Dans Node library, recherchez `Manual Trigger`.
+Dans **Bibliothèque de nœuds**, recherchez `Déclencheur manuel`.
 
-![Recherchez Manual Trigger dans Node library.](workflows-guide-find-manual.png)
+![Recherchez Déclencheur manuel dans la bibliothèque de nœuds.](workflows-guide-find-manual.png)
 
 ### 5. Ajouter le déclencheur
 
 Glissez **Déclencheur manuel** sur une zone vide du canevas.
 
-![Glissez Manual Trigger sur le canevas.](workflows-guide-manual-card.png)
+![Glissez Déclencheur manuel sur le canevas.](workflows-guide-manual-card.png)
 
-### 6. Ajouter SQL Query
+### 6. Ajouter Requête SQL
 
-Recherchez `SQL Query` et glissez-le à côté du déclencheur. Effacez ensuite la recherche de la bibliothèque.
+Recherchez `Requête SQL` et glissez-le à côté du déclencheur. Effacez ensuite la recherche de la bibliothèque.
 
-![Glissez SQL Query à droite du déclencheur.](workflows-guide-sql-card.png)
+![Glissez Requête SQL à droite du déclencheur.](workflows-guide-sql-card.png)
 
 ### 7. Relier les nœuds
 
-Glissez le point à droite de Manual Trigger vers celui à gauche de SQL Query. Vérifiez qu'une ligne les relie.
+Glissez le point à droite de **Déclencheur manuel** vers celui à gauche de **Requête SQL**. Vérifiez qu'une ligne les relie.
 
-![Reliez la sortie droite du déclencheur à l'entrée gauche de SQL Query.](workflows-guide-connect.png)
+![Reliez la sortie droite du déclencheur à l'entrée gauche de Requête SQL.](workflows-guide-connect.png)
 
 ## Configurer et exécuter le comptage
 
@@ -262,7 +262,7 @@ Continuez avec les deux nœuds reliés. Cette requête en lecture seule compte l
 
 ### 1. Saisir la requête
 
-Sélectionnez SQL Query, puis son engrenage Configure. Dans **SQL (SELECT uniquement)**, saisissez `SELECT COUNT(*) AS requests FROM lab_requests`. Cette requête lit le schéma de rapport.
+Sélectionnez **Requête SQL**, puis son engrenage **Configurer**. Dans **SQL (SELECT uniquement)**, saisissez `SELECT COUNT(*) AS requests FROM lab_requests`. Cette requête lit le schéma de rapport.
 
 ![Utilisez une requête en lecture seule sur le schéma de rapport.](workflows-guide-sql.png)
 
@@ -280,13 +280,13 @@ Sélectionnez **Exécuter**. Le déclencheur manuel attend votre prochaine actio
 
 ### 4. Lancer le déclencheur
 
-Sélectionnez le bouton de lecture **Cliquer pour exécuter** sur Manual Trigger.
+Sélectionnez le bouton de lecture **Cliquer pour exécuter** sur **Déclencheur manuel**.
 
 ![Sélectionnez le bouton de lecture du déclencheur manuel pour lancer l'exécution.](workflows-guide-fire-trigger.png)
 
 ### 5. Lire le nombre
 
-Après Completed, ouvrez SQL Query et sélectionnez **Sortie**. Lisez la valeur `requests`. Votre nombre peut différer de l'image.
+Après Completed, ouvrez **Requête SQL** et sélectionnez **Sortie**. Lisez la valeur `requests`. Votre nombre peut différer de l'image.
 
 ![La sortie contient le nombre actuel de demandes, qui peut être nul.](workflows-guide-sql-output.png)
 
@@ -422,7 +422,7 @@ Utilisez-les uniquement sur une installation de test. [Téléchargez un Bundle a
 
 ## Choisir d'autres nœuds
 
-Node library regroupe déclencheurs, bases de données, communication, fichiers et transformations. Recherchez par nom du nœud. Une entrée grise Coming soon ne peut pas s'exécuter.
+**Bibliothèque de nœuds** regroupe déclencheurs, bases de données, communication, fichiers et transformations. Recherchez par nom du nœud. Une entrée grise **Bientôt disponible** ne peut pas s'exécuter.
 
 Utilisez Postgres, MySQL ou Microsoft SQL avec un connecteur correspondant activé. SQL Query lit directement le schéma de rapport. Load Dataset lit les lignes enregistrées d'un workflow. Materialize Dataset remplace les lignes sous un nom de jeu de données.
 
