@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { makeMigratedDb } from '../../db/src/migrations/internal/test-helpers';
 import { loadPluginPatientRefKey, pluginPatientRefs, PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
 import { RESET_KEPT_TABLE, wipeTables } from './danger';
+import { noResetLock } from './reset-held-settings';
+// pg-mem has no advisory locks: these tests pass noResetLock. factory-reset.live.test.ts runs the lock.
 
 describe('pluginPatientRefs', () => {
   const key = randomBytes(32);
@@ -56,9 +58,9 @@ describe('pluginPatientRefs', () => {
 describe('loadPluginPatientRefKey', () => {
   it('makes the key once and gives the same key after', async () => {
     const db = await makeMigratedDb();
-    const first = await loadPluginPatientRefKey(db);
+    const first = await loadPluginPatientRefKey(db, noResetLock);
     expect(first).toHaveLength(32);
-    expect((await loadPluginPatientRefKey(db)).equals(first)).toBe(true);
+    expect((await loadPluginPatientRefKey(db, noResetLock)).equals(first)).toBe(true);
     const rows = await db.selectFrom('app_settings').selectAll().where('key', '=', PLUGIN_PATIENT_REF_KEY).execute();
     expect(rows).toHaveLength(1);
   });
@@ -67,14 +69,14 @@ describe('loadPluginPatientRefKey', () => {
 describe('factory reset and the plugin patient ref key', () => {
   it('the key survives a wipe of app_settings, and other settings do not', async () => {
     const db = await makeMigratedDb();
-    const before = await loadPluginPatientRefKey(db);
+    const before = await loadPluginPatientRefKey(db, noResetLock);
     await db.insertInto('app_settings').values({ key: 'dashboard.raw_sql', value: 'true', updated_by: 'admin' }).execute();
     // pg-mem cannot list tables from pg_tables or truncate several at once, so this wipes the one
     // table that holds the key, through the same path wipeInternalDatabase takes.
     await wipeTables(db, ['app_settings']);
     const left = await db.selectFrom('app_settings').select('key').execute();
     expect(left.map((r) => r.key)).toEqual([PLUGIN_PATIENT_REF_KEY]);
-    expect((await loadPluginPatientRefKey(db)).equals(before)).toBe(true);
+    expect((await loadPluginPatientRefKey(db, noResetLock)).equals(before)).toBe(true);
   });
 });
 
@@ -97,15 +99,15 @@ describe('loadPluginPatientRefKey after a factory reset that stopped part way', 
     const { db } = await interrupted();
     await db.insertInto('app_settings').values({ key: PLUGIN_PATIENT_REF_KEY, value: randomBytes(32).toString('base64'), updated_by: 'system' }).execute();
     await db.insertInto('app_settings').values({ key: 'lab.name', value: 'Written after', updated_by: 'admin' }).execute();
-    expect((await loadPluginPatientRefKey(db)).toString('base64')).toBe(original);
+    expect((await loadPluginPatientRefKey(db, noResetLock)).toString('base64')).toBe(original);
     expect((await db.selectFrom('app_settings').select('value').where('key', '=', 'lab.name').executeTakeFirstOrThrow()).value).toBe('Written after');
     // Recovered once: the holding table is gone, and the next load gives the same key.
-    expect((await loadPluginPatientRefKey(db)).toString('base64')).toBe(original);
+    expect((await loadPluginPatientRefKey(db, noResetLock)).toString('base64')).toBe(original);
   });
 
   it('stops with a recovery message when the held key cannot be put back', async () => {
     const { db, any } = await interrupted();
     await any.schema.dropTable('app_settings').execute();
-    await expect(loadPluginPatientRefKey(db)).rejects.toThrow(/factory reset stopped part way/);
+    await expect(loadPluginPatientRefKey(db, noResetLock)).rejects.toThrow(/factory reset stopped part way/);
   });
 });

@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 
 /** Not made by a migration, so going down leaves it. A factory reset holds the kept settings here
  *  while the migrations run down and up, so a reset that stops part way does not lose them. */
@@ -24,3 +24,28 @@ export async function restoreHeldSettings(db: Kysely<any>): Promise<boolean> {
   });
   return true;
 }
+
+/** Any fixed number: the Postgres advisory lock a factory reset holds from start to end. */
+export const RESET_LOCK = 7_302_118_441;
+
+/** Runs fn on one connection holding the reset lock. 'try' gives null without running fn when the
+ *  lock is held elsewhere; 'wait' waits for it. */
+export type ResetLock = <T>(db: Kysely<any>, mode: 'try' | 'wait', fn: (conn: Kysely<any>) => Promise<T>) => Promise<T | null>;
+
+export const advisoryResetLock: ResetLock = (db, mode, fn) =>
+  db.connection().execute(async (conn) => {
+    if (mode === 'wait') {
+      await sql`select pg_advisory_lock(${RESET_LOCK})`.execute(conn);
+    } else {
+      const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${RESET_LOCK}) as ok`.execute(conn);
+      if (!got.rows[0]?.ok) return null;
+    }
+    try {
+      return await fn(conn);
+    } finally {
+      await sql`select pg_advisory_unlock(${RESET_LOCK})`.execute(conn);
+    }
+  });
+
+/** For pg-mem, which has no advisory locks: runs fn on the same handle with no lock. Tests only. */
+export const noResetLock: ResetLock = async (db, _mode, fn) => fn(db);

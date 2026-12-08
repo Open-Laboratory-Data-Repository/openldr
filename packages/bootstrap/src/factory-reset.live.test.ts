@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { describe, expect, it } from 'vitest';
 import { createInternalDb, createMigrator, internalMigrations, migrateAllDown } from '@openldr/db';
-import { listInternalDataTables, rebuildInternalDatabase, RESET_KEPT_TABLE, ResetBusyError, resetInternalData } from './danger';
+import { listInternalDataTables, migratorRunner, rebuildInternalDatabase, RESET_KEPT_TABLE, ResetBusyError, resetInternalData } from './danger';
 import { loadPluginPatientRefKey, PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
 
 // U4 of the Dec 8 CLI run, on a real Postgres: every internal migration runs down and up again, and
@@ -63,6 +63,29 @@ describe.skipIf(!url)('factory reset on PostgreSQL', () => {
       expect((await db.selectFrom('app_settings').select('value').where('key', '=', PLUGIN_PATIENT_REF_KEY).executeTakeFirstOrThrow()).value).toBe(KEPT);
       expect((await db.selectFrom('app_settings').select('value').where('key', '=', 'lab.name').executeTakeFirstOrThrow()).value).toBe('Written after');
       expect(await listInternalDataTables(db)).not.toContain(RESET_KEPT_TABLE);
+
+      // A key load while a reset is under way waits for it (Codex review of Task 3): pause the reset
+      // after it has held the key aside, load the key on another connection, then let the reset go on.
+      let staged!: () => void;
+      let release!: () => void;
+      const isStaged = new Promise<void>((r) => { staged = r; });
+      const gate = new Promise<void>((r) => { release = r; });
+      const paused = resetInternalData(db, (conn) => {
+        const real = migratorRunner(createMigrator(conn, internalMigrations));
+        return { async downAll() { staged(); await gate; await real.downAll(); }, upAll: () => real.upAll() };
+      });
+      await isStaged;
+      expect(Number((await db.selectFrom(RESET_KEPT_TABLE).select((eb: any) => eb.fn.countAll().as('n')).executeTakeFirstOrThrow()).n)).toBe(1);
+      let loaded: string | undefined;
+      const loading = loadPluginPatientRefKey(db).then((k) => { loaded = k.toString('base64'); });
+      await new Promise((r) => setTimeout(r, 500));
+      expect(loaded).toBeUndefined();
+      expect(Number((await db.selectFrom(RESET_KEPT_TABLE).select((eb: any) => eb.fn.countAll().as('n')).executeTakeFirstOrThrow()).n)).toBe(1);
+      release();
+      await paused;
+      await loading;
+      expect(loaded).toBe(KEPT);
+      expect((await db.selectFrom('app_settings').select('value').where('key', '=', PLUGIN_PATIENT_REF_KEY).executeTakeFirstOrThrow()).value).toBe(KEPT);
 
       // Two resets asked for at once: one runs, the other is refused before it touches anything.
       const both = await Promise.allSettled([resetInternalData(db), resetInternalData(db)]);

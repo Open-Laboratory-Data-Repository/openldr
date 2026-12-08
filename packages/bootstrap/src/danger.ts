@@ -2,7 +2,7 @@ import { type Kysely, type Migrator, sql } from 'kysely';
 import { createMigrator, internalMigrations, migrateAllDown } from '@openldr/db';
 import type { InternalSchema } from '@openldr/db';
 import { PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
-import { heldTableExists, RESET_KEPT_TABLE, restoreHeldSettings } from './reset-held-settings';
+import { advisoryResetLock, heldTableExists, RESET_KEPT_TABLE, restoreHeldSettings } from './reset-held-settings';
 
 /** Kysely's own bookkeeping — never truncate these or migration tracking breaks. */
 export const RESERVED_TABLES = ['kysely_migration', 'kysely_migration_lock'] as const;
@@ -116,23 +116,19 @@ export class ResetBusyError extends Error {
   }
 }
 
-/** Any fixed number: the advisory lock that lets one factory reset run at a time. */
-const RESET_LOCK = 7_302_118_441;
-
 /** The factory reset's database step: empty every table (some are not made by a migration), then
  *  rebuild from the migrations so their reference rows are back. Returns the tables emptied. It runs
- *  on one connection holding a Postgres advisory lock, so a second reset is refused, not run
- *  alongside (Codex review of Task 3). */
-export async function resetInternalData(db: Kysely<InternalSchema>): Promise<string[]> {
-  return db.connection().execute(async (conn) => {
-    const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${RESET_LOCK}) as ok`.execute(conn);
-    if (!got.rows[0]?.ok) throw new ResetBusyError();
-    try {
-      const wiped = await wipeInternalDatabase(conn);
-      await rebuildInternalDatabase(conn, migratorRunner(createMigrator(conn, internalMigrations)));
-      return wiped;
-    } finally {
-      await sql`select pg_advisory_unlock(${RESET_LOCK})`.execute(conn);
-    }
+ *  on one connection holding the reset lock, so a second reset is refused and a key load waits
+ *  (Codex review of Task 3). `runnerFor` is for a test that pauses the reset part way. */
+export async function resetInternalData(
+  db: Kysely<InternalSchema>,
+  runnerFor: (conn: Kysely<any>) => MigrationRunner = (conn) => migratorRunner(createMigrator(conn, internalMigrations)),
+): Promise<string[]> {
+  const out = await advisoryResetLock(db as unknown as Kysely<any>, 'try', async (conn) => {
+    const wiped = await wipeInternalDatabase(conn);
+    await rebuildInternalDatabase(conn, runnerFor(conn));
+    return wiped;
   });
+  if (out === null) throw new ResetBusyError();
+  return out;
 }

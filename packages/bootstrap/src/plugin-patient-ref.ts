@@ -1,4 +1,4 @@
-import { RESET_KEPT_TABLE, restoreHeldSettings } from './reset-held-settings';
+import { advisoryResetLock, RESET_KEPT_TABLE, restoreHeldSettings, type ResetLock } from './reset-held-settings';
 import { createCipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import type { InternalSchema } from '@openldr/db';
@@ -64,21 +64,25 @@ export function pluginPatientRefs(master: Buffer, pluginId: string): PluginPatie
 }
 
 /** The key from app_settings, made once on first use. Insert-if-absent then read, so two processes
- *  starting together agree on one key. Losing this row breaks every stored pluginRef. */
-export async function loadPluginPatientRefKey(db: Kysely<InternalSchema>): Promise<Buffer> {
-  // A factory reset that stopped part way holds the original key aside. Put it back before any key
-  // is read or made, or every stored pluginRef stops opening (Codex review of Task 3).
-  try {
-    await restoreHeldSettings(db as unknown as Kysely<any>);
-  } catch (err) {
-    throw new Error(`A factory reset stopped part way, and the settings it held aside (${RESET_KEPT_TABLE}) could not be put back: ${(err as Error).message}. Do not run a new reset: restore app_settings from that table by hand, then start again.`);
-  }
-  await db.insertInto('app_settings')
-    .values({ key: PLUGIN_PATIENT_REF_KEY, value: randomBytes(32).toString('base64'), updated_by: 'system', updated_at: sql`now()` as never })
-    .onConflict((oc) => oc.column('key').doNothing())
-    .execute();
-  const row = await db.selectFrom('app_settings').select('value').where('key', '=', PLUGIN_PATIENT_REF_KEY).executeTakeFirstOrThrow();
-  const key = Buffer.from(row.value, 'base64');
-  if (key.length !== 32) throw new Error(`app setting ${PLUGIN_PATIENT_REF_KEY} is not a 32-byte base64 key`);
+ *  starting together agree on one key. Losing this row breaks every stored pluginRef. It runs under
+ *  the reset lock, waiting while a factory reset runs, so it never reads or restores mid-reset.
+ *  `lock` is for pg-mem tests, which have no advisory locks. */
+export async function loadPluginPatientRefKey(db: Kysely<InternalSchema>, lock: ResetLock = advisoryResetLock): Promise<Buffer> {
+  const key = await lock(db as unknown as Kysely<any>, 'wait', async (conn) => {
+    // A factory reset that stopped part way holds the original key aside. Put it back before any key
+    // is read or made, or every stored pluginRef stops opening (Codex review of Task 3).
+    try {
+      await restoreHeldSettings(conn);
+    } catch (err) {
+      throw new Error(`A factory reset stopped part way, and the settings it held aside (${RESET_KEPT_TABLE}) could not be put back: ${(err as Error).message}. Do not run a new reset: restore app_settings from that table by hand, then start again.`);
+    }
+    await conn.insertInto('app_settings')
+      .values({ key: PLUGIN_PATIENT_REF_KEY, value: randomBytes(32).toString('base64'), updated_by: 'system', updated_at: sql`now()` })
+      .onConflict((oc: any) => oc.column('key').doNothing())
+      .execute();
+    const row = await conn.selectFrom('app_settings').select('value').where('key', '=', PLUGIN_PATIENT_REF_KEY).executeTakeFirstOrThrow();
+    return Buffer.from(row.value as string, 'base64');
+  });
+  if (key === null || key.length !== 32) throw new Error(`app setting ${PLUGIN_PATIENT_REF_KEY} is not a 32-byte base64 key`);
   return key;
 }
