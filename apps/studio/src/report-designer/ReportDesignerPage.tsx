@@ -153,6 +153,8 @@ export function ReportDesignerPage(): JSX.Element {
     void getReportDesign(routeId)
       .then((d) => {
         if (cancelled) return;
+        // The banner holds load failures only, so a design that loads clears an earlier one.
+        setError(undefined);
         loadedIdRef.current = d.id;
         setTemplates((ts) => upsert(ts, d));
         setSelectedId(d.id);
@@ -426,7 +428,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onSave = async () => {
     if (!template) return;
-    setError(undefined);
     const isNew = transientIds.has(template.id);
     try {
       const saved = isNew ? await createReportDesign(template) : await updateReportDesign(template.id, template);
@@ -445,7 +446,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onExportPdf = async () => {
     if (!template) return;
-    setError(undefined);
     try {
       await downloadReportDesignPdf(template, lang || undefined);
       toast.success(t('reportDesigner.exportedToast', { name: template.name }));
@@ -454,7 +454,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onExportExcel = async () => {
     if (!template) return;
-    setError(undefined);
     try {
       const n = await exportDesignToExcel(template);
       if (n === 0) { toast.info(t('reportDesigner.nothingToExport')); return; }
@@ -486,7 +485,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onDelete = async () => {
     if (!template) return;
-    setError(undefined);
     const isNew = transientIds.has(template.id);
     const deletedId = template.id;
     try {
