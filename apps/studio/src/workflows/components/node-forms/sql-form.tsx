@@ -1,18 +1,20 @@
 import type { NodeFormProps } from './index';
 import { FormField, TextInput } from './shared';
 import { CodeEditor } from './code-editor';
+import { useTranslation } from 'react-i18next';
 
 export function SqlForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as { label?: string; config?: { sql?: string } };
   const config = data.config ?? {};
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
       <FormField
-        label="SQL (SELECT only)"
-        hint="Runs over the reporting schema (read-only, row-capped). Use {{ $json.x }} to template values. Published datasets are queryable as wf_ds_<name> (one data jsonb column) — e.g. select data->>'col' from wf_ds_amr."
+        label={t('workflows.nodeForms.sql.sqlLabel')}
+        hint={t('workflows.nodeForms.sql.sqlHint', { template: '{{ $json.x }}' })}
       >
         <CodeEditor
           language="sql"

@@ -2,6 +2,7 @@ import type { NodeFormProps } from './index';
 import type { TriggerNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
 import { ConnectorSelect } from './connector-select';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Postgres trigger form. Fires the workflow when a NOTIFY arrives on the given
@@ -11,6 +12,7 @@ import { ConnectorSelect } from './connector-select';
  * data.config.{connectorId, channel}.
  */
 export function PostgresTriggerForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as TriggerNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const connectorId = (config.connectorId as string | undefined) ?? '';
@@ -21,11 +23,11 @@ export function PostgresTriggerForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
 
-      <FormField label="Connector" hint="A Postgres connector to LISTEN on.">
+      <FormField label={t('workflows.nodeForms.common.connector')} hint={t('workflows.nodeForms.postgresTrigger.connectorHint')}>
         <ConnectorSelect
           type="postgres"
           value={connectorId}
@@ -33,11 +35,11 @@ export function PostgresTriggerForm({ node, update }: NodeFormProps) {
         />
       </FormField>
 
-      <FormField label="Channel" hint="The NOTIFY channel to listen on (e.g. lab_events).">
+      <FormField label={t('workflows.nodeForms.postgresTrigger.channel')} hint={t('workflows.nodeForms.postgresTrigger.channelHint')}>
         <TextInput
           value={channel}
           onChange={(e) => patchConfig({ channel: e.target.value })}
-          placeholder="channel name"
+          placeholder={t('workflows.nodeForms.postgresTrigger.channelPlaceholder')}
         />
       </FormField>
     </div>

@@ -3,6 +3,7 @@ import type { TriggerNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
 import { Switch } from '@/components/ui/switch';
 import { ConnectorSelect } from './connector-select';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Email trigger form. Polls an IMAP mailbox and fires the workflow for each new
@@ -12,6 +13,7 @@ import { ConnectorSelect } from './connector-select';
  * data.config.{connectorId, folder, pollSeconds, markSeen}.
  */
 export function EmailTriggerForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as TriggerNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const connectorId = (config.connectorId as string | undefined) ?? '';
@@ -24,11 +26,11 @@ export function EmailTriggerForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
 
-      <FormField label="Connector" hint="An IMAP connector to poll for new mail.">
+      <FormField label={t('workflows.nodeForms.common.connector')} hint={t('workflows.nodeForms.emailTrigger.connectorHint')}>
         <ConnectorSelect
           type="imap"
           value={connectorId}
@@ -36,7 +38,7 @@ export function EmailTriggerForm({ node, update }: NodeFormProps) {
         />
       </FormField>
 
-      <FormField label="Folder" hint="Mailbox folder to poll.">
+      <FormField label={t('workflows.nodeForms.emailTrigger.folder')} hint={t('workflows.nodeForms.emailTrigger.folderHint')}>
         <TextInput
           value={folder}
           onChange={(e) => patchConfig({ folder: e.target.value })}
@@ -44,7 +46,7 @@ export function EmailTriggerForm({ node, update }: NodeFormProps) {
         />
       </FormField>
 
-      <FormField label="Poll seconds" hint="How often to check for new mail. Minimum 30.">
+      <FormField label={t('workflows.nodeForms.emailTrigger.pollSeconds')} hint={t('workflows.nodeForms.emailTrigger.pollSecondsHint')}>
         <TextInput
           type="number"
           value={pollSeconds}
@@ -54,11 +56,11 @@ export function EmailTriggerForm({ node, update }: NodeFormProps) {
       </FormField>
 
       <div className="flex items-center justify-between gap-3 py-0.5">
-        <span className="text-sm text-foreground">Mark as read</span>
+        <span className="text-sm text-foreground">{t('workflows.nodeForms.emailTrigger.markRead')}</span>
         <Switch
           checked={markSeen}
           onCheckedChange={(v) => patchConfig({ markSeen: v })}
-          aria-label="Mark as read"
+          aria-label={t('workflows.nodeForms.emailTrigger.markRead')}
         />
       </div>
     </div>

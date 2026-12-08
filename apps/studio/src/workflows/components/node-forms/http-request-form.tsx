@@ -34,14 +34,14 @@ export function HttpRequestForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
         />
       </FormField>
 
-      <FormField label="Method">
+      <FormField label={t('workflows.nodeForms.common.method')}>
         <Select value={method} onChange={(e) => patchConfig({ method: e.target.value })}>
           <option>GET</option>
           <option>POST</option>
@@ -51,7 +51,7 @@ export function HttpRequestForm({ node, update }: NodeFormProps) {
         </Select>
       </FormField>
 
-      <FormField label="URL" hint={t('workflows.httpUrlHint', { example: '{{ $json.baseUrl }}/users' })}>
+      <FormField label={t('workflows.nodeForms.common.url')} hint={t('workflows.httpUrlHint', { example: '{{ $json.baseUrl }}/users' })}>
         <TextInput
           value={url}
           onChange={(e) => patchConfig({ url: e.target.value })}
@@ -60,11 +60,11 @@ export function HttpRequestForm({ node, update }: NodeFormProps) {
       </FormField>
 
       <FormField
-        label="Headers"
+        label={t('workflows.nodeForms.http.headers')}
         hint={
           headersIsRef
             ? t('workflows.secretWriteOnlyHelp')
-            : 'JSON object, e.g. { "Authorization": "Bearer {{ $json.token }}" }'
+            : t('workflows.nodeForms.http.headersHint', { example: '{ "Authorization": "Bearer {{ $json.token }}" }' })
         }
       >
         {headersIsRef ? (
@@ -93,7 +93,7 @@ export function HttpRequestForm({ node, update }: NodeFormProps) {
       </FormField>
 
       {showBody && (
-        <FormField label="Body" hint="Request body. Supports {{ $json.foo }} templates.">
+        <FormField label={t('workflows.nodeForms.common.body')} hint={t('workflows.nodeForms.http.bodyHint', { template: '{{ $json.foo }}' })}>
           <TextArea
             className="h-24 resize-none font-mono text-xs leading-relaxed"
             value={body}
@@ -104,10 +104,10 @@ export function HttpRequestForm({ node, update }: NodeFormProps) {
         </FormField>
       )}
 
-      <FormField label="Response Type">
+      <FormField label={t('workflows.nodeForms.http.responseType')}>
         <Select value={responseType} onChange={(e) => patchConfig({ responseType: e.target.value })}>
           <option value="json">JSON</option>
-          <option value="text">Text</option>
+          <option value="text">{t('workflows.nodeForms.http.text')}</option>
         </Select>
       </FormField>
     </div>

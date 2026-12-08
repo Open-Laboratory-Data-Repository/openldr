@@ -1,12 +1,14 @@
 import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
 import { FormField, Select, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Merge node form. Configures how data from multiple incoming branches
  * is combined.
  */
 export function MergeForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const mode = (config.mode as string) ?? 'append';
@@ -17,7 +19,7 @@ export function MergeForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
@@ -25,19 +27,19 @@ export function MergeForm({ node, update }: NodeFormProps) {
       </FormField>
 
       <FormField
-        label="Mode"
-        hint="Append: collect into array. Combine: merge objects. Choose Branch: pick one input. Combine by key: SQL-style join on key fields."
+        label={t('workflows.nodeForms.common.mode')}
+        hint={t('workflows.nodeForms.merge.modeHint')}
       >
         <Select value={mode} onChange={(e) => patchConfig({ mode: e.target.value })}>
-          <option value="append">Append</option>
-          <option value="combine">Combine (merge objects)</option>
-          <option value="chooseBranch">Choose Branch</option>
-          <option value="combineByKey">Combine by key (join)</option>
+          <option value="append">{t('workflows.nodeForms.merge.append')}</option>
+          <option value="combine">{t('workflows.nodeForms.merge.combine')}</option>
+          <option value="chooseBranch">{t('workflows.nodeForms.merge.chooseBranch')}</option>
+          <option value="combineByKey">{t('workflows.nodeForms.merge.combineByKey')}</option>
         </Select>
       </FormField>
 
       {mode === 'chooseBranch' && (
-        <FormField label="Branch Index" hint="0-based index of the incoming branch to use.">
+        <FormField label={t('workflows.nodeForms.merge.branchIndex')} hint={t('workflows.nodeForms.merge.branchIndexHint')}>
           <TextInput
             type="number"
             value={preferredBranch}
@@ -48,16 +50,16 @@ export function MergeForm({ node, update }: NodeFormProps) {
 
       {mode === 'combineByKey' && (
         <>
-          <FormField label="Join keys" hint="Comma-separated fields matched between the two branches.">
+          <FormField label={t('workflows.nodeForms.merge.joinKeys')} hint={t('workflows.nodeForms.merge.joinKeysHint')}>
             <TextInput
               value={Array.isArray(config.joinKeys) ? (config.joinKeys as string[]).join(', ') : ''}
               onChange={(e) => patchConfig({ joinKeys: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })}
             />
           </FormField>
-          <FormField label="Join type" hint="Left keeps unmatched first-branch rows; inner drops them.">
+          <FormField label={t('workflows.nodeForms.merge.joinType')} hint={t('workflows.nodeForms.merge.joinTypeHint')}>
             <Select value={(config.joinType as string) ?? 'left'} onChange={(e) => patchConfig({ joinType: e.target.value })}>
-              <option value="left">Left</option>
-              <option value="inner">Inner</option>
+              <option value="left">{t('workflows.nodeForms.merge.left')}</option>
+              <option value="inner">{t('workflows.nodeForms.merge.inner')}</option>
             </Select>
           </FormField>
         </>

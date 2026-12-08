@@ -1,6 +1,7 @@
 import type { NodeFormProps } from './index';
 import type { TriggerNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Schedule trigger form. The cron expression + timezone are read by the backend
@@ -10,13 +11,14 @@ import { FormField, TextInput } from './shared';
  *   data.triggerType = 'schedule', data.cron, data.tz.
  */
 export function ScheduleForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as TriggerNodeData;
   const cron = (data.cron as string | undefined) ?? '';
   const tz = (data.tz as string | undefined) ?? '';
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
@@ -24,8 +26,8 @@ export function ScheduleForm({ node, update }: NodeFormProps) {
       </FormField>
 
       <FormField
-        label="Cron Expression"
-        hint="Standard cron format: minute hour day month weekday. E.g. */5 * * * * (every 5 min)."
+        label={t('workflows.nodeForms.schedule.cron')}
+        hint={t('workflows.nodeForms.schedule.cronHint')}
       >
         <TextInput
           value={cron}
@@ -35,7 +37,7 @@ export function ScheduleForm({ node, update }: NodeFormProps) {
         />
       </FormField>
 
-      <FormField label="Timezone" hint="IANA timezone, e.g. America/New_York. Leave empty for UTC.">
+      <FormField label={t('workflows.nodeForms.schedule.timezone')} hint={t('workflows.nodeForms.schedule.timezoneHint')}>
         <TextInput
           value={tz}
           onChange={(e) => update({ tz: e.target.value })}

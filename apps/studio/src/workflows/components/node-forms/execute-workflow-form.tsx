@@ -1,12 +1,14 @@
 import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Execute Workflow node form. Calls another saved workflow as a sub-workflow,
  * passing the current upstream output as its input.
  */
 export function ExecuteWorkflowForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const workflowId = (config.workflowId as string) ?? '';
@@ -17,14 +19,14 @@ export function ExecuteWorkflowForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
         />
       </FormField>
 
-      <FormField label="Workflow ID" hint="The ID of a saved workflow to execute.">
+      <FormField label={t('workflows.nodeForms.executeWorkflow.workflowId')} hint={t('workflows.nodeForms.executeWorkflow.workflowIdHint')}>
         <TextInput
           value={workflowId}
           onChange={(e) => patchConfig({ workflowId: e.target.value })}
@@ -42,14 +44,13 @@ export function ExecuteWorkflowForm({ node, update }: NodeFormProps) {
           className="h-3.5 w-3.5 rounded border-border"
         />
         <label htmlFor="waitForCompletion" className="text-xs text-muted-foreground">
-          Wait for completion
+          {t('workflows.nodeForms.executeWorkflow.waitForCompletion')}
         </label>
       </div>
 
       {!waitForCompletion && (
         <p className="text-[10px] leading-snug text-muted-foreground/80">
-          Fire-and-forget mode: the sub-workflow starts but this node continues
-          immediately without waiting for it to finish.
+          {t('workflows.nodeForms.executeWorkflow.fireAndForget')}
         </p>
       )}
     </div>

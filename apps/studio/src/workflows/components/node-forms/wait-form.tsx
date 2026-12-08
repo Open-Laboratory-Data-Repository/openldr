@@ -1,11 +1,13 @@
 import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
 import { FormField, Select, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Wait node form. Configures a delay duration before the workflow continues.
  */
 export function WaitForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const duration = (config.duration as number) ?? 1;
@@ -16,14 +18,14 @@ export function WaitForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
         />
       </FormField>
 
-      <FormField label="Duration" hint="Maximum 30 seconds. Longer waits are capped.">
+      <FormField label={t('workflows.nodeForms.wait.duration')} hint={t('workflows.nodeForms.wait.durationHint')}>
         <div className="mt-1.5 flex items-center gap-2">
           <TextInput
             type="number"
@@ -37,9 +39,9 @@ export function WaitForm({ node, update }: NodeFormProps) {
             onChange={(e) => patchConfig({ unit: e.target.value })}
             className="!mt-0 w-24"
           >
-            <option value="ms">ms</option>
-            <option value="s">seconds</option>
-            <option value="m">minutes</option>
+            <option value="ms">{t('workflows.nodeForms.wait.ms')}</option>
+            <option value="s">{t('workflows.nodeForms.wait.seconds')}</option>
+            <option value="m">{t('workflows.nodeForms.wait.minutes')}</option>
           </Select>
         </div>
       </FormField>

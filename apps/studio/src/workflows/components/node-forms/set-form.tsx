@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 interface FieldMapping {
   name: string;
@@ -13,6 +14,7 @@ interface FieldMapping {
  * that build the node's output object. Values support {{ }} templates.
  */
 export function SetForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const fields = (config.fields as FieldMapping[]) ?? [];
@@ -36,7 +38,7 @@ export function SetForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
@@ -52,14 +54,14 @@ export function SetForm({ node, update }: NodeFormProps) {
           className="h-3.5 w-3.5 rounded border-border"
         />
         <label htmlFor="keepExisting" className="text-xs text-muted-foreground">
-          Keep existing fields from input
+          {t('workflows.nodeForms.set.keepExisting')}
         </label>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Fields
+            {t('workflows.nodeForms.set.fields')}
           </span>
           <button
             type="button"
@@ -67,7 +69,7 @@ export function SetForm({ node, update }: NodeFormProps) {
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-violet-400 transition-colors hover:bg-violet-500/10"
           >
             <Plus className="h-3 w-3" />
-            Add
+            {t('workflows.nodeForms.common.add')}
           </button>
         </div>
 
@@ -77,7 +79,7 @@ export function SetForm({ node, update }: NodeFormProps) {
               <TextInput
                 value={field.name}
                 onChange={(e) => updateField(i, { name: e.target.value })}
-                placeholder="field name"
+                placeholder={t('workflows.nodeForms.set.fieldNamePlaceholder')}
                 className="!mt-0 text-xs"
               />
               <TextInput
@@ -89,7 +91,7 @@ export function SetForm({ node, update }: NodeFormProps) {
             </div>
             <button
               type="button"
-              aria-label="Remove field"
+              aria-label={t('workflows.nodeForms.set.removeField')}
               onClick={() => removeField(i)}
               className="mt-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-400"
             >
@@ -100,7 +102,7 @@ export function SetForm({ node, update }: NodeFormProps) {
 
         {fields.length === 0 && (
           <p className="text-[10px] text-muted-foreground/70 italic">
-            No fields defined. Click Add to create one.
+            {t('workflows.nodeForms.set.noFields')}
           </p>
         )}
       </div>
