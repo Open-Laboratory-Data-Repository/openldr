@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -29,6 +30,7 @@ function formatDate(iso: string | undefined): string {
 }
 
 export function WorkflowList() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<Workflow[]>([]);
@@ -66,14 +68,16 @@ export function WorkflowList() {
       const parsed: unknown = JSON.parse(await file.text());
       const prepared = workflowImportWithoutSecrets(parsed, newWorkflowId());
       if (!prepared) {
-        toast.error('Import JSON must include a name and a definition with nodes/edges arrays.');
+        toast.error(t('workflows.list.importBad'));
         return;
       }
       // A stored secret in the file belongs to the workflow it came from, so it is not carried over,
       // and the workflow is imported disabled until its secrets are set again.
       await createWorkflow(prepared.input);
       if (prepared.dropped.length > 0) {
-        toast.warning(`Imported ${prepared.input.name} disabled, without its ${droppedSecretKinds(prepared.dropped).join(' and ')}. Set them again, then enable it.`);
+        const kinds = droppedSecretKinds(prepared.dropped);
+        const which = kinds.length > 1 ? 'Both' : kinds[0] === 'webhook secret' ? 'Secret' : 'Headers';
+        toast.warning(t(`workflows.list.importedWithout${which}`, { name: prepared.input.name }));
       }
       await load();
       setPage(0);
@@ -96,9 +100,9 @@ export function WorkflowList() {
     try {
       // The copy starts disabled with a fresh webhook secret, so it never takes the original's path.
       await duplicateWorkflow(w.id);
-      toast.success(`Duplicated ${w.name}. The copy is disabled. Change its webhook path, then choose Enable in its menu.`);
+      toast.success(t('workflows.list.duplicated', { name: w.name }));
       await load();
-    } catch (e) { toast.error(`Duplicate failed: ${e instanceof Error ? e.message : String(e)}`); }
+    } catch (e) { toast.error(t('workflows.list.duplicateFailed', { error: e instanceof Error ? e.message : String(e) })); }
   }, [load]);
 
   // Turn a workflow on or off. Only `enabled` is sent, so a list loaded before another edit never
@@ -108,16 +112,16 @@ export function WorkflowList() {
     const enabled = !w.enabled;
     try {
       await setWorkflowEnabled(w.id, enabled);
-      toast.success(`${w.name} is ${enabled ? 'enabled' : 'disabled'}.`);
+      toast.success(t(enabled ? 'workflows.list.nowEnabled' : 'workflows.list.nowDisabled', { name: w.name }));
       await load();
-    } catch (e) { toast.error(`${enabled ? 'Enable' : 'Disable'} failed: ${e instanceof Error ? e.message : String(e)}`); }
+    } catch (e) { toast.error(t(enabled ? 'workflows.list.enableFailed' : 'workflows.list.disableFailed', { error: e instanceof Error ? e.message : String(e) })); }
   }, [load]);
 
   const onDelete = useCallback(async () => {
     if (!pendingDelete) return;
     const w = pendingDelete; setPendingDelete(null);
     try { await deleteWorkflow(w.id); await load(); }
-    catch (e) { toast.error(`Delete failed: ${e instanceof Error ? e.message : String(e)}`); }
+    catch (e) { toast.error(t('workflows.list.deleteFailed', { error: e instanceof Error ? e.message : String(e) })); }
   }, [pendingDelete, load]);
 
   const onReset = useCallback(async () => {
@@ -125,21 +129,21 @@ export function WorkflowList() {
     const w = pendingReset; setPendingReset(null);
     try {
       const r = await resetWorkflow(w.id);
-      if (r.secretPreserved) toast.success(`${w.name} restored to its default.`);
+      if (r.secretPreserved) toast.success(t('workflows.list.restored', { name: w.name }));
       // Never swallow this: every external sender's token has just stopped working. The advice
       // has to be something the product can actually do — workflow secrets are write-only
       // (SEC-06: no reveal endpoint exists), so the placeholder token minted here can never be
       // read back and "give senders the new token" was impossible advice. Setting a fresh secret
       // on the trigger is the only route to a token the operator holds.
-      else toast.warning(`${w.name} restored, but its webhook had no secret to keep. Open it, set a new secret on the Ingest webhook trigger, and give that to your senders.`);
+      else toast.warning(t('workflows.list.restoredNoSecret', { name: w.name }));
       await load();
     } catch (e) {
-      toast.error(`Reset failed: ${e instanceof Error ? e.message : String(e)}`);
+      toast.error(t('workflows.list.resetFailed', { error: e instanceof Error ? e.message : String(e) }));
     }
   }, [pendingReset, load]);
 
   return (
-    <AppShell title="Workflows" fullBleed>
+    <AppShell title={t('workflows.list.title')} fullBleed>
       <div className="flex min-h-0 flex-1 flex-col" data-testid="workflow-list">
         <div className="flex flex-col gap-2 border-b border-border px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -149,20 +153,20 @@ export function WorkflowList() {
                 setSearch(event.target.value);
                 setPage(0);
               }}
-              placeholder="Search workflows"
+              placeholder={t('workflows.list.search')}
               className="h-8 w-72 text-xs"
-              aria-label="Search workflows"
+              aria-label={t('workflows.list.search')}
             />
             <div className="flex-1" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" className="h-8 w-8 p-0" aria-label="Workflow actions">
+                <Button size="sm" variant="outline" className="h-8 w-8 p-0" aria-label={t('workflows.list.actions')}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem data-testid="workflow-new" onClick={() => navigate('/workflows/new')}>New</DropdownMenuItem>
-                <DropdownMenuItem data-testid="workflow-import" onClick={() => fileRef.current?.click()}>Import</DropdownMenuItem>
+                <DropdownMenuItem data-testid="workflow-new" onClick={() => navigate('/workflows/new')}>{t('common.new')}</DropdownMenuItem>
+                <DropdownMenuItem data-testid="workflow-import" onClick={() => fileRef.current?.click()}>{t('common.import')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             <input
@@ -170,7 +174,7 @@ export function WorkflowList() {
               type="file"
               accept="application/json,.json"
               className="hidden"
-              aria-label="Import workflow JSON"
+              aria-label={t('workflows.list.importJson')}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = '';
@@ -185,9 +189,9 @@ export function WorkflowList() {
           <Table wrapperClassName={pageRows.length > 0 ? 'min-h-0 flex-1' : undefined}>
             <TableHeader className="sticky top-0 z-10 bg-background">
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Updated</TableHead>
+                <TableHead>{t('common.name')}</TableHead>
+                <TableHead>{t('common.status')}</TableHead>
+                <TableHead>{t('workflows.datasets.updated')}</TableHead>
                 <TableHead className="w-16" />
               </TableRow>
             </TableHeader>
@@ -199,28 +203,28 @@ export function WorkflowList() {
                       <span className="font-medium" data-testid={`open-${w.id}`}>{w.name}</span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={w.enabled ? 'default' : 'outline'}>{w.enabled ? 'Enabled' : 'Disabled'}</Badge>
+                      <Badge variant={w.enabled ? 'default' : 'outline'}>{w.enabled ? t('workflows.list.enabled') : t('workflows.list.disabled')}</Badge>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{formatDate(w.updatedAt)}</TableCell>
                     <TableCell onClick={(event) => event.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" aria-label={`Actions for ${w.name}`}>
+                          <Button variant="ghost" size="icon" aria-label={t('workflows.list.actionsFor', { name: w.name })}>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/workflows/${w.id}`)}>Open</DropdownMenuItem>
-                          <DropdownMenuItem data-testid={`toggle-${w.id}`} onClick={() => { void onToggle(w); }}>{w.enabled ? 'Disable' : 'Enable'}</DropdownMenuItem>
-                          <DropdownMenuItem data-testid={`duplicate-${w.id}`} onClick={() => { void onDuplicate(w); }}>Duplicate</DropdownMenuItem>
-                          <DropdownMenuItem data-testid={`export-${w.id}`} onClick={() => exportWorkflow(w)}>Export</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => navigate(`/workflows/${w.id}`)}>{t('workflows.list.open')}</DropdownMenuItem>
+                          <DropdownMenuItem data-testid={`toggle-${w.id}`} onClick={() => { void onToggle(w); }}>{w.enabled ? t('workflows.list.disable') : t('workflows.list.enable')}</DropdownMenuItem>
+                          <DropdownMenuItem data-testid={`duplicate-${w.id}`} onClick={() => { void onDuplicate(w); }}>{t('common.duplicate')}</DropdownMenuItem>
+                          <DropdownMenuItem data-testid={`export-${w.id}`} onClick={() => exportWorkflow(w)}>{t('common.export')}</DropdownMenuItem>
                           {w.protected ? (
                             <DropdownMenuItem data-testid={`reset-${w.id}`} onClick={() => setPendingReset(w)}>
-                              Reset to default
+                              {t('workflows.list.resetDefault')}
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem data-testid={`delete-${w.id}`} onClick={() => setPendingDelete(w)}>
-                              Delete
+                              {t('common.delete')}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
@@ -231,13 +235,13 @@ export function WorkflowList() {
             </TableBody>
             )}
           </Table>
-          {loading && <LoadingState className="flex-1" label="Loading…" />}
+          {loading && <LoadingState className="flex-1" label={t('common.loading')} />}
           {!loading && loadError && rows.length === 0 && <LoadFailed />}
           {!loading && !(loadError && rows.length === 0) && pageRows.length === 0 && (
             search ? (
-              <StripedEmpty className="flex-1">No workflows match.</StripedEmpty>
+              <StripedEmpty className="flex-1">{t('workflows.list.noMatch')}</StripedEmpty>
             ) : (
-              <EmptyState icon={<WorkflowIcon className="h-6 w-6" />} title="No workflows yet" />
+              <EmptyState icon={<WorkflowIcon className="h-6 w-6" />} title={t('workflows.list.empty')} />
             )
           )}
         </div>
@@ -251,15 +255,15 @@ export function WorkflowList() {
             setPageSize(size);
             setPage(0);
           }}
-          leftSlot={<span className="text-muted-foreground">{filtered.length} workflows</span>}
+          leftSlot={<span className="text-muted-foreground">{t('workflows.list.workflowCount', { count: filtered.length })}</span>}
         />
 
         <ConfirmDialog
           open={pendingDelete !== null}
           onOpenChange={(o) => { if (!o) setPendingDelete(null); }}
-          title={`Delete ${pendingDelete?.name ?? ''}?`}
-          description="This permanently deletes the workflow design."
-          confirmLabel="Delete"
+          title={t('workflows.list.deleteTitle', { name: pendingDelete?.name ?? '' })}
+          description={t('workflows.list.deleteBody')}
+          confirmLabel={t('common.delete')}
           destructive
           onConfirm={() => { void onDelete(); }}
         />
@@ -267,9 +271,9 @@ export function WorkflowList() {
         <ConfirmDialog
           open={pendingReset !== null}
           onOpenChange={(o) => { if (!o) setPendingReset(null); }}
-          title={`Reset ${pendingReset?.name ?? ''} to its default?`}
-          description="Any changes you have made to this workflow will be discarded and the shipped design restored. This cannot be undone."
-          confirmLabel="Reset"
+          title={t('workflows.list.resetTitle', { name: pendingReset?.name ?? '' })}
+          description={t('workflows.list.resetBody')}
+          confirmLabel={t('workflows.list.resetConfirm')}
           destructive
           onConfirm={() => { void onReset(); }}
         />

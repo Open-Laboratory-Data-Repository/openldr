@@ -95,12 +95,12 @@ function FilterBar({ filter, setFilter, typeFilter, setTypeFilter }: {
             and "All types" wrapped to two lines inside a 36px control.
             ⚠ `truncate` for fr and pt — "Tous les types" and "Todos os tipos" are longer than the
             English, and an ellipsis is the right failure, not a second line. */}
-        <SelectTrigger className="w-36 shrink-0 truncate [&>span]:truncate" aria-label={t('settings.marketplace.filterByType', { defaultValue: 'Filter by type' })}><SelectValue /></SelectTrigger>
+        <SelectTrigger className="w-36 shrink-0 truncate [&>span]:truncate" aria-label={t('settings.marketplace.filterByType')}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{t('settings.marketplace.allTypes')}</SelectItem>
-          <SelectItem value="plugin">Plugin</SelectItem>
-          <SelectItem value="form-template">Form template</SelectItem>
-          <SelectItem value="report-template">Report</SelectItem>
+          <SelectItem value="plugin">{t('settings.marketplace.typePlugin')}</SelectItem>
+          <SelectItem value="form-template">{t('settings.marketplace.typeFormTemplate')}</SelectItem>
+          <SelectItem value="report-template">{t('settings.marketplace.typeReport')}</SelectItem>
           <SelectItem value="content-pack">{t('settings.marketplace.typeContentPack')}</SelectItem>
         </SelectContent>
       </Select>

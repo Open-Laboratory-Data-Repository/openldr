@@ -964,7 +964,7 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
                               // A new type drops the settings of the old one, which the server refuses.
                               onValueChange={(v) => set({ resultParams: setParam(draft.resultParams, p.code, changeType(chosen, v as CatalogResultType)) })}
                             >
-                              <SelectTrigger className="h-8 w-40" aria-label={`Result type for ${p.code}`}><SelectValue /></SelectTrigger>
+                              <SelectTrigger className="h-8 w-40" aria-label={t('testCatalog.resultTypeFor', { code: p.code })}><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {RESULT_TYPES.map((r) => <SelectItem key={r.code} value={r.code}>{t(r.key)}</SelectItem>)}
                               </SelectContent>

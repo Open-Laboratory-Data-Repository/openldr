@@ -19,7 +19,7 @@ import {
 } from '@/components/data-table';
 import { createForm, deleteForm, duplicateForm, downloadFormQuestionnaire, exportFormBundle, listForms, publishForm, setFormStatus, type FormDefinition, type FormStatus, type FormSummary } from '@/api';
 import { useAuth } from '@/auth/AuthProvider';
-import { formCreateFromImport } from './form-import';
+import { FormImportError, formCreateFromImport } from './form-import';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -182,7 +182,8 @@ export function Forms() {
       table.setPage(0);
       toast.success(t('forms.toastImported', { name: created.name }));
     } catch (err) {
-      actionFailed(err);
+      if (err instanceof FormImportError) toast.error(t('forms.importUnreadable'));
+      else actionFailed(err);
     }
   };
 
@@ -338,7 +339,7 @@ export function Forms() {
             </TableBody>
             )}
           </Table>
-          {loading && <LoadingState className="flex-1" label="Loading…" />}
+          {loading && <LoadingState className="flex-1" label={t('common.loading')} />}
           {!loading && error && rows.length === 0 && <LoadFailed />}
           {!loading && !(error && rows.length === 0) && view.rows.length === 0 && (
             rows.length === 0 ? (
@@ -355,7 +356,7 @@ export function Forms() {
           total={view.total}
           onPageChange={table.setPage}
           onPageSizeChange={table.setPageSize}
-          leftSlot={<span className="text-muted-foreground">{view.total} forms</span>}
+          leftSlot={<span className="text-muted-foreground">{t('forms.formCount', { count: view.total })}</span>}
         />
 
         <ConfirmDialog

@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 ﻿import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -24,6 +26,7 @@ function iconColorFor(type: string): string {
 
 /** Sidebar list row: bare icon on the left, name + description stacked on the right. */
 function NodeCard({ template }: { template: NodeTemplate }) {
+  const { t } = useTranslation();
   const iconColor = iconColorFor(template.type);
   // Only templates with a backing handler in this slice are draggable; the rest
   // render disabled ("coming soon") until a later slice adds the handler.
@@ -48,7 +51,7 @@ function NodeCard({ template }: { template: NodeTemplate }) {
       draggable={available}
       onDragStart={available ? onDragStart : (e) => e.preventDefault()}
       aria-disabled={!available}
-      title={available ? template.description : 'Coming soon'}
+      title={available ? template.description : t('workflows.sidebar.comingSoon')}
       className={cn(
         'group flex items-center gap-2.5 rounded-md border border-border bg-background/40 px-2 py-1.5 transition-colors',
         available
@@ -119,14 +122,14 @@ function CategorySection({ category, expanded, onToggle }: CategorySectionProps)
 const COLLAPSED_WIDTH = 'w-12';
 const EXPANDED_WIDTH = 'w-72';
 
-function pluginTemplate(d: WorkflowNodeDescriptor): NodeTemplate {
+function pluginTemplate(d: WorkflowNodeDescriptor, t: TFunction): NodeTemplate {
   const defaults: Record<string, unknown> = {};
   for (const f of d.config) if (f.default !== undefined) defaults[f.key] = f.default;
   return {
     id: d.id,
     type: 'plugin-node',
     label: d.label,
-    description: d.description || `${d.kind} node from ${d.pluginId}`,
+    description: d.description || t('workflows.sidebar.pluginNodeFrom', { kind: d.kind, plugin: d.pluginId }),
     icon: 'Puzzle',
     keywords: [d.pluginId ?? '', d.kind],
     defaultData: {
@@ -142,6 +145,7 @@ function pluginTemplate(d: WorkflowNodeDescriptor): NodeTemplate {
 }
 
 export function Sidebar() {
+  const { t } = useTranslation();
   // Collapse the node library to a rail by default on phone-width screens so the canvas gets the
   // full width; desktop opens expanded as before.
   const [collapsed, setCollapsed] = useState(isNarrowViewport);
@@ -150,7 +154,8 @@ export function Sidebar() {
   const narrow = useIsNarrowViewport();
   useEffect(() => { if (narrow) setCollapsed(true); }, [narrow]);
   const [search, setSearch] = useState('');
-  const [pluginCats, setPluginCats] = useState<NodeCategory[]>([]);
+  // The plugin nodes as fetched. Their category is built on render, so it follows a language switch.
+  const [pluginNodes, setPluginNodes] = useState<WorkflowNodeDescriptor[]>([]);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(() =>
     // Default: every category collapsed so the library reads as a compact index on first load.
     Object.fromEntries(nodeCategories.map((c) => [c.name, false])),
@@ -158,15 +163,27 @@ export function Sidebar() {
 
   useEffect(() => {
     void fetchWorkflowNodes()
-      .then((nodes) => {
-        const plugins = nodes.filter((n) => n.source === 'plugin');
-        if (plugins.length === 0) { setPluginCats([]); return; }
-        setPluginCats([{ name: 'Plugins', icon: 'Puzzle', items: plugins.map(pluginTemplate) }]);
-      })
-      .catch(() => setPluginCats([]));
+      .then((nodes) => setPluginNodes(nodes.filter((n) => n.source === 'plugin')))
+      .catch(() => setPluginNodes([]));
   }, []);
 
-  const allCats = useMemo(() => [...nodeCategories, ...pluginCats], [pluginCats]);
+  // The built-in catalog in the reader's language. A node with no key keeps its English name. A
+  // dropped node takes the translated name too, since its first label comes from defaultData.
+  const allCats = useMemo(() => [
+    ...nodeCategories.map((c) => ({
+      ...c,
+      name: t(`workflows.categories.${c.name}`, { defaultValue: c.name }),
+      items: c.items.map((i) => {
+        const label = t(`workflows.catalog.${i.id}.label`, { defaultValue: i.label });
+        const description = t(`workflows.catalog.${i.id}.description`, { defaultValue: i.description });
+        const data = i.defaultData as { label?: unknown } | undefined;
+        return { ...i, label, description, defaultData: data?.label === i.label ? ({ ...i.defaultData, label } as typeof i.defaultData) : i.defaultData };
+      }),
+    })),
+    ...(pluginNodes.length
+      ? [{ name: t('workflows.sidebar.plugins'), icon: 'Puzzle', items: pluginNodes.map((n) => pluginTemplate(n, t)) }]
+      : []),
+  ], [pluginNodes, t]);
 
   /** When a search term is entered, build a single synthetic "Search results" category. */
   const visibleCategories: NodeCategory[] = useMemo(() => {
@@ -189,12 +206,12 @@ export function Sidebar() {
     }
     return [
       {
-        name: `Results (${matches.length})`,
+        name: t('workflows.sidebar.results', { count: matches.length }),
         icon: 'Search',
         items: matches,
       },
     ];
-  }, [search, allCats]);
+  }, [search, allCats, t]);
 
   // When searching, force the synthetic results category open.
   const isExpanded = (name: string) =>
@@ -215,8 +232,8 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          aria-label="Expand node library"
-          title="Expand node library"
+          aria-label={t('workflows.sidebar.expand')}
+          title={t('workflows.sidebar.expand')}
           className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <PanelLeftOpen className="h-4 w-4" />
@@ -235,17 +252,17 @@ export function Sidebar() {
       <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
         <div className="min-w-0">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Node Library
+            {t('workflows.sidebar.title')}
           </h2>
           <p className="mt-0.5 text-[10px] text-muted-foreground/70">
-            Drag onto canvas to add
+            {t('workflows.sidebar.dragHint')}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setCollapsed(true)}
-          aria-label="Collapse node library"
-          title="Collapse node library"
+          aria-label={t('workflows.sidebar.collapse')}
+          title={t('workflows.sidebar.collapse')}
           className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <PanelLeftClose className="h-4 w-4" />
@@ -256,8 +273,8 @@ export function Sidebar() {
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            aria-label="Search nodes"
-            placeholder="Search nodes…"
+            aria-label={t('workflows.sidebar.search')}
+            placeholder={t('workflows.sidebar.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-8 w-full rounded-md border border-border bg-background/40 pl-7 pr-7 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-violet-500/50 focus:outline-none focus:ring-1 focus:ring-violet-500/30"
@@ -266,8 +283,8 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => setSearch('')}
-              aria-label="Clear search"
-              title="Clear search"
+              aria-label={t('workflows.sidebar.clearSearch')}
+              title={t('workflows.sidebar.clearSearch')}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <X className="h-3 w-3" />
@@ -286,7 +303,7 @@ export function Sidebar() {
         ))}
         {visibleCategories.every((c) => c.items.length === 0) && (
           <div className="px-2 py-6 text-center text-xs text-muted-foreground">
-            No nodes match “{search}”.
+            {t('workflows.sidebar.noMatch', { search })}
           </div>
         )}
       </div>

@@ -34,7 +34,8 @@ export function runChild(
   const start = opts.spawnImpl ?? spawn;
   return new Promise((resolve, reject) => {
     // No standard input: a command that would ask a question cannot wait for an answer.
-    const child = start(process.execPath, [...nodeArgs, entry, ...path.split(' '), ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+    // OPENLDR_VIA_MCP lets the command say that a refused handed-in session needs an AI app restart.
+    const child = start(process.execPath, [...nodeArgs, entry, ...path.split(' '), ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, OPENLDR_VIA_MCP: '1' } });
     let stdout = '';
     let stderr = '';
     // Decode as one stream, so a character split across two chunks stays whole.

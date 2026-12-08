@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   dangerFactoryReset: vi.fn(),
   dangerClearAudit: vi.fn(),
   setUpdateCheckEnabled: vi.fn(),
+  announceSyncConfigChange: vi.fn(),
 }));
 
 vi.mock('@openldr/config', () => ({
@@ -34,6 +35,7 @@ vi.mock('@openldr/bootstrap', () => ({
   getSyncConfig: mocks.getSyncConfig,
   setSyncConfig: mocks.setSyncConfig,
   setUpdateCheckEnabled: mocks.setUpdateCheckEnabled,
+  announceSyncConfigChange: mocks.announceSyncConfigChange,
   CE_VERSION: '9.9.9',
 }));
 
@@ -245,6 +247,28 @@ describe('settings sync — set audit parity', () => {
     const code = await runSettingsSyncSet('liveLink', 'true', { json: false });
     expect(code).toBe(0);
     expect(mocks.setSyncConfig.mock.calls[0][1]).toMatchObject({ liveLink: true });
+  });
+
+  it('tells the running server after the save, so it rebuilds its sync workers (R11)', async () => {
+    const order: string[] = [];
+    mocks.setSyncConfig.mockImplementation(async () => { order.push('save'); return saved; });
+    mocks.announceSyncConfigChange.mockImplementation(async () => { order.push('announce'); });
+    expect(await runSettingsSyncSet('intervalMinutes', '5', { json: false })).toBe(0);
+    expect(mocks.announceSyncConfigChange).toHaveBeenCalledTimes(1);
+    expect(mocks.announceSyncConfigChange).toHaveBeenCalledWith(mocks.appCtx);
+    expect(order).toEqual(['save', 'announce']);
+  });
+
+  it('a save still succeeds when the server cannot be told (it is down)', async () => {
+    mocks.announceSyncConfigChange.mockRejectedValue(new Error('no server'));
+    expect(await runSettingsSyncSet('intervalMinutes', '5', { json: false })).toBe(0);
+  });
+
+  it('a refused value tells nobody', async () => {
+    mocks.setSyncConfig.mockRejectedValue(new Error('bad'));
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    expect(await runSettingsSyncSet('intervalMinutes', '5', { json: false })).toBe(1);
+    expect(mocks.announceSyncConfigChange).not.toHaveBeenCalled();
   });
 
   it('set intervalMinutes keeps the stored liveLink', async () => {

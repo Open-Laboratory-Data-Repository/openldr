@@ -20,7 +20,7 @@ Abra **Settings** e depois **Marketplace**.
 
 ### 2. Escolher Browse
 
-Use **Browse** para ver pacotes dos registos ativados.
+Use **Explorar** para ver pacotes dos registos ativados.
 
 ![Browse lista os pacotes oferecidos pelos registos ativados.](marketplace-guide-browse.png)
 
@@ -32,7 +32,7 @@ Introduza o identificador do pacote em Search. O exemplo fictício de prática u
 
 ### 4. Escolher um tipo se for útil
 
-Use **All types** para limitar a lista a plugins, modelos de formulário, relatórios ou pacotes de conteúdo.
+Use **Todos os tipos** para limitar a lista a plugins, modelos de formulário, relatórios ou pacotes de conteúdo.
 
 ![Filtre por tipo quando precisar de um plugin, formulário, relatório ou pacote de conteúdo.](marketplace-guide-filter.png)
 
@@ -50,7 +50,7 @@ A verificação de assinatura confirma se o ficheiro corresponde à chave do edi
 
 ### 1. Verificar a assinatura
 
-Leia **Verified** ou a falha de verificação. Um cartão remoto mostra **Assinatura ainda não verificada** até o abrir. Abri-lo verifica a assinatura.
+Leia **Verificado** ou a falha de verificação. Um cartão remoto mostra **Assinatura ainda não verificada** até o abrir. Abri-lo verifica a assinatura.
 
 ![Abrir os detalhes verifica a assinatura do editor.](marketplace-guide-signature.png)
 
@@ -76,25 +76,25 @@ Faça esta tarefa apenas depois de rever o pacote selecionado e as capacidades.
 
 ### 1. Escolher Install
 
-Abra os pontos do detalhe do pacote e selecione **Install**.
+Abra os pontos do detalhe do pacote e selecione **Instalar**.
 
 ![Escolha Install após rever os detalhes.](marketplace-guide-install.png)
 
 ### 2. Rever a aprovação
 
-Verifique a versão e **Requested capabilities**. Um pacote de conteúdo mostra as etapas incluídas em alternativa.
+Verifique a versão e **Capacidades solicitadas**. Um pacote de conteúdo mostra as etapas incluídas em alternativa.
 
 ![Reveja a versão e as capacidades pedidas antes de aprovar.](marketplace-guide-consent.png)
 
 ### 3. Aprovar esta instalação
 
-Selecione **Approve & install** para avançar. Cancel fecha a aprovação sem instalar.
+Selecione **Aprovar e instalar** para avançar. Cancel fecha a aprovação sem instalar.
 
 ![Approve & install autoriza apenas esta instalação revista.](marketplace-guide-approve.png)
 
 ### 4. Verificar Installed
 
-Use os pontos do detalhe e Back, depois escolha **Installed**. Verifique o identificador instalado e o estado Active.
+Use os pontos do detalhe e Back, depois escolha **Instalados**. Verifique o identificador instalado e o estado Active.
 
 ![Installed lista o plugin guardado com o estado ativo.](marketplace-guide-installed.png)
 
@@ -106,13 +106,13 @@ Desativar mantém os ficheiros e o registo instalado. Impede o carregamento do p
 
 ### 1. Escolher Disable
 
-Em Installed, abra o plugin. Abra os pontos e selecione **Disable**.
+Em Installed, abra o plugin. Abra os pontos e selecione **Desativar**.
 
 ![Disable mantém o plugin instalado, mas impede o carregamento.](marketplace-guide-disable.png)
 
 ### 2. Ativar novamente quando adequado
 
-Depois de desativar, abra os mesmos pontos dos detalhes e selecione **Enable**. A ação muda após cada alteração bem-sucedida; pode manter os detalhes abertos.
+Depois de desativar, abra os mesmos pontos dos detalhes e selecione **Ativar**. A ação muda após cada alteração bem-sucedida; pode manter os detalhes abertos.
 
 ![Enable permite voltar a carregar o plugin instalado.](marketplace-guide-enable.png)
 
@@ -124,7 +124,7 @@ Quando o Marketplace tem uma versão mais recente de um plugin instalado, o seu 
 
 ### 1. Abrir o plugin
 
-Em **Browse** ou **Installed**, abra o cartão do plugin.
+Em **Explorar** ou **Instalados**, abra o cartão do plugin.
 
 ### 2. Escolher a atualização
 
@@ -138,7 +138,7 @@ Faça-o quando uma nova versão causar um problema.
 
 ### 1. Abrir a versão anterior
 
-Em **Installed**, abra a versão anterior do plugin.
+Em **Instalados**, abra a versão anterior do plugin.
 
 ### 2. Escolher Rollback
 
@@ -152,7 +152,7 @@ Verifique os workflows e importações dependentes antes de remover um plugin.
 
 ### 1. Escolher Remove
 
-Abra os pontos do detalhe do plugin instalado e selecione **Remove**.
+Abra os pontos do detalhe do plugin instalado e selecione **Remover**.
 
 ![Remove desinstala este plugin.](marketplace-guide-remove.png)
 
@@ -180,25 +180,25 @@ Use o URL do registo ou a pasta do servidor fornecidos pela organização. Uma p
 
 ### 1. Abrir Registries
 
-Escolha o separador **Registries**. Verifique as origens existentes antes de criar um duplicado.
+Escolha o separador **Registos**. Verifique as origens existentes antes de criar um duplicado.
 
 ![Registries lista as origens dos pacotes.](marketplace-guide-registries.png)
 
 ### 2. Escolher Add registry
 
-Abra os pontos da barra de separadores e selecione **Add registry**.
+Abra os pontos da barra de separadores e selecione **Adicionar registo**.
 
 ![Escolha Add registry nos pontos da barra de separadores.](marketplace-guide-add-registry.png)
 
 ### 3. Dar nome à origem
 
-Introduza um **Name** útil. O exemplo usa Example local registry.
+Introduza um **Nome** útil. O exemplo usa Example local registry.
 
 ![Use um nome que identifique o dono do registo.](marketplace-guide-registry-name.png)
 
 ### 4. Escolher o tipo
 
-Escolha **Local directory** para uma pasta no servidor da API ou **Remote (HTTP)** para um registo web.
+Escolha **Diretório local** para uma pasta no servidor da API ou **Remoto (HTTP)** para um registo web.
 
 ![Um registo local é uma pasta no servidor OpenLDR.](marketplace-guide-registry-type.png)
 
@@ -210,7 +210,7 @@ Preencha **Location** com a pasta do servidor ou o URL base do registo. A imagem
 
 ### 6. Guardar a origem
 
-Abra os pontos do painel e selecione **Save**.
+Abra os pontos do painel e selecione **Guardar**.
 
 ![Save adiciona o registo.](marketplace-guide-registry-save.png)
 
@@ -224,7 +224,7 @@ Um registo desativado deixa de fornecer pacotes disponíveis. Não desinstala os
 
 ### 1. Escolher Edit
 
-Abra os pontos da linha do registo e selecione **Edit**.
+Abra os pontos da linha do registo e selecione **Editar**.
 
 ![Edit altera o nome, o tipo, a localização ou a ativação de um registo.](marketplace-guide-registry-edit.png)
 
@@ -292,7 +292,7 @@ As imagens usam uma pasta de prática gerada separada. Não trate a chave do edi
 
 **Falta um pacote local.** Aponte o registo para o diretório cujos filhos imediatos são diretórios de pacotes legíveis, cada um com manifesto e conteúdo.
 
-**Permissions unavailable.** Não foi possível obter os detalhes do pacote. Isto não prova uma lista de permissões vazia.
+**Permissões indisponíveis.** Não foi possível obter os detalhes do pacote. Isto não prova uma lista de permissões vazia.
 
 **A aprovação continua aberta após um erro.** Leia a notificação. Corrija os requisitos indicados de armazenamento, compatibilidade, assinatura ou outros antes de repetir.
 

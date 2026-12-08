@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // apps/studio/src/query/workspace/TableTab.tsx
 import { useEffect, useRef, useState } from 'react';
 import { Play, Code2 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { StatusIcon, IconButton, Sep, type RunStatus } from './toolbar-bits';
 
 export function TableTab({ tab }: { tab: TableTabModel | DatasetTab }): JSX.Element {
+  const { t } = useTranslation();
   const patchTable = useQueryStore((s) => s.patchTable);
   const [connectors, setConnectors] = useState<ConnectorRef[]>([]);
   const [page, setPage] = useState(0);
@@ -48,7 +50,7 @@ export function TableTab({ tab }: { tab: TableTabModel | DatasetTab }): JSX.Elem
   const run = () => { setPage(0); setRunToken((x) => x + 1); };
 
   const statusMessage = status === 'ok'
-    ? `Ran successfully — ${result?.rowCount ?? 0} rows.`
+    ? t('query.ranRows', { count: result?.rowCount ?? 0 })
     : status === 'error'
       ? (error ?? 'Query failed.')
       : 'Browsing the table. Toggle SQL to edit the query, then Run.';
@@ -62,7 +64,7 @@ export function TableTab({ tab }: { tab: TableTabModel | DatasetTab }): JSX.Elem
             <span className="sr-only" role="status" aria-live="polite">{statusMessage}</span>
             {/* Read-only: the connector is fixed to the table this tab was opened from. */}
             <Select value={tab.connectorId} disabled>
-              <SelectTrigger aria-label="Connector" className="h-8 w-56 text-xs"><SelectValue>{connectorName}</SelectValue></SelectTrigger>
+              <SelectTrigger aria-label={t('query.connector')} className="h-8 w-56 text-xs"><SelectValue>{connectorName}</SelectValue></SelectTrigger>
               <SelectContent>
                 {connectors.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
@@ -70,7 +72,7 @@ export function TableTab({ tab }: { tab: TableTabModel | DatasetTab }): JSX.Elem
             <div className="flex-1" />
             <IconButton icon={<Code2 className="h-4 w-4" />} label="SQL" active={tab.showSql} onClick={() => patchTable(tab.id, { showSql: !tab.showSql })} />
             <Sep />
-            <IconButton icon={<Play className="h-4 w-4" />} label="Run" onClick={run} />
+            <IconButton icon={<Play className="h-4 w-4" />} label={t('query.run')} onClick={run} />
           </div>
         </TooltipProvider>
       )}

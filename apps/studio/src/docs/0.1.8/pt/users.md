@@ -22,7 +22,7 @@ Selecione **Users** no menu principal.
 
 ### 2. Escolher New user
 
-Abra os pontos da página acima do diretório e selecione **New user**. Se não estiver disponível, contacte o administrador do fornecedor de identidade.
+Abra os pontos da página acima do diretório e selecione **Novo utilizador**. Se não estiver disponível, contacte o administrador do fornecedor de identidade.
 
 ![Abra o menu de pontos de Users.](users-guide-page-actions.png)
 
@@ -36,19 +36,19 @@ Introduza o nome de acesso da pessoa. O exemplo usa `documentation.operator`.
 
 ### 4. Escolher uma palavra-passe inicial
 
-Introduza uma **Password** inicial, ou deixe vazia e combine a ativação pelo fornecedor de identidade. Uma palavra-passe inicial exige alteração no próximo acesso. Partilhe as credenciais pelo processo aprovado. Com o início de sessão próprio do OpenLDR não há fornecedor. Uma conta criada sem palavra-passe não consegue iniciar sessão até repor a sua palavra-passe.
+Introduza uma **Palavra-passe** inicial, ou deixe vazia e combine a ativação pelo fornecedor de identidade. Uma palavra-passe inicial exige alteração no próximo acesso. Partilhe as credenciais pelo processo aprovado. Com o início de sessão próprio do OpenLDR não há fornecedor. Uma conta criada sem palavra-passe não consegue iniciar sessão até repor a sua palavra-passe.
 
 ![Introduza uma palavra-passe inicial ou deixe vazia e combine a ativação pelo fornecedor.](users-guide-password.png)
 
 ### 5. Confirmar a palavra-passe
 
-Se introduziu uma palavra-passe, repita-a em **Confirm password**.
+Se introduziu uma palavra-passe, repita-a em **Confirmar palavra-passe**.
 
 ![Introduza novamente a mesma palavra-passe inicial.](users-guide-confirm-password.png)
 
 ### 6. Escolher o papel
 
-Selecione o papel que permite as ações necessárias à pessoa. As novas contas usam **Lab Technician** por predefinição.
+Selecione o papel que permite as ações necessárias à pessoa. As novas contas usam **Técnico de laboratório** por predefinição.
 
 ![Escolha o papel adequado. O exemplo usa Lab Technician.](users-guide-choose-role.png)
 
@@ -60,7 +60,7 @@ Preencha os campos do formulário Users publicado. O formulário mostrado pede n
 
 ### 8. Criar a conta
 
-Abra os pontos do painel e selecione **Create**. Se a atribuição do papel falhar após guardar a conta, escolha um papel válido e tente novamente no mesmo painel.
+Abra os pontos do painel e selecione **Criar**. Se a atribuição do papel falhar após guardar a conta, escolha um papel válido e tente novamente no mesmo painel.
 
 ![Abra os pontos do painel New user.](users-guide-sheet-actions.png)
 
@@ -88,7 +88,7 @@ Selecione os pontos da conta certa.
 
 ### 3. Escolher Edit
 
-Selecione **Edit**. Selecionar a linha abre o mesmo painel. Sem administração de identidade, o menu mostra **Edit role**.
+Selecione **Editar**. Selecionar a linha abre o mesmo painel. Sem administração de identidade, o menu mostra **Editar função**.
 
 ![Escolha Edit para abrir o perfil e o papel.](users-guide-edit-user.png)
 
@@ -100,13 +100,13 @@ Edite os campos fornecidos pelo formulário Users. Não pode alterar o nome de u
 
 ### 5. Escolher o papel
 
-Abra **Role** e selecione o papel necessário. O exemplo escolhe **System Auditor**.
+Abra **Função** e selecione o papel necessário. O exemplo escolhe **Auditor do sistema**.
 
 ![Escolha outro papel. O exemplo muda para System Auditor.](users-guide-change-role.png)
 
 ### 6. Guardar a conta
 
-Abra os pontos do painel e selecione **Save**.
+Abra os pontos do painel e selecione **Guardar**.
 
 ![Escolha Save no menu de pontos do painel.](users-guide-save-user.png)
 
@@ -120,25 +120,25 @@ Faça esta tarefa quando uma pessoa já não deve entrar. Não pode desativar a 
 
 ### 1. Escolher Disable
 
-Encontre a conta. Abra os pontos da linha e selecione **Disable**.
+Encontre a conta. Abra os pontos da linha e selecione **Desativar**.
 
 ![Escolha Disable para o utilizador certo.](users-guide-disable-menu.png)
 
 ### 2. Confirmar a conta
 
-Verifique o nome de utilizador na confirmação. Selecione **Disable** para continuar.
+Verifique o nome de utilizador na confirmação. Selecione **Desativar** para continuar.
 
 ![Confirme o nome da conta antes de selecionar Disable.](users-guide-disable-confirm.png)
 
 ### 3. Abrir Status
 
-As contas desativadas desaparecem da lista Active predefinida. Abra **Status**.
+As contas desativadas desaparecem da lista Active predefinida. Abra **Estado**.
 
 ![Use Status para encontrar uma conta desativada.](users-guide-status-filter.png)
 
 ### 4. Escolher Disabled
 
-Selecione **Disabled**.
+Selecione **Desativado**.
 
 ![Escolha Disabled.](users-guide-disabled-option.png)
 
@@ -152,19 +152,19 @@ Faça esta tarefa quando uma pessoa desativada deve voltar a entrar.
 
 ### 1. Escolher Enable
 
-Encontre a conta com Status em Disabled ou All statuses. Abra os pontos da linha e selecione **Enable**.
+Encontre a conta com Status em Disabled ou All statuses. Abra os pontos da linha e selecione **Ativar**.
 
 ![Escolha Enable para restaurar o acesso da conta.](users-guide-enable-menu.png)
 
 ### 2. Confirmar a conta
 
-Verifique o nome de utilizador e selecione **Enable**.
+Verifique o nome de utilizador e selecione **Ativar**.
 
 ![Verifique a conta e confirme Enable.](users-guide-enable-confirm.png)
 
 ### 3. Voltar a Active
 
-Abra **Status** e escolha **Active**.
+Abra **Estado** e escolha **Ativo**.
 
 ![Escolha Active para encontrar a conta ativada.](users-guide-active-option.png)
 
@@ -178,31 +178,31 @@ Faça esta tarefa quando uma conta precisa de uma nova palavra-passe. Exige admi
 
 ### 1. Abrir Reset password
 
-Encontre a conta. Abra os pontos da linha e selecione **Reset password**.
+Encontre a conta. Abra os pontos da linha e selecione **Repor palavra-passe**.
 
 ![Escolha Reset password para a conta certa.](users-guide-reset-menu.png)
 
 ### 2. Introduzir uma nova palavra-passe
 
-Introduza **New password**. **Generate** cria uma palavra-passe e preenche ambos os campos. O olho revela-a e Copy copia-a.
+Introduza **Nova palavra-passe**. **Gerar** cria uma palavra-passe e preenche ambos os campos. O olho revela-a e Copy copia-a.
 
 ![Introduza uma nova palavra-passe. Generate pode preencher ambos os campos.](users-guide-reset-new-password.png)
 
 ### 3. Confirmar a nova palavra-passe
 
-Introduza a mesma palavra-passe em **Confirm password**. Generate já preencheu este campo.
+Introduza a mesma palavra-passe em **Confirmar palavra-passe**. Generate já preencheu este campo.
 
 ![Introduza novamente a mesma nova palavra-passe.](users-guide-reset-confirm-password.png)
 
 ### 4. Escolher se é temporária
 
-Mantenha **Require password change at next sign-in** selecionado para uma palavra-passe temporária. Desmarque apenas se a pessoa deve usar esta palavra-passe diretamente.
+Mantenha **Exigir alteração da palavra-passe no próximo início de sessão** selecionado para uma palavra-passe temporária. Desmarque apenas se a pessoa deve usar esta palavra-passe diretamente.
 
 ![Mantenha Require password change ligado para uma palavra-passe temporária, ou desligue quando adequado.](users-guide-reset-change.png)
 
 ### 5. Repor a palavra-passe
 
-Selecione **Reset password**. Partilhe a palavra-passe de forma segura pelo processo aprovado.
+Selecione **Repor palavra-passe**. Partilhe a palavra-passe de forma segura pelo processo aprovado.
 
 ![Selecione Reset password após verificar a escolha de alteração da palavra-passe.](users-guide-reset-submit.png)
 
@@ -216,13 +216,13 @@ Faça esta tarefa quando as sessões existentes do fornecedor devem terminar. Ex
 
 ### 1. Escolher Force sign-out
 
-Encontre a conta. Abra os pontos da linha e selecione **Force sign-out**. Não pode aplicar esta ação à própria conta aqui.
+Encontre a conta. Abra os pontos da linha e selecione **Forçar término de sessão**. Não pode aplicar esta ação à própria conta aqui.
 
 ![Escolha Force sign-out para terminar as sessões do fornecedor deste utilizador.](users-guide-logout-menu.png)
 
 ### 2. Confirmar a conta
 
-Verifique o nome de utilizador e selecione **Force sign-out**.
+Verifique o nome de utilizador e selecione **Forçar término de sessão**.
 
 ![Confirme Force sign-out para a conta certa.](users-guide-logout-confirm.png)
 
@@ -232,7 +232,7 @@ Verifique o nome de utilizador e selecione **Force sign-out**.
 
 ## Criar uma chave de acesso para uma IA
 
-Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` com a sua própria conta. Age com a chave, sem nenhuma pessoa iniciar sessão. Isto exige Manage users. Crie primeiro a conta da IA com **Criar uma conta de operador** acima. Deixe **Password** em branco, e escolha o papel mais restrito que chega para o trabalho.
+Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` com a sua própria conta. Age com a chave, sem nenhuma pessoa iniciar sessão. Isto exige Manage users. Crie primeiro a conta da IA com **Criar uma conta de operador** acima. Deixe **Palavra-passe** em branco, e escolha o papel mais restrito que chega para o trabalho.
 
 1. Selecione **Users** no menu principal.
 2. Pesquise a conta da IA pelo nome de utilizador.
@@ -267,10 +267,10 @@ Use isto quando o trabalho da IA terminar, ou quando uma chave possa ter sido di
 Faça isto quando uma pessoa só deve ver números dos painéis da sua unidade, distrito ou região. É preciso a permissão de gerir funções.
 
 1. Selecione **Users** no menu principal.
-2. Encontre a conta, abra os pontos da linha e selecione **Edit**.
+2. Encontre a conta, abra os pontos da linha e selecione **Editar**.
 3. Selecione **Dados** e escolha **Limitado**.
 4. Selecione **Adicionar uma região**, **Adicionar um distrito** ou **Adicionar uma unidade**, e escolha um local. Repita para cada local.
-5. Abra os pontos no canto superior direito da folha e selecione **Save**.
+5. Abra os pontos no canto superior direito da folha e selecione **Guardar**.
 
 **Resultado esperado:** a folha fecha. Na próxima vez que a pessoa entrar, os painéis contam apenas pedidos enviados dos locais listados, ou analisados neles. Escolha **Tudo** em **Dados** para tirar o limite.
 
@@ -290,13 +290,13 @@ Pesquise por nome de utilizador, nome ou email.
 
 ### 2. Abrir a conta
 
-Selecione a linha. Desloque o painel User para ler o perfil e o papel. Selecione **Close** no canto superior direito para voltar.
+Selecione a linha. Desloque o painel User para ler o perfil e o papel. Selecione **Fechar** no canto superior direito para voltar.
 
 ![O painel User usa a largura do telemóvel. Desloque para ler os campos do perfil.](users-guide-phone-profile.png)
 
 ## Enviar email de reposição quando o correio está configurado
 
-Os pontos da conta também oferecem **Send reset email**. Pede ao fornecedor de identidade para enviar uma ligação de reposição. Verifique primeiro o email e a configuração de envio do fornecedor. O teste documentado não enviou email. O início de sessão próprio do OpenLDR não tem email de reposição, por isso o Studio oculta aí esta ação.
+Os pontos da conta também oferecem **Enviar e-mail de reposição**. Pede ao fornecedor de identidade para enviar uma ligação de reposição. Verifique primeiro o email e a configuração de envio do fornecedor. O teste documentado não enviou email. O início de sessão próprio do OpenLDR não tem email de reposição, por isso o Studio oculta aí esta ação.
 
 ## Prática opcional
 

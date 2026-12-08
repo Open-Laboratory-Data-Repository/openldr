@@ -52,7 +52,7 @@ Selecione o botão de descarga no topo do guia.
 
 ### 2. Escolher This page
 
-Selecione **This page**. Escolha All docs quando precisar do manual completo.
+Selecione **Esta página**. Escolha All docs quando precisar do manual completo.
 
 ![Escolha This page apenas para este guia.](advanced-docs-guide-this-page.png)
 

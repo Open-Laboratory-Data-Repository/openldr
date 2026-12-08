@@ -35,7 +35,7 @@ export function TabBar({ canQuery }: { canQuery: boolean }): JSX.Element {
         );
       })}
       <button
-        aria-label="new query"
+        aria-label={t('query.newQuery')}
         disabled={!canQuery}
         title={!canQuery ? t('query.noSourcesHint') : undefined}
         className="flex items-center border-r border-border px-3 text-muted-foreground hover:bg-background/30 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"

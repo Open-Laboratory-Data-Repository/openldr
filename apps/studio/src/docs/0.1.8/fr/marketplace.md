@@ -20,7 +20,7 @@ Ouvrez **Settings**, puis **Marketplace**.
 
 ### 2. Choisir Browse
 
-Utilisez **Browse** pour voir les paquets des registres activés.
+Utilisez **Parcourir** pour voir les paquets des registres activés.
 
 ![Browse liste les paquets proposés par les registres activés.](marketplace-guide-browse.png)
 
@@ -32,7 +32,7 @@ Saisissez son identifiant dans Search. L'exemple fictif d'exercice utilise `test
 
 ### 4. Choisir un type si nécessaire
 
-Utilisez **All types** pour limiter la liste aux plugins, modèles de formulaire, rapports ou packs de contenu.
+Utilisez **Tous les types** pour limiter la liste aux plugins, modèles de formulaire, rapports ou packs de contenu.
 
 ![Filtrez par type pour trouver un plugin, un formulaire, un rapport ou un pack de contenu.](marketplace-guide-filter.png)
 
@@ -50,7 +50,7 @@ Le contrôle de signature établit si le fichier correspond à la clé de l'édi
 
 ### 1. Vérifier la signature
 
-Lisez **Verified** ou l'échec de vérification. Une carte distante affiche **Signature pas encore vérifiée** tant que vous ne l'ouvrez pas. L'ouvrir vérifie la signature.
+Lisez **Vérifié** ou l'échec de vérification. Une carte distante affiche **Signature pas encore vérifiée** tant que vous ne l'ouvrez pas. L'ouvrir vérifie la signature.
 
 ![L'ouverture du détail vérifie la signature de l'éditeur.](marketplace-guide-signature.png)
 
@@ -76,25 +76,25 @@ Effectuez cette tâche uniquement après avoir examiné le paquet choisi et ses 
 
 ### 1. Choisir Install
 
-Ouvrez les points du détail du paquet et sélectionnez **Install**.
+Ouvrez les points du détail du paquet et sélectionnez **Installer**.
 
 ![Choisissez Install après avoir examiné les détails.](marketplace-guide-install.png)
 
 ### 2. Examiner l'approbation
 
-Vérifiez la version et **Requested capabilities**. Un pack de contenu montre plutôt ses étapes incluses.
+Vérifiez la version et **Capacités demandées**. Un pack de contenu montre plutôt ses étapes incluses.
 
 ![Examinez la version et les capacités demandées avant d'approuver.](marketplace-guide-consent.png)
 
 ### 3. Approuver cette installation
 
-Sélectionnez **Approve & install** pour continuer. Cancel ferme l'approbation sans installer.
+Sélectionnez **Approuver et installer** pour continuer. Cancel ferme l'approbation sans installer.
 
 ![Approve & install autorise uniquement cette installation examinée.](marketplace-guide-approve.png)
 
 ### 4. Vérifier Installed
 
-Utilisez les points du détail puis Back, et choisissez **Installed**. Vérifiez l'identifiant installé et l'état Active.
+Utilisez les points du détail puis Back, et choisissez **Installés**. Vérifiez l'identifiant installé et l'état Active.
 
 ![Installed liste le plugin enregistré avec son état actif.](marketplace-guide-installed.png)
 
@@ -106,13 +106,13 @@ La désactivation conserve les fichiers et la fiche installés. Elle arrête le 
 
 ### 1. Choisir Disable
 
-Dans Installed, ouvrez le plugin. Ouvrez ses points et sélectionnez **Disable**.
+Dans Installed, ouvrez le plugin. Ouvrez ses points et sélectionnez **Désactiver**.
 
 ![Disable garde le plugin installé, mais arrête son chargement.](marketplace-guide-disable.png)
 
 ### 2. Le réactiver si nécessaire
 
-Après désactivation, ouvrez les mêmes points du panneau et sélectionnez **Enable**. L'action est actualisée après chaque modification réussie ; le panneau peut rester ouvert.
+Après désactivation, ouvrez les mêmes points du panneau et sélectionnez **Activer**. L'action est actualisée après chaque modification réussie ; le panneau peut rester ouvert.
 
 ![Enable autorise à nouveau le chargement du plugin installé.](marketplace-guide-enable.png)
 
@@ -124,7 +124,7 @@ Quand la Marketplace a une version plus récente d'un plugin installé, sa carte
 
 ### 1. Ouvrir le plugin
 
-Dans **Browse** ou **Installed**, ouvrez la carte du plugin.
+Dans **Parcourir** ou **Installés**, ouvrez la carte du plugin.
 
 ### 2. Choisir la mise à jour
 
@@ -138,7 +138,7 @@ Faites-le quand une nouvelle version pose un problème.
 
 ### 1. Ouvrir l'ancienne version
 
-Dans **Installed**, ouvrez l'ancienne version du plugin.
+Dans **Installés**, ouvrez l'ancienne version du plugin.
 
 ### 2. Choisir Rollback
 
@@ -152,7 +152,7 @@ Vérifiez les workflows et importations dépendants avant de retirer un plugin.
 
 ### 1. Choisir Remove
 
-Ouvrez les points du détail du plugin installé et sélectionnez **Remove**.
+Ouvrez les points du détail du plugin installé et sélectionnez **Supprimer**.
 
 ![Remove désinstalle ce plugin.](marketplace-guide-remove.png)
 
@@ -180,25 +180,25 @@ Utilisez l'URL de registre ou le dossier serveur fourni par votre organisation. 
 
 ### 1. Ouvrir Registries
 
-Choisissez l'onglet **Registries**. Vérifiez les sources existantes pour éviter un doublon.
+Choisissez l'onglet **Registres**. Vérifiez les sources existantes pour éviter un doublon.
 
 ![Registries liste les sources de paquets.](marketplace-guide-registries.png)
 
 ### 2. Choisir Add registry
 
-Ouvrez les points de la barre d'onglets et sélectionnez **Add registry**.
+Ouvrez les points de la barre d'onglets et sélectionnez **Ajouter un registre**.
 
 ![Choisissez Add registry dans les points de la barre d'onglets.](marketplace-guide-add-registry.png)
 
 ### 3. Nommer la source
 
-Saisissez un **Name** utile. L'exemple utilise Example local registry.
+Saisissez un **Nom** utile. L'exemple utilise Example local registry.
 
 ![Utilisez un nom identifiant le propriétaire du registre.](marketplace-guide-registry-name.png)
 
 ### 4. Choisir son type
 
-Choisissez **Local directory** pour un dossier du serveur API ou **Remote (HTTP)** pour un registre web.
+Choisissez **Répertoire local** pour un dossier du serveur API ou **Distant (HTTP)** pour un registre web.
 
 ![Un registre local est un dossier du serveur OpenLDR.](marketplace-guide-registry-type.png)
 
@@ -210,7 +210,7 @@ Remplissez **Location** avec le dossier serveur ou l'URL de base du registre. L'
 
 ### 6. Enregistrer la source
 
-Ouvrez les points du panneau et sélectionnez **Save**.
+Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
 ![Save ajoute le registre.](marketplace-guide-registry-save.png)
 
@@ -224,7 +224,7 @@ Un registre désactivé ne fournit plus de paquets disponibles. Il ne désinstal
 
 ### 1. Choisir Edit
 
-Ouvrez les points de la ligne du registre et sélectionnez **Edit**.
+Ouvrez les points de la ligne du registre et sélectionnez **Modifier**.
 
 ![Edit modifie le nom, le type, l'emplacement ou l'activation d'un registre.](marketplace-guide-registry-edit.png)
 
@@ -292,7 +292,7 @@ Les images utilisent un dossier d'exercice généré distinct. Ne considérez pa
 
 **Un paquet local manque.** Indiquez le répertoire dont les enfants directs sont les dossiers lisibles des paquets, chacun avec son manifeste et son contenu.
 
-**Permissions unavailable.** Les détails du paquet n'ont pas pu être récupérés. Cela ne prouve pas une liste de droits vide.
+**Permissions indisponibles.** Les détails du paquet n'ont pas pu être récupérés. Cela ne prouve pas une liste de droits vide.
 
 **L'approbation reste ouverte après une erreur.** Lisez la notification. Corrigez les exigences signalées de stockage, compatibilité, signature ou autre avant de réessayer.
 

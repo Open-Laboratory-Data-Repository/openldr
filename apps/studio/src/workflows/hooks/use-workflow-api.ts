@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -139,9 +140,9 @@ export function useWorkflowApi() {
         );
         s.setWorkflow(result.id, result.name, s.nodes, s.edges);
       }
-      toast.success(opts?.successMessage ?? 'Workflow saved');
+      toast.success(opts?.successMessage ?? i18n.t('workflows.api.saved'));
     } catch (err) {
-      toast.error(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(i18n.t('workflows.api.saveFailed', { error: err instanceof Error ? err.message : String(err) }));
       throw err;
     } finally {
       setSaving(false);
@@ -209,13 +210,13 @@ export function useWorkflowApi() {
         }
         // Save first (upload needs a stable workflowId).
         const workflowId = await ensureSaved();
-        toast.loading('Uploading file…', { id: 'wf-upload' });
+        toast.loading(i18n.t('workflows.api.uploading'), { id: 'wf-upload' });
         try {
           const ref = await uploadWorkflowFile(workflowId, file);
           files = { file: ref };
-          toast.success(`Uploaded ${file.name}`, { id: 'wf-upload' });
+          toast.success(i18n.t('workflows.api.uploaded', { name: file.name }), { id: 'wf-upload' });
         } catch (err) {
-          toast.error(`Upload failed: ${err instanceof Error ? err.message : String(err)}`, { id: 'wf-upload' });
+          toast.error(i18n.t('workflows.api.uploadFailed', { error: err instanceof Error ? err.message : String(err) }), { id: 'wf-upload' });
           throw err;
         }
         // workflowId is already saved; stream the run with the file ref.

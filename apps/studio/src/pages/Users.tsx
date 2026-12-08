@@ -108,7 +108,7 @@ export function Users() {
     { id: 'status', labelKey: 'users.status', accessor: (u) => u.enabled
         ? <Badge className="border-transparent bg-emerald-500/15 text-emerald-700">{t('users.statusActive')}</Badge>
         : <Badge variant="outline" className="text-muted-foreground">{t('users.statusDisabled')}</Badge>,
-      type: 'enum', enumOptions: [{ value: 'true', label: 'Active' }, { value: 'false', label: 'Disabled' }], defaultVisible: true, sortable: false, filterable: false, headClassName: 'w-24' },
+      type: 'enum', enumOptions: [{ value: 'true', label: t('users.statusActive') }, { value: 'false', label: t('users.statusDisabled') }], defaultVisible: true, sortable: false, filterable: false, headClassName: 'w-24' },
     { id: 'createdAt', labelKey: 'users.created', accessor: (u) => <span className="text-xs text-muted-foreground">{formatDate(u.createdAt)}</span>, type: 'text', defaultVisible: false, sortable: false, filterable: false, headClassName: 'w-40' },
     { id: '__actions', labelKey: 'common.actions', accessor: (u) => {
         const isSelf = !!me && me.id === u.id;
@@ -118,7 +118,7 @@ export function Users() {
           <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Actions for ${u.username}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label={t('users.page.rowActions', { name: u.username })}><MoreHorizontal className="h-4 w-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => setEditing(u)}>{t(identityAdmin ? 'users.edit' : 'users.editRole')}</DropdownMenuItem>
@@ -158,14 +158,14 @@ export function Users() {
   } : null;
 
   return (
-    <AppShell title="Users" fullBleed>
+    <AppShell title={t('nav.users')} fullBleed>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-col gap-2 border-b border-border px-3 py-2">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
             <Input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder={t('users.directorySearch')} aria-label={t('users.directorySearch')} className="h-8 min-w-0 sm:w-64" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 sm:order-last sm:ml-auto" aria-label="User actions"><MoreHorizontal className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:order-last sm:ml-auto" aria-label={t('users.page.actions')}><MoreHorizontal className="h-4 w-4" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {identityAdmin && <DropdownMenuItem onClick={() => setCreateOpen(true)}>{t('users.newUser')}</DropdownMenuItem>}

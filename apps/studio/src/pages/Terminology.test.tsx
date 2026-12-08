@@ -257,8 +257,8 @@ describe('Terminology page', () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => expect(importSpy).toHaveBeenCalledWith('cs1', file));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 1 term(s) into LOINC.'));
-    expect(screen.queryByText('Imported 1 term(s) into LOINC.')).not.toBeInTheDocument();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 1 term into LOINC.'));
+    expect(screen.queryByText('Imported 1 term into LOINC.')).not.toBeInTheDocument();
   });
 
   it('imports a gzipped FHIR ValueSet catalog from the page actions', async () => {
@@ -475,13 +475,15 @@ describe('Terminology page', () => {
 
   /** Opens the code-system row's ⋯ menu → Delete → Coding system. Same path as the purge test. */
   async function openDeleteCodingSystem(): Promise<void> {
-    const allActions = await screen.findAllByRole('button', { name: /actions/i });
+    // Menu words come from the language files, so the French test finds them in French.
+    const del = i18n.t('common.delete');
+    const allActions = await screen.findAllByRole('button', { name: i18n.t('common.actions') });
     const rowActions = allActions[allActions.length - 1];
     fireEvent.pointerDown(rowActions, { button: 0, ctrlKey: false, pointerType: 'mouse' });
-    if (!screen.queryByText('Delete')) fireEvent.keyDown(rowActions, { key: 'Enter' });
-    fireEvent.pointerMove(await screen.findByText('Delete'));
-    fireEvent.keyDown(await screen.findByText('Delete'), { key: 'Enter' });
-    fireEvent.click(await screen.findByText('Coding system'));
+    if (!screen.queryByText(del)) fireEvent.keyDown(rowActions, { key: 'Enter' });
+    fireEvent.pointerMove(await screen.findByText(del));
+    fireEvent.keyDown(await screen.findByText(del), { key: 'Enter' });
+    fireEvent.click(await screen.findByText(i18n.t('terminology.page.codingSystem')));
     await screen.findByRole('alertdialog');
   }
 
@@ -613,7 +615,7 @@ describe('Terminology page', () => {
 
     await waitFor(() => expect(uploadSpy).toHaveBeenCalled());
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(toast.success).toHaveBeenCalledWith("Import started — you’ll be notified when it completes.");
+    expect(toast.success).toHaveBeenCalledWith("Import started. You will be notified when it completes.");
     expect(toast.error).not.toHaveBeenCalled();
     // No inline banner — the message only ever reaches the mocked sonner toast, never the DOM.
     expect(screen.queryByText(/Import started/)).not.toBeInTheDocument();

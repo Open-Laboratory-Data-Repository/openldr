@@ -40,7 +40,7 @@ import { renderReportPdf } from '@openldr/report-pdf';
 import { createWebhookReceiptService } from './workflow-receipts';
 import { createDbContext } from './db-context';
 import { seedDatabase } from './seed';
-import { wipeInternalDatabase, clearAuditAndRunHistory } from './danger';
+import { resetInternalData, clearAuditAndRunHistory } from './danger';
 import type { SampleDataDeps } from './sample-data';
 import { createReportScheduler, type ReportScheduler } from './report-scheduler';
 import { createReportScheduleService, type ReportScheduleService } from './report-schedules';
@@ -73,7 +73,7 @@ import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
 import { planApplyLock, recoverInterruptedApply } from './apply-site-plan';
 import { sweepJobSecrets } from './site-jobs';
 import { createSiteSignal, type SiteSignal } from './site-signal';
-import { listenForSiteChanges, listenForSiteDecisions } from './site-change';
+import { listenForSiteChanges, listenForSiteDecisions, listenForSyncConfigChanges } from './site-change';
 import { createLiveLink, createPlanWorker, createWakeableRunner } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
@@ -1785,6 +1785,7 @@ const reporting: ReportingApi = {
   // held here through Postgres. Only the long-running server holds calls, so only it listens. Its own
   // client: the projection worker reacts to every notification on its client.
   let siteChangeListenClient: pg.Client | undefined;
+  let syncConfigListener: { stop(): void } | undefined;
   if (opts.startSyncWorkers) {
     const client = new pg.Client({ connectionString: cfg.INTERNAL_DATABASE_URL });
     client.on('error', (err: Error) => {
@@ -1796,6 +1797,11 @@ const reporting: ReportingApi = {
       // Codex #840: a site admin's decision made by the CLI (its own process) wakes this server's plan
       // worker, so the result goes to central at once. Read at call time: syncRuntime is made below.
       listenForSiteDecisions(client, siteSignal.origin, () => syncRuntime.planWorker()?.trigger(), logger);
+      // R11 of the Dec 8 CLI run: sync settings saved by the CLI rebuild this server's workers, as a
+      // save from Studio does. Read at call time, like the line above.
+      syncConfigListener = listenForSyncConfigChanges(client, siteSignal.origin, () => {
+        void syncRuntime.reconcile().catch((err: unknown) => logger.warn({ err }, 'sync: reconcile after a CLI settings change failed'));
+      }, logger);
       siteChangeListenClient = client;
     } catch (e) {
       logger.warn({ err: e }, 'site change: LISTEN client failed to connect; sites get changes at their next cycle');
@@ -2654,6 +2660,9 @@ const reporting: ReportingApi = {
         siteSignal.closeAll();
         if (jobSecretSweep) clearInterval(jobSecretSweep);
         await workflowListeners.stopAll();
+        // Before the runtime stops: a CLI sync save arriving now must not queue a reconcile that
+        // restarts workers while the databases close (Codex review of R11).
+        syncConfigListener?.stop();
         // The runtime stops both workers and ends the push LISTEN client it owns.
         await syncRuntime.stop();
         datasetRefresher?.stop();
@@ -2850,7 +2859,7 @@ export { installMarketplaceBundle } from './marketplace-install';
 export { getSitePlan, saveSitePlan, copySitePlan, servePlan, takePlanResult, InvalidPlanError, NoPlanError } from './site-plans';
 export type { SitePlanView } from './site-plans';
 export { createSiteSignal, LIVE_LINK_HOLD_MS } from './site-signal';
-export { announceSiteChange, announceSiteDecision, listenForSiteChanges, listenForSiteDecisions, SITE_DECISION_CHANNEL, SITE_CHANGE_CHANNEL } from './site-change';
+export { announceSiteChange, announceSiteDecision, announceSyncConfigChange, listenForSiteChanges, listenForSiteDecisions, listenForSyncConfigChanges, SITE_DECISION_CHANNEL, SITE_CHANGE_CHANNEL, SYNC_CONFIG_CHANNEL } from './site-change';
 export { createLiveLink, createPlanWorker, createWakeableRunner, LIVE_LINK_MIN_GAP_MS, LIVE_LINK_BACKOFF_MS, LIVE_LINK_BACKOFF_MAX_MS } from './live-link';
 export type { LiveLinkDeps } from './live-link';
 export type { SiteSignal } from './site-signal';
@@ -2930,7 +2939,7 @@ export * from './plugin-broker';
 export * from './crash-audit';
 export * from './crash-loop';
 export * from './policy';
-export { wipeInternalDatabase, clearAuditAndRunHistory, listInternalDataTables, buildTruncateSql } from './danger';
+export { wipeInternalDatabase, resetInternalData, rebuildInternalDatabase, clearAuditAndRunHistory, listInternalDataTables, buildTruncateSql } from './danger';
 export { recordAuditEvent } from './record-audit';
 export {
   createReportScheduleService, ScheduleRuleError, ScheduleNotFoundError,
@@ -2964,8 +2973,10 @@ export async function dangerClearAudit(ctx: AppContext): Promise<void> {
 /** Wipe ALL internal-DB data and reseed factory defaults. Never touches the external target
  *  store or Keycloak. Reseed uses a fresh DbContext exactly like the SEED_ON_START boot path. */
 export async function dangerFactoryReset(ctx: AppContext): Promise<void> {
-  const wiped = await wipeInternalDatabase(ctx.internalDb);
-  ctx.logger.warn({ tables: wiped.length }, 'factory reset: internal DB wiped, reseeding');
+  // U4 of the Dec 8 CLI run: after the wipe, the migrations run down and up again, so the reference
+  // rows they write (publishers, code systems, value sets) are back as on a fresh install.
+  const wiped = await resetInternalData(ctx.internalDb);
+  ctx.logger.warn({ tables: wiped.length }, 'factory reset: internal DB wiped and rebuilt from the migrations, reseeding');
   // Admin-lockout guard: wipeInternalDatabase() TRUNCATEs roles/role_capabilities/user_roles
   // along with everything else, and seedDatabase() deliberately does NOT reseed roles (that
   // seed is routed through createAppContext's unconditional boot-time call — see the comment

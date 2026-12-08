@@ -556,7 +556,7 @@ Select **Export**. Your browser downloads the Questionnaire JSON file.
 
 ## Import a form from a file
 
-Use this to add a form from a `.form.json` file. Import adds a new form. It never replaces one.
+Use this to add a form from a `.form.json` file, or from the file **Export** saves. Import adds a new form. It never replaces one.
 
 ### 1. Open the page dots menu
 

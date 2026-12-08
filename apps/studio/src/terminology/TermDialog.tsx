@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
@@ -59,64 +61,58 @@ const TERM_STATUS_VALUES: readonly TermStatus[] = [
 
 // ── en.json labels (inlined — no i18n dependency in web) ─────────────────────
 // Source: corlix/apps/desktop/src/renderer/i18n/locales/en.json
-const L = {
-  // terminology.term.*
-  editTitle: 'Edit term',
-  newTitle: 'New term',
-  dialogHint: 'Terms are coded concepts (test, diagnosis, specimen, etc.) belonging to one coding system.',
-  tabDetails: 'Details',
-  tabMappings: 'Mappings',
-  sectionGeneral: 'General',
-  sectionLifecycle: 'Lifecycle',
-  sectionMetadata: 'Metadata',
-  termStatus: 'Status',
-  statusOptions: {
-    ACTIVE: 'Active',
-    DRAFT: 'Draft',
-    DEPRECATED: 'Deprecated',
-    DISABLED: 'Disabled',
-  } as Record<TermStatus, string>,
-  replacedBy: 'Replaced by',
-  replacedByHint:
-    'For deprecated terms, the id of the term that supersedes this one. Consumers of the old code follow this pointer to the new term.',
-  metadataLabel: 'Metadata (JSON)',
-  metadataHint:
-    'Optional JSON blob for system-specific extras. LOINC terms carry component / property / timeAspect / scaleType / methodType / loincSystem here.',
-  metadataInvalid: 'Invalid JSON',
-  deleteConfirm: (code: string) => `Delete term ${code}?`,
-  // terminology.code / name / shortName / class / unit
-  code: 'Code',
-  name: 'Display name',
-  shortName: 'Short name',
-  termClass: 'Class',
-  unit: 'Unit',
-  // terminology.mapping.*
-  mappingAdd: 'Add mapping',
-  mappingEdit: 'Edit',
-  mappingDelete: 'Delete',
-  mappingDeleteConfirm: 'Delete this mapping?',
-  mappingCountSummary: (forward: number, reverse: number) =>
-    `${forward} outgoing, ${reverse} incoming`,
-  mappingDirection: 'Dir',
-  mappingDirForward: '→',
-  mappingDirReverse: '←',
-  mappingType: 'Type',
-  mappingSystem: 'System',
-  mappingCodeDisplay: 'Code & Display',
-  mappingEmpty: 'No mappings on this term yet.',
-  draftCreatedNotice: (system: string, code: string) =>
-    `New DRAFT term added to ${system} for code ${code}. Open the Terms list to enrich or activate it.`,
-  // common.*
-  save: 'Save',
-  saving: 'Saving…',
-  create: 'Create',
-  cancel: 'Cancel',
-  delete: 'Delete',
-  cannotBeUndone: 'This action cannot be undone.',
-  actions: 'Actions',
-  loading: 'Loading…',
-  close: 'Close',
-} as const;
+function labels(t: TFunction) {
+  return {
+    editTitle: t('terminology.termDialog.editTitle'),
+    newTitle: t('terminology.termDialog.newTitle'),
+    dialogHint: t('terminology.termDialog.dialogHint'),
+    tabDetails: t('terminology.termDialog.tabDetails'),
+    tabMappings: t('terminology.termDialog.tabMappings'),
+    sectionGeneral: t('terminology.termDialog.sectionGeneral'),
+    sectionLifecycle: t('terminology.termDialog.sectionLifecycle'),
+    sectionMetadata: t('terminology.termDialog.sectionMetadata'),
+    termStatus: t('terminology.termDialog.termStatus'),
+    statusOptions: {
+      ACTIVE: t('terminology.termDialog.statusOptions.ACTIVE'),
+      DRAFT: t('terminology.termDialog.statusOptions.DRAFT'),
+      DEPRECATED: t('terminology.termDialog.statusOptions.DEPRECATED'),
+      DISABLED: t('terminology.termDialog.statusOptions.DISABLED'),
+    } as Record<TermStatus, string>,
+    replacedBy: t('terminology.termDialog.replacedBy'),
+    replacedByHint: t('terminology.termDialog.replacedByHint'),
+    metadataLabel: t('terminology.termDialog.metadataLabel'),
+    metadataHint: t('terminology.termDialog.metadataHint'),
+    metadataInvalid: t('terminology.termDialog.metadataInvalid'),
+    deleteConfirm: (code: string) => t('terminology.termDialog.deleteConfirm', { code }),
+    code: t('terminology.termDialog.code'),
+    name: t('terminology.termDialog.name'),
+    shortName: t('terminology.termDialog.shortName'),
+    termClass: t('terminology.termDialog.termClass'),
+    unit: t('terminology.termDialog.unit'),
+    mappingAdd: t('terminology.termDialog.mappingAdd'),
+    mappingEdit: t('terminology.termDialog.mappingEdit'),
+    mappingDelete: t('terminology.termDialog.mappingDelete'),
+    mappingDeleteConfirm: t('terminology.termDialog.mappingDeleteConfirm'),
+    mappingCountSummary: (forward: number, reverse: number) => t('terminology.termDialog.mappingCountSummary', { forward, reverse }),
+    mappingDirection: t('terminology.termDialog.mappingDirection'),
+    mappingDirForward: t('terminology.termDialog.mappingDirForward'),
+    mappingDirReverse: t('terminology.termDialog.mappingDirReverse'),
+    mappingType: t('terminology.termDialog.mappingType'),
+    mappingSystem: t('terminology.termDialog.mappingSystem'),
+    mappingCodeDisplay: t('terminology.termDialog.mappingCodeDisplay'),
+    mappingEmpty: t('terminology.termDialog.mappingEmpty'),
+    draftCreatedNotice: (system: string, code: string) => t('terminology.termDialog.draftCreatedNotice', { system, code }),
+    save: t('terminology.termDialog.save'),
+    saving: t('terminology.termDialog.saving'),
+    create: t('terminology.termDialog.create'),
+    cancel: t('terminology.termDialog.cancel'),
+    delete: t('terminology.termDialog.delete'),
+    cannotBeUndone: t('terminology.termDialog.cannotBeUndone'),
+    actions: t('terminology.termDialog.actions'),
+    loading: t('terminology.termDialog.loading'),
+    close: t('terminology.termDialog.close'),
+  };
+}
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -150,6 +146,8 @@ export function TermDialog({
   onSaved: () => void;
   onDeleted: () => void;
 }): JSX.Element {
+  const { t } = useTranslation();
+  const L = labels(t);
   const editing = term !== null;
 
   // ── tab ──────────────────────────────────────────────────────────────────────
@@ -241,7 +239,7 @@ export function TermDialog({
         if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
           metadata = parsed as Record<string, unknown>;
         } else {
-          throw new Error('Metadata must be a JSON object');
+          throw new Error(t('terminology.termDialog.metadataNotObject'));
         }
       } catch (e) {
         toast.error(`${L.metadataInvalid}: ${(e as Error).message}`);
@@ -444,7 +442,7 @@ export function TermDialog({
                     id="termDisplay"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="HIV 1 RNA (viral load)"
+                    placeholder={t('terminology.terms.namePlaceholder')}
                   />
 
                   <Label htmlFor="termShort" className="whitespace-nowrap">
@@ -653,6 +651,8 @@ function MappingsTabBody({
   onEdit: (m: TermMapping) => void;
   onDelete: (m: TermMapping) => void;
 }): JSX.Element {
+  const { t } = useTranslation();
+  const L = labels(t);
   const allRows = useMemo<MappingRow[]>(
     () => [
       ...outgoing.map((m) => ({ ...m, direction: 'forward' as const })),

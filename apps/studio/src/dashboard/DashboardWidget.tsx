@@ -62,6 +62,6 @@ export function DashboardWidget({ config, filterValues, savedDashboardId }: { co
   }, [JSON.stringify(config.query), JSON.stringify(filterValues), config.refreshIntervalSec, savedDashboardId]);
   if (limited) return <div className="p-3 text-sm text-muted-foreground">{t('dashboard.dataLimit.notAvailable')}</div>;
   if (error) return <div className="p-3 text-sm text-destructive">{error}</div>;
-  if (!result || !result.rows) return <div className="p-3 text-sm text-muted-foreground">Loading…</div>;
+  if (!result || !result.rows) return <div className="p-3 text-sm text-muted-foreground">{t('common.loading')}</div>;
   return <div className="h-full w-full">{renderWidget(config, result)}</div>;
 }

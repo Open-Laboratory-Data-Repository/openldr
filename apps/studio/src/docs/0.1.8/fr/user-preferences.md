@@ -30,7 +30,7 @@ Sélectionnez **Français**. La langue actuelle est grisée.
 
 ![Les libellés du menu passent au français.](preferences-guide-language-result.png)
 
-Pour revenir à l'anglais, ouvrez votre menu utilisateur, sélectionnez **Langue**, puis **English**. Certaines pages contiennent encore du texte en anglais.
+Pour revenir à l'anglais, ouvrez votre menu utilisateur, sélectionnez **Langue**, puis **English**.
 
 ## Passer du thème sombre au thème clair
 

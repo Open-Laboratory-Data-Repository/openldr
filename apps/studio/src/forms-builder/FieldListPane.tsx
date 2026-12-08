@@ -217,7 +217,7 @@ export function FieldListPane({
             <Popover open={sectionsOpen} onOpenChange={setSectionsOpen}>
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs">
-                  Sections <span className="text-muted-foreground">({sections.length})</span>
+                  {t('formBuilder.sectionsCount')} <span className="text-muted-foreground">({sections.length})</span>
                   <ChevronDown className="h-3 w-3" />
                 </Button>
               </PopoverTrigger>

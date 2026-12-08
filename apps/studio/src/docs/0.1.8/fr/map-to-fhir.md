@@ -4,14 +4,14 @@ Map to FHIR est un nœud de workflow qui transforme les lignes propres à un lab
 
 ## Ajouter Map to FHIR à un workflow
 
-La bibliothèque de nœuds nomme le nœud **Map to FHIR**. Ses paramètres et son panneau de mappage ont pour titre **Mapper vers FHIR**. Placez le nœud après l'étape qui fournit les lignes, par exemple un déclencheur **Webhook** ou **Extract from File**.
+Dans la bibliothèque de nœuds, le nœud s'appelle **Mapper vers FHIR**, comme ses paramètres et son panneau de mappage. Placez le nœud après l'étape qui fournit les lignes, par exemple un déclencheur **Webhook** ou **Extraire d'un fichier**.
 
 1. Ouvrez le workflow.
-2. Dans la bibliothèque de nœuds, recherchez `Map to FHIR`.
-3. Glissez **Map to FHIR** à côté de l'étape qui fournit les lignes.
-4. Glissez le point à droite de cette étape vers le point à gauche de **Map to FHIR**.
-5. Sélectionnez **Map to FHIR**, puis l'engrenage **Configure** au-dessus.
-6. Renseignez **Chemin source**. Après un webhook, saisissez `body`. Après **Extract from File**, laissez-le vide.
+2. Dans la bibliothèque de nœuds, recherchez `Mapper vers FHIR`.
+3. Glissez **Mapper vers FHIR** à côté de l'étape qui fournit les lignes.
+4. Glissez le point à droite de cette étape vers le point à gauche de **Mapper vers FHIR**.
+5. Sélectionnez **Mapper vers FHIR**, puis l'engrenage **Configurer** au-dessus.
+6. Renseignez **Chemin source**. Après un webhook, saisissez `body`. Après **Extraire d'un fichier**, laissez-le vide.
 7. Choisissez la **Cible**. **Lab result** est la cible fournie par OpenLDR.
 8. Sous **Formulaires acceptés**, ajoutez un formulaire seulement si des émetteurs envoient des réponses à ce formulaire.
 
@@ -31,7 +31,7 @@ Le panneau mappe les colonnes d'un vrai échantillon. Obtenez-en un avant de cho
 
 Pour utiliser une exécution déjà reçue, sélectionnez **Utiliser la dernière exécution enregistrée** à la place des étapes 4 et 5. Quand l'éditeur a sa propre exécution, le panneau la charge comme échantillon à l'ouverture. **Utiliser la dernière exécution de cet éditeur** la recharge.
 
-**Écouter** s'arrête à la première nouvelle exécution qui donne des lignes à ce nœud, ou au bout d'une minute. Pour envoyer un message, postez-le à l'adresse du webhook du workflow, comme l'indique le guide Workflows. Pour envoyer un fichier, postez-le avec l'en-tête `Content-Type: application/octet-stream` à un workflow qui commence par un **Webhook** et **Extract from File**. Réglez alors le format d'Extract from File sur `csv` et activez **Read every cell as text**. Sur un workflow webhook, une exécution lancée dans l'éditeur n'a pas de corps et ne donne donc aucune ligne.
+**Écouter** s'arrête à la première nouvelle exécution qui donne des lignes à ce nœud, ou au bout d'une minute. Pour envoyer un message, postez-le à l'adresse du webhook du workflow, comme l'indique le guide Workflows. Pour envoyer un fichier, postez-le avec l'en-tête `Content-Type: application/octet-stream` à un workflow qui commence par un **Webhook** et **Extraire d'un fichier**. Réglez alors le format d'Extract from File sur `csv` et activez **Read every cell as text**. Sur un workflow webhook, une exécution lancée dans l'éditeur n'a pas de corps et ne donne donc aucune ligne.
 
 Le panneau garde les 20 premières lignes de l'échantillon. Il liste toutes les colonnes trouvées dans les lignes de l'échantillon, même une colonne remplie seulement après la 20e ligne. Une telle colonne n'a pas d'exemple.
 
@@ -136,8 +136,8 @@ Changer une source, une règle, une destination ou un échantillon efface les r�
 1. Ouvrez le menu à points **Actions du mappage**.
 2. Sélectionnez **Enregistrer**.
 3. Fermez le panneau.
-4. Sélectionnez **Save** dans la barre d'outils du workflow.
-5. Pour **Ingest**, lisez l'avertissement et sélectionnez **Save anyway**.
+4. Sélectionnez **Enregistrer** dans la barre d'outils du workflow.
+5. Pour **Ingest**, lisez l'avertissement et sélectionnez **Enregistrer quand même**.
 
 **Résultat attendu :** **Mappages enregistrés**, dans les paramètres du nœud, compte le nouveau mappage.
 
@@ -145,26 +145,26 @@ Le panneau refuse d'enregistrer tant qu'un champ obligatoire n'a ni colonne ni v
 
 ## Relier la sortie des lignes retenues
 
-Sur une nouvelle installation, le workflow fourni **Ingest** utilise Map to FHIR. **sortie** va vers **Persist store**, et **retenus** va vers une étape **Log held**. Ingest stocke donc les bonnes parties d'un message et journalise chaque partie retenue avec sa raison. La réponse à l'émetteur dit combien de parties ont été retenues, et pourquoi. Une installation mise en place avant cette version garde son ancien graphe Ingest. **Reset to default** donne le nouveau, et supprime toute modification faite à l'ancien.
+Sur une nouvelle installation, le workflow fourni **Ingest** utilise Map to FHIR. **sortie** va vers **Persist store**, et **retenus** va vers une étape **Log held**. Ingest stocke donc les bonnes parties d'un message et journalise chaque partie retenue avec sa raison. La réponse à l'émetteur dit combien de parties ont été retenues, et pourquoi. Une installation mise en place avant cette version garde son ancien graphe Ingest. **Rétablir la valeur par défaut** donne le nouveau, et supprime toute modification faite à l'ancien.
 
 Pour refuser un message entier dès qu'une partie est retenue, supprimez le lien qui part de **retenus**. Une seule ligne retenue fait alors échouer l'exécution, et rien de ce message n'est stocké.
 
-1. Recherchez `Log` dans la bibliothèque de nœuds.
-2. Glissez **Log** à côté de **Map to FHIR**.
-3. Glissez le point **retenus** de **Map to FHIR** vers le point à gauche du nœud Log.
+1. Recherchez `Journal` dans la bibliothèque de nœuds.
+2. Glissez **Journal** à côté de **Mapper vers FHIR**.
+3. Glissez le point **retenus** de **Mapper vers FHIR** vers le point à gauche du nœud **Journal**.
 4. Dans les paramètres du nœud Log, réglez **Message** sur `Held: {{ $json.reason }}`.
 5. Enregistrez le workflow.
 
-**Résultat attendu :** dans **History**, le nœud Log montre la raison de la première ligne retenue de l'exécution.
+**Résultat attendu :** dans **Historique**, le nœud Log montre la raison de la première ligne retenue de l'exécution.
 
-Dans **History**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons. Ne journalisez que la raison, car un élément retenu contient aussi la ligne telle qu'elle est arrivée.
+Dans **Historique**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons. Ne journalisez que la raison, car un élément retenu contient aussi la ligne telle qu'elle est arrivée.
 
 ## Limites
 
-- Une ligne correspond à un mappage enregistré quand chacune de ses colonnes est connue du mappage. **Extract from File** laisse de côté les cellules vides, qui ne comptent donc pas. Dans un envoi JSON, une clé compte même si sa valeur est vide. Quand deux mappages enregistrés d'un même nœud conviennent à une ligne, le nœud la retient. Utilisez un nœud Map to FHIR par fichier de laboratoire.
+- Une ligne correspond à un mappage enregistré quand chacune de ses colonnes est connue du mappage. **Extraire d'un fichier** laisse de côté les cellules vides, qui ne comptent donc pas. Dans un envoi JSON, une clé compte même si sa valeur est vide. Quand deux mappages enregistrés d'un même nœud conviennent à une ligne, le nœud la retient. Utilisez un nœud Map to FHIR par fichier de laboratoire.
 - Une ligne sans identifiant patient est retenue.
 - Une unité n'est stockée qu'avec un nombre. Quand une ligne a une unité mais pas de nombre, par exemple un résultat en texte, le résultat est stocké sans l'unité, et l'exécution le note.
-- Un nombre entier envoyé sans guillemets et trop long pour être gardé exactement, au-delà de 9 007 199 254 740 991, comme un numéro d'échantillon à 19 chiffres, garde tous ses chiffres. Le webhook le lit comme du texte, et la sortie du déclencheur dans **History** nomme le champ sous `notes`. Mappez-le sur un champ texte comme **Numéro d'échantillon**. **Résultat (nombre)** le refuse et retient la ligne, car un nombre ne peut pas garder autant de chiffres exactement. Demandez au laboratoire d'envoyer ces identifiants entre guillemets.
+- Un nombre entier envoyé sans guillemets et trop long pour être gardé exactement, au-delà de 9 007 199 254 740 991, comme un numéro d'échantillon à 19 chiffres, garde tous ses chiffres. Le webhook le lit comme du texte, et la sortie du déclencheur dans **Historique** nomme le champ sous `notes`. Mappez-le sur un champ texte comme **Numéro d'échantillon**. **Résultat (nombre)** le refuse et retient la ligne, car un nombre ne peut pas garder autant de chiffres exactement. Demandez au laboratoire d'envoyer ces identifiants entre guillemets.
 - **Commentaire du résultat** garde une note sur un résultat, comme `à refaire après contrôle`, sur ce résultat. Une colonne nommée `results.comment` ou `commentaire_resultat` lui est suggérée. **Renseignements cliniques** est la note de la demande, écrite par le demandeur. L'entrepôt ne lit pas encore le commentaire du résultat ; il est gardé dans le résultat stocké.
 - **Âge** et **Unité de l'âge** remplissent l'âge à la demande sur la demande d'analyse. **Âge** prend un âge écrit comme `3 jours`, `6 semaines`, `18 mois` ou `2 ans 3 mois`, en français, anglais ou portugais, ou un nombre avec **Unité de l'âge**. Un nombre sans **Unité de l'âge** est en années. L'âge tel qu'envoyé est toujours gardé. Les heures, jours et semaines donnent un nombre de jours exact. Les mois et années donnent un nombre de jours marqué comme estimation, et des années révolues à partir d'un an, donc un bébé n'a jamais 0 an. Un âge illisible est gardé en texte et noté, et la ligne est stockée. Aucune date de naissance n'est déduite d'un âge.
 - Une colonne qui mêle nombres et texte, comme `12,5` à côté de `1:320`, demande la règle **Nombre ou texte** sur **Résultat (nombre)**. **Nombre** seul met en attente une ligne dont la valeur n'est pas un nombre. **Nombre ou texte** stocke le nombre en nombre et tout le reste en texte, exactement comme envoyé. Une unité n'est stockée qu'avec un nombre.
@@ -173,10 +173,10 @@ Dans **History**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons. N
 - Deux résultats d'une ligne avec le même test sont mis en attente, car ils feraient un seul enregistrement de résultat. Le motif nomme les deux entrées de la liste, comme `entries 1 and 3 of 4 in results.code`, ou les deux colonnes. Quand **Date du résultat** n'est pas mappée, il dit de la mapper : deux résultats d'un test avec des dates de résultat différentes restent séparés.
 - Une analyse au résultat vide, absent ou null ne donne pas d'enregistrement de résultat. La demande garde l'analyse, et l'exécution le note. Un zéro est un résultat et est gardé.
 - Un enregistrement de résultat a une seule valeur. Une ligne qui remplit **Résultat (nombre)** et **Résultat (texte)** pour une même analyse est retenue avec la raison qu'elle contient plus d'une valeur de résultat.
-- Une ligne de JSON imbriqué est lue aplatie. `{ "patient": { "number": "P-1" } }` donne la colonne `patient.number`. Une liste d'objets donne une colonne liste par clé : `results: [{ code, value }, …]` donne `results.code` et `results.value`, et mapper **Examen** et **Résultat (nombre)** sur elles donne un résultat par entrée. Un seul niveau de liste est lu. Une liste dans une entrée de liste, comme les résultats d'antibiotiques de chaque isolat d'une culture, n'est pas stockée. **Test** affiche une note sous la ligne, et le résultat du nœud dans **History** la liste sous `notes`. Pour garder ces données, envoyez-les en FHIR. Deux colonnes qui finissent avec le même nom, comme une clé `patient.number` à côté d'un objet `patient`, retiennent la ligne.
+- Une ligne de JSON imbriqué est lue aplatie. `{ "patient": { "number": "P-1" } }` donne la colonne `patient.number`. Une liste d'objets donne une colonne liste par clé : `results: [{ code, value }, …]` donne `results.code` et `results.value`, et mapper **Examen** et **Résultat (nombre)** sur elles donne un résultat par entrée. Un seul niveau de liste est lu. Une liste dans une entrée de liste, comme les résultats d'antibiotiques de chaque isolat d'une culture, n'est pas stockée. **Tester** affiche une note sous la ligne, et le résultat du nœud dans **Historique** la liste sous `notes`. Pour garder ces données, envoyez-les en FHIR. Deux colonnes qui finissent avec le même nom, comme une clé `patient.number` à côté d'un objet `patient`, retiennent la ligne.
 - La même ligne envoyée deux fois donne les mêmes enregistrements, pas des copies. Chaque identifiant d'enregistrement vient des identifiants de la ligne. Celui du patient utilise l'identifiant patient et son système. Celui de l'échantillon ajoute le numéro d'échantillon ou, à défaut, la date de prélèvement. Celui de la demande ajoute son code d'examen s'il est mappé. Celui du résultat ajoute l'examen et, si elle est mappée, la date du résultat. Quand le champ **Examens demandés** de la demande n'est pas mappé, la demande prend les codes d'examen de tous ses résultats de l'exécution, chacun une fois, avec le nom d'examen envoyé par le laboratoire, et son identifiant ne change pas. La demande compte donc dans les graphiques par examen, comme Orders by Test. Une exécution suivante les remplace par ses propres codes.
 - Dans une même exécution, les lignes qui donnent le même patient, le même échantillon ou la même demande font un seul enregistrement. Une ligne suivante ne remplit que ce qu'une ligne précédente a laissé vide.
-- Un fichier avec moins de colonnes envoyé après un fichier plus complet remplace le patient stocké. Les champs que le fichier plus pauvre n'a pas deviennent vides. **History** garde l'ancienne version.
+- Un fichier avec moins de colonnes envoyé après un fichier plus complet remplace le patient stocké. Les champs que le fichier plus pauvre n'a pas deviennent vides. **Historique** garde l'ancienne version.
 - Un patient déjà stocké sous un autre identifiant avec le même identifiant patient, par exemple depuis un formulaire, reçoit un deuxième enregistrement Patient. Rien ne cherche un patient par son identifiant patient avant l'enregistrement.
 - Dans une même exécution, une deuxième ligne qui donne le même résultat avec d'autres valeurs est retenue, avec la raison `this row gives a result that an earlier row of this run already gave, with other values`.
 - Si un fichier mappe **Système de l'identifiant patient** et un autre non, un même patient reçoit deux enregistrements Patient.
@@ -185,7 +185,7 @@ Dans **History**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons. N
 - Dans une boucle, la boucle ne transmet que ce que donnent les derniers nœuds de son corps. Reliez **sortie** et **retenus** chacun à un nœud placé dans le corps de la boucle.
 - OpenLDR n'enregistre jamais de valeur d'échantillon dans le workflow. Le panneau oublie l'échantillon quand vous le fermez.
 - La règle **Date** lit une date seule. Une cellule avec une heure après la date ne correspond pas au format, et la ligne est retenue.
-- Activez **Read every cell as text** sur **Extract from File** avant un nœud Map to FHIR. Chaque cellule CSV arrive alors comme le texte du fichier : `12,5`, `007` et `03/11/2026` arrivent tels qu'écrits. Lisez-les avec les règles **Nombre** et **Date**. Un nœud ajouté depuis la bibliothèque de nœuds a l'option activée. Un nœud enregistré avant cette version l'a désactivée. Sans elle, `12,5` arrive comme le nombre 125, `007` comme 7, et une date comme `01/12/2024` comme un numéro de jour, que la règle **Date** retient. Les réglages de Map to FHIR avertissent quand le nœud précédent a l'option désactivée.
+- Activez **Read every cell as text** sur **Extraire d'un fichier** avant un nœud Map to FHIR. Chaque cellule CSV arrive alors comme le texte du fichier : `12,5`, `007` et `03/11/2026` arrivent tels qu'écrits. Lisez-les avec les règles **Nombre** et **Date**. Un nœud ajouté depuis la bibliothèque de nœuds a l'option activée. Un nœud enregistré avant cette version l'a désactivée. Sans elle, `12,5` arrive comme le nombre 125, `007` comme 7, et une date comme `01/12/2024` comme un numéro de jour, que la règle **Date** retient. Les réglages de Map to FHIR avertissent quand le nœud précédent a l'option désactivée.
 - Dans un fichier Excel, une cellule de date arrive comme un numéro de jour. Utilisez la règle **Date** avec **Une cellule de date Excel**. Elle ne lit que le système de dates 1900 habituel d'Excel. Un classeur enregistré dans le système de dates 1904, sur un ancien Mac, donne des dates quatre ans et un jour trop tôt.
 - **La liste de codes du laboratoire** demande un **Système source**. Sans lui, aucun code ne correspond. Quand un code donne deux cibles, la ligne est retenue avec `more than one match in the code list`.
 - Ce nœud ne lit pas les messages HL7 v2.
@@ -195,7 +195,7 @@ Dans **History**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons. N
 - **no mapping for this shape.** La ligne a une colonne qu'aucun mappage enregistré du nœud ne connaît. Obtenez un échantillon avec cette ligne et enregistrez un mappage pour elle.
 - **more than one saved mapping fits this row.** Deux mappages enregistrés connaissent toutes ses colonnes. Gardez un mappage par fichier, ou utilisez un nœud par fichier.
 - **L'exécution échoue avec « held port is not connected ».** Rien n'est relié à **retenus**, donc une seule ligne retenue fait échouer l'exécution. L'erreur donne les premières raisons. Corrigez les données ou le mappage, puis renvoyez le message. Pour stocker les bonnes lignes et mettre les mauvaises de côté, reliez **retenus** à un nœud Log, comme le fait **Ingest**.
-- **nothing at body.** L'élément ne contient rien sous `body`, ou seulement une liste vide ou une valeur unique. Après **Extract from File**, laissez **Chemin source** vide. Après un webhook, vérifiez que l'émetteur envoie bien un corps.
+- **nothing at body.** L'élément ne contient rien sous `body`, ou seulement une liste vide ou une valeur unique. Après **Extraire d'un fichier**, laissez **Chemin source** vide. Après un webhook, vérifiez que l'émetteur envoie bien un corps.
 - **not a row.** La liste sous le chemin source contient autre chose qu'une ligne, par exemple un nombre ou un texte. Chaque élément de la liste doit être un objet avec des colonnes.
 - **Écouter ne trouve rien.** Enregistrez d'abord le workflow. Sélectionnez ensuite **Écouter** et envoyez le message dans la minute.
 

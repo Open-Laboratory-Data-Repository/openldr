@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import './grid.css';
@@ -10,6 +11,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { MoreHorizontal, GripVertical, Pencil, Trash2 } from 'lucide-react';
 
 export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<string, unknown>; onEdit?: (id: string) => void }) {
+  const { t } = useTranslation();
   const { current, editing, dirty, setLayout, removeWidget } = useDashboardStore();
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -88,18 +90,18 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
                 {editing && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button size="icon" variant="ghost" aria-label="Widget menu" className="no-drag h-7 w-7">
+                      <Button size="icon" variant="ghost" aria-label={t('dashboard.ui.widgetMenu')} className="no-drag h-7 w-7">
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => onEdit?.(w.id)}>
                         <Pencil className="mr-2 h-4 w-4" />
-                        Edit
+                        {t('common.edit')}
                       </DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => removeWidget(w.id)}>
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
+                        {t('common.delete')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

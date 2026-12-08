@@ -312,7 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         <div className="flex flex-col items-center gap-4 rounded-lg border border-border bg-card p-8 text-center shadow-sm">
           <p className="text-sm text-muted-foreground">{t('common.configUnreachable')}</p>
           <Button variant="outline" onClick={() => window.location.reload()}>
-            Reload
+            {t('common.reload')}
           </Button>
         </div>
       </StripedEmpty>

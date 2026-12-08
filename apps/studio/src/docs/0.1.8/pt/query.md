@@ -342,7 +342,7 @@ Abra os pontos do painel e selecione Import. Uma definição inválida impede a 
 
 Use esta tarefa quando um workflow já preparou as linhas necessárias. As outras tarefas deste guia não exigem conjuntos de dados de workflow.
 
-Para criar um conjunto de dados a partir de uma consulta guardada, veja **Guardar uma consulta como conjunto de dados** abaixo. Um workflow também pode guardar o seu resultado como conjunto de dados: adicione **Materialize Dataset** depois de um passo **SQL Query**, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
+Para criar um conjunto de dados a partir de uma consulta guardada, veja **Guardar uma consulta como conjunto de dados** abaixo. Um workflow também pode guardar o seu resultado como conjunto de dados: adicione **Materializar conjunto de dados** depois de um passo **Consulta SQL**, como mostra "Guardar o resultado como conjunto de dados" em [Relatórios agendados com workflows](/docs/report-pipeline).
 
 ### 1. Expandir Datasets
 
@@ -366,7 +366,7 @@ Precisa de **Use query workbench** para os ver. Reconstruir e Eliminar também e
 
 ### 1. Expandir Datasets
 
-Selecione **Datasets** no Explorer. Os conjuntos de dados de pacote aparecem depois dos de workflow, cada um com o seu número de linhas. Um ícone vermelho assinala aquele cuja última construção falhou.
+Selecione **Conjuntos de dados** no Explorer. Os conjuntos de dados de pacote aparecem depois dos de workflow, cada um com o seu número de linhas. Um ícone vermelho assinala aquele cuja última construção falhou.
 
 ### 2. Abrir um conjunto de dados
 
@@ -394,7 +394,7 @@ Use esta tarefa quando uma consulta guardada é lenta e relatórios ou outras co
 
 ### 1. Abrir o menu da consulta
 
-Em **Custom Queries**, selecione os pontos ao lado da consulta guardada.
+Em **Consultas personalizadas**, selecione os pontos ao lado da consulta guardada.
 
 ### 2. Escolher Guardar como conjunto de dados
 
@@ -404,7 +404,7 @@ Selecione **Guardar como conjunto de dados**. Quando a consulta não pode ser um
 
 O **Nome** proposto vem do nome da consulta. Mude-o se quiser: letras minúsculas, algarismos e sublinhados simples, a começar por uma letra. Abra os pontos e selecione **Guardar**.
 
-**Resultado esperado:** Uma mensagem dá o nome do conjunto de dados e o número de linhas. Aparece em **Datasets**, e os seus **Details** indicam a consulta de origem.
+**Resultado esperado:** Uma mensagem dá o nome do conjunto de dados e o número de linhas. Aparece em **Conjuntos de dados**, e os seus **Detalhes** indicam a consulta de origem.
 
 Uma consulta com parâmetros não pode ser um conjunto de dados. Retire o filtro de datas da consulta, guarde todo o resultado como conjunto de dados, e filtre o conjunto de dados nas consultas e relatórios que o leem.
 
@@ -418,7 +418,7 @@ Use grupos quando a lista Connectors ou Datasets ficar longa. Funcionam como os 
 
 ### 1. Criar um grupo
 
-Selecione os pontos ao lado de **Connectors** ou de **Datasets** e depois **Novo grupo**. Introduza um nome e guarde. O grupo aparece nessa lista, vazio.
+Selecione os pontos ao lado de **Conectores** ou de **Conjuntos de dados** e depois **Novo grupo**. Introduza um nome e guarde. O grupo aparece nessa lista, vazio.
 
 ### 2. Mover um item para o grupo
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -399,6 +400,7 @@ function FieldRow({
   testDetailsCopy?: TestDetailsCopy;
   browseCopy?: BrowseTestsCopy;
 }) {
+  const { t } = useTranslation();
   const label = fieldLabel(field);
   const notice = useContext(FieldControlsContext).notices?.[field.id];
   const [browsing, setBrowsing] = useState(false);
@@ -467,12 +469,12 @@ function FieldRow({
             <TooltipTrigger asChild>
               <span
                 className="inline-flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground cursor-default"
-                aria-label="Required"
+                aria-label={t('common.required')}
               >
                 !
               </span>
             </TooltipTrigger>
-            <TooltipContent>Required</TooltipContent>
+            <TooltipContent>{t('common.required')}</TooltipContent>
           </Tooltip>
         )}
         {field.description ? (
@@ -563,6 +565,7 @@ function FieldControl({
   fieldSuggestions?: FieldSuggestions;
   suggestCopy?: SuggestCopy;
 }) {
+  const { t } = useTranslation();
   const label = fieldLabel(field);
   const controls = useContext(FieldControlsContext);
 
@@ -740,7 +743,7 @@ function FieldControl({
           value={value}
           onChange={onChange}
           label={label}
-          placeholder={field.placeholder ?? `Search ${field.fieldType}...`}
+          placeholder={field.placeholder ?? t('formRuntime.searchType', { type: field.fieldType })}
         />
       );
     }

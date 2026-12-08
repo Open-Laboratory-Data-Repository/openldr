@@ -79,10 +79,10 @@ export function RunStatus({ run }: { run: WorkflowRunSummary }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {run.status === 'completed' ? (
-        <Badge variant="outline">Completed</Badge>
+        <Badge variant="outline">{t('workflows.history.completed')}</Badge>
       ) : (
         <Badge variant="outline" className="border-destructive/40 text-destructive" title={run.error ?? ''}>
-          Failed
+          {t('workflows.history.failed')}
         </Badge>
       )}
       {held > 0 && (
@@ -183,10 +183,10 @@ export function RunHistoryDrawer({ open, workflowId, onClose }: Props) {
                 className="flex items-center gap-1.5 text-left text-sm hover:text-foreground"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Run history
+                {t('workflows.history.title')}
               </Button>
             ) : (
-              'Run history'
+              t('workflows.history.title')
             )}
           </SheetTitle>
           <SheetDescription className="break-all pr-8">{selected && historyTab === 'runs' ? selected.id : workflowId}</SheetDescription>
@@ -210,15 +210,15 @@ export function RunHistoryDrawer({ open, workflowId, onClose }: Props) {
               ) : error ? (
                 <div className="p-4 text-sm text-destructive">{error}</div>
               ) : pageRuns.length === 0 ? (
-                <StripedEmpty className="min-h-[16rem]">No runs yet.</StripedEmpty>
+                <StripedEmpty className="min-h-[16rem]">{t('workflows.history.noRuns')}</StripedEmpty>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Source</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Started</TableHead>
-                      <TableHead>Finished</TableHead>
+                      <TableHead>{t('workflows.history.source')}</TableHead>
+                      <TableHead>{t('common.status')}</TableHead>
+                      <TableHead>{t('workflows.history.started')}</TableHead>
+                      <TableHead>{t('workflows.history.finished')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -301,7 +301,7 @@ export function RunDetail({ run, loading, error }: { run: WorkflowRunSummary; lo
           ) : (
             <XCircle className="h-4 w-4 text-rose-400" />
           )}
-          {run.status === 'completed' ? 'Completed' : 'Failed'}
+          {run.status === 'completed' ? t('workflows.history.completed') : t('workflows.history.failed')}
         </span>
         <span>·</span>
         <span>{run.triggerSource}</span>
@@ -326,7 +326,7 @@ export function RunDetail({ run, loading, error }: { run: WorkflowRunSummary; lo
       ) : error ? (
         <div className="p-4 text-sm text-destructive">{error}</div>
       ) : results.length === 0 ? (
-        <StripedEmpty className="min-h-[16rem]">No per-node results recorded.</StripedEmpty>
+        <StripedEmpty className="min-h-[16rem]">{t('workflows.history.noNodeResults')}</StripedEmpty>
       ) : (
         <>
           {/* Master: node table (edge-to-edge row rules via Bleed). */}
@@ -335,10 +335,10 @@ export function RunDetail({ run, loading, error }: { run: WorkflowRunSummary; lo
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Node</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Duration</TableHead>
+                    <TableHead>{t('workflows.execution.node')}</TableHead>
+                    <TableHead>{t('common.type')}</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead className="text-right">{t('workflows.execution.duration')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -417,7 +417,7 @@ export function RunDetail({ run, loading, error }: { run: WorkflowRunSummary; lo
                 {tab === 'output' && (
                   <div className="space-y-2">
                     {selected.output == null ? (
-                      <p className="px-4 text-xs italic text-muted-foreground/70">No output recorded.</p>
+                      <p className="px-4 text-xs italic text-muted-foreground/70">{t('workflows.history.noOutput')}</p>
                     ) : (
                       <JsonView data={selected.output} emptyLabel="" />
                     )}
@@ -438,13 +438,13 @@ export function RunDetail({ run, loading, error }: { run: WorkflowRunSummary; lo
                 )}
                 {tab === 'result' &&
                   (selected.meta == null ? (
-                    <p className="px-4 text-xs italic text-muted-foreground/70">No result data.</p>
+                    <p className="px-4 text-xs italic text-muted-foreground/70">{t('workflows.history.noResult')}</p>
                   ) : (
                     <JsonView data={selected.meta} emptyLabel="" />
                   ))}
                 {tab === 'logs' &&
                   (selectedLogs.length === 0 ? (
-                    <p className="px-4 text-xs italic text-muted-foreground/70">No logs.</p>
+                    <p className="px-4 text-xs italic text-muted-foreground/70">{t('workflows.history.noLogs')}</p>
                   ) : (
                     <div className="bg-muted px-4 py-2 font-mono text-[11px] leading-relaxed">
                       {selectedLogs.map((entry, i) => (

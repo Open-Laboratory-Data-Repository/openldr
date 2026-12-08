@@ -342,7 +342,7 @@ Ouvrez les points du panneau et sélectionnez Import. Une seule définition inva
 
 Utilisez cette tâche si un workflow a déjà préparé les lignes nécessaires. Les autres tâches de ce guide ne nécessitent aucun jeu de données de workflow.
 
-Pour créer un jeu de données à partir d’une requête enregistrée, voyez **Enregistrer une requête comme jeu de données** plus bas. Un workflow peut aussi garder son résultat comme jeu de données : ajoutez **Materialize Dataset** après une étape **SQL Query**, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
+Pour créer un jeu de données à partir d’une requête enregistrée, voyez **Enregistrer une requête comme jeu de données** plus bas. Un workflow peut aussi garder son résultat comme jeu de données : ajoutez **Matérialiser un jeu de données** après une étape **Requête SQL**, comme le montre « Enregistrer le résultat comme jeu de données » dans [Rapports planifiés avec des workflows](/docs/report-pipeline).
 
 ### 1. Développer Datasets
 
@@ -366,7 +366,7 @@ Vous avez besoin de **Use query workbench** pour les voir. Reconstruire et Suppr
 
 ### 1. Développer Datasets
 
-Sélectionnez **Datasets** dans Explorer. Les jeux de données de pack suivent ceux des workflows, chacun avec son nombre de lignes. Une icône rouge signale celui dont la dernière construction a échoué.
+Sélectionnez **Jeux de données** dans Explorer. Les jeux de données de pack suivent ceux des workflows, chacun avec son nombre de lignes. Une icône rouge signale celui dont la dernière construction a échoué.
 
 ### 2. Ouvrir un jeu de données
 
@@ -394,7 +394,7 @@ Utilisez cette tâche quand une requête enregistrée est lente et que des rappo
 
 ### 1. Ouvrir le menu de la requête
 
-Dans **Custom Queries**, sélectionnez les points à côté de la requête enregistrée.
+Dans **Requêtes personnalisées**, sélectionnez les points à côté de la requête enregistrée.
 
 ### 2. Choisir Enregistrer comme jeu de données
 
@@ -404,7 +404,7 @@ Sélectionnez **Enregistrer comme jeu de données**. Quand la requête ne peut p
 
 Le **Nom** proposé vient du nom de la requête. Changez-le si vous voulez : lettres minuscules, chiffres et tirets bas simples, en commençant par une lettre. Ouvrez les points et sélectionnez **Enregistrer**.
 
-**Résultat attendu :** Un message donne le nom du jeu de données et son nombre de lignes. Il apparaît sous **Datasets**, et ses **Details** nomment la requête dont il vient.
+**Résultat attendu :** Un message donne le nom du jeu de données et son nombre de lignes. Il apparaît sous **Jeux de données**, et ses **Détails** nomment la requête dont il vient.
 
 Une requête avec des paramètres ne peut pas devenir un jeu de données. Retirez le filtre de dates de la requête, enregistrez tout le résultat comme jeu de données, et filtrez le jeu de données dans les requêtes et rapports qui le lisent.
 
@@ -418,7 +418,7 @@ Utilisez des groupes quand la liste Connectors ou Datasets devient longue. Ils f
 
 ### 1. Créer un groupe
 
-Sélectionnez les points à côté de **Connectors** ou de **Datasets**, puis **Nouveau groupe**. Saisissez un nom et enregistrez. Le groupe apparaît dans cette liste, vide.
+Sélectionnez les points à côté de **Connecteurs** ou de **Jeux de données**, puis **Nouveau groupe**. Saisissez un nom et enregistrez. Le groupe apparaît dans cette liste, vide.
 
 ### 2. Y déplacer un élément
 

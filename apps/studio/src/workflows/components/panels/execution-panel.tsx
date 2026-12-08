@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 ﻿import { useState } from 'react';
 import {
   CheckCircle2,
@@ -21,6 +22,7 @@ interface ExecutionPanelProps {
 type Tab = 'details' | 'logs';
 
 export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<Tab>('logs');
   const nodeLogs = useWorkflowStore((s) => s.nodeLogs);
@@ -53,7 +55,7 @@ export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-muted-foreground" />
           <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Execution
+            {t('workflows.execution.title')}
           </span>
         </div>
         <span
@@ -75,18 +77,17 @@ export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps
         </span>
         {armed && !executing && (
           <span className="text-xs text-muted-foreground">
-            Click a highlighted trigger node to start.
+            {t('workflows.execution.clickTrigger')}
           </span>
         )}
         {armed && executing && (
           <span className="text-xs text-muted-foreground">
-            Waiting for incoming webhook request...
+            {t('workflows.execution.waitingWebhook')}
           </span>
         )}
         {!executing && lastExecution && (
           <span className="text-xs text-muted-foreground">
-            {lastExecution.results.length} steps ·{' '}
-            {totalDuration(lastExecution.results)}ms
+            {t('workflows.execution.stepsSummary', { count: lastExecution.results.length, ms: totalDuration(lastExecution.results) })}
           </span>
         )}
         <div className="flex-1" />
@@ -96,7 +97,7 @@ export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps
             onClick={() => setExpanded((e) => !e)}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            {expanded ? 'Hide details' : 'Show details'}
+            {expanded ? t('workflows.execution.hideDetails') : t('workflows.execution.showDetails')}
             {expanded ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (
@@ -109,10 +110,10 @@ export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps
         <div className="border-t border-border bg-background/40">
           <div className="flex items-center gap-1 border-b border-border px-3 py-1.5">
             <TabButton active={tab === 'logs'} onClick={() => setTab('logs')}>
-              Logs
+              {t('workflows.execution.logs')}
             </TabButton>
             <TabButton active={tab === 'details'} onClick={() => setTab('details')}>
-              Details
+              {t('common.details')}
             </TabButton>
           </div>
           {tab === 'logs' && <WorkflowLogView />}
@@ -121,10 +122,10 @@ export function ExecutionPanel({ executing, lastExecution }: ExecutionPanelProps
               <table className="w-full text-xs">
                 <thead className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    <th className="py-1 text-left">Node</th>
-                    <th className="py-1 text-left">Type</th>
-                    <th className="py-1 text-left">Status</th>
-                    <th className="py-1 text-right">Duration</th>
+                    <th className="py-1 text-left">{t('workflows.execution.node')}</th>
+                    <th className="py-1 text-left">{t('common.type')}</th>
+                    <th className="py-1 text-left">{t('common.status')}</th>
+                    <th className="py-1 text-right">{t('workflows.execution.duration')}</th>
                   </tr>
                 </thead>
                 <tbody>

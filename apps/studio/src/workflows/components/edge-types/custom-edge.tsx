@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -17,6 +18,7 @@ export function CustomEdge({
   targetPosition,
   selected,
 }: EdgeProps) {
+  const { t } = useTranslation();
   const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -43,7 +45,7 @@ export function CustomEdge({
       {selected && (
         <EdgeLabelRenderer>
           <button
-            aria-label="Delete edge"
+            aria-label={t('workflows.canvas.deleteEdge')}
             className="nodrag nopan pointer-events-auto absolute flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-sm"
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,

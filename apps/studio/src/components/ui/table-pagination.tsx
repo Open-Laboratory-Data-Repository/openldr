@@ -46,7 +46,7 @@ export function TablePagination({
           value={String(pageSize)}
           onValueChange={(v) => onPageSizeChange(Number(v))}
         >
-          <SelectTrigger aria-label="Rows per page" className="h-7 w-20 text-xs">
+          <SelectTrigger aria-label={t('table.rowsPerPage')} className="h-7 w-20 text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -58,7 +58,7 @@ export function TablePagination({
           </SelectContent>
         </Select>
         <span className="min-w-0 max-w-full break-words text-muted-foreground">
-          {total === null ? t('table.unknownTotalRange', { from, to }) : <>{from}–{to} of {total}</>}
+          {total === null ? t('table.unknownTotalRange', { from, to }) : t('table.rangeOfTotal', { from, to, total })}
         </span>
         <div className="flex items-center gap-1">
           <Button
@@ -66,7 +66,7 @@ export function TablePagination({
             size="sm"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 0}
-            aria-label="Previous page"
+            aria-label={t('table.previousPage')}
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
@@ -75,7 +75,7 @@ export function TablePagination({
             size="sm"
             onClick={() => onPageChange(page + 1)}
             disabled={total === null ? !hasMore : (page + 1) * pageSize >= total}
-            aria-label="Next page"
+            aria-label={t('table.nextPage')}
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </Button>

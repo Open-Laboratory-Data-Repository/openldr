@@ -124,6 +124,32 @@ describe('entryValuesOf', () => {
     ])
   })
 
+  // I12 of the Dec 8 CLI run: a flagged Tests field (a multiple reference) never showed.
+  it('shows a flagged answer that holds several values, joined', () => {
+    const form = requisition([
+      { id: 't', displayLabel: 'Tests', fieldType: 'reference', order: 1, entriesList: true },
+      { id: 'm', displayLabel: 'Many', fieldType: 'multiselect', order: 2, entriesList: true },
+    ])
+    const v = entryValuesOf(form, {
+      t: [{ system: 's', code: 'HIV-VL', display: 'HIV viral load' }, { system: 's', code: 'CD4', display: 'CD4 count' }],
+      m: ['a', 'b'],
+    })
+    expect(v.summary).toEqual([
+      { label: 'Tests', value: 'HIV viral load, CD4 count' },
+      { label: 'Many', value: 'a, b' },
+    ])
+  })
+
+  it('leaves out a flagged list that is empty or holds nothing to show, and cuts a long one', () => {
+    const form = requisition([
+      { id: 'e', displayLabel: 'Empty', fieldType: 'multiselect', order: 1, entriesList: true },
+      { id: 'n', displayLabel: 'Nothing', fieldType: 'multiselect', order: 2, entriesList: true },
+      { id: 'l', displayLabel: 'Long', fieldType: 'multiselect', order: 3, entriesList: true },
+    ])
+    const v = entryValuesOf(form, { e: [], n: [' ', null], l: ['x'.repeat(50), 'y'.repeat(50)] })
+    expect(v.summary).toEqual([{ label: 'Long', value: `${'x'.repeat(50)}, ${'y'.repeat(28)}` }])
+  })
+
   it('keeps a yes answer as true, not the text "true"', () => {
     const form = requisition([{ id: 'c', displayLabel: 'Pregnant', fieldType: 'boolean', order: 1, entriesList: true }])
     expect(entryValuesOf(form, { c: true }).summary).toEqual([{ label: 'Pregnant', value: true }])

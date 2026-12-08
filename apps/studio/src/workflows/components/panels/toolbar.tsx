@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Save, Play, Trash2, Loader2, History, Database } from 'lucide-react';
 import { useWorkflowStore } from '../../hooks/use-workflow-store';
 
@@ -11,6 +12,7 @@ interface ToolbarProps {
 }
 
 export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executing }: ToolbarProps) {
+  const { t } = useTranslation();
   const workflowName = useWorkflowStore((s) => s.workflowName);
   const setWorkflowName = useWorkflowStore((s) => s.setWorkflowName);
   const clearCanvas = useWorkflowStore((s) => s.clearCanvas);
@@ -21,11 +23,11 @@ export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executin
     <div className="flex h-12 shrink-0 items-center gap-2 overflow-x-auto border-b border-border bg-card px-4 [&>button]:shrink-0">
       <input
         type="text"
-        aria-label="Workflow name"
+        aria-label={t('workflows.toolbar.name')}
         className="w-40 min-w-[8rem] shrink-0 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/50 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 sm:w-auto"
         value={workflowName}
         onChange={(e) => setWorkflowName(e.target.value)}
-        placeholder="Untitled Workflow"
+        placeholder={t('workflows.toolbar.untitled')}
       />
       <span className="text-xs text-muted-foreground">·</span>
       <span className="text-xs text-muted-foreground">
@@ -36,29 +38,29 @@ export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executin
         type="button"
         className="flex items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/70 disabled:opacity-50"
         onClick={clearCanvas}
-        title="Clear canvas (keeps the workflow; Save updates it)"
+        title={t('workflows.toolbar.clearHint')}
       >
         <Trash2 className="h-3.5 w-3.5" />
-        Clear
+        {t('common.clear')}
       </button>
       <button
         type="button"
         className="flex items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/70"
         onClick={onDatasets}
-        title="View materialized datasets"
+        title={t('workflows.toolbar.datasetsHint')}
       >
         <Database className="h-3.5 w-3.5" />
-        Datasets
+        {t('workflows.datasets.title')}
       </button>
       <button
         type="button"
         className="flex items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/70 disabled:opacity-50"
         onClick={onHistory}
         disabled={!workflowId}
-        title={workflowId ? 'View run history' : 'Save the workflow first'}
+        title={workflowId ? t('workflows.toolbar.historyHint') : t('workflows.toolbar.saveFirst')}
       >
         <History className="h-3.5 w-3.5" />
-        History
+        {t('workflows.toolbar.history')}
       </button>
       <button
         type="button"
@@ -71,7 +73,7 @@ export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executin
         ) : (
           <Save className="h-3.5 w-3.5" />
         )}
-        Save
+        {t('common.save')}
       </button>
       <button
         type="button"
@@ -84,7 +86,7 @@ export function Toolbar({ onSave, onRun, onHistory, onDatasets, saving, executin
         ) : (
           <Play className="h-3.5 w-3.5 fill-current" />
         )}
-        Run
+        {t('common.run')}
       </button>
     </div>
   );

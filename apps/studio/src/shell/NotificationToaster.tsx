@@ -108,7 +108,7 @@ export function NotificationToaster(): JSX.Element {
               type="button"
               onClick={() => dismiss(n.id)}
               className="shrink-0 text-muted-foreground hover:text-foreground"
-              aria-label="Dismiss"
+              aria-label={t('common.dismiss')}
             >
               <X size={14} />
             </button>

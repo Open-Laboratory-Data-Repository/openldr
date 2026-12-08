@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -32,12 +33,15 @@ export function RejectSheet({ level, reasons, loading, error: loadError, onRejec
   onClose: () => void;
   copy?: RejectCopy;
 }): JSX.Element {
+  // Defaults come from the language files, so a caller that passes no copy (the test-level sheet
+  // in TestDetailsField) is not left in English.
+  const { t: tr } = useTranslation();
   const t = {
-    title: level === 'order' ? 'Reject this order' : 'Reject this test',
-    hint: 'The reason is stored with the order and reaches the lab record.',
-    reject: 'Reject',
-    none: 'No reasons are configured.',
-    choose: 'Choose a reason first',
+    title: level === 'order' ? tr('formRuntime.rejectOrderTitle') : tr('formRuntime.rejectTestTitle'),
+    hint: tr('formRuntime.rejectHint'),
+    reject: tr('formRuntime.reject'),
+    none: tr('formRuntime.rejectNone'),
+    choose: tr('formRuntime.rejectChoose'),
     ...(copy ?? {}),
   };
   const [chosen, setChosen] = useState<RejectReason | null>(null);
@@ -58,7 +62,7 @@ export function RejectSheet({ level, reasons, loading, error: loadError, onRejec
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Reject actions"><MoreHorizontal className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" aria-label={tr('formRuntime.rejectActions')}><MoreHorizontal className="h-4 w-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={submit}>{t.reject}</DropdownMenuItem>

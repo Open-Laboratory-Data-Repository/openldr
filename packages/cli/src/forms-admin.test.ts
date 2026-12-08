@@ -123,6 +123,14 @@ describe('forms admin commands', () => {
     expect(mocks.opened).toBe(0);
   });
 
+  it('import refuses a malformed Questionnaire as a file, without opening the app', async () => {
+    const file = path.join(dir(), 'broken.questionnaire.json');
+    writeFileSync(file, JSON.stringify({ resourceType: 'Questionnaire', title: 'Broken', item: 'not a list' }));
+    expect(await runFormsImport(file, OPTS)).toBe(1);
+    expect(err()).toContain(`forms import refused: ${file} is not a Questionnaire this can read`);
+    expect(mocks.opened).toBe(0);
+  });
+
   it('import refuses a definition without fields and sections, as the route does', async () => {
     const file = path.join(dir(), 'thin.json');
     writeFileSync(file, JSON.stringify({ name: 'Thin' }));

@@ -26,6 +26,12 @@ function monthStart(): string {
  *  dashboard an operator wrote keeps whatever label they typed. */
 const DEFAULT_FILTER_LABELS: Record<string, string> = { period: 'Period', test: 'Test', priority: 'Priority' };
 
+/** A filter's label in the reader's language: a filter still carrying its default English name shows the
+ *  translated name; one the author renamed shows the author's name. */
+export function filterLabel(f: { id: string; label: string }, t: (key: string) => string): string {
+  return DEFAULT_FILTER_LABELS[f.id] === f.label ? t(`dashboard.filterBar.label.${f.id}`) : f.label;
+}
+
 export function DashboardFilterBar({
   filters,
   values,
@@ -47,8 +53,7 @@ export function DashboardFilterBar({
     { label: t('dashboard.filterBar.preset.last30'), range: { from: daysAgo(30), to: iso(new Date()) } },
     { label: t('dashboard.filterBar.preset.thisMonth'), range: { from: monthStart(), to: iso(new Date()) } },
   ], [t]);
-  const labelOf = (f: DashboardFilterDef): string =>
-    DEFAULT_FILTER_LABELS[f.id] === f.label ? t(`dashboard.filterBar.label.${f.id}`) : f.label;
+  const labelOf = (f: DashboardFilterDef): string => filterLabel(f, t);
 
   useEffect(() => {
     let alive = true;

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 ﻿import { useState } from 'react';
 import { X, Settings2, ArrowDownToLine, ArrowUpFromLine, Download } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -16,6 +17,7 @@ type Tab = 'config' | 'input' | 'output';
  * and Output (what the node produced last run).
  */
 export function NodeConfigPanel() {
+  const { t } = useTranslation();
   const configNodeId = useWorkflowStore((s) => s.configNodeId);
   const nodes = useWorkflowStore((s) => s.nodes);
   const updateNodeData = useWorkflowStore((s) => s.updateNodeData);
@@ -78,20 +80,20 @@ export function NodeConfigPanel() {
           setWidth(320);
           localStorage.setItem('wf.configPanelWidth', '320');
         }}
-        title="Drag to resize · double-click to reset"
+        title={t('workflows.config.resize')}
         className="absolute left-0 top-0 z-10 h-full w-1.5 -translate-x-1/2 cursor-col-resize bg-transparent hover:bg-violet-500/40"
       />
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Settings2 className="h-4 w-4 text-violet-400" />
-          <h2 className="text-sm font-semibold text-foreground">Configure Node</h2>
+          <h2 className="text-sm font-semibold text-foreground">{t('workflows.config.title')}</h2>
         </div>
         <button
           type="button"
           className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           onClick={() => setConfigNode(null)}
-          aria-label="Close"
-          title="Close"
+          aria-label={t('common.close')}
+          title={t('common.close')}
         >
           <X className="h-4 w-4" />
         </button>
@@ -101,28 +103,28 @@ export function NodeConfigPanel() {
       <div className="flex items-center gap-1 border-b border-border px-3 py-1.5">
         <TabButton active={tab === 'config'} onClick={() => setTab('config')}>
           <Settings2 className="h-3 w-3" />
-          Config
+          {t('workflows.config.tabConfig')}
         </TabButton>
         {!isTrigger && (
           <TabButton active={tab === 'input'} onClick={() => setTab('input')}>
             <ArrowDownToLine className="h-3 w-3" />
-            Input
+            {t('workflows.config.tabInput')}
           </TabButton>
         )}
         <TabButton active={tab === 'output'} onClick={() => setTab('output')}>
           <ArrowUpFromLine className="h-3 w-3" />
-          Output
+          {t('workflows.config.tabOutput')}
         </TabButton>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {tab === 'config' && <Form node={configNode} update={update} />}
-        {tab === 'input' && <JsonView data={runInput} emptyLabel="Run the workflow to see input data." />}
+        {tab === 'input' && <JsonView data={runInput} emptyLabel={t('workflows.config.runForInput')} />}
         {tab === 'output' && (
           <div className="space-y-3">
             {runError && (
               <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
-                <span className="font-semibold">Error:</span> {runError}
+                <span className="font-semibold">{t('workflows.config.error')}</span> {runError}
               </div>
             )}
             {outputBinaries(runOutput).map((f) => (
@@ -133,14 +135,14 @@ export function NodeConfigPanel() {
             ))}
             {runMeta !== undefined && runMeta !== null && (
               <div className="space-y-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Result</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('workflows.config.result')}</p>
                 <JsonView data={runMeta} emptyLabel="" />
               </div>
             )}
             {runMeta !== undefined && runMeta !== null && (
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Items</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('workflows.config.items')}</p>
             )}
-            <JsonView data={runOutput} emptyLabel="Run the workflow to see output data." />
+            <JsonView data={runOutput} emptyLabel={t('workflows.config.runForOutput')} />
           </div>
         )}
       </div>

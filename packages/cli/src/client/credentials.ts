@@ -4,7 +4,8 @@
 // line or an error message. Messages name the setting or the file, never the value.
 
 import { open } from 'node:fs/promises';
-import { homeOf, refreshHanded, refreshSession, SessionError, sessionFileFor, type SessionPlace } from './session-file';
+import { handedEntry, homeOf, refreshHanded, refreshSession, SessionError, sessionFileFor, type SessionPlace } from './session-file';
+import { MCP_SESSION_STALE } from './request';
 
 /** The server address when neither --server-url nor OPENLDR_URL is set. */
 export const DEFAULT_SERVER_URL = 'http://127.0.0.1:3000';
@@ -121,6 +122,11 @@ async function readSession(env: NodeJS.ProcessEnv, url: string, place: SessionPl
   } catch (err) {
     if (err instanceof SessionError) throw new CredentialError(err.message);
     throw err;
+  }
+  // The MCP server was handed this session when it started, and cannot read a newer one. Only a
+  // session for this server that the server refused needs the restart; none for it is no session.
+  if (token === null && handed !== undefined && env.OPENLDR_VIA_MCP === '1' && handedEntry(handed, url) !== null) {
+    throw new CredentialError(MCP_SESSION_STALE);
   }
   return token === null ? null : { kind: 'session', authorization: `Bearer ${token}` };
 }

@@ -431,7 +431,7 @@ function KindControls({ el, onPatch, lang = '', i18nText, i18nDict, onSetI18nTex
           <div className="flex flex-col gap-1">
             {cols.map((c, i) => (
               <div key={i} className="flex items-center gap-1">
-                <Input aria-label={`Column ${i + 1}`} value={c} onChange={(e) => setCols(cols.map((x, j) => (j === i ? e.target.value : x)))} className="h-7 text-xs" />
+                <Input aria-label={t('reportDesigner.columnN', { n: i + 1 })} value={c} onChange={(e) => setCols(cols.map((x, j) => (j === i ? e.target.value : x)))} className="h-7 text-xs" />
                 <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0"
                   aria-label={`${t('reportDesigner.removeColumn')} ${i + 1}`} onClick={() => setCols(cols.filter((_, j) => j !== i), true)}>
                   <X className="h-3.5 w-3.5" />
@@ -439,7 +439,7 @@ function KindControls({ el, onPatch, lang = '', i18nText, i18nDict, onSetI18nTex
               </div>
             ))}
             <Button type="button" variant="outline" size="sm" className="justify-start"
-              onClick={() => setCols([...cols, `Column ${cols.length + 1}`], true)}>{t('reportDesigner.addColumn')}</Button>
+              onClick={() => setCols([...cols, t('reportDesigner.columnN', { n: cols.length + 1 })], true)}>{t('reportDesigner.addColumn')}</Button>
           </div>
         </div>
       </div>
@@ -749,23 +749,23 @@ function PropertiesBody({ template, selectedIds, onPatchElement, onPatchPage, on
           <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{t('reportDesigner.paper')}</div>
           <Select value={template.paper} onValueChange={(v) => onPatchPage({ paper: v as Paper }, { discrete: true })}>
             <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="A4">A4</SelectItem><SelectItem value="Letter">Letter</SelectItem></SelectContent>
+            <SelectContent><SelectItem value="A4">A4</SelectItem><SelectItem value="Letter">{t('reportDesigner.letter')}</SelectItem></SelectContent>
           </Select>
         </div>
         <div>
           <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{t('reportDesigner.orientation')}</div>
           <Select value={template.orientation} onValueChange={(v) => onPatchPage({ orientation: v as Orientation }, { discrete: true })}>
             <SelectTrigger className="h-8 w-full text-xs"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="portrait">portrait</SelectItem><SelectItem value="landscape">landscape</SelectItem></SelectContent>
+            <SelectContent><SelectItem value="portrait">{t('reportDesigner.portrait')}</SelectItem><SelectItem value="landscape">{t('reportDesigner.landscape')}</SelectItem></SelectContent>
           </Select>
         </div>
         <div>
           <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{t('reportDesigner.margins')}</div>
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Margin top" value={m.top} onChange={(top) => setMargin({ top })} min={0} />
-            <NumberField label="Margin right" value={m.right} onChange={(right) => setMargin({ right })} min={0} />
-            <NumberField label="Margin bottom" value={m.bottom} onChange={(bottom) => setMargin({ bottom })} min={0} />
-            <NumberField label="Margin left" value={m.left} onChange={(left) => setMargin({ left })} min={0} />
+            <NumberField label={t('reportDesigner.marginTop')} value={m.top} onChange={(top) => setMargin({ top })} min={0} />
+            <NumberField label={t('reportDesigner.marginRight')} value={m.right} onChange={(right) => setMargin({ right })} min={0} />
+            <NumberField label={t('reportDesigner.marginBottom')} value={m.bottom} onChange={(bottom) => setMargin({ bottom })} min={0} />
+            <NumberField label={t('reportDesigner.marginLeft')} value={m.left} onChange={(left) => setMargin({ left })} min={0} />
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs text-foreground">

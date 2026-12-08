@@ -72,7 +72,7 @@ Continuez après avoir choisi le patient, les tests et les détails de prélève
 
 ### 1. Fermer les détails du test
 
-Sélectionnez **Close** en haut à droite du panneau des détails.
+Sélectionnez **Fermer** en haut à droite du panneau des détails.
 
 ![Close revient à la demande avec le prélèvement choisi.](forms-guide-order-details-close.png)
 
@@ -90,11 +90,11 @@ Vérifiez le patient, les tests et les prélèvements, puis ouvrez les points en
 
 ### 4. Envoyer la demande voulue
 
-Sélectionnez **Submit** une seule fois. Attendez le résultat. Ne renvoyez pas simplement pour confirmer la réussite.
+Sélectionnez **Envoyer** une seule fois. Attendez le résultat. Ne renvoyez pas simplement pour confirmer la réussite.
 
 ![Submit écrit une réponse de formulaire. Utilisez-le une fois pour cette demande voulue.](forms-guide-order-submit.png)
 
-**Résultat attendu :** **Response captured.** confirme la réponse enregistrée. Les réponses restent affichées. Un autre Submit est une autre écriture. Utilisez-le uniquement pour un envoi voulu.
+**Résultat attendu :** **Réponse enregistrée.** confirme la réponse enregistrée. Les réponses restent affichées. Un autre Submit est une autre écriture. Utilisez-le uniquement pour un envoi voulu.
 
 ![Response captured confirme la réponse envoyée. Ne renvoyez que pour une autre demande voulue.](forms-guide-order-result.png)
 
@@ -107,9 +107,9 @@ Faites-le quand votre compte est limité à un site ou à quelques sites. Un adm
 3. Vérifiez le champ de l'établissement. Si votre limite couvre un seul établissement, il est déjà rempli et vous ne pouvez pas le changer.
 4. Si votre limite couvre plusieurs établissements, ouvrez le champ de l'établissement et choisissez-en un.
 5. Remplissez les autres champs.
-6. Ouvrez le menu de points en haut à droite et sélectionnez **Submit**.
+6. Ouvrez le menu de points en haut à droite et sélectionnez **Envoyer**.
 
-**Résultat attendu :** **Response captured.** s'affiche, et la saisie apparaît sous **Saisies**.
+**Résultat attendu :** **Réponse enregistrée.** s'affiche, et la saisie apparaît sous **Saisies**.
 
 Le serveur vérifie de nouveau l'établissement à l'envoi. Un formulaire n'est jamais enregistré pour un établissement hors de votre limite.
 
@@ -141,9 +141,9 @@ Un numéro de demande ne sert qu'une fois par formulaire et par établissement. 
 2. Comparez cette saisie avec la demande que vous avez sous les yeux.
 3. S'il s'agit de la même demande, fermez le panneau et arrêtez-vous. Elle est déjà enregistrée.
 4. Si vous avez mal tapé le numéro, corrigez-le dans le champ du numéro de demande.
-5. Ouvrez le menu de points en haut à droite et sélectionnez **Submit**.
+5. Ouvrez le menu de points en haut à droite et sélectionnez **Envoyer**.
 
-**Résultat attendu :** **Response captured.** s'affiche. Le message disparaît dès que vous changez le numéro.
+**Résultat attendu :** **Réponse enregistrée.** s'affiche. Le message disparaît dès que vous changez le numéro.
 
 Vos réponses restent à l'écran après le refus, vous n'avez donc pas à les retaper. Si c'est l'ancienne saisie qui est fausse, demandez à une personne autorisée de la marquer comme saisie par erreur. Son numéro redevient libre, et vous pouvez envoyer la vôtre. Le message est dans votre langue. La date et l'heure sont l'heure locale de votre navigateur. La CLI `openldr` donne le même message en anglais, avec l'heure du fuseau horaire du laboratoire s'il est défini, sinon UTC.
 
@@ -184,7 +184,7 @@ Utilisez cette tâche si un formulaire existant ne recueille pas les information
 
 ### 1. Choisir New
 
-Dans Forms, ouvrez les points en haut à droite et sélectionnez **New**.
+Dans Forms, ouvrez les points en haut à droite et sélectionnez **Nouveau**.
 
 ![Le menu de points de Forms contient New.](forms-guide-page-actions.png)
 
@@ -290,19 +290,19 @@ Dans **Placeholder**, saisissez `Enter the requisition number`. Cette indication
 
 ### 4. Vérifier Required
 
-Gardez **Required** désactivé si la réponse est facultative. Activez-le seulement si votre workflow exige une réponse.
+Gardez **Obligatoire** désactivé si la réponse est facultative. Activez-le seulement si votre workflow exige une réponse.
 
 ![Required rend la réponse obligatoire. Laissez-le désactivé pour un champ facultatif.](forms-guide-field-required.png)
 
 ### 5. Vérifier Enabled
 
-Gardez **Enabled** activé pour afficher le champ et recueillir une réponse.
+Gardez **Activé** activé pour afficher le champ et recueillir une réponse.
 
 ![Enabled contrôle l'affichage du champ et la saisie d'une réponse.](forms-guide-field-enabled.png)
 
 ### 6. Appliquer la modification du champ
 
-Ouvrez les points de l'éditeur de champ et sélectionnez **Save**. La modification s'applique au modèle actuel du créateur.
+Ouvrez les points de l'éditeur de champ et sélectionnez **Enregistrer**. La modification s'applique au modèle actuel du créateur.
 
 ![Field actions contient Save et Cancel.](forms-guide-field-actions.png)
 
@@ -318,7 +318,7 @@ Utilisez Preview pour inspecter le modèle actuel avant publication. Ses répons
 
 ### 1. Ouvrir Preview
 
-Ouvrez les points du créateur et sélectionnez **Preview**.
+Ouvrez les points du créateur et sélectionnez **Aperçu**.
 
 ![Ouvrez Builder actions pour prévisualiser et enregistrer.](forms-guide-builder-actions-step-1.png)
 
@@ -344,13 +344,13 @@ Vérifiez le texte, les champs et les réponses d'exemple. L'exemple montre le c
 
 ### 5. Effacer les réponses d'exemple
 
-Ouvrez à nouveau Preview actions et sélectionnez **Reset**.
+Ouvrez à nouveau Preview actions et sélectionnez **Réinitialiser**.
 
 ![Reset efface les réponses de démonstration.](forms-guide-preview-reset.png)
 
 ### 6. Fermer Preview
 
-Sélectionnez **Close** en haut à droite pour revenir au créateur.
+Sélectionnez **Fermer** en haut à droite pour revenir au créateur.
 
 ![Close revient au créateur.](forms-guide-preview-close.png)
 
@@ -368,7 +368,7 @@ Ouvrez les points du créateur et sélectionnez **Save draft**.
 
 ### 2. Publier le modèle
 
-Ouvrez à nouveau les points du créateur et sélectionnez **Publish**.
+Ouvrez à nouveau les points du créateur et sélectionnez **Publier**.
 
 ![Publish enregistre le modèle et crée une version publiée.](forms-guide-publish-menu.png)
 
@@ -394,7 +394,7 @@ Ouvrez l'éditeur Requisition reference. Remplacez **Placeholder** par `Enter th
 
 ### 2. Ouvrir Compare
 
-Ouvrez les points du créateur et sélectionnez **Compare**.
+Ouvrez les points du créateur et sélectionnez **Comparer**.
 
 ![Compare lit les différences entre versions et brouillon actuel.](forms-guide-compare-menu.png)
 
@@ -438,13 +438,13 @@ Ouvrez les points du créateur et sélectionnez **Save draft**.
 
 ### 2. Vérifier l'état Draft
 
-Si le contenu enregistré diffère du contenu publié, le formulaire devient **Draft**. View/Run l'ouvre encore, mais Submit reste désactivé jusqu'à publication.
+Si le contenu enregistré diffère du contenu publié, le formulaire devient **Brouillon**. View/Run l'ouvre encore, mais Submit reste désactivé jusqu'à publication.
 
 ![Modifier le contenu publié enregistré remet le formulaire en Draft.](forms-guide-changed-draft-status.png)
 
 ### 3. Publier la modification vérifiée
 
-Ouvrez les points du créateur et sélectionnez **Publish** lorsque la modification est prête.
+Ouvrez les points du créateur et sélectionnez **Publier** lorsque la modification est prête.
 
 ![Publiez le brouillon modifié vérifié pour créer la version suivante.](forms-guide-changed-publish.png)
 
@@ -474,19 +474,19 @@ Sélectionnez les points de l'instantané à restaurer. L'image utilise la versi
 
 ### 4. Choisir Restore
 
-Sélectionnez **Restore**.
+Sélectionnez **Restaurer**.
 
 ![Restore remplace le formulaire modifiable par l'instantané choisi.](forms-guide-restore-menu.png)
 
 ### 5. Confirmer l'instantané
 
-Lisez la confirmation et sélectionnez **Restore** pour remplacer le modèle actuel. Cancel le conserve.
+Lisez la confirmation et sélectionnez **Restaurer** pour remplacer le modèle actuel. Cancel le conserve.
 
 ![Vérifiez la version choisie. Restaurer un contenu différent remet en Draft et désactive l'envoi jusqu'à publication.](forms-guide-restore-confirm.png)
 
 ### 6. Vérifier l'état résultant
 
-La restauration illustrée modifie le contenu publié. Le formulaire devient donc **Draft**. Restaurer un contenu identique peut laisser un formulaire Published en Published.
+La restauration illustrée modifie le contenu publié. Le formulaire devient donc **Brouillon**. Restaurer un contenu identique peut laisser un formulaire Published en Published.
 
 ![Le formulaire restauré est Draft. Ne le republiez qu'après vérification.](forms-guide-restore-result.png)
 
@@ -498,7 +498,7 @@ Utilisez cette tâche après avoir vérifié que le Draft restauré est bien le 
 
 ### 1. Publier le formulaire restauré
 
-Ouvrez les points du créateur et sélectionnez **Publish**.
+Ouvrez les points du créateur et sélectionnez **Publier**.
 
 ![Publish rend à nouveau disponible le formulaire restauré vérifié.](forms-guide-republish-menu.png)
 
@@ -548,7 +548,7 @@ Revenez dans Forms et ouvrez les points du formulaire à exporter.
 
 ### 2. Choisir Export
 
-Sélectionnez **Export**. Le navigateur télécharge le fichier JSON Questionnaire.
+Sélectionnez **Exporter**. Le navigateur télécharge le fichier JSON Questionnaire.
 
 ![Export télécharge le formulaire en fichier JSON Questionnaire.](forms-guide-export-menu.png)
 
@@ -556,7 +556,7 @@ Sélectionnez **Export**. Le navigateur télécharge le fichier JSON Questionnai
 
 ## Importer un formulaire depuis un fichier
 
-Utilisez cette tâche pour ajouter un formulaire depuis un fichier `.form.json`. L'import ajoute un nouveau formulaire. Il n'en remplace jamais un.
+Utilisez cette tâche pour ajouter un formulaire depuis un fichier `.form.json`, ou depuis le fichier que **Exporter** enregistre. L'import ajoute un nouveau formulaire. Il n'en remplace jamais un.
 
 ### 1. Ouvrir le menu de la page
 
@@ -580,13 +580,13 @@ Utilisez Duplicate pour adapter un formulaire existant tout en conservant sa dé
 
 ### 1. Choisir Duplicate
 
-Dans les points du formulaire d'origine, sélectionnez **Duplicate**.
+Dans les points du formulaire d'origine, sélectionnez **Dupliquer**.
 
 ![Duplicate crée un brouillon distinct pour adapter un formulaire existant.](forms-guide-duplicate-menu.png)
 
 ### 2. Vérifier la copie distincte
 
-Trouvez la nouvelle copie dans Forms. Elle commence en **Draft**. L'original reste présent.
+Trouvez la nouvelle copie dans Forms. Elle commence en **Brouillon**. L'original reste présent.
 
 ![Duplicate crée un Draft distinct en conservant l'original.](forms-guide-duplicate-result.png)
 
@@ -598,7 +598,7 @@ Ouvrez les points de la copie et sélectionnez **View/Run**. La page avertit que
 
 ### 4. Vérifier Submit
 
-Ouvrez les points de la page. **Submit** est désactivé sur ce formulaire non publié.
+Ouvrez les points de la page. **Envoyer** est désactivé sur ce formulaire non publié.
 
 ![Submit est désactivé sur ce formulaire non publié.](forms-guide-draft-submit-disabled.png)
 
@@ -616,25 +616,25 @@ Sélectionnez **Forms** dans le menu principal. Trouvez la copie à retirer.
 
 ### 2. Archiver la copie
 
-Ouvrez les points de sa ligne et sélectionnez **Archive**.
+Ouvrez les points de sa ligne et sélectionnez **Archiver**.
 
 ![Archive arrête l'usage normal pour les envois tout en conservant la définition.](forms-guide-archive-menu.png)
 
 ### 3. Vérifier Archived
 
-La copie reste dans la liste de gestion avec l'état **Archived**. Elle n'est plus Published pour l'envoi.
+La copie reste dans la liste de gestion avec l'état **Archivé**. Elle n'est plus Published pour l'envoi.
 
 ![Le formulaire archivé reste dans la liste avec son état.](forms-guide-archive-result.png)
 
 ### 4. Choisir Delete pour une suppression voulue
 
-Pour une suppression définitive, ouvrez les points de cette même copie et sélectionnez **Delete**. Vérifiez qu'il s'agit de la copie et non de l'original.
+Pour une suppression définitive, ouvrez les points de cette même copie et sélectionnez **Supprimer**. Vérifiez qu'il s'agit de la copie et non de l'original.
 
 ![Delete supprime définitivement la définition choisie. Il s'agit uniquement de la copie de démonstration prévue.](forms-guide-delete-menu.png)
 
 ### 5. Confirmer le formulaire nommé
 
-Lisez le nom dans la confirmation. Sélectionnez **Delete** pour supprimer ou Cancel pour conserver.
+Lisez le nom dans la confirmation. Sélectionnez **Supprimer** pour supprimer ou Cancel pour conserver.
 
 ![Lisez le nom avant confirmation. Cancel conserve le formulaire.](forms-guide-delete-confirm.png)
 
@@ -658,7 +658,7 @@ Ouvrez le formulaire dans le créateur et sélectionnez ses points en haut à dr
 
 ### 3. Choisir Preview
 
-Sélectionnez **Preview** dans le menu du créateur.
+Sélectionnez **Aperçu** dans le menu du créateur.
 
 ![Ouvrez Preview depuis le même menu du créateur.](forms-guide-phone-preview-menu.png)
 

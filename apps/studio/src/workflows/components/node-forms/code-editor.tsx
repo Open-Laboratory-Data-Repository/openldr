@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -12,6 +13,7 @@ import { cn } from '@/lib/cn';
 /** Copy-to-clipboard affordance: shows a Copy icon that flips to a green Check (with a brief pop)
  *  for ~1.5s after a successful copy. Reads the text lazily so it copies the live editor content. */
 function CopyButton({ getText }: { getText: () => string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const onCopy = async () => {
     const text = getText();
@@ -28,8 +30,8 @@ function CopyButton({ getText }: { getText: () => string }) {
     <button
       type="button"
       onClick={onCopy}
-      title={copied ? 'Copied!' : 'Copy'}
-      aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+      title={copied ? t('workflows.api.copied') : t('workflows.api.copy')}
+      aria-label={copied ? t('workflows.api.copied') : t('workflows.api.copyToClipboard')}
       className={cn(
         'absolute right-2 top-2 z-10 rounded border bg-background/80 p-1 opacity-70 backdrop-blur transition-all duration-150 hover:opacity-100',
         copied

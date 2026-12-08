@@ -22,7 +22,7 @@ Sélectionnez **Users** dans le menu principal.
 
 ### 2. Choisir New user
 
-Ouvrez les points de la page au-dessus de l'annuaire et sélectionnez **New user**. Si l'action est indisponible, contactez l'administrateur du fournisseur d'identité.
+Ouvrez les points de la page au-dessus de l'annuaire et sélectionnez **Nouvel utilisateur**. Si l'action est indisponible, contactez l'administrateur du fournisseur d'identité.
 
 ![Ouvrez le menu à points de Users.](users-guide-page-actions.png)
 
@@ -36,19 +36,19 @@ Saisissez le nom de connexion de la personne. L'exemple utilise `documentation.o
 
 ### 4. Choisir un mot de passe initial
 
-Saisissez un **Password** initial, ou laissez-le vide et organisez l'activation via votre fournisseur d'identité. Un mot de passe initial impose un changement à la prochaine connexion. Transmettez les identifiants selon votre procédure approuvée. Avec la connexion propre à OpenLDR, il n'y a pas de fournisseur. Un compte créé sans mot de passe ne peut pas se connecter tant que vous n'avez pas réinitialisé son mot de passe.
+Saisissez un **Mot de passe** initial, ou laissez-le vide et organisez l'activation via votre fournisseur d'identité. Un mot de passe initial impose un changement à la prochaine connexion. Transmettez les identifiants selon votre procédure approuvée. Avec la connexion propre à OpenLDR, il n'y a pas de fournisseur. Un compte créé sans mot de passe ne peut pas se connecter tant que vous n'avez pas réinitialisé son mot de passe.
 
 ![Saisissez un mot de passe initial ou laissez-le vide et organisez l'activation via le fournisseur.](users-guide-password.png)
 
 ### 5. Confirmer le mot de passe
 
-Si vous avez saisi un mot de passe, répétez-le dans **Confirm password**.
+Si vous avez saisi un mot de passe, répétez-le dans **Confirmer le mot de passe**.
 
 ![Saisissez de nouveau le même mot de passe initial.](users-guide-confirm-password.png)
 
 ### 6. Choisir le rôle
 
-Sélectionnez le rôle autorisant les actions nécessaires à cette personne. Les nouveaux comptes ont **Lab Technician** par défaut.
+Sélectionnez le rôle autorisant les actions nécessaires à cette personne. Les nouveaux comptes ont **Technicien de laboratoire** par défaut.
 
 ![Choisissez le rôle adapté. L'exemple utilise Lab Technician.](users-guide-choose-role.png)
 
@@ -60,7 +60,7 @@ Remplissez les champs de votre formulaire Users publié. Le formulaire illustré
 
 ### 8. Créer le compte
 
-Ouvrez les points du panneau et sélectionnez **Create**. Si l'attribution du rôle échoue après l'enregistrement du compte, choisissez un rôle valide et réessayez dans le même panneau.
+Ouvrez les points du panneau et sélectionnez **Créer**. Si l'attribution du rôle échoue après l'enregistrement du compte, choisissez un rôle valide et réessayez dans le même panneau.
 
 ![Ouvrez les points du panneau New user.](users-guide-sheet-actions.png)
 
@@ -88,7 +88,7 @@ Sélectionnez les points du bon compte.
 
 ### 3. Choisir Edit
 
-Sélectionnez **Edit**. Sélectionner la ligne ouvre le même panneau. Sans administration d'identité disponible, le menu affiche **Edit role**.
+Sélectionnez **Modifier**. Sélectionner la ligne ouvre le même panneau. Sans administration d'identité disponible, le menu affiche **Modifier le rôle**.
 
 ![Choisissez Edit pour ouvrir le profil et le rôle.](users-guide-edit-user.png)
 
@@ -100,13 +100,13 @@ Modifiez les champs fournis par votre formulaire Users. Le nom d'utilisateur ne 
 
 ### 5. Choisir le rôle
 
-Ouvrez **Role** et sélectionnez le rôle requis. L'exemple choisit **System Auditor**.
+Ouvrez **Rôle** et sélectionnez le rôle requis. L'exemple choisit **Auditeur système**.
 
 ![Choisissez un autre rôle. L'exemple passe à System Auditor.](users-guide-change-role.png)
 
 ### 6. Enregistrer le compte
 
-Ouvrez les points du panneau et sélectionnez **Save**.
+Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
 ![Choisissez Save dans les points du panneau.](users-guide-save-user.png)
 
@@ -120,25 +120,25 @@ Effectuez cette tâche lorsqu'une personne ne doit plus se connecter. Vous ne po
 
 ### 1. Choisir Disable
 
-Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Disable**.
+Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Désactiver**.
 
 ![Choisissez Disable pour le bon utilisateur.](users-guide-disable-menu.png)
 
 ### 2. Confirmer le compte
 
-Vérifiez le nom d'utilisateur dans la confirmation. Sélectionnez **Disable** pour continuer.
+Vérifiez le nom d'utilisateur dans la confirmation. Sélectionnez **Désactiver** pour continuer.
 
 ![Vérifiez le nom du compte avant de sélectionner Disable.](users-guide-disable-confirm.png)
 
 ### 3. Ouvrir Status
 
-Les comptes désactivés disparaissent de la liste Active par défaut. Ouvrez **Status**.
+Les comptes désactivés disparaissent de la liste Active par défaut. Ouvrez **Statut**.
 
 ![Utilisez Status pour trouver un compte désactivé.](users-guide-status-filter.png)
 
 ### 4. Choisir Disabled
 
-Sélectionnez **Disabled**.
+Sélectionnez **Désactivé**.
 
 ![Choisissez Disabled.](users-guide-disabled-option.png)
 
@@ -152,19 +152,19 @@ Effectuez cette tâche lorsqu'une personne désactivée doit pouvoir se reconnec
 
 ### 1. Choisir Enable
 
-Trouvez le compte avec Status réglé sur Disabled ou All statuses. Ouvrez les points de sa ligne et sélectionnez **Enable**.
+Trouvez le compte avec Status réglé sur Disabled ou All statuses. Ouvrez les points de sa ligne et sélectionnez **Activer**.
 
 ![Choisissez Enable pour rétablir l'accès du compte.](users-guide-enable-menu.png)
 
 ### 2. Confirmer le compte
 
-Vérifiez le nom d'utilisateur, puis sélectionnez **Enable**.
+Vérifiez le nom d'utilisateur, puis sélectionnez **Activer**.
 
 ![Vérifiez le compte, puis confirmez Enable.](users-guide-enable-confirm.png)
 
 ### 3. Revenir à Active
 
-Ouvrez **Status** et choisissez **Active**.
+Ouvrez **Statut** et choisissez **Actif**.
 
 ![Choisissez Active pour trouver le compte réactivé.](users-guide-active-option.png)
 
@@ -178,31 +178,31 @@ Effectuez cette tâche lorsqu'un compte a besoin d'un nouveau mot de passe. L'ad
 
 ### 1. Ouvrir Reset password
 
-Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Reset password**.
+Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Réinitialiser le mot de passe**.
 
 ![Choisissez Reset password pour le bon compte.](users-guide-reset-menu.png)
 
 ### 2. Saisir un nouveau mot de passe
 
-Saisissez **New password**. **Generate** crée un mot de passe et remplit les deux champs. L'œil le révèle et Copy le copie.
+Saisissez **Nouveau mot de passe**. **Générer** crée un mot de passe et remplit les deux champs. L'œil le révèle et Copy le copie.
 
 ![Saisissez un nouveau mot de passe. Generate peut remplir les deux champs.](users-guide-reset-new-password.png)
 
 ### 3. Confirmer le nouveau mot de passe
 
-Saisissez le même mot de passe dans **Confirm password**. Generate l'a déjà rempli.
+Saisissez le même mot de passe dans **Confirmer le mot de passe**. Generate l'a déjà rempli.
 
 ![Saisissez de nouveau le même nouveau mot de passe.](users-guide-reset-confirm-password.png)
 
 ### 4. Choisir s'il est temporaire
 
-Gardez **Require password change at next sign-in** coché pour un mot de passe temporaire. Décochez uniquement si la personne doit utiliser directement ce mot de passe.
+Gardez **Exiger le changement du mot de passe à la prochaine connexion** coché pour un mot de passe temporaire. Décochez uniquement si la personne doit utiliser directement ce mot de passe.
 
 ![Gardez Require password change actif pour un mot de passe temporaire, ou désactivez-le si nécessaire.](users-guide-reset-change.png)
 
 ### 5. Réinitialiser le mot de passe
 
-Sélectionnez **Reset password**. Transmettez le mot de passe de manière sûre selon votre procédure approuvée.
+Sélectionnez **Réinitialiser le mot de passe**. Transmettez le mot de passe de manière sûre selon votre procédure approuvée.
 
 ![Sélectionnez Reset password après avoir vérifié le choix de changement de mot de passe.](users-guide-reset-submit.png)
 
@@ -216,13 +216,13 @@ Effectuez cette tâche lorsque les sessions existantes du fournisseur doivent se
 
 ### 1. Choisir Force sign-out
 
-Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Force sign-out**. Vous ne pouvez pas utiliser cette action sur vous-même ici.
+Trouvez le compte. Ouvrez les points de sa ligne et sélectionnez **Forcer la déconnexion**. Vous ne pouvez pas utiliser cette action sur vous-même ici.
 
 ![Choisissez Force sign-out pour terminer les sessions du fournisseur de cet utilisateur.](users-guide-logout-menu.png)
 
 ### 2. Confirmer le compte
 
-Vérifiez le nom d'utilisateur et sélectionnez **Force sign-out**.
+Vérifiez le nom d'utilisateur et sélectionnez **Forcer la déconnexion**.
 
 ![Confirmez Force sign-out pour le bon compte.](users-guide-logout-confirm.png)
 
@@ -232,7 +232,7 @@ Vérifiez le nom d'utilisateur et sélectionnez **Force sign-out**.
 
 ## Créer une clé d'accès pour une IA
 
-Effectuez cette tâche lorsqu'un agent IA ou un script doit lancer des commandes `openldr` sous son propre compte. Il agit avec la clé, sans qu'une personne se connecte. Cela exige Manage users. Créez d'abord le compte de l'IA avec **Créer un compte opérateur** plus haut. Laissez **Password** vide, et choisissez le rôle le plus restreint qui suffit au travail.
+Effectuez cette tâche lorsqu'un agent IA ou un script doit lancer des commandes `openldr` sous son propre compte. Il agit avec la clé, sans qu'une personne se connecte. Cela exige Manage users. Créez d'abord le compte de l'IA avec **Créer un compte opérateur** plus haut. Laissez **Mot de passe** vide, et choisissez le rôle le plus restreint qui suffit au travail.
 
 1. Sélectionnez **Users** dans le menu principal.
 2. Recherchez le compte de l'IA par son nom d'utilisateur.
@@ -267,10 +267,10 @@ Effectuez cette tâche lorsque le travail de l'IA est terminé, ou lorsqu'une cl
 Faites-le quand une personne ne doit voir les chiffres des tableaux de bord que pour son établissement, son district ou sa région. Il faut le droit de gérer les rôles.
 
 1. Sélectionnez **Users** dans le menu principal.
-2. Trouvez le compte, ouvrez les points de sa ligne et sélectionnez **Edit**.
+2. Trouvez le compte, ouvrez les points de sa ligne et sélectionnez **Modifier**.
 3. Sélectionnez **Données** et choisissez **Limité**.
 4. Sélectionnez **Ajouter une région**, **Ajouter un district** ou **Ajouter un établissement**, puis choisissez un lieu. Recommencez pour chaque lieu.
-5. Ouvrez les points en haut à droite de la feuille et sélectionnez **Save**.
+5. Ouvrez les points en haut à droite de la feuille et sélectionnez **Enregistrer**.
 
 **Résultat attendu :** la feuille se ferme. À sa prochaine connexion, les tableaux de bord de la personne ne comptent que les demandes envoyées depuis les lieux listés, ou analysées dans ces lieux. Choisissez **Tout** sous **Données** pour retirer la limite.
 
@@ -290,13 +290,13 @@ Recherchez par nom d'utilisateur, nom ou adresse électronique.
 
 ### 2. Ouvrir le compte
 
-Sélectionnez sa ligne. Faites défiler le panneau User pour lire le profil et le rôle. Sélectionnez **Close** en haut à droite pour revenir.
+Sélectionnez sa ligne. Faites défiler le panneau User pour lire le profil et le rôle. Sélectionnez **Fermer** en haut à droite pour revenir.
 
 ![Le panneau User utilise la largeur du téléphone. Faites défiler pour lire les champs du profil.](users-guide-phone-profile.png)
 
 ## Envoyer un courriel de réinitialisation si la messagerie est configurée
 
-Les points du compte proposent aussi **Send reset email**. Cette action demande au fournisseur d'identité d'envoyer un lien de réinitialisation. Vérifiez d'abord l'adresse et la configuration d'envoi du fournisseur. Le test documenté n'a envoyé aucun courriel. La connexion propre à OpenLDR n'a pas d'e-mail de réinitialisation, donc Studio y masque cette action.
+Les points du compte proposent aussi **Envoyer un e-mail de réinitialisation**. Cette action demande au fournisseur d'identité d'envoyer un lien de réinitialisation. Vérifiez d'abord l'adresse et la configuration d'envoi du fournisseur. Le test documenté n'a envoyé aucun courriel. La connexion propre à OpenLDR n'a pas d'e-mail de réinitialisation, donc Studio y masque cette action.
 
 ## Exercice facultatif
 

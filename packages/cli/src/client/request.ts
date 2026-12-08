@@ -10,6 +10,10 @@ import { request as httpsRequest } from 'node:https';
 export const REDIRECT_MESSAGE = 'OpenLDR answered with a redirect, which this client does not follow. Check the address.';
 /** Printed for a 401 from a route that needs an account, when no key or session was sent. */
 export const SIGN_IN_FIRST = 'Sign in first: openldr login, or set OPENLDR_KEY.';
+/** For a command the MCP server runs: the session the Docker wrapper handed it when it started was
+ *  refused, most often because the person signed in again on the host. The server cannot read the
+ *  host's session file, so only a restart of the AI app picks up the new sign-in. */
+export const MCP_SESSION_STALE = 'This AI connection still holds the sign-in from when it started, and OpenLDR no longer takes it. Restart your AI app to use your new sign-in.';
 /** Printed for a 401 when a session was sent: the server no longer takes it. */
 export const SESSION_ENDED = 'Your session has ended. Sign in again: openldr login.';
 

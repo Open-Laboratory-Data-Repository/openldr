@@ -32,7 +32,7 @@ Output longer than 200,000 characters is cut, and the result says so.
 - **Recovery commands.** `db reset`, `auth setup-code`, `user reset-password` and the other recovery commands are not offered. They skip sign-in, so you run them by hand on the server.
 - **Destructive commands without asking.** A destructive command, one that removes data, overwrites it with no way back, or cuts off access, is refused unless the call says `confirm: true`. Tell the AI plainly when you want such a change.
 - **Commands beyond its account.** A command the account may not run answers `This account lacks the capability <name>.`, the same as at the terminal.
-- **Sign in or out.** `login` and `logout` are not offered. The AI uses the sign-in that is already there.
+- **Sign in or out.** `login` and `logout` are not offered. The AI uses the sign-in that is already there. On a server install, the AI takes that sign-in when your AI app starts. If you sign in again later, restart the AI app.
 
 ## Passwords and keys reach the AI
 

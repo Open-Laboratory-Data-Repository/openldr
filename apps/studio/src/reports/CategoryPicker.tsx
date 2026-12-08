@@ -104,7 +104,7 @@ export function CategoryPicker({ value, onChange, categories, onCategoriesChange
                 >
                   <button
                     type="button"
-                    aria-label={`Select category ${cat.label}`}
+                    aria-label={t('reports.categorySelect', { label: cat.label })}
                     aria-pressed={isSelected}
                     className="flex h-5 w-5 shrink-0 items-center justify-center"
                     onClick={() => handleSelect(cat.id)}
@@ -114,7 +114,7 @@ export function CategoryPicker({ value, onChange, categories, onCategoriesChange
 
                   {canEdit ? (
                     <Input
-                      aria-label={`Category label for ${cat.id}`}
+                      aria-label={t('reports.categoryLabelFor', { id: cat.id })}
                       value={cat.label}
                       onChange={(e) => handleLabelChange(cat.id, e.target.value)}
                       className="h-7 flex-1 text-sm border-0 shadow-none focus-visible:ring-0 px-1"
@@ -122,7 +122,7 @@ export function CategoryPicker({ value, onChange, categories, onCategoriesChange
                   ) : (
                     <button
                       type="button"
-                      aria-label={`Select category ${cat.label}`}
+                      aria-label={t('reports.categorySelect', { label: cat.label })}
                       className="flex min-w-0 flex-1 text-left text-sm"
                       onClick={() => handleSelect(cat.id)}
                     >
@@ -137,7 +137,7 @@ export function CategoryPicker({ value, onChange, categories, onCategoriesChange
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 shrink-0"
-                        aria-label="Move up"
+                        aria-label={t('reportDesigner.moveUp')}
                         disabled={index === 0}
                         onClick={() => handleMove(index, 'up')}
                       >
@@ -149,7 +149,7 @@ export function CategoryPicker({ value, onChange, categories, onCategoriesChange
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 shrink-0"
-                        aria-label="Move down"
+                        aria-label={t('reportDesigner.moveDown')}
                         disabled={index === sorted.length - 1}
                         onClick={() => handleMove(index, 'down')}
                       >
@@ -161,7 +161,7 @@ export function CategoryPicker({ value, onChange, categories, onCategoriesChange
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
-                        aria-label={`Delete category ${cat.label}`}
+                        aria-label={t('reports.categoryDelete', { label: cat.label })}
                         onClick={() => handleDelete(cat.id)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

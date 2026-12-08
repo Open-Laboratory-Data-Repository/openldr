@@ -87,3 +87,35 @@ export function listenForSiteDecisions(client: SiteChangeListenClient, origin: s
     }
   });
 }
+
+// R11 of the Dec 8 CLI run: `openldr settings sync set` saves in its own process, so the server never
+// rebuilt its sync workers and kept, for one, a rotated client secret until it restarted. A save from
+// Studio reconciles in the server itself (settings-routes.ts); this carries a CLI save there.
+export const SYNC_CONFIG_CHANNEL = 'openldr_sync_config';
+
+/** Tells the server through Postgres that the sync settings changed. The payload is this process's
+ *  id, so the server skips its own echo. Never throws: with no server listening, the next boot reads
+ *  the saved settings anyway. */
+export async function announceSyncConfigChange(ctx: Pick<AppContext, 'siteSignal' | 'internalDb' | 'logger'>): Promise<void> {
+  try {
+    await sql`select pg_notify(${SYNC_CONFIG_CHANNEL}, ${ctx.siteSignal.origin})`.execute(ctx.internalDb);
+  } catch (err) {
+    ctx.logger.debug({ err: (err as Error).message }, 'sync config: pg_notify failed; the server uses the new settings after its next restart');
+  }
+}
+
+/** The server's side: sync settings saved by another process rebuild this server's sync workers. */
+export function listenForSyncConfigChanges(client: SiteChangeListenClient, origin: string, onChange: () => void, logger: Logger): { stop(): void } {
+  let stopped = false;
+  client.query(`listen ${SYNC_CONFIG_CHANNEL}`).catch((err: unknown) => {
+    logger.warn({ err: (err as Error).message }, 'sync config: LISTEN failed; settings saved by the CLI apply after a restart');
+  });
+  client.on('notification', (m) => {
+    if (stopped || m.channel !== SYNC_CONFIG_CHANNEL || !m.payload || m.payload === origin) return;
+    try { onChange(); } catch (err) {
+      logger.warn({ err: (err as Error).message }, 'sync config: could not rebuild the sync workers; settings saved by the CLI apply after a restart');
+    }
+  });
+  // close() calls this before it stops the sync runtime, so a late notice cannot restart workers.
+  return { stop() { stopped = true; } };
+}

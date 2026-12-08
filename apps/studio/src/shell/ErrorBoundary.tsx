@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import i18n from '@/i18n';
 
 interface Props {
   children: ReactNode;
@@ -44,10 +45,9 @@ export class AppErrorBoundary extends Component<Props, State> {
         className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-8 text-center text-foreground"
       >
         <div className="max-w-md space-y-2">
-          <h1 className="text-lg font-semibold">Something went wrong</h1>
+          <h1 className="text-lg font-semibold">{i18n.t('errorPage.title')}</h1>
           <p className="text-sm text-muted-foreground">
-            The page hit an unexpected error. Try again, or reload if it keeps happening. If the
-            problem persists, contact your administrator.
+            {i18n.t('errorPage.body')}
           </p>
           {error.message ? (
             <p className="rounded-md border border-border bg-card px-3 py-2 text-left font-mono text-xs text-muted-foreground">
@@ -61,14 +61,14 @@ export class AppErrorBoundary extends Component<Props, State> {
             onClick={this.resetErrorBoundary}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
-            Try again
+            {i18n.t('errorPage.tryAgain')}
           </button>
           <button
             type="button"
             onClick={this.handleReload}
             className="rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground"
           >
-            Reload
+            {i18n.t('common.reload')}
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Routes, Route } from 'react-router-dom';
 import { IssuedEdition } from './reports/IssuedEdition';
 import { Reports } from './pages/Reports';
@@ -42,6 +43,7 @@ import { StartPageGate, UserPreferencesSync } from './shell/UserPreferencesSync'
 import { SETTINGS_CAPS } from './pages/settings/settingsNav';
 
 export function App() {
+  const { t } = useTranslation();
   return (
     <>
     <UserPreferencesSync />
@@ -104,7 +106,7 @@ export function App() {
       <Route path="/x/:pluginId" element={<RequireCapability><PluginContainer /></RequireCapability>} />
       <Route path="/docs" element={<Docs />} />
       <Route path="/docs/:slug" element={<Docs />} />
-      <Route path="*" element={<AppShell title="Not found"><div className="card">Page not found.</div></AppShell>} />
+      <Route path="*" element={<AppShell title={t('common.notFound')}><div className="card">{t('common.pageNotFound')}</div></AppShell>} />
     </Routes>
     </>
   );

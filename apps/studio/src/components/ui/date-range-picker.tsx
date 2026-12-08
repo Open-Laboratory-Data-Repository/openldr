@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
@@ -44,6 +45,7 @@ interface DateRangePickerProps {
 }
 
 export function DateRangePicker({ value, onChange, placeholder = 'Pick a date range', disabled, className, presets }: DateRangePickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = React.useState(false);
   // 639 = one below Tailwind's `sm` (640), so the prop flips on exactly the same boundary as the
   // `sm:` classes in the popover below.
@@ -126,7 +128,7 @@ export function DateRangePicker({ value, onChange, placeholder = 'Pick a date ra
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
           <Button variant="ghost" size="sm" onClick={handleClear} className="text-xs text-muted-foreground">
-            Clear
+            {t('common.clear')}
           </Button>
         </div>
       </PopoverContent>

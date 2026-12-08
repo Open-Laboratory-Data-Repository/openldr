@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
 import type { ModelDimension } from '../../api';
+import { filterLabel } from '../filters/DashboardFilterBar';
 import { OPS, toLiteral, toValue, addCondition, updateCondition, removeCondition, setBound, type FilterCondition } from './conditionModel';
 
 export type { FilterCondition };
@@ -37,7 +38,7 @@ export function FilterConditionEditor({ value, dimensions, dashboardFilters = []
                 if (bound) onBindingsChange?.(setBound(bindings, c.dimension, null));
               }}
             >
-              <SelectTrigger aria-label="Filter field" className="h-7 w-32 text-xs">
+              <SelectTrigger aria-label={t('dashboard.ui.filterField')} className="h-7 w-32 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -50,7 +51,7 @@ export function FilterConditionEditor({ value, dimensions, dashboardFilters = []
             </Select>
             {!bound && (
               <Select value={c.op} onValueChange={(v) => onChange(updateCondition(value, i, { op: v, value: toValue(v, toLiteral(c.value)) }))}>
-                <SelectTrigger aria-label="Filter operator" className="h-7 w-24 text-xs">
+                <SelectTrigger aria-label={t('dashboard.ui.filterOperator')} className="h-7 w-24 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -84,33 +85,33 @@ export function FilterConditionEditor({ value, dimensions, dashboardFilters = []
             )}
             {bound ? (
               <Select value={boundFilterId} onValueChange={(v) => onBindingsChange?.(setBound(bindings, c.dimension, v))}>
-                <SelectTrigger aria-label="Bound dashboard filter" className="h-7 flex-1 text-xs">
+                <SelectTrigger aria-label={t('dashboard.ui.boundDashboardFilter')} className="h-7 flex-1 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {dashboardFilters.map((f) => (
                     <SelectItem key={f.id} value={f.id}>
-                      {f.label}
+                      {filterLabel(f, t)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             ) : (
               <Input
-                aria-label="Filter value"
+                aria-label={t('dashboard.ui.filterValue')}
                 className="h-7 flex-1 text-xs"
                 value={toLiteral(c.value)}
                 onChange={(e) => onChange(updateCondition(value, i, { value: toValue(c.op, e.target.value) }))}
               />
             )}
-            <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label="Remove filter" onClick={() => onChange(removeCondition(value, i))}>
+            <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={t('dashboard.ui.removeFilter')} onClick={() => onChange(removeCondition(value, i))}>
               <Trash2 className="h-3 w-3" />
             </Button>
           </div>
         );
       })}
       <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => onChange(addCondition(value, dimensions))}>
-        Add filter
+        {t('dashboard.ui.addFilter')}
       </Button>
     </div>
   );

@@ -40,13 +40,13 @@ export interface DocSection extends DocGuide {
 }
 
 export const DOC_GROUPS: DocGroup[] = [
-  { id: 'start', title: 'Start here' },
+  { id: 'start', title: 'Start here', titles: { fr: 'Pour commencer', pt: 'Para começar' } },
   { id: 'system-setup', title: 'Set up your system', titles: { fr: 'Configurer votre système', pt: 'Configurar o seu sistema' } },
-  { id: 'daily-work', title: 'Daily work' },
-  { id: 'data-design', title: 'Build and manage' },
-  { id: 'administration', title: 'Administration' },
+  { id: 'daily-work', title: 'Daily work', titles: { fr: 'Travail quotidien', pt: 'Trabalho diário' } },
+  { id: 'data-design', title: 'Build and manage', titles: { fr: 'Créer et gérer', pt: 'Criar e gerir' } },
+  { id: 'administration', title: 'Administration', titles: { fr: 'Administration', pt: 'Administração' } },
   { id: 'personal', title: 'Personal settings', titles: { fr: 'Préférences personnelles', pt: 'Preferências pessoais' } },
-  { id: 'more', title: 'More' },
+  { id: 'more', title: 'More', titles: { fr: 'Plus', pt: 'Mais' } },
 ];
 
 export const DOC_GUIDES: DocGuide[] = [

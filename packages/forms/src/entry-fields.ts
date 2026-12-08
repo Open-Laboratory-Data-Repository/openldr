@@ -114,6 +114,15 @@ function summaryValue(value: unknown): string | boolean | null {
   return displayValue(value)?.slice(0, SUMMARY_VALUE_MAX) ?? null
 }
 
+/** A flagged answer as one summary string: a list (a multiple reference or a multiselect) joins its
+ *  values, cut to SUMMARY_VALUE_MAX; anything else as summaryValue gives it. I12 of the Dec 8 CLI
+ *  run: a flagged Tests field never showed, because a list gave null. */
+function flaggedSummaryValue(value: unknown): string | boolean | null {
+  if (!Array.isArray(value)) return summaryValue(value)
+  const parts = value.map(displayValue).filter((v): v is string => v !== null)
+  return parts.length > 0 ? parts.join(', ').slice(0, SUMMARY_VALUE_MAX) : null
+}
+
 /** One answer in an entry's list summary. `value` is true or false for a yes/no answer. An entry
  *  saved before yes/no answers stayed booleans holds the text "true" or "false" instead. */
 export interface EntrySummaryItem { label: string; value: string | boolean }
@@ -197,7 +206,8 @@ export function entryValuesOf(schema: FormSchema, answers: Record<string, unknow
   const summary: EntrySummaryItem[] = []
   for (const field of candidates) {
     if (summary.length >= SUMMARY_MAX) break
-    const value = summaryValue(answers[field.id])
+    // Lists show only when someone flagged the field; the unflagged default leaves them out.
+    const value = flagged.length > 0 ? flaggedSummaryValue(answers[field.id]) : summaryValue(answers[field.id])
     if (value !== null) summary.push({ label: field.displayLabel, value })
   }
 

@@ -5,7 +5,7 @@ import { sql as sqlLang } from '@codemirror/lang-sql';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { basicSetup } from 'codemirror';
 import { Play, MoreHorizontal, X } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 // Browser-safe subpath: recognize-sql.ts + the pure model registry only. The package root ('.')
 // also exports compile.ts/store.ts (kysely + @openldr/db) and must stay server-only — see
@@ -112,6 +112,7 @@ function ConfigPanel({
   xKey: string;
   yKey: string;
 }) {
+  const { t } = useTranslation();
   const hasXY = ['bar-chart', 'row-chart', 'line-chart', 'area-chart', 'pie-chart', 'funnel', 'scatter-plot'].includes(widgetType);
   const valueOnly = ['kpi', 'traffic-light', 'progress-bar', 'gauge'].includes(widgetType);
   const hasThresholds = widgetType === 'traffic-light' || widgetType === 'gauge';
@@ -120,49 +121,49 @@ function ConfigPanel({
     <div className="space-y-3">
       {hasXY && (
         <>
-          <ColumnSelect label={widgetType === 'scatter-plot' ? 'X Column' : 'Category Column'} value={xKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, xAxisKey: v })} />
-          <ColumnSelect label={widgetType === 'scatter-plot' ? 'Y Column' : 'Value Column'} value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />
+          <ColumnSelect label={widgetType === 'scatter-plot' ? t('dashboard.ui.xColumn') : t('dashboard.ui.categoryColumn')} value={xKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, xAxisKey: v })} />
+          <ColumnSelect label={widgetType === 'scatter-plot' ? t('dashboard.ui.yColumn') : t('dashboard.ui.valueColumn')} value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />
         </>
       )}
-      {valueOnly && <ColumnSelect label="Value Column" value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />}
+      {valueOnly && <ColumnSelect label={t('dashboard.ui.valueColumn')} value={yKey} columns={columns} onChange={(v) => onVisualChange({ ...visual, yAxisKey: v })} />}
       {widgetType === 'pie-chart' && (
-        <Field label="Inner radius (0 = pie, >0 = donut)">
+        <Field label={t('dashboard.ui.innerRadius0Pie0Donut')}>
           <Input type="number" className="h-8 text-xs" value={num('innerRadius', 0)} min={0} max={80} onChange={(e) => onVisualChange({ ...visual, innerRadius: Number(e.target.value) })} />
         </Field>
       )}
       {widgetType === 'progress-bar' && (
-        <Field label="Goal value">
+        <Field label={t('dashboard.ui.goalValue')}>
           <Input type="number" className="h-8 text-xs" value={num('goalValue', 100)} onChange={(e) => onVisualChange({ ...visual, goalValue: Number(e.target.value) })} />
         </Field>
       )}
       {widgetType === 'gauge' && (
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Min">
+          <Field label={t('dashboard.ui.min')}>
             <Input type="number" className="h-8 text-xs" value={num('minValue', 0)} onChange={(e) => onVisualChange({ ...visual, minValue: Number(e.target.value) })} />
           </Field>
-          <Field label="Max">
+          <Field label={t('dashboard.ui.max')}>
             <Input type="number" className="h-8 text-xs" value={num('maxValue', 100)} onChange={(e) => onVisualChange({ ...visual, maxValue: Number(e.target.value) })} />
           </Field>
         </div>
       )}
       {hasThresholds && (
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Green ≥">
+          <Field label={t('dashboard.ui.green')}>
             <Input type="number" className="h-8 text-xs" value={num('greenThreshold', widgetType === 'gauge' ? 75 : 90)} onChange={(e) => onVisualChange({ ...visual, greenThreshold: Number(e.target.value) })} />
           </Field>
-          <Field label="Amber ≥">
+          <Field label={t('dashboard.ui.amber')}>
             <Input type="number" className="h-8 text-xs" value={num('amberThreshold', widgetType === 'gauge' ? 50 : 75)} onChange={(e) => onVisualChange({ ...visual, amberThreshold: Number(e.target.value) })} />
           </Field>
         </div>
       )}
       {['bar-chart', 'row-chart', 'line-chart', 'area-chart', 'scatter-plot', 'progress-bar'].includes(widgetType) && (
-        <Field label="Color">
+        <Field label={t('dashboard.ui.color')}>
           <Input type="color" className="h-8 w-full" value={String(visual.color ?? '#4682b4')} onChange={(e) => onVisualChange({ ...visual, color: e.target.value })} />
         </Field>
       )}
       {valueOnly && (
-        <Field label="Suffix">
-          <Input className="h-8 text-xs" value={String(visual.suffix ?? '')} placeholder='e.g. "%"' onChange={(e) => onVisualChange({ ...visual, suffix: e.target.value || undefined })} />
+        <Field label={t('dashboard.ui.suffix')}>
+          <Input className="h-8 text-xs" value={String(visual.suffix ?? '')} placeholder={t('common.forExample', { example: '"%"' })} onChange={(e) => onVisualChange({ ...visual, suffix: e.target.value || undefined })} />
         </Field>
       )}
     </div>
@@ -465,18 +466,18 @@ export function WidgetEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent aria-label="Widget editor" className="flex h-[92vh] w-[95vw] max-w-[95vw] flex-col gap-0 p-0">
+      <DialogContent aria-label={t('dashboard.ui.widgetEditor')} className="flex h-[92vh] w-[95vw] max-w-[95vw] flex-col gap-0 p-0">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-4 py-2">
           <DialogTitle asChild>
             <input
-              aria-label="Title"
+              aria-label={t('dashboard.ui.title')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full min-w-0 border-0 bg-transparent px-0 text-base font-semibold text-foreground outline-none focus:border-b focus:border-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:w-80"
             />
           </DialogTitle>
-          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Close" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('common.close')} onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -486,8 +487,8 @@ export function WidgetEditorDialog({
             panes become tabs (Build / Preview / Data / Style) and only the active one is shown. */}
         <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 md:gap-0 md:overflow-hidden">
           {/* Mobile tab bar — switches the four panes on phones; hidden at md+ (2×2 grid shows all). */}
-          <div role="tablist" aria-label="Widget editor sections" className="flex shrink-0 gap-1 rounded-md border border-border p-1 md:hidden">
-            {([['build', 'Build'], ['preview', 'Preview'], ['data', 'Data'], ['style', 'Style']] as const).map(([id, label]) => (
+          <div role="tablist" aria-label={t('dashboard.ui.widgetEditorSections')} className="flex shrink-0 gap-1 rounded-md border border-border p-1 md:hidden">
+            {([['build', 'dashboard.ui.tabBuild'], ['preview', 'dashboard.ui.tabPreview'], ['data', 'dashboard.ui.data'], ['style', 'dashboard.ui.tabStyle']] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -499,7 +500,7 @@ export function WidgetEditorDialog({
                   mobileTab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
                 )}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
@@ -593,28 +594,28 @@ export function WidgetEditorDialog({
                     {builderBlockedReason}
                   </span>
                 )}
-                <span className="text-[11px] tabular-nums text-muted-foreground">{(preview?.rows.length ?? 0).toLocaleString()} rows</span>
+                <span className="text-[11px] tabular-nums text-muted-foreground">{t('dashboard.ui.rowCount', { count: preview?.rows.length ?? 0 })}</span>
                 <div className="ml-auto flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7" title="Run query" aria-label="Run query" onClick={run} disabled={running || !sqlText.trim()}>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" title={t('dashboard.ui.runQuery')} aria-label={t('dashboard.ui.runQuery')} onClick={run} disabled={running || !sqlText.trim()}>
                     <Play className={`h-3.5 w-3.5 ${running ? 'animate-pulse' : ''}`} />
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Editor menu">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('dashboard.ui.editorMenu')}>
                         <MoreHorizontal className="h-3.5 w-3.5" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => setShowTables(true)}>Tables</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setShowCharts(true)}>Charts</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setShowVariables(true)}>Filters</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setShowTables(true)}>{t('dashboard.ui.tables')}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setShowCharts(true)}>{t('dashboard.ui.charts')}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setShowVariables(true)}>{t('dashboard.ui.filters')}</DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={save}>Save</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={save}>{t('common.save')}</DropdownMenuItem>
                       {initial && onDelete && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => onDelete()}>
-                            Delete
+                            {t('common.delete')}
                           </DropdownMenuItem>
                         </>
                       )}
@@ -624,7 +625,7 @@ export function WidgetEditorDialog({
               </div>
             </div>
             <div className={cn('min-h-0 min-w-0 overflow-hidden rounded-md border border-border p-3 md:block md:flex-[2] md:rounded-b-none', mobileTab === 'preview' ? 'flex-1' : 'hidden')}>
-              {errorMsg ? <div className="text-sm text-destructive">{errorMsg}</div> : preview && preview.rows.length ? renderWidget(previewConfig, preview) : <EmptyPanel text={builderHasNoMeasure ? 'Add a measure to see results' : 'Run a query to see preview'} />}
+              {errorMsg ? <div className="text-sm text-destructive">{errorMsg}</div> : preview && preview.rows.length ? renderWidget(previewConfig, preview) : <EmptyPanel text={builderHasNoMeasure ? t('dashboard.ui.addMeasureToSee') : t('dashboard.ui.runToPreview')} />}
             </div>
           </div>
 
@@ -656,13 +657,13 @@ export function WidgetEditorDialog({
                   </tbody>
                 </table>
               ) : (
-                <EmptyPanel text="Run a query to see results" />
+                <EmptyPanel text={t('dashboard.ui.runToSeeResults')} />
               )}
             </div>
             <div className={cn('min-h-0 min-w-0 overflow-y-auto rounded-md border border-border p-3 md:block md:flex-[2] md:rounded-t-none md:border-t-0', mobileTab === 'style' ? 'flex-1' : 'hidden')}>
               {/* Widget-level, so it shows before the query has run. 0 turns automatic refresh off. */}
               <div className="mb-3">
-                <Field label="Refresh every (seconds)">
+                <Field label={t('dashboard.ui.refreshEverySeconds')}>
                   <Input
                     type="number"
                     min={0}
@@ -675,7 +676,7 @@ export function WidgetEditorDialog({
               {columns.length > 0 ? (
                 <ConfigPanel widgetType={type} columns={columns} visual={visual} onVisualChange={setVisual} xKey={xKey} yKey={yKey} />
               ) : (
-                <EmptyPanel text="Run a query to configure chart options" />
+                <EmptyPanel text={t('dashboard.ui.runToConfigureChart')} />
               )}
             </div>
           </div>
@@ -685,19 +686,19 @@ export function WidgetEditorDialog({
         <Sheet open={showCharts} onOpenChange={setShowCharts}>
           <SheetContent>
             <SheetHeader>
-              <SheetTitle>Visualization Type</SheetTitle>
+              <SheetTitle>{t('dashboard.ui.visualizationType')}</SheetTitle>
             </SheetHeader>
             <div className="grid grid-cols-2 gap-2">
-              {WIDGET_TYPES.map((t) => (
+              {WIDGET_TYPES.map((w) => (
                 <button
-                  key={t.value}
+                  key={w.value}
                   onClick={() => {
-                    setType(t.value);
+                    setType(w.value);
                     setShowCharts(false);
                   }}
-                  className={`rounded-md border p-3 text-xs transition-colors ${type === t.value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
+                  className={`rounded-md border p-3 text-xs transition-colors ${type === w.value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
                 >
-                  {t.label}
+                  {t(`dashboard.ui.viz.${w.value}`, { defaultValue: w.label })}
                 </button>
               ))}
             </div>
@@ -708,7 +709,7 @@ export function WidgetEditorDialog({
         <Sheet open={showTables} onOpenChange={setShowTables}>
           <SheetContent>
             <SheetHeader>
-              <SheetTitle>Tables</SheetTitle>
+              <SheetTitle>{t('dashboard.ui.tables')}</SheetTitle>
             </SheetHeader>
             <div className="space-y-1 overflow-y-auto text-sm">
               {models.map((m) => (
@@ -738,12 +739,12 @@ export function WidgetEditorDialog({
         <Sheet open={showVariables} onOpenChange={setShowVariables}>
           <SheetContent className="flex w-[440px] max-w-[90vw] flex-col px-0 sm:w-[440px]">
             <SheetHeader className="px-6">
-              <SheetTitle>Variables</SheetTitle>
+              <SheetTitle>{t('dashboard.ui.variables')}</SheetTitle>
             </SheetHeader>
             <div className="min-h-0 flex-1 overflow-y-auto px-6">
               {detectedVars.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No {'{{variables}}'} detected. Add a placeholder like <code className="font-mono">{'{{ward}}'}</code> to your SQL to create one.
+                  <Trans i18nKey="dashboard.ui.noVariablesHint" values={{ variables: '{{variables}}', example: '{{ward}}' }} components={{ code: <code className="font-mono" /> }} />
                 </p>
               ) : (
                 detectedVars.map((v) => {
@@ -775,7 +776,7 @@ export function WidgetEditorDialog({
                       )}
                       <div className="-mx-6 border-b border-border" />
                       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 py-4">
-                        <VarRow label="Type">
+                        <VarRow label={t('common.type')}>
                           {/* Type goes through setVariableType, not updateDef: choosing Date
                               Range on a `_from`/`_to` half has to land on the base name, or the
                               variable ends up with `period_from_from` tokens and no way back. */}
@@ -785,49 +786,49 @@ export function WidgetEditorDialog({
                               setVarDefs((d) => setVariableType(d, v, t as WidgetVariableDef['type']))
                             }
                           >
-                            <SelectTrigger aria-label="Type" className="h-7 text-xs">
+                            <SelectTrigger aria-label={t('common.type')} className="h-7 text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="text">Text</SelectItem>
-                              <SelectItem value="number">Number</SelectItem>
-                              <SelectItem value="date">Date</SelectItem>
-                              <SelectItem value="date-range">Date Range</SelectItem>
+                              <SelectItem value="text">{t('dashboard.ui.text')}</SelectItem>
+                              <SelectItem value="number">{t('dashboard.ui.number')}</SelectItem>
+                              <SelectItem value="date">{t('dashboard.ui.date')}</SelectItem>
+                              <SelectItem value="date-range">{t('dashboard.ui.dateRange')}</SelectItem>
                             </SelectContent>
                           </Select>
                         </VarRow>
 
-                        <VarRow label="Label">
-                          <Input aria-label="Label" value={def.label} onChange={(e) => updateDef({ label: e.target.value })} className="h-7 text-xs" placeholder="Display name" />
+                        <VarRow label={t('dashboard.ui.label')}>
+                          <Input aria-label={t('dashboard.ui.label')} value={def.label} onChange={(e) => updateDef({ label: e.target.value })} className="h-7 text-xs" placeholder={t('dashboard.ui.displayName')} />
                         </VarRow>
 
                         {def.type === 'text' && (
                           <>
-                            <VarRow label="Options">
+                            <VarRow label={t('dashboard.ui.options')}>
                               <Input
-                                aria-label="Options"
+                                aria-label={t('dashboard.ui.options')}
                                 value={def.options?.join(', ') ?? ''}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   updateDef({ options: val ? val.split(',').map((s) => s.trim()).filter(Boolean) : undefined });
                                 }}
                                 className="h-7 text-xs"
-                                placeholder="e.g. OPD, ICU, Emergency"
+                                placeholder={t('dashboard.ui.optionsExample')}
                               />
                             </VarRow>
-                            <VarRow label="Options SQL">
+                            <VarRow label={t('dashboard.ui.optionsSql')}>
                               <Input
-                                aria-label="Options SQL"
+                                aria-label={t('dashboard.ui.optionsSql')}
                                 value={def.optionsSql ?? ''}
                                 onChange={(e) => updateDef({ optionsSql: e.target.value || undefined })}
                                 className="h-7 font-mono text-xs"
-                                placeholder="SELECT DISTINCT ward FROM ..."
+                                placeholder={t('dashboard.ui.selectDistinctWardFrom')}
                               />
                             </VarRow>
                           </>
                         )}
 
-                        <VarRow label="Dashboard Filter">
+                        <VarRow label={t('dashboard.ui.dashboardFilter')}>
                           <Select
                             value={boundFilterId ?? '__local__'}
                             onValueChange={(val) =>
@@ -839,11 +840,11 @@ export function WidgetEditorDialog({
                               })
                             }
                           >
-                            <SelectTrigger aria-label="Dashboard filter" className="h-7 text-xs">
+                            <SelectTrigger aria-label={t('dashboard.ui.dashboardFilter')} className="h-7 text-xs">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="__local__">Local only</SelectItem>
+                              <SelectItem value="__local__">{t('dashboard.ui.localOnly')}</SelectItem>
                               {missingFilterId && (
                                 <SelectItem value={missingFilterId}>
                                   {t('widgetEditor.missingFilter', { id: missingFilterId })}
@@ -870,37 +871,37 @@ export function WidgetEditorDialog({
 
                         <div className="col-span-2 -mx-6 border-b border-border" />
 
-                        <VarRow label="Test Value">
+                        <VarRow label={t('dashboard.ui.testValue')}>
                           {def.type === 'date-range' ? (
                             <DateRangePicker
                               value={(testValues[v] as { from: string; to: string } | null) ?? null}
                               onChange={(val) => setTestValues((p) => ({ ...p, [v]: val }))}
-                              placeholder="Pick date range"
+                              placeholder={t('dashboard.ui.pickDateRange')}
                               className="h-7 w-full text-xs"
                             />
                           ) : def.type === 'date' ? (
                             <DatePicker
                               value={(testValues[v] as string) ?? null}
                               onChange={(val) => setTestValues((p) => ({ ...p, [v]: val }))}
-                              placeholder="Pick a date"
+                              placeholder={t('dashboard.ui.pickADate')}
                               className="h-7 text-xs"
                             />
                           ) : def.type === 'number' ? (
                             <Input
-                              aria-label="Test value"
+                              aria-label={t('dashboard.ui.testValue')}
                               type="number"
                               value={testValues[v] != null ? String(testValues[v]) : ''}
                               onChange={(e) => setTestValues((p) => ({ ...p, [v]: e.target.value ? Number(e.target.value) : null }))}
                               className="h-7 text-xs"
-                              placeholder="Enter test value"
+                              placeholder={t('dashboard.ui.enterTestValue')}
                             />
                           ) : (def.options?.length ?? 0) > 0 || (dynamicVarOptions[v]?.length ?? 0) > 0 ? (
                             <Select value={(testValues[v] as string) ?? '__all__'} onValueChange={(val) => setTestValues((p) => ({ ...p, [v]: val === '__all__' ? null : val }))}>
-                              <SelectTrigger aria-label="Test value" className="h-7 text-xs">
-                                <SelectValue placeholder="All" />
+                              <SelectTrigger aria-label={t('dashboard.ui.testValue')} className="h-7 text-xs">
+                                <SelectValue placeholder={t('dashboard.ui.all')} />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="__all__">All</SelectItem>
+                                <SelectItem value="__all__">{t('dashboard.ui.all')}</SelectItem>
                                 {(def.options ?? dynamicVarOptions[v] ?? []).map((o) => (
                                   <SelectItem key={o} value={o}>
                                     {o}
@@ -910,11 +911,11 @@ export function WidgetEditorDialog({
                             </Select>
                           ) : (
                             <Input
-                              aria-label="Test value"
+                              aria-label={t('dashboard.ui.testValue')}
                               value={(testValues[v] as string) ?? ''}
                               onChange={(e) => setTestValues((p) => ({ ...p, [v]: e.target.value || null }))}
                               className="h-7 text-xs"
-                              placeholder="Enter test value"
+                              placeholder={t('dashboard.ui.enterTestValue')}
                             />
                           )}
                         </VarRow>
@@ -927,7 +928,7 @@ export function WidgetEditorDialog({
             {detectedVars.length > 0 && (
               <div className="border-t border-border px-6 pt-3">
                 <Button variant="ghost" size="sm" className="text-xs" onClick={() => setTestValues({})}>
-                  Clear Test Values
+                  {t('dashboard.ui.clearTestValues')}
                 </Button>
               </div>
             )}

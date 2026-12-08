@@ -148,7 +148,7 @@ export function FormCapture() {
   ) : null;
 
   return (
-    <AppShell title="Forms" fullBleed>
+    <AppShell title={t('nav.forms')} fullBleed>
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Single-line header: status badge + name/meta on left, ⋯ menu on right */}
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -157,13 +157,13 @@ export function FormCapture() {
             <TruncatedText text={schema?.name ?? form?.name ?? 'Form'} className="min-w-0 shrink text-sm font-semibold" />
             {form ? (
               <span className="ml-2 shrink-0 text-xs text-muted-foreground">
-                {form.versionLabel ?? 'No version'} · {form.fhirResourceType ?? 'Custom'}
+                {form.versionLabel ?? t('forms.capture.noVersion')} · {form.fhirResourceType ?? t('forms.capture.custom')}
               </span>
             ) : null}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Form actions">
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('forms.capture.actions')}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -195,10 +195,10 @@ export function FormCapture() {
                   (document.getElementById('form-capture') as HTMLFormElement | null)?.requestSubmit();
                 }}
               >
-                Submit
+                {t('common.submit')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => navigate('/forms')}>
-                Cancel
+                {t('common.cancel')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -213,11 +213,11 @@ export function FormCapture() {
             forceMount keeps the form, and what the clerk typed, while the list is open; the tab's own
             data-[state=inactive]:hidden hides it (AGENTS.md section 6). */}
         <TabsContent value="new" forceMount className="min-h-0 flex-1 overflow-auto">
-          {loading || (schema && !site) ? <div className="px-6 py-8 text-center text-muted-foreground">Loading...</div> : null}
+          {loading || (schema && !site) ? <div className="px-6 py-8 text-center text-muted-foreground">{t('common.loading')}</div> : null}
           {!loading && loadFailed ? <LoadFailed message={t('common.formLoadFailed')} /> : null}
           {/* A form with no requisition field has nowhere beside it to say so. */}
           {repeatNotice && !keyFieldId ? <div className="mx-6 mt-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{repeatNotice}</div> : null}
-          {form && !isPublished ? <div className="mx-6 mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">This form is not published. Submission is disabled until it is published.</div> : null}
+          {form && !isPublished ? <div className="mx-6 mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">{t('forms.capture.notPublished')}</div> : null}
 
           {orderRejection ? (
             <div className="mx-6 mt-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">

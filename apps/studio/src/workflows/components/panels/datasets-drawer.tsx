@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function DatasetsDrawer({ open, onClose }: Props) {
+  const { t } = useTranslation();
   const [datasets, setDatasets] = useState<WorkflowDatasetSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
@@ -31,26 +33,26 @@ export function DatasetsDrawer({ open, onClose }: Props) {
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <SheetContent className="flex w-[560px] flex-col gap-0 p-0">
         <SheetHeader className="border-b border-border px-4 py-3">
-          <SheetTitle>Datasets</SheetTitle>
-          <SheetDescription>Internal datasets materialized by workflow runs.</SheetDescription>
+          <SheetTitle>{t('workflows.datasets.title')}</SheetTitle>
+          <SheetDescription>{t('workflows.datasets.description')}</SheetDescription>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-auto">
           {loading ? (
-            <div className="p-4 text-sm text-muted-foreground">Loading…</div>
+            <div className="p-4 text-sm text-muted-foreground">{t('common.loading')}</div>
           ) : error ? (
             <div className="p-4 text-sm text-destructive">{error}</div>
           ) : datasets.length === 0 ? (
             <div className="p-4 text-sm text-muted-foreground">
-              No datasets yet. Add a Materialize Dataset node and run a workflow to create one.
+              {t('workflows.datasets.empty')}
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="text-right">Rows</TableHead>
-                  <TableHead>Updated</TableHead>
+                  <TableHead>{t('common.name')}</TableHead>
+                  <TableHead className="text-right">{t('workflows.datasets.rows')}</TableHead>
+                  <TableHead>{t('workflows.datasets.updated')}</TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>

@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import * as React from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
@@ -36,6 +37,7 @@ export function TypeToConfirmDialog({
   onOpenChange,
   destructive = false,
 }: TypeToConfirmDialogProps) {
+  const { t } = useTranslation();
   const [typed, setTyped] = React.useState('');
 
   // Reset the typed value whenever the dialog opens/closes so a stale value
@@ -58,11 +60,11 @@ export function TypeToConfirmDialog({
 
         <div className="flex flex-col gap-2 pt-2">
           <label htmlFor="typeToConfirmInput" className="text-xs text-muted-foreground">
-            Type <code className="font-mono font-semibold text-foreground">{confirmPhrase}</code> to confirm.
+            <Trans i18nKey="common.typeToConfirm" values={{ phrase: confirmPhrase }} components={{ code: <code className="font-mono font-semibold text-foreground" /> }} />
           </label>
           <Input
             id="typeToConfirmInput"
-            aria-label="Confirm phrase"
+            aria-label={t('common.confirmPhrase')}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"

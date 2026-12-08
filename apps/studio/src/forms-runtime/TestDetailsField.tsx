@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useContext, useEffect, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { catalogResultParams, type CatalogResultParam, type CatalogRejectReason, type CatalogSexOption, type CatalogTestParams } from '@/api';
@@ -53,6 +54,7 @@ export function TestDetailsField({ tests, value, onChange, onRemoveTest, patient
   copy?: TestDetailsCopy;
 }): JSX.Element {
   const t = { ...EN, ...(copy ?? {}) };
+  const { t: tr } = useTranslation();
   const orderRejected = useContext(OrderRejectedContext);
   const [params, setParams] = useState<CatalogTestParams[]>([]);
   const [reasons, setReasons] = useState<{ order: CatalogRejectReason[]; test: CatalogRejectReason[] }>({ order: [], test: [] });
@@ -113,7 +115,7 @@ export function TestDetailsField({ tests, value, onChange, onRemoveTest, patient
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${test.display ?? testCodeOf(test)}`}><MoreHorizontal className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" aria-label={tr('forms.testActionsFor', { name: test.display ?? testCodeOf(test) })}><MoreHorizontal className="h-4 w-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {orderRejected ? null : <DropdownMenuItem onClick={() => setOpenTest(keyOf(test))}>{t.open}</DropdownMenuItem>}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
@@ -13,28 +14,28 @@ function GroupView({ group, path, dimensions, onChange, isRoot }: {
   group: TreeGroup; path: Path; dimensions: ModelDimension[];
   onChange: (mutate: (root: TreeGroup) => TreeGroup) => void; isRoot: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={isRoot ? 'flex flex-col gap-1' : 'flex flex-col gap-1 rounded-md border border-border/70 bg-muted/30 p-2'}>
       <div className="flex items-center gap-1">
         <Select value={group.combinator} onValueChange={(v) => onChange((r) => setCombinator(r, path, v as 'and' | 'or'))}>
-          <SelectTrigger aria-label="Match type" className="h-7 w-24 text-xs">
+          <SelectTrigger aria-label={t('dashboard.ui.matchType')} className="h-7 w-auto max-w-full text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="and">All</SelectItem>
-            <SelectItem value="or">Any</SelectItem>
+            <SelectItem value="and">{t('dashboard.ui.allOfTheFollowing')}</SelectItem>
+            <SelectItem value="or">{t('dashboard.ui.anyOfTheFollowing')}</SelectItem>
           </SelectContent>
         </Select>
-        <span className="text-[11px] text-muted-foreground">of the following</span>
         <div className="ml-auto flex items-center gap-1">
-          <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label="Add condition" onClick={() => onChange((r) => addRule(r, path, dimensions))}>
+          <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={t('dashboard.ui.addCondition')} onClick={() => onChange((r) => addRule(r, path, dimensions))}>
             <Plus className="h-3 w-3" />
           </Button>
-          <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label="Add group" onClick={() => onChange((r) => addGroup(r, path))}>
+          <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={t('dashboard.ui.addGroup')} onClick={() => onChange((r) => addGroup(r, path))}>
             <FolderPlus className="h-3 w-3" />
           </Button>
           {!isRoot && (
-            <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label="Remove group" onClick={() => onChange((r) => removeAt(r, path))}>
+            <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={t('dashboard.ui.removeGroup')} onClick={() => onChange((r) => removeAt(r, path))}>
               <Trash2 className="h-3 w-3" />
             </Button>
           )}
@@ -48,7 +49,7 @@ function GroupView({ group, path, dimensions, onChange, isRoot }: {
         ) : (
           <div key={i} className="ml-3 flex items-center gap-1">
             <Select value={child.dimension} onValueChange={(v) => onChange((r) => updateRule(r, [...path, i], { dimension: v }))}>
-              <SelectTrigger aria-label="Filter field" className="h-7 w-32 text-xs">
+              <SelectTrigger aria-label={t('dashboard.ui.filterField')} className="h-7 w-32 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -58,7 +59,7 @@ function GroupView({ group, path, dimensions, onChange, isRoot }: {
               </SelectContent>
             </Select>
             <Select value={child.op} onValueChange={(v) => onChange((r) => updateRule(r, [...path, i], { op: v, value: toValue(v, toLiteral(child.value)) }))}>
-              <SelectTrigger aria-label="Filter operator" className="h-7 w-24 text-xs">
+              <SelectTrigger aria-label={t('dashboard.ui.filterOperator')} className="h-7 w-24 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -68,12 +69,12 @@ function GroupView({ group, path, dimensions, onChange, isRoot }: {
               </SelectContent>
             </Select>
             <Input
-              aria-label="Filter value"
+              aria-label={t('dashboard.ui.filterValue')}
               className="h-7 flex-1 text-xs"
               value={toLiteral(child.value)}
               onChange={(e) => onChange((r) => updateRule(r, [...path, i], { value: toValue(child.op, e.target.value) }))}
             />
-            <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label="Remove filter" onClick={() => onChange((r) => removeAt(r, [...path, i]))}>
+            <Button type="button" size="sm" variant="ghost" className="h-7 w-7 p-0" aria-label={t('dashboard.ui.removeFilter')} onClick={() => onChange((r) => removeAt(r, [...path, i]))}>
               <Trash2 className="h-3 w-3" />
             </Button>
           </div>

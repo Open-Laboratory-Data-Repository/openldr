@@ -1,10 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /** A spinning loader glyph. Wraps lucide's Loader2 (the app's de-facto spinner) with an
  *  accessible role so screen readers announce the busy state. */
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 role="status" aria-label="Loading" className={cn('h-4 w-4 animate-spin text-muted-foreground', className)} />;
+  const { t } = useTranslation();
+  return <Loader2 role="status" aria-label={t('common.loadingLabel')} className={cn('h-4 w-4 animate-spin text-muted-foreground', className)} />;
 }
 
 /** Spinner + optional label, centered. The loading counterpart to StripedEmpty, with the same
