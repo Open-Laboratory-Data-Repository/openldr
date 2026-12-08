@@ -2693,7 +2693,7 @@ export type { NumberSettings, ResolvedNumberSetting } from './number-settings';
 export { createReportCategoriesService, REPORT_CATEGORIES_SETTING_KEY } from './report-categories';
 export type { ReportCategoriesService } from './report-categories';
 export {
-  newReportDefId, createReportDef, missingReportDefReferences, setReportDefStatus, checkReportDesign,
+  newReportDefId, createReportDef, addReportDefChecked, reportCategoryLock, type CategoryLock, missingReportDefReferences, setReportDefStatus, checkReportDesign,
   createReportDesign, copyReportDesign, addReportCategory, removeReportCategory, type ReportAdminResult,
 } from './report-admin';
 export { createActivityService } from './activity-service';

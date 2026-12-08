@@ -1,6 +1,6 @@
 import {
-  addReportCategory, copyReportDesign, createAppContext, createReportDef, missingReportDefReferences, newReportDefId,
-  recordAuditEvent, removeReportCategory, setReportDefStatus, type ReportAdminResult,
+  addReportCategory, addReportDefChecked, copyReportDesign, createAppContext, recordAuditEvent, removeReportCategory,
+  reportCategoryLock, setReportDefStatus, type ReportAdminResult,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { callerName, cliNamedActor } from './cli-actor';
@@ -49,14 +49,10 @@ export async function runReportDefAdd(opts: {
 }): Promise<number> {
   const name = opts.name.trim();
   if (!name) return refuse('report-def add', '--name is empty');
-  return runAdmin('report-def add', opts, async (ctx) => {
-    const missing = await missingReportDefReferences(ctx, { designId: opts.design, primaryQueryId: opts.query, category: opts.category });
-    if (missing) return { status: 400, body: { error: missing } };
-    return createReportDef(ctx, {
-      id: newReportDefId(), name, description: (opts.description ?? '').trim(), category: opts.category,
-      designId: opts.design, primaryQueryId: opts.query, status: opts.draft ? 'draft' : 'published',
-    });
-  }, (b) => { const r = b as Report; return `added ${r.id} (${r.name}), ${r.status}`; });
+  return runAdmin('report-def add', opts, (ctx) => addReportDefChecked(ctx, {
+    name, description: (opts.description ?? '').trim(), category: opts.category,
+    designId: opts.design, primaryQueryId: opts.query, status: opts.draft ? 'draft' : 'published',
+  }, reportCategoryLock(ctx.cfg)), (b) => { const r = b as Report; return `added ${r.id} (${r.name}), ${r.status}`; });
 }
 
 /** Publish or unpublish a library report. Only its status changes. */
@@ -95,6 +91,6 @@ export async function runReportCategoriesAdd(id: string, label: string, opts: { 
 /** Remove a category. Refuses without --force, and while a report uses it. */
 export async function runReportCategoriesRemove(id: string, opts: { force: boolean; json: boolean }): Promise<number> {
   if (!opts.force) return refuse('report-def categories remove', `this removes category ${id}; re-run with --force`);
-  return runAdmin('report-def categories remove', opts, (ctx) => removeReportCategory(ctx, id, callerName()),
+  return runAdmin('report-def categories remove', opts, (ctx) => removeReportCategory(ctx, id, callerName(), reportCategoryLock(ctx.cfg)),
     () => `removed category ${id}`);
 }

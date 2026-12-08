@@ -4,11 +4,16 @@ import { createAppSettingsStore, createCustomQueryStore, createReportStore } fro
 import { createReportDesignStore } from '@openldr/report-designer';
 import { createReportCategoriesService } from './report-categories';
 import {
-  addReportCategory, copyReportDesign, createReportDef, createReportDesign, missingReportDefReferences,
+  addReportCategory, addReportDefChecked, copyReportDesign, type CategoryLock, createReportDef, createReportDesign, missingReportDefReferences,
   removeReportCategory, setReportDefStatus,
 } from './report-admin';
 
 type Db = Awaited<ReturnType<typeof makeMigratedDb>>;
+
+/** A lock that runs `fn` and records which category it was taken on. Real runs use a Postgres
+ *  advisory lock (reportCategoryLock), which pg-mem cannot hold. */
+const locked: string[] = [];
+const lock: CategoryLock = async (id, fn) => { locked.push(id); return fn(); };
 
 function makeCtx(db: Db) {
   return {
@@ -34,6 +39,7 @@ describe('report admin', () => {
   beforeEach(async () => {
     db = await makeMigratedDb();
     ctx = makeCtx(db);
+    locked.length = 0;
     await ctx.reportCategories.save([{ id: 'amr', label: 'AMR', order: 0 }]);
   });
 
@@ -63,6 +69,24 @@ describe('report admin', () => {
       await ctx.reportDesigns.create(design as never);
       await createCustomQueryStore(db).create({ id: 'q1', name: 'Q1', connectorId: 'c1', sql: 'select 1', params: [] });
       expect(await missingReportDefReferences(ctx, { designId: 'd1', primaryQueryId: 'q1', category: 'amr' })).toBeNull();
+    });
+  });
+
+  describe('addReportDefChecked', () => {
+    it('checks the references and saves under the category lock', async () => {
+      await ctx.reportDesigns.create(design as never);
+      await createCustomQueryStore(db).create({ id: 'q1', name: 'Q1', connectorId: 'c1', sql: 'select 1', params: [] });
+      const r = await addReportDefChecked(ctx, { name: 'N', description: '', category: 'amr', designId: 'd1', primaryQueryId: 'q1', status: 'published' }, lock);
+      expect(r.status).toBe(201);
+      expect(r.body).toMatchObject({ status: 'published', category: 'amr' });
+      expect(locked).toEqual(['amr']);
+    });
+
+    it('refuses missing references inside the lock and stores nothing', async () => {
+      const r = await addReportDefChecked(ctx, { name: 'N', description: '', category: 'amr', designId: 'dx', primaryQueryId: 'qx', status: 'draft' }, lock);
+      expect(r).toMatchObject({ status: 400, body: { error: 'not found: design dx, query qx' } });
+      expect(await ctx.reportDefs.list()).toEqual([]);
+      expect(locked).toEqual(['amr']);
     });
   });
 
@@ -145,18 +169,19 @@ describe('report admin', () => {
 
     it('refuses to remove a category a report uses, and names the report', async () => {
       await createReportDef(ctx, report);
-      const r = await removeReportCategory(ctx, 'amr');
+      const r = await removeReportCategory(ctx, 'amr', null, lock);
       expect(r.status).toBe(409);
       expect((r.body as { error: string }).error).toBe('category amr is used by 1 report(s): r1');
+      expect(locked).toEqual(['amr']);
       expect(await ctx.reportCategories.list()).toHaveLength(1);
     });
 
     it('removes an unused category, and gives 404 for a missing one', async () => {
       await addReportCategory(ctx, 'ops', 'Operations');
-      const r = await removeReportCategory(ctx, 'ops');
+      const r = await removeReportCategory(ctx, 'ops', null, lock);
       expect(r.status).toBe(200);
       expect(r.body).toEqual([{ id: 'amr', label: 'AMR', order: 0 }]);
-      expect((await removeReportCategory(ctx, 'ops')).status).toBe(404);
+      expect((await removeReportCategory(ctx, 'ops', null, lock)).status).toBe(404);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createCustomQueryStore, type ReportRecord } from '@openldr/db';
+import { createCustomQueryStore, withAdvisoryLock } from '@openldr/db';
 import { ReportDefSchema } from '@openldr/reporting';
 import {
   ReportDesignSchema, findInvalidImageSources, findTransposedTotals, findUnsortedHeaderRows,
@@ -22,6 +22,17 @@ export interface ReportAdminResult {
 
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}): ReportAdminResult =>
   ({ status, body: { error, ...extra } });
+
+/**
+ * Runs `fn` while holding a lock on one report category. The CLI's report add and category remove
+ * both take it, so a report cannot be added to a category in the moment it is being removed.
+ */
+export type CategoryLock = <T>(categoryId: string, fn: () => Promise<T>) => Promise<T>;
+
+/** The category lock across processes: a Postgres advisory lock on the internal database. */
+export function reportCategoryLock(cfg: Pick<AppContext['cfg'], 'INTERNAL_DATABASE_URL'>): CategoryLock {
+  return (categoryId, fn) => withAdvisoryLock(cfg.INTERNAL_DATABASE_URL, `openldr.report-category.${categoryId}`, fn);
+}
 
 /** A new report id in the form Studio's New report sheet uses. */
 export function newReportDefId(): string {
@@ -56,6 +67,22 @@ export async function missingReportDefReferences(
 }
 
 /**
+ * Add a report from typed ids, as `openldr report-def add` does: check the design, query and
+ * category exist, then save, both under the category lock.
+ */
+export async function addReportDefChecked(
+  ctx: Pick<AppContext, 'reportDefs' | 'reportDesigns' | 'reportCategories' | 'internalDb'>,
+  input: { name: string; description: string; category: string; designId: string; primaryQueryId: string; status: 'draft' | 'published' },
+  lock: CategoryLock,
+): Promise<ReportAdminResult> {
+  return lock(input.category, async () => {
+    const missing = await missingReportDefReferences(ctx, input);
+    if (missing) return fail(400, missing);
+    return createReportDef(ctx, { id: newReportDefId(), ...input });
+  });
+}
+
+/**
  * Publish or unpublish a library report. Only the status column changes, so an edit someone saves
  * at the same time keeps its other fields. The same status again changes nothing and is not audited.
  */
@@ -63,11 +90,12 @@ export async function setReportDefStatus(
   ctx: Pick<AppContext, 'reportDefs'>, id: string, status: string,
 ): Promise<ReportAdminResult> {
   if (status !== 'draft' && status !== 'published') return fail(400, 'status must be draft or published');
-  const before = await ctx.reportDefs.get(id);
-  if (!before) return fail(404, 'not found');
-  if (before.status === status) return { status: 200, body: before };
-  const after: ReportRecord | undefined = await ctx.reportDefs.setStatus(id, status);
-  if (!after) return fail(404, 'not found');
+  // The store reads `before` under the same row lock as the write, so another edit saved at the
+  // same time is never shown as part of this change.
+  const changed = await ctx.reportDefs.setStatus(id, status);
+  if (!changed) return fail(404, 'not found');
+  const { before, after } = changed;
+  if (before.status === after.status) return { status: 200, body: after };
   return {
     status: 200, body: after,
     audit: { action: 'report-def.update', entityType: 'report-def', entityId: id, before, after },
@@ -162,26 +190,30 @@ export async function addReportCategory(
 
 /**
  * Remove one category. Refused while a library report still uses it, because that report would
- * lose its group on the Reports page. Other changes saved at the same time are kept.
+ * fall under Uncategorized on the Reports page. The check and the write run under the category
+ * lock that report add takes. Other changes to the list saved at the same time are kept. Studio's
+ * whole-list PUT does not take the lock.
  */
 export async function removeReportCategory(
-  ctx: Pick<AppContext, 'reportCategories' | 'reportDefs'>, id: string, actor: string | null = null,
+  ctx: Pick<AppContext, 'reportCategories' | 'reportDefs'>, id: string, actor: string | null, lock: CategoryLock,
 ): Promise<ReportAdminResult> {
-  const users = (await ctx.reportDefs.list()).filter((r) => r.category === id);
-  if (users.length > 0) {
-    return fail(409, `category ${id} is used by ${users.length} report(s): ${users.map((r) => r.id).join(', ')}`);
-  }
-  try {
-    const { before, after } = await ctx.reportCategories.change((list) => {
-      if (!list.some((c) => c.id === id)) throw new CategoryRefused(404, `category ${id} not found`);
-      return list.filter((c) => c.id !== id);
-    }, actor);
-    return {
-      status: 200, body: after,
-      audit: { action: 'report-category.update', entityType: 'report-category', entityId: 'global', before: { categories: before }, after: { categories: after } },
-    };
-  } catch (err) {
-    if (err instanceof CategoryRefused) return fail(err.status, err.message);
-    throw err;
-  }
+  return lock(id, async () => {
+    const users = (await ctx.reportDefs.list()).filter((r) => r.category === id);
+    if (users.length > 0) {
+      return fail(409, `category ${id} is used by ${users.length} report(s): ${users.map((r) => r.id).join(', ')}`);
+    }
+    try {
+      const { before, after } = await ctx.reportCategories.change((list) => {
+        if (!list.some((c) => c.id === id)) throw new CategoryRefused(404, `category ${id} not found`);
+        return list.filter((c) => c.id !== id);
+      }, actor);
+      return {
+        status: 200, body: after,
+        audit: { action: 'report-category.update', entityType: 'report-category', entityId: 'global', before: { categories: before }, after: { categories: after } },
+      };
+    } catch (err) {
+      if (err instanceof CategoryRefused) return fail(err.status, err.message);
+      throw err;
+    }
+  });
 }

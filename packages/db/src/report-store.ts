@@ -42,9 +42,10 @@ export interface ReportStore {
   get(id: string): Promise<ReportRecord | undefined>;
   create(r: ReportRecord): Promise<ReportRecord>;
   update(id: string, r: ReportRecord): Promise<ReportRecord>;
-  /** Change only the status column, so an edit saved at the same time keeps its other fields.
-   *  Returns the stored row, or undefined when no report has this id. */
-  setStatus(id: string, status: string): Promise<ReportRecord | undefined>;
+  /** Change only the status column, so an edit saved at the same time keeps its other fields. The
+   *  row is locked while it is read and written, so `before` and `after` differ only in what this
+   *  call changed. The same status again writes nothing. Undefined when no report has this id. */
+  setStatus(id: string, status: string): Promise<{ before: ReportRecord; after: ReportRecord } | undefined>;
   remove(id: string): Promise<void>;
 }
 
@@ -93,11 +94,14 @@ export function createReportStore(db: Kysely<InternalSchema>, capture?: Referenc
     },
     async setStatus(id, status) {
       return db.transaction().execute(async (trx) => {
-        const changed = await trx.updateTable('reports').set({ status } as never).where('id', '=', id).executeTakeFirst();
-        if (Number(changed.numUpdatedRows) === 0) return undefined;
-        const persisted = fromRow((await trx.selectFrom('reports').selectAll().where('id', '=', id).executeTakeFirst()) as Record<string, unknown>);
-        if (capture) await capture.record(trx, 'report', id, 'upsert', hashOf(persisted));
-        return persisted;
+        const row = await trx.selectFrom('reports').selectAll().where('id', '=', id).forUpdate().executeTakeFirst();
+        if (!row) return undefined;
+        const before = fromRow(row as Record<string, unknown>);
+        if (before.status === status) return { before, after: before };
+        await trx.updateTable('reports').set({ status } as never).where('id', '=', id).execute();
+        const after = fromRow((await trx.selectFrom('reports').selectAll().where('id', '=', id).executeTakeFirst()) as Record<string, unknown>);
+        if (capture) await capture.record(trx, 'report', id, 'upsert', hashOf(after));
+        return { before, after };
       });
     },
     async remove(id) {

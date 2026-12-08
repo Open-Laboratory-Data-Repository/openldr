@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({ audit: vi.fn(), ctx: null as unknown as Record
 
 vi.mock('@openldr/bootstrap', async () => {
   const admin = await vi.importActual<typeof import('../../bootstrap/src/report-admin')>('../../bootstrap/src/report-admin');
-  return { ...admin, recordAuditEvent: mocks.audit, createAppContext: async () => mocks.ctx };
+  // A pass-through lock: the real one is a Postgres advisory lock, which pg-mem cannot hold.
+  const reportCategoryLock = () => <T>(_id: string, fn: () => Promise<T>) => fn();
+  return { ...admin, reportCategoryLock, recordAuditEvent: mocks.audit, createAppContext: async () => mocks.ctx };
 });
 vi.mock('@openldr/config', () => ({ loadConfig: () => ({}) }));
 
@@ -38,6 +40,7 @@ describe('report admin commands', () => {
     vi.resetAllMocks();
     const db = await makeMigratedDb();
     mocks.ctx = {
+      cfg: { INTERNAL_DATABASE_URL: 'postgres://unused' },
       internalDb: db,
       reportDefs: createReportStore(db),
       reportDesigns: createReportDesignStore(db as never),

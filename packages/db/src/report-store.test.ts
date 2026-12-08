@@ -90,13 +90,22 @@ describe('createReportStore', () => {
     await store.create({ ...base, status: 'draft' });
     // An edit saved by someone else between a read and this call must survive.
     await store.update('r1', { ...base, status: 'draft', name: 'edited elsewhere' });
-    const after = await store.setStatus('r1', 'published');
-    expect(after).toMatchObject({ status: 'published', name: 'edited elsewhere' });
+    const changed = await store.setStatus('r1', 'published');
+    expect(changed?.before).toMatchObject({ status: 'draft', name: 'edited elsewhere' });
+    expect(changed?.after).toMatchObject({ status: 'published', name: 'edited elsewhere' });
     expect(await store.get('r1')).toMatchObject({ status: 'published', name: 'edited elsewhere' });
     const log = await refLog(db, 'r1');
     expect(log).toHaveLength(3);
     expect(log[2]).toMatchObject({ op: 'upsert' });
     expect(log[2].content_hash).not.toBe(log[1].content_hash);
+  });
+
+  it('setStatus with the same status writes nothing and logs nothing', async () => {
+    const store = createReportStore(db, referenceCapture);
+    await store.create({ ...base, status: 'draft' });
+    const same = await store.setStatus('r1', 'draft');
+    expect(same?.after).toBe(same?.before);
+    expect(await refLog(db, 'r1')).toHaveLength(1);
   });
 
   it('setStatus on a missing id returns undefined and logs nothing', async () => {
