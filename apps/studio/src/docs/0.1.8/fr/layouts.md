@@ -14,7 +14,7 @@ Utilisez cette tâche lorsqu'une équipe a besoin d'une barre latérale plus cou
 
 ### 1. Ouvrir Settings et Layouts
 
-Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **Layouts**.
+Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Dispositions**.
 
 ![Ouvrez votre menu utilisateur en bas à gauche.](layouts-guide-user-menu.png)
 
@@ -24,7 +24,7 @@ Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **
 
 ### 2. Choisir New layout
 
-Ouvrez les points de la page en haut à droite et sélectionnez **New layout**.
+Ouvrez les points de la page en haut à droite et sélectionnez **Nouvelle disposition**.
 
 ![Ouvrez le menu de points de Layouts.](layouts-guide-page-actions.png)
 
@@ -32,7 +32,7 @@ Ouvrez les points de la page en haut à droite et sélectionnez **New layout**.
 
 ### 3. Nommer la présentation
 
-Saisissez un **Name** clair. L'exemple utilise `Documentation review`.
+Saisissez un **Nom** clair. L'exemple utilise `Documentation review`.
 
 ![Nommez la présentation selon son usage prévu.](layouts-guide-name.png)
 
@@ -42,23 +42,23 @@ Sélectionnez les pages à afficher dans cette barre latérale. Choisissez-en au
 
 ![Sélectionnez les pages à afficher. Docs reste toujours disponible.](layouts-guide-pages.png)
 
-Une page de plugin a sa propre case sous **Plugin pages**, avec le nom qu'elle porte dans le menu principal. Seuls les plugins que vous pouvez ouvrir sont listés. Quand une présentation est utilisée, un plugin n'apparaît dans la barre latérale que si la présentation le liste. Si la liste des plugins ne peut pas être lue, un message le dit, et la présentation garde les pages de plugin qu'elle avait déjà.
+Une page de plugin a sa propre case sous **Pages des plugins**, avec le nom qu'elle porte dans le menu principal. Seuls les plugins que vous pouvez ouvrir sont listés. Quand une présentation est utilisée, un plugin n'apparaît dans la barre latérale que si la présentation le liste. Si la liste des plugins ne peut pas être lue, un message le dit, et la présentation garde les pages de plugin qu'elle avait déjà.
 
 ### 5. Choisir la page d'accueil
 
-Ouvrez **Start page** et choisissez une page sélectionnée. L'exemple choisit Reports. L'option par défaut est Dashboard.
+Ouvrez **Page de démarrage** et choisissez une page sélectionnée. L'exemple choisit Reports. L'option par défaut est Dashboard.
 
 ![Choisissez la première page à ouvrir. Seules les pages sélectionnées sont proposées.](layouts-guide-start-page.png)
 
 ### 6. Choisir les rôles par défaut
 
-Dans **Default for roles**, sélectionnez les rôles qui doivent utiliser cette présentation par défaut. Ne cochez rien si les personnes la choisiront elles-mêmes.
+Dans **Par défaut pour les rôles**, sélectionnez les rôles qui doivent utiliser cette présentation par défaut. Ne cochez rien si les personnes la choisiront elles-mêmes.
 
 ![Vous pouvez définir cette présentation par défaut pour certains rôles.](layouts-guide-role-default.png)
 
 ### 7. Enregistrer la présentation
 
-Ouvrez les points de l'éditeur en haut à droite et sélectionnez **Save**.
+Ouvrez les points de l'éditeur en haut à droite et sélectionnez **Enregistrer**.
 
 ![Ouvrez les points de l'éditeur de présentation.](layouts-guide-sheet-actions.png)
 
@@ -80,19 +80,19 @@ Trouvez la présentation et sélectionnez les points de sa ligne.
 
 ### 2. Choisir Edit
 
-Sélectionnez **Edit**.
+Sélectionnez **Modifier**.
 
 ![Choisissez Edit.](layouts-guide-edit-layout.png)
 
 ### 3. Modifier les pages
 
-Cochez ou décochez les pages. L'exemple ajoute **Activity**. Retirer la page d'accueil sélectionnée efface ce choix.
+Cochez ou décochez les pages. L'exemple ajoute **Activité**. Retirer la page d'accueil sélectionnée efface ce choix.
 
 ![Modifiez les pages sélectionnées. L'exemple ajoute Activity.](layouts-guide-edit-page.png)
 
 ### 4. Enregistrer les modifications
 
-Ouvrez les points de l'éditeur et sélectionnez **Save**.
+Ouvrez les points de l'éditeur et sélectionnez **Enregistrer**.
 
 ![Choisissez Save dans le menu de points de l'éditeur.](layouts-guide-edit-save.png)
 
@@ -112,7 +112,7 @@ Sélectionnez votre menu utilisateur en bas à gauche.
 
 ### 2. Ouvrir Layout
 
-Ouvrez **Layout**. Ce menu apparaît lorsqu'au moins une présentation nommée existe.
+Ouvrez **Disposition**. Ce menu apparaît lorsqu'au moins une présentation nommée existe.
 
 ![Ouvrez Layout.](layouts-guide-pick-layout-menu.png)
 
@@ -138,7 +138,7 @@ Ouvrez votre menu utilisateur, puis Layout. Sélectionnez **Role default** pour 
 
 ### 2. Choisir Full sidebar si nécessaire
 
-Pour afficher toutes les pages autorisées, ouvrez le même menu Layout et sélectionnez **Full sidebar**.
+Pour afficher toutes les pages autorisées, ouvrez le même menu Layout et sélectionnez **Barre latérale complète**.
 
 ![Choisissez Full sidebar pour afficher toutes les pages autorisées.](layouts-guide-full-sidebar.png)
 
@@ -152,13 +152,13 @@ Utilisez cette tâche lorsqu'une barre nommée n'est plus nécessaire. Vérifiez
 
 ### 1. Choisir Delete
 
-Ouvrez les points de la bonne ligne et sélectionnez **Delete**.
+Ouvrez les points de la bonne ligne et sélectionnez **Supprimer**.
 
 ![Choisissez Delete pour la bonne présentation.](layouts-guide-delete-layout.png)
 
 ### 2. Confirmer le remplacement
 
-Vérifiez le nom. Les personnes l'ayant choisie reviennent au défaut de leur rôle. Les rôles qui l'utilisent perdent ce défaut. Sélectionnez **Delete layout** pour confirmer.
+Vérifiez le nom. Les personnes l'ayant choisie reviennent au défaut de leur rôle. Les rôles qui l'utilisent perdent ce défaut. Sélectionnez **Supprimer la disposition** pour confirmer.
 
 ![Vérifiez le nom et le comportement de remplacement avant confirmation.](layouts-guide-delete-confirm.png)
 
@@ -172,7 +172,7 @@ Utilisez la même page Layouts sur téléphone. La liste des sections de Setting
 
 ### 1. Ouvrir Layouts
 
-Sélectionnez **Layouts** dans la liste des sections de Settings.
+Sélectionnez **Dispositions** dans la liste des sections de Settings.
 
 ![Utilisez Layouts dans la liste horizontale des sections de Settings sur téléphone.](layouts-guide-phone-layouts.png)
 

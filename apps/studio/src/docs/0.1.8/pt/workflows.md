@@ -4,7 +4,7 @@ Crie um workflow quando precisar de receber, verificar, transformar, guardar ou 
 
 Use os seus registos e consultas de relatório. Não precisa de dados de exemplo da documentação. As imagens usam uma instalação de teste separada. Há ficheiros fictícios opcionais no fim.
 
-**View workflows** abre definições e execuções. **Edit workflows** cria e altera. **Run workflows** inicia execuções manuais. **Manage workflow secrets** altera as credenciais webhook.
+**Ver fluxos de trabalho** abre definições e execuções. **Editar fluxos de trabalho** cria e altera. **Executar fluxos de trabalho** inicia execuções manuais. **Gerir segredos dos fluxos de trabalho** altera as credenciais webhook.
 
 O workflow fornecido **Ingest** também trata submissões Forms. Numa instalação nova, passa o que recebe por [Map to FHIR](/docs/map-to-fhir). Mantenha-o ativado. Editá-lo afeta todos os emissores que usam o webhook. Substitua um segredo apenas quando estiver preparado para atualizar esses emissores.
 
@@ -84,8 +84,8 @@ Escolha os campos de origem ao lado dos nomes de laboratório. Não precisa de e
 ## Encontrar os registos de ensaio guardados
 
 1. Abra **Patients** no menu principal.
-2. Escreva `Docs Example` em **Search name or identifier**.
-3. Selecione o paciente e consulte **Identifiers** e **Requests** na ficha.
+2. Escreva `Docs Example` em **Pesquisar nome ou identificador**.
+3. Selecione o paciente e consulte **Identificadores** e **Pedidos** na ficha.
 4. Abra **Painel** no menu principal.
 5. Escolha **Lab Overview (Sample)** no seletor de dashboards, se estiver disponível.
 6. Selecione **Atualizar** e procure `DEMO-TEST` em **Recent Orders**.
@@ -180,7 +180,7 @@ No quadro do workflow, selecione **Histórico**.
 
 ### 2. Escolher a execução
 
-Em **Runs**, selecione a linha correspondente à origem e à hora pretendidas.
+Em **Execuções**, selecione a linha correspondente à origem e à hora pretendidas.
 
 ![Selecione a execução webhook concluída.](workflows-guide-run-row.png)
 
@@ -204,7 +204,7 @@ Selecione **Saída**. Use **Resultado** ou **Registos** para os outros detalhes 
 
 ### 6. Inspecionar o pedido aceite
 
-Selecione **Webhook receipts**. Compare o identificador e o estado do pedido com a resposta ao emissor. Um recibo em espera ou em execução não é uma execução concluída.
+Selecione **Recibos webhook**. Compare o identificador e o estado do pedido com a resposta ao emissor. Um recibo em espera ou em execução não é uma execução concluída.
 
 ![Webhook receipts mostra o pedido aceite e o estado final.](workflows-guide-receipts.png)
 

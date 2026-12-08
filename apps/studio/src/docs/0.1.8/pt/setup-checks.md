@@ -12,7 +12,7 @@ Faça estas verificações antes de disponibilizar a instalação ao pessoal. Ex
 
 ### 1. Abrir Settings e Setup checks
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **Setup checks**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **Verificações de instalação**.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](setup-checks-guide-user-menu.png)
 
@@ -40,7 +40,7 @@ Um aviso exige revisão mesmo quando o serviço está disponível. O exemplo avi
 
 ### 5. Verificar os itens ignorados
 
-**Skipped** significa que a verificação não se aplicava. Não significa que uma função não utilizada foi configurada.
+**Ignorado** significa que a verificação não se aplicava. Não significa que uma função não utilizada foi configurada.
 
 ![Skipped indica uma verificação não aplicável, não uma configuração aprovada.](setup-checks-guide-skipped.png)
 
@@ -70,7 +70,7 @@ No PostgreSQL ou MySQL, introduza o nome do fuso horário local. O exemplo usa `
 
 ### 4. Guardar a correção
 
-Abra o menu de pontos de Laboratory e escolha **Save**.
+Abra o menu de pontos de Laboratory e escolha **Guardar**.
 
 ![Abrir o menu de pontos de Laboratory.](setup-checks-guide-laboratory-actions.png)
 
@@ -78,7 +78,7 @@ Abra o menu de pontos de Laboratory e escolha **Save**.
 
 ### 5. Regressar a Setup checks
 
-Selecione **Setup checks** em Settings. A abertura executa novamente as verificações.
+Selecione **Verificações de instalação** em Settings. A abertura executa novamente as verificações.
 
 ![Laboratory name e Time zone indicam agora Passed.](setup-checks-guide-corrected-result.png)
 
@@ -96,7 +96,7 @@ Selecione os pontos no canto superior direito de Setup checks.
 
 ### 2. Escolher Run again
 
-Selecione **Run again**. Aguarde o fim das verificações.
+Selecione **Executar de novo**. Aguarde o fim das verificações.
 
 ![Escolher Run again após uma correção.](setup-checks-guide-run-again.png)
 

@@ -2,7 +2,7 @@
 
 Guarde uma ligação uma vez e selecione-a nos workflows, Custom Queries e relatórios. Um conector guarda as definições da ligação e as credenciais cifradas.
 
-Precisa de **Manage connectors**. Use a sua base de dados ou conta de serviço. As capturas usam uma conta fictícia de relatórios só de leitura numa base Postgres isolada.
+Precisa de **Gerir conectores**. Use a sua base de dados ou conta de serviço. As capturas usam uma conta fictícia de relatórios só de leitura numa base Postgres isolada.
 
 Uma instalação nova cria um conector para o armazém de dados com o motor configurado. As capturas usam **Target Warehouse (Postgres)**. As consultas e relatórios integrados usam esse conector. Verifique as dependências antes de o alterar.
 
@@ -28,7 +28,7 @@ Escolha **Settings** no menu da conta.
 
 ### 3. Abrir Connectors
 
-Selecione **Connectors** em Settings.
+Selecione **Conectores** em Settings.
 
 ![Abrir Settings e depois Connectors.](connectors-guide-open.png)
 
@@ -40,7 +40,7 @@ Selecione os pontos acima da tabela.
 
 ### 5. Escolher Add connector
 
-Selecione **Add connector**.
+Selecione **Adicionar conector**.
 
 ![Escolher Add connector.](connectors-guide-add.png)
 
@@ -52,13 +52,13 @@ Introduza um nome reconhecível ao escolher um conector. O exemplo usa `Example 
 
 ### 7. Escolher Host
 
-Defina **Category** como **Host** para uma ligação integrada de base de dados, correio ou ficheiros.
+Defina **Categoria** como **Host** para uma ligação integrada de base de dados, correio ou ficheiros.
 
 ![Escolher Host para ligações integradas de base de dados, correio ou ficheiros.](connectors-guide-host-option.png)
 
 ### 8. Escolher o tipo de serviço
 
-Defina **Database type** como o serviço real. O exemplo usa **Postgres**. A lista também contém serviços de correio e ficheiros.
+Defina **Tipo de base de dados** como o serviço real. O exemplo usa **Postgres**. A lista também contém serviços de correio e ficheiros.
 
 ![Escolher o tipo real de serviço. O exemplo usa Postgres.](connectors-guide-type.png)
 
@@ -68,19 +68,19 @@ Continue no painel aberto. Os campos dependem do tipo de serviço escolhido. Est
 
 ### 1. Introduzir o endereço da base
 
-Preencha **Host**, **Port** e **Database**. O endereço mostrado pertence a esta instalação de teste. Use o endereço do seu servidor.
+Preencha **Host**, **Porta** e **Base de dados**. O endereço mostrado pertence a esta instalação de teste. Use o endereço do seu servidor.
 
 ![Introduzir o endereço, a porta e a base acessíveis a partir do servidor OpenLDR.](connectors-guide-address.png)
 
 ### 2. Introduzir a conta
 
-Preencha **User** e **Password** com a conta da base. Um teste de ligação não determina que tabelas essa conta pode ler.
+Preencha **Utilizador** e **Palavra-passe** com a conta da base. Um teste de ligação não determina que tabelas essa conta pode ler.
 
 ![Usar a conta autorizada a ler os dados necessários.](connectors-guide-account.png)
 
 ### 3. Verificar a cifragem do transporte
 
-Ajuste **Use SSL** aos requisitos da base. O exemplo local mantém desligado. Outros tipos têm as suas definições de transporte.
+Ajuste **Usar SSL** aos requisitos da base. O exemplo local mantém desligado. Outros tipos têm as suas definições de transporte.
 
 ![Ajustar Use SSL à base. O exemplo isolado não usa SSL.](connectors-guide-ssl.png)
 
@@ -92,7 +92,7 @@ Selecione os pontos no cabeçalho do painel.
 
 ### 5. Guardar o conector
 
-Selecione **Save**.
+Selecione **Guardar**.
 
 ![Save guarda o conector e as credenciais cifradas.](connectors-guide-save.png)
 
@@ -112,7 +112,7 @@ Abra os pontos da linha e escolha **Test**.
 
 ### 2. Ler o resultado
 
-Aguarde **Connection OK** ou uma falha por baixo do menu da linha. Uma ligação bem-sucedida não prova que uma consulta ou envio de correio tem sucesso.
+Aguarde **Ligação OK** ou uma falha por baixo do menu da linha. Uma ligação bem-sucedida não prova que uma consulta ou envio de correio tem sucesso.
 
 ![Connection OK confirma que este servidor consegue ligar com a conta guardada.](connectors-guide-test-result.png)
 
@@ -124,7 +124,7 @@ Edite diretamente as definições normais. As palavras-passe ficam vazias após 
 
 ### 1. Abrir Edit
 
-Na linha correta, abra os pontos e escolha **Edit**.
+Na linha correta, abra os pontos e escolha **Editar**.
 
 ![Edit abre as definições normais guardadas.](connectors-guide-edit.png)
 
@@ -136,7 +136,7 @@ Verifique o endereço, a porta, a base e o utilizador. Uma palavra-passe definid
 
 ### 3. Guardar as alterações
 
-Abra os pontos do painel e escolha **Save**. O exemplo deixa a palavra-passe vazia e mantém-na. Teste novamente o conector depois.
+Abra os pontos do painel e escolha **Guardar**. O exemplo deixa a palavra-passe vazia e mantém-na. Teste novamente o conector depois.
 
 ![Guardar com a palavra-passe vazia mantém a que está guardada.](connectors-guide-save-kept.png)
 
@@ -172,13 +172,13 @@ Verifique os workflows, consultas e relatórios dependentes antes de remover. N�
 
 ### 1. Escolher Remove
 
-Abra os pontos da linha e escolha **Remove**.
+Abra os pontos da linha e escolha **Remover**.
 
 ![Remove elimina o conector e as credenciais guardadas.](connectors-guide-remove.png)
 
 ### 2. Verificar a confirmação
 
-Confirme o nome. Escolha **Remove** para eliminar ou **Cancel** para manter. A captura mantém o exemplo para as tarefas seguintes.
+Confirme o nome. Escolha **Remover** para eliminar ou **Cancelar** para manter. A captura mantém o exemplo para as tarefas seguintes.
 
 ![Verificar o nome do conector antes de confirmar a remoção.](connectors-guide-remove-confirm.png)
 
@@ -214,7 +214,7 @@ Use a pesquisa e depois os pontos da linha ou Enabled.
 
 ### 2. Ler ou alterar as definições
 
-Escolha **Edit** nos pontos da linha. O painel preenche o ecrã. Desloque dentro dele nos formulários longos.
+Escolha **Editar** nos pontos da linha. O painel preenche o ecrã. Desloque dentro dele nos formulários longos.
 
 ![O painel de edição preenche o ecrã do telemóvel.](connectors-guide-phone-edit.png)
 

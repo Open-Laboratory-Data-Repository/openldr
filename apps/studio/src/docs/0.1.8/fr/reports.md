@@ -4,7 +4,7 @@ Utilisez Reports pour exécuter une entrée de bibliothèque avec des filtres, l
 
 Commencez avec un rapport adapté à vos données reçues. Aucun exemple de données n'est requis. Les images utilisent Request summary report créé dans Report Designer. Son entrepôt de test contient zéro demande. La requête renvoie donc une ligne contenant zéro.
 
-Vous avez besoin de **View reports** pour ouvrir la bibliothèque, **Run reports** pour exécuter ses entrées et **Export reports** pour télécharger les résultats. **Edit report templates** permet de gérer les planifications, Edit template et les actions de gestion des rapports.
+Vous avez besoin de **Voir les rapports** pour ouvrir la bibliothèque, **Exécuter des rapports** pour exécuter ses entrées et **Exporter des rapports** pour télécharger les résultats. **Modifier les modèles de rapport** permet de gérer les planifications, Edit template et les actions de gestion des rapports.
 
 Pour ajouter un rapport à la bibliothèque, enregistrez un modèle et utilisez Create report from this design dans [Créateur de rapports](/docs/report-designer). Publish revision seul ne crée pas d'entrée.
 

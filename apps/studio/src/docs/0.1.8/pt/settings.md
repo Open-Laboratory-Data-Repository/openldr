@@ -14,7 +14,7 @@ Use esta tarefa ao comunicar um problema ou decidir se agenda uma atualização.
 
 ### 1. Abrir Settings e General
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **General**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e depois **Geral**.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](settings-guide-user-menu.png)
 
@@ -24,15 +24,15 @@ Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e dep
 
 ### 2. Ler About
 
-Leia a **Version** em execução, o ambiente e os serviços configurados em About.
+Leia a **Versão** em execução, o ambiente e os serviços configurados em About.
 
 ![About mostra a versão em execução e os serviços configurados.](settings-guide-about.png)
 
-### 3. Ler Latest
+### 3. Ler Versão mais recente
 
-Leia **Latest** e a hora da última verificação. Use as ligações disponíveis para notas de versão e procedimento ao planear uma atualização. Esta página não instala atualizações.
+Leia **Versão mais recente** e a hora da última verificação. Use as ligações disponíveis para notas de versão e procedimento ao planear uma atualização. Esta página não instala atualizações.
 
-![Ler Latest e a hora da última verificação de atualizações.](settings-guide-update-state.png)
+![Ler Versão mais recente e a hora da última verificação de atualizações.](settings-guide-update-state.png)
 
 **Resultado esperado:** conhece a versão em execução e o resultado atual da verificação do servidor.
 
@@ -40,17 +40,17 @@ Leia **Latest** e a hora da última verificação. Use as ligações disponívei
 
 Use esta tarefa para decidir se o servidor deve procurar versões disponíveis.
 
-### 1. Alterar Auto update check
+### 1. Alterar Verificação automática de atualizações
 
-Ligue ou desligue **Auto update check** em About. A alteração guarda imediatamente.
+Ligue ou desligue **Verificação automática de atualizações** em About. A alteração guarda imediatamente.
 
-![Auto update check determina se o servidor procura versões disponíveis.](settings-guide-update-switch.png)
+![Verificação automática de atualizações determina se o servidor procura versões disponíveis.](settings-guide-update-switch.png)
 
 ### 2. Ler o estado resultante
 
-Quando desligada, Latest indica **update check is off**. Ligar permite novamente as verificações. Não atualiza a instalação.
+Quando desligada, Versão mais recente indica **verificação de atualizações desativada**. Ligar permite novamente as verificações. Não atualiza a instalação.
 
-![Desligar reflete-se em Latest. Não instala uma atualização.](settings-guide-update-off.png)
+![Desligar reflete-se em Versão mais recente. Não instala uma atualização.](settings-guide-update-off.png)
 
 **Resultado esperado:** a escolha de verificação fica guardada.
 
@@ -60,13 +60,13 @@ Decida primeiro que funções opcionais a instalação deve oferecer. Leia a des
 
 ### 1. Alterar o interruptor da função
 
-Em **Feature Flags**, ligue ou desligue a opção pretendida. O exemplo liga **Dashboard raw SQL**.
+Em **Indicadores de funcionalidades**, ligue ou desligue a opção pretendida. O exemplo liga **SQL bruto no painel**.
 
 ![Ligar ou desligar a função opcional. O exemplo ativa Dashboard raw SQL.](settings-guide-flag.png)
 
 ### 2. Verificar a mensagem de gravação
 
-A alteração guarda imediatamente. Verifique a mensagem **Saved**. Estas funções não têm um botão Save separado.
+A alteração guarda imediatamente. Verifique a mensagem **Guardado**. Estas funções não têm um botão Save separado.
 
 ![As alterações dos interruptores de funções guardam imediatamente.](settings-guide-flag-saved.png)
 
@@ -78,7 +78,7 @@ Use esta tarefa para ajustar um limite sem reiniciar. Leia a descrição e escol
 
 ### 1. Introduzir o valor
 
-Em **Limits & tuning**, introduza o número pretendido. O exemplo altera **Dashboard SQL row cap** para `5000`.
+Em **Limites e afinação**, introduza o número pretendido. O exemplo altera **Limite de linhas de SQL do painel** para `5000`.
 
 ![Introduzir o limite pretendido. O exemplo define um máximo de 5000 linhas.](settings-guide-number-value.png)
 
@@ -102,13 +102,13 @@ Use esta tarefa para alterar que dados recebidos a instalação aceita. Aumentar
 
 ### 1. Abrir Data validation
 
-Desloque até **Danger Zone** e abra **Data validation**.
+Desloque até **Zona de perigo** e abra **Validação de dados**.
 
 ![Abrir Data validation em Danger Zone.](settings-guide-validation-menu.png)
 
 ### 2. Escolher o nível
 
-Escolha Low, Medium ou High conforme necessário. O exemplo muda High para **Medium**.
+Escolha Baixo, Médio ou Alto conforme necessário. O exemplo muda Alto para **Médio**.
 
 ![Escolher o nível necessário. O exemplo muda para Medium.](settings-guide-validation-level.png)
 
@@ -126,7 +126,7 @@ Introduza exatamente o nível em minúsculas apresentado. O exemplo escreve `med
 
 ### 5. Aplicar a alteração
 
-Selecione **Apply**. Escolha Cancel para manter o nível anterior.
+Selecione **Aplicar**. Escolha Cancel para manter o nível anterior.
 
 ![Escolher Apply para guardar o novo rigor.](settings-guide-validation-apply.png)
 
@@ -140,13 +140,13 @@ Use apenas para remover todos os painéis e repor o exemplo integrado. Esta oper
 
 ### 1. Abrir os pontos da ação
 
-Em Danger Zone, selecione os pontos junto de **Reset dashboards**.
+Em Danger Zone, selecione os pontos junto de **Repor painéis**.
 
 ![Abrir os pontos junto de Reset dashboards.](settings-guide-reset-dashboards-actions.png)
 
 ### 2. Escolher Reset
 
-Selecione **Reset**.
+Selecione **Repor**.
 
 ![Escolher Reset.](settings-guide-reset-dashboards-menu.png)
 
@@ -164,7 +164,7 @@ Introduza `reset dashboards` exatamente como apresentado.
 
 ### 5. Confirmar Reset
 
-Selecione **Reset** para executar a operação. Aguarde a conclusão.
+Selecione **Repor** para executar a operação. Aguarde a conclusão.
 
 ![Confirmar Reset apenas para a operação pretendida.](settings-guide-reset-dashboards-confirm.png)
 
@@ -178,13 +178,13 @@ Use apenas para remover permanentemente a auditoria e o histórico de execuçõe
 
 ### 1. Abrir os pontos da ação
 
-Em Danger Zone, selecione os pontos junto de **Clear audit log**.
+Em Danger Zone, selecione os pontos junto de **Limpar registo de auditoria**.
 
 ![Abrir os pontos junto de Clear audit log.](settings-guide-clear-audit-actions.png)
 
 ### 2. Escolher Clear
 
-Selecione **Clear**.
+Selecione **Limpar**.
 
 ![Escolher Clear.](settings-guide-clear-audit-menu.png)
 
@@ -202,7 +202,7 @@ Introduza `clear audit` exatamente como apresentado.
 
 ### 5. Confirmar Clear
 
-Selecione **Clear** para executar a operação. Aguarde a conclusão.
+Selecione **Limpar** para executar a operação. Aguarde a conclusão.
 
 ![Confirmar Clear apenas para a operação pretendida.](settings-guide-clear-audit-confirm.png)
 
@@ -216,13 +216,13 @@ Use apenas para apagar todos os dados internos e os repor. Remove formulários, 
 
 ### 1. Abrir os pontos da ação
 
-Em Danger Zone, selecione os pontos junto de **Factory reset**.
+Em Danger Zone, selecione os pontos junto de **Redefinição de fábrica**.
 
 ![Abrir os pontos junto de Factory reset.](settings-guide-factory-reset-actions.png)
 
 ### 2. Escolher Factory reset
 
-Selecione **Factory reset**.
+Selecione **Redefinição de fábrica**.
 
 ![Escolher Factory reset.](settings-guide-factory-reset-menu.png)
 
@@ -240,7 +240,7 @@ Introduza `factory reset` exatamente como apresentado.
 
 ### 5. Confirmar Factory reset
 
-Selecione **Factory reset** para executar a operação. Aguarde a conclusão.
+Selecione **Redefinição de fábrica** para executar a operação. Aguarde a conclusão.
 
 ![Confirmar Factory reset apenas para a operação pretendida.](settings-guide-factory-reset-confirm.png)
 
@@ -286,8 +286,8 @@ A verificação de atualizações não instala uma versão. Os interruptores gua
 
 **Uma confirmação permanece desativada.** Introduza a frase exata apresentada.
 
-**Latest não confirma uma atualização.** Leia o erro da última verificação e resolva a ligação de saída do servidor antes de confiar no resultado.
+**Versão mais recente não confirma uma atualização.** Leia o erro da última verificação e resolva a ligação de saída do servidor antes de confiar no resultado.
 
 ## Guias relacionados
 
-Leia [Verificações da configuração](/docs/setup-checks) para preparação e [Laboratório](/docs/laboratory) para os dados do laboratório emissor. Leia [Auditoria](/docs/audit) para as ações administrativas registadas. **Auto update check** também se define na linha de comandos com `openldr settings update-check on` ou `off`. A página CLI do site descreve-o.
+Leia [Verificações da configuração](/docs/setup-checks) para preparação e [Laboratório](/docs/laboratory) para os dados do laboratório emissor. Leia [Auditoria](/docs/audit) para as ações administrativas registadas. **Verificação automática de atualizações** também se define na linha de comandos com `openldr settings update-check on` ou `off`. A página CLI do site descreve-o.

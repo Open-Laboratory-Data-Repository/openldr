@@ -4,7 +4,7 @@ Use Query para explorar conectores de bases ativos, consultar conjuntos de dados
 
 Comece com o seu conector e os dados recebidos. Não precisa de dados de exemplo. A contagem abaixo também dá um resultado útil num armazém vazio. As imagens usam uma instalação de teste separada.
 
-Precisa de **Use query workbench**. As consultas leem dados. São recusadas instruções que alterem dados ou tabelas. Uma nova instalação cria um conector para o motor de armazém configurado. Estas imagens usam **Target Warehouse (Postgres)**. Outras origens exigem um conector de base correspondente e ativo.
+Precisa de **Usar a consola de consultas**. As consultas leem dados. São recusadas instruções que alterem dados ou tabelas. Uma nova instalação cria um conector para o motor de armazém configurado. Estas imagens usam **Target Warehouse (Postgres)**. Outras origens exigem um conector de base correspondente e ativo.
 
 Para renomear, editar, mover ou apagar uma consulta guardada, ou gerir grupos, precisa também de **Gerir consultas guardadas**. Sem essa permissão, o Explorador não mostra menus de linha, e Guardar numa consulta guardada mantém a original e guarda uma cópia com um novo nome. Uma importação acrescenta as novas consultas sem grupo.
 
@@ -362,7 +362,7 @@ Selecione o nome. O exemplo abre request_summary, criado em Relatórios agendado
 
 Use esta tarefa quando um pacote de conteúdo tiver instalado conjuntos de dados. Um conjunto de dados de pacote é uma tabela que o pacote constrói a partir do armazém. Assim, os seus relatórios leem uma só tabela e não repetem um passo lento em cada execução. Não os cria aqui. A instalação do pacote cria-os.
 
-Precisa de **Use query workbench** para os ver. Reconstruir e Eliminar também exigem **Gerir consultas guardadas**.
+Precisa de **Usar a consola de consultas** para os ver. Reconstruir e Eliminar também exigem **Gerir consultas guardadas**.
 
 ### 1. Expandir Datasets
 

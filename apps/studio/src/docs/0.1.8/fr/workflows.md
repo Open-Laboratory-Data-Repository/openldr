@@ -4,7 +4,7 @@ Créez un workflow lorsque vous devez recevoir, vérifier, transformer, stocker 
 
 Utilisez vos propres enregistrements et requêtes de rapport. Aucun jeu de données de documentation n'est nécessaire. Les images utilisent une installation de test distincte. Des fichiers fictifs facultatifs sont proposés à la fin.
 
-**View workflows** ouvre les définitions et exécutions. **Edit workflows** les crée et les modifie. **Run workflows** lance les exécutions manuelles. **Manage workflow secrets** modifie les identifiants webhook.
+**Voir les flux de travail** ouvre les définitions et exécutions. **Modifier les flux de travail** les crée et les modifie. **Exécuter des flux de travail** lance les exécutions manuelles. **Gérer les secrets des flux de travail** modifie les identifiants webhook.
 
 Le workflow fourni **Ingest** traite aussi les soumissions Forms. Sur une nouvelle installation, il fait passer ce qu'il reçoit par [Map to FHIR](/docs/map-to-fhir). Gardez-le activé. Le modifier affecte chaque émetteur utilisant son webhook. Remplacez un secret seulement lorsque vous êtes prêt à mettre ces émetteurs à jour.
 
@@ -84,8 +84,8 @@ Choisissez vos champs source à côté des libellés de laboratoire. Vous n'avez
 ## Retrouver les enregistrements d'essai stockés
 
 1. Ouvrez **Patients** dans le menu principal.
-2. Saisissez `Docs Example` dans **Search name or identifier**.
-3. Sélectionnez le patient et consultez **Identifiers** et **Requests** dans sa fiche.
+2. Saisissez `Docs Example` dans **Rechercher un nom ou un identifiant**.
+3. Sélectionnez le patient et consultez **Identifiants** et **Demandes** dans sa fiche.
 4. Ouvrez **Tableau de bord** dans le menu principal.
 5. Choisissez **Lab Overview (Sample)** dans le sélecteur de tableau de bord, si disponible.
 6. Sélectionnez **Actualiser** et recherchez `DEMO-TEST` dans **Recent Orders**.
@@ -180,7 +180,7 @@ Dans le canevas, sélectionnez **Historique**.
 
 ### 2. Choisir l'exécution
 
-Dans **Runs**, sélectionnez la ligne correspondant à la source et à l'heure recherchées.
+Dans **Exécutions**, sélectionnez la ligne correspondant à la source et à l'heure recherchées.
 
 ![Sélectionnez l'exécution webhook terminée.](workflows-guide-run-row.png)
 
@@ -204,7 +204,7 @@ Sélectionnez **Sortie**. Utilisez **Résultat** ou **Journaux** pour les autres
 
 ### 6. Inspecter la requête acceptée
 
-Sélectionnez **Webhook receipts**. Rapprochez l'identifiant de requête et le statut de la réponse à l'émetteur. Un reçu en attente ou en cours n'est pas une exécution terminée.
+Sélectionnez **Reçus webhook**. Rapprochez l'identifiant de requête et le statut de la réponse à l'émetteur. Un reçu en attente ou en cours n'est pas une exécution terminée.
 
 ![Webhook receipts montre la requête acceptée et son statut final.](workflows-guide-receipts.png)
 

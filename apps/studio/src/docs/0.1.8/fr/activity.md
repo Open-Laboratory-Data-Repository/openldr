@@ -4,7 +4,7 @@ Activity permet de vérifier l'arrivée d'un envoi récent et les événements e
 
 Utilisez vos propres envois récents. Aucune donnée d'exemple n'est nécessaire. Les captures suivent le patient fictif envoyé dans l'installation de test de Workflows. Une installation vide peut n'avoir aucun envoi récent.
 
-Vous avez besoin de **View activity**. Cette page lit les événements enregistrés. Elle ne modifie, ne relance et ne supprime pas les données. [Audit](/docs/audit) enregistre les changements utilisateur et administratifs.
+Vous avez besoin de **Voir l’activité**. Cette page lit les événements enregistrés. Elle ne modifie, ne relance et ne supprime pas les données. [Audit](/docs/audit) enregistre les changements utilisateur et administratifs.
 
 ## Suivre un envoi
 

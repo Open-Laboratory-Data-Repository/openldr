@@ -2,7 +2,7 @@
 
 Distributed sync relie une installation de laboratoire à une installation centrale OpenLDR. Le laboratoire envoie ses dossiers cliniques. Le central fournit la configuration et la terminologie partagées que le laboratoire lit.
 
-Vous avez besoin de **View sync** pour lire les états et événements. **Manage sync** permet la configuration, la gestion des sites et les décisions sur les divergences. Le central inscrit les laboratoires dans Settings, Sites. Le laboratoire configure sa liaison dans Settings, Distributed sync.
+Vous avez besoin de **Voir la synchronisation** pour lire les états et événements. **Gérer la synchronisation** permet la configuration, la gestion des sites et les décisions sur les divergences. Le central inscrit les laboratoires dans Settings, Sites. Le laboratoire configure sa liaison dans Settings, Distributed sync.
 
 Pour une liaison réelle, obtenez l'identifiant du site, l'URL centrale, l'émetteur OIDC, l'identifiant client et le secret à usage unique lors de l'inscription centrale. Celle-ci exige l'administration des clients Keycloak. Gardez ces valeurs privées et utilisez HTTPS.
 
@@ -14,7 +14,7 @@ L'administrateur central doit inscrire le laboratoire avant que son opérateur c
 
 ### 1. Ouvrir Sites sur le central
 
-Ouvrez **Settings**, puis **Sites**.
+Ouvrez **Paramètres**, puis **Sites**.
 
 ![Le central gère les laboratoires inscrits dans Settings, Sites.](sync-guide-sites.png)
 
@@ -32,25 +32,25 @@ Utilisez les valeurs fournies par l'administrateur central. Les valeurs des capt
 
 ### 1. Ouvrir Distributed sync
 
-Au laboratoire, ouvrez **Settings**, puis **Distributed sync**.
+Au laboratoire, ouvrez **Paramètres**, puis **Synchronisation distribuée**.
 
 ![Le laboratoire configure sa liaison dans Settings, Distributed sync.](sync-guide-open.png)
 
 ### 2. Choisir Settings
 
-Restez sur l'onglet **Settings**.
+Restez sur l'onglet **Paramètres**.
 
 ![Restez sur Settings pour configurer le laboratoire.](sync-guide-settings.png)
 
 ### 3. Vérifier Enable sync
 
-Gardez **Enable sync** désactivé pendant la saisie. Activez-le lorsque les valeurs sont prêtes. Désactivé, il laisse les deux traitements en attente.
+Gardez **Activer la synchronisation** désactivé pendant la saisie. Activez-le lorsque les valeurs sont prêtes. Désactivé, il laisse les deux traitements en attente.
 
 ![Enable sync contrôle l'exécution des traitements d'envoi et de réception.](sync-guide-enabled.png)
 
 ### 4. Choisir Direction
 
-Utilisez Push to central pour les seules données du laboratoire, Pull from central pour la seule configuration partagée, ou **Bidirectional** pour les deux.
+Utilisez Push to central pour les seules données du laboratoire, Pull from central pour la seule configuration partagée, ou **Bidirectionnelle** pour les deux.
 
 ![Choisissez Push to central, Pull from central ou Bidirectional.](sync-guide-direction.png)
 
@@ -72,23 +72,23 @@ Continuez dans l'onglet Sync Settings. Utilisez les identifiants fournis pour ce
 
 ### 1. Saisir l'émetteur et l'identifiant client
 
-Copiez exactement **OIDC issuer URL** et **Client ID** depuis l'inscription centrale.
+Copiez exactement **URL de l'émetteur OIDC** et **Client ID** depuis l'inscription centrale.
 
 ![Utilisez l'émetteur OIDC et l'identifiant client fournis par le central.](sync-guide-issuer.png)
 
 ### 2. Saisir le secret à usage unique
 
-Remplissez **Client secret**. Le champ est masqué et accessible uniquement en écriture. La capture contient une valeur fictive qui ne peut pas authentifier.
+Remplissez **Secret client**. Le champ est masqué et accessible uniquement en écriture. La capture contient une valeur fictive qui ne peut pas authentifier.
 
 ![Saisissez le secret à usage unique. Il reste masqué. Cette valeur fictive est inutilisable.](sync-guide-secret.png)
 
 ### 3. Définir l'intervalle
 
-Choisissez **Sync interval (minutes)** entre 1 et 1440. La valeur par défaut est 15.
+Choisissez **Intervalle de synchronisation (minutes)** entre 1 et 1440. La valeur par défaut est 15.
 
 ![Choisissez un intervalle de synchronisation entre 1 et 1440 minutes.](sync-guide-interval.png)
 
-En dessous, activez **Keep a live link to central** si ce site a une connexion stable. Les plans et les tâches utilisateur du central arrivent alors en quelques secondes, et non à la synchronisation suivante. Le site garde pour cela un appel ouvert vers le central. Chaque changement attend toujours l'approbation d'un administrateur du site. Désactivé, les changements arrivent à la synchronisation suivante. Réglé en ligne de commande avec `openldr settings sync set liveLink true`, il prend effet au prochain démarrage du serveur.
+En dessous, activez **Garder un lien direct avec le central** si ce site a une connexion stable. Les plans et les tâches utilisateur du central arrivent alors en quelques secondes, et non à la synchronisation suivante. Le site garde pour cela un appel ouvert vers le central. Chaque changement attend toujours l'approbation d'un administrateur du site. Désactivé, les changements arrivent à la synchronisation suivante. Réglé en ligne de commande avec `openldr settings sync set liveLink true`, il prend effet au prochain démarrage du serveur.
 
 ### 4. Ouvrir les actions de l'onglet
 
@@ -98,7 +98,7 @@ Activez Enable sync quand tout est prêt, puis ouvrez les points de la barre d'o
 
 ### 5. Enregistrer la configuration
 
-Sélectionnez **Save**. Les modifications démarrent, arrêtent ou reconfigurent immédiatement les traitements, sans redémarrer l'API.
+Sélectionnez **Enregistrer**. Les modifications démarrent, arrêtent ou reconfigurent immédiatement les traitements, sans redémarrer l'API.
 
 ![Save applique la configuration sans redémarrer l'API.](sync-guide-save.png)
 
@@ -112,13 +112,13 @@ Utilisez Activity pour établir si la liaison enregistrée fonctionne réellemen
 
 ### 1. Ouvrir Activity
 
-Sélectionnez l'onglet **Activity**. Lisez les états d'envoi et de réception, Pending push, Last checked et Last success.
+Sélectionnez l'onglet **Activité**. Lisez les états d'envoi et de réception, Pending push, Last checked et Last success.
 
 ![Activity montre l'état actuel des traitements et les événements.](sync-guide-activity.png)
 
 ### 2. Demander un cycle
 
-Ouvrez les points de l'onglet et choisissez **Sync now** pour demander un cycle immédiat. Aucun cycle ne démarre si la synchronisation est désactivée.
+Ouvrez les points de l'onglet et choisissez **Synchroniser maintenant** pour demander un cycle immédiat. Aucun cycle ne démarre si la synchronisation est désactivée.
 
 ![Sync now demande un cycle immédiat.](sync-guide-now.png)
 
@@ -130,7 +130,7 @@ Lisez l'événement, la direction, le nombre d'enregistrements et le détail. Ce
 
 ### 4. Ouvrir l'événement
 
-Sélectionnez sa ligne pour ouvrir le panneau **Sync event**.
+Sélectionnez sa ligne pour ouvrir le panneau **Événement de synchronisation**.
 
 ![Ouvrez un événement pour lire son erreur complète et ses métadonnées.](sync-guide-detail.png)
 
@@ -262,7 +262,7 @@ Une installation faite avant la page Réseau peut afficher la liste comme défin
 Pour un test, le central et le laboratoire peuvent être deux installations sur un seul ordinateur. Dans le serveur du laboratoire, `localhost` désigne le laboratoire lui-même, donc le central n'y est pas. Utilisez `host.docker.internal`, un nom de cet ordinateur. Le certificat que l'installateur crée pour le central le contient. Si le central utilise votre propre certificat, utilisez plutôt un nom que ce certificat contient et que le serveur du laboratoire peut joindre :
 
 - Au central, inscrivez le site avec l'URL du central `https://host.docker.internal:<port HTTPS du central>`.
-- Au laboratoire, saisissez cette URL du central. Pour **OIDC issuer URL**, utilisez celle de l'inscription en remplaçant `localhost` par `host.docker.internal`.
+- Au laboratoire, saisissez cette URL du central. Pour **URL de l'émetteur OIDC**, utilisez celle de l'inscription en remplaçant `localhost` par `host.docker.internal`.
 - Faites confiance au certificat du central sur le laboratoire, comme l'indique la section ci-dessus.
 
 Une installation faite avant la mise en place de ce nom peut ne pas le connaître sous Linux, et la synchronisation affiche alors **fetch failed**. Relancez l'installateur dans le dossier de cette installation : il met à jour son `docker-compose.yml`.

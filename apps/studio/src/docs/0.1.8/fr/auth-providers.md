@@ -112,7 +112,7 @@ OIDC générique conserve les rôles et les contrôles d'accès locaux. Créatio
 
 ### 1. Ouvrir Users
 
-Sélectionnez **Users**. Lisez l'avis d'administration du fournisseur au-dessus du tableau.
+Sélectionnez **Utilisateurs**. Lisez l'avis d'administration du fournisseur au-dessus du tableau.
 
 ![OIDC générique conserve les contrôles locaux sans administration des comptes du fournisseur.](auth-providers-guide-users.png)
 
@@ -124,7 +124,7 @@ Vérifiez le nom d'utilisateur et les informations d'identité disponibles avant
 
 ### 3. Utiliser les actions locales de la ligne
 
-Ouvrez les points de la ligne. **Edit role** modifie les rôles OpenLDR. Disable bloque ce compte dans OpenLDR. Il ne désactive pas le compte du fournisseur ni ses sessions.
+Ouvrez les points de la ligne. **Modifier le rôle** modifie les rôles OpenLDR. Disable bloque ce compte dans OpenLDR. Il ne désactive pas le compte du fournisseur ni ses sessions.
 
 ![La ligne propose des actions locales de rôle et d'accès.](auth-providers-guide-local-actions.png)
 
@@ -142,7 +142,7 @@ Sélectionnez votre menu utilisateur en bas à gauche.
 
 ### 2. Choisir Sign out
 
-Sélectionnez **Sign out**. Studio efface sa session et utilise la déconnexion du fournisseur si elle est disponible.
+Sélectionnez **Se déconnecter**. Studio efface sa session et utilise la déconnexion du fournisseur si elle est disponible.
 
 ![Sign out efface la session applicative et utilise la déconnexion du fournisseur si disponible.](auth-providers-guide-sign-out.png)
 

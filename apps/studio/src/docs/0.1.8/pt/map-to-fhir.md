@@ -84,7 +84,7 @@ Estes são os tipos de regra.
 
 - **Data** lê uma data no **Formato** que escrever, por exemplo `dd/MM/yyyy`. Para uma coluna de data de um ficheiro Excel, ponha **A data é** em **Uma célula de data do Excel**. O Excel guarda uma data como um número de dia, e esta regra lê-o.
 - **Valores** traduz cada valor do seu ficheiro num código, uma linha por valor.
-- **Lista de códigos** procura o valor numa lista de códigos. **A lista de códigos do próprio laboratório** contém os mapeamentos adicionados no separador **Mappings** de um termo, em Terminologia. Tem códigos de vários sistemas, por isso escolha também o seu **Sistema de origem**. O painel recusa guardar sem ele. As outras listas são os recursos ConceptMap guardados no OpenLDR.
+- **Lista de códigos** procura o valor numa lista de códigos. **A lista de códigos do próprio laboratório** contém os mapeamentos adicionados no separador **Mapeamentos** de um termo, em Terminologia. Tem códigos de vários sistemas, por isso escolha também o seu **Sistema de origem**. O painel recusa guardar sem ele. As outras listas são os recursos ConceptMap guardados no OpenLDR.
 - **Dividir** mantém uma parte da célula.
 - **Retirar espaços** tira os espaços do início e do fim.
 - **Número** lê um número com o **Separador decimal** que escolher. Em **Resultado (número)**, um `<`, `<=`, `>=` ou `>` no início fica como comparador, por isso `>100000` é guardado como mais de 100000. `≤` e `≥` significam `<=` e `>=`, e são guardados como `<=` e `>=`. Funciona com ou sem a regra. Quando escolhe **Número**, o **Separador decimal** começa pelo que a amostra mostra: uma vírgula quando os exemplos têm vírgulas decimais e nenhum ponto decimal, e um ponto nos outros casos. Mude-o se estiver errado.

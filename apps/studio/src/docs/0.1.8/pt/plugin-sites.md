@@ -26,7 +26,7 @@ Um painel só está disponível quando um plugin ativo o declara e tem acesso a 
 
 ### 1. Abrir Side panels
 
-Selecione **Side panels** junto do sino de notificações. O botão aparece apenas quando existe um painel disponível.
+Selecione **Painéis laterais** junto do sino de notificações. O botão aparece apenas quando existe um painel disponível.
 
 ![Side panels aparece quando um plugin disponível declara um painel.](plugin-sites-guide-panel-button.png)
 
@@ -50,7 +50,7 @@ Escolha outra página no menu principal. O painel permanece aberto com o conteú
 
 ### 5. Fechar o painel
 
-Selecione **Close** no canto superior direito do painel.
+Selecione **Fechar** no canto superior direito do painel.
 
 ![Close devolve o espaço à página principal.](plugin-sites-guide-close.png)
 
@@ -86,13 +86,13 @@ Selecione os pontos nos detalhes do plugin.
 
 ### 5. Escolher Places
 
-Selecione **Places**. Esta ação aparece apenas quando o plugin declara um cartão ou painel.
+Selecione **Locais**. Esta ação aparece apenas quando o plugin declara um cartão ou painel.
 
 ![Places aparece apenas para um plugin que declara um cartão ou painel.](plugin-sites-guide-places.png)
 
 ### 6. Alterar Dashboard card
 
-Desligue **Dashboard card** para ocultar o cartão. Ligue para o repor.
+Desligue **Cartão do painel** para ocultar o cartão. Ligue para o repor.
 
 ![Dashboard card guarda cada alteração imediatamente.](plugin-sites-guide-card-switch.png)
 
@@ -108,7 +108,7 @@ Um interruptor desligado significa que o cartão está oculto. Uma falha ao guar
 
 ### 2. Alterar Side panel separadamente
 
-Desligue **Side panel** para ocultar o painel. Tem um interruptor separado.
+Desligue **Painel lateral** para ocultar o painel. Tem um interruptor separado.
 
 ![Side panel pode ser alterado separadamente.](plugin-sites-guide-panel-switch.png)
 
@@ -138,7 +138,7 @@ Use o conteúdo do painel. A página por baixo fica coberta.
 
 ### 3. Regressar à página principal
 
-Selecione **Close** no canto superior direito do painel.
+Selecione **Fechar** no canto superior direito do painel.
 
 ![Fechar o painel para regressar à página principal.](plugin-sites-guide-phone-close.png)
 

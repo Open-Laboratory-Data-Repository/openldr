@@ -99,7 +99,7 @@ Dans l'application OpenLDR, vous sautez les étapes 1 et 3. L'application saisit
 
 ## Ajouter une personne avec un mot de passe temporaire
 
-Il faut l'autorisation **Manage users**. Le rôle Administrator l'a.
+Il faut l'autorisation **Gérer les utilisateurs**. Le rôle Administrator l'a.
 
 1. Ouvrez **Utilisateurs** dans le menu principal.
 2. Ouvrez le menu à trois points en haut à droite et sélectionnez **Nouvel utilisateur**.
@@ -115,7 +115,7 @@ Donnez le mot de passe temporaire directement à la personne, en face à face ou
 
 ## Réinitialiser le mot de passe de quelqu'un
 
-Faites-le quand une personne a oublié son mot de passe, ou quand vous pensez que quelqu'un d'autre le connaît. Il faut l'autorisation **Reset passwords**.
+Faites-le quand une personne a oublié son mot de passe, ou quand vous pensez que quelqu'un d'autre le connaît. Il faut l'autorisation **Réinitialiser les mots de passe**.
 
 1. Ouvrez **Utilisateurs** dans le menu principal.
 2. Sur la ligne de la personne, ouvrez le menu à trois points et sélectionnez **Réinitialiser le mot de passe**.
@@ -130,7 +130,7 @@ Un mot de passe que vous tapez vous-même au lieu de **Générer** suit les mêm
 
 ## Fermer les sessions de quelqu'un
 
-Faites-le quand une personne perd un téléphone ou un portable, ou laisse un ordinateur partagé connecté. Il faut l'autorisation **Force logout**.
+Faites-le quand une personne perd un téléphone ou un portable, ou laisse un ordinateur partagé connecté. Il faut l'autorisation **Forcer la déconnexion**.
 
 1. Ouvrez **Utilisateurs** dans le menu principal.
 2. Sur la ligne de la personne, ouvrez le menu à trois points et sélectionnez **Forcer la déconnexion**.

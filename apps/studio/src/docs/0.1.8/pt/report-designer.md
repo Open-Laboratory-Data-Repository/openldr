@@ -4,7 +4,7 @@ Use Report Designer para organizar elementos imprimíveis, ligá-los a Custom Qu
 
 Comece pela consulta guardada e pela disposição de página pretendida. Não precisa de dados de exemplo da documentação. As imagens usam uma consulta com zero pedidos e parâmetros Text chamados `from` e `to`. Também pode usar um parâmetro de consulta Date range. A prática opcional está no fim.
 
-Precisa de **Edit report templates** para criar, editar e publicar desenhos. **View reports** abre a biblioteca e **Run reports** executa as entradas.
+Precisa de **Editar modelos de relatório** para criar, editar e publicar desenhos. **Ver relatórios** abre a biblioteca e **Executar relatórios** executa as entradas.
 
 Publicar uma revisão do desenho e criar um relatório de biblioteca são ações separadas. Guarde o novo desenho antes de qualquer uma.
 

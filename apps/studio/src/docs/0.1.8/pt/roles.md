@@ -14,7 +14,7 @@ Use esta tarefa para verificar as ações permitidas por uma função existente.
 
 ### 1. Abrir Settings e Roles
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Roles**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Funções**.
 
 ![Abra o menu de utilizador no canto inferior esquerdo.](roles-guide-open-user-menu.png)
 
@@ -30,7 +30,7 @@ Selecione a linha de uma função. Leia o nome, a descrição e as capacidades s
 
 ### 3. Verificar se está bloqueada
 
-A função integrada Administrator mostra um aviso e campos apenas de leitura. Selecione **Close** no canto superior direito quando terminar.
+A função integrada Administrator mostra um aviso e campos apenas de leitura. Selecione **Fechar** no canto superior direito quando terminar.
 
 ![Administrator está bloqueado. As suas capacidades não podem ser alteradas.](roles-guide-locked-role.png)
 
@@ -48,7 +48,7 @@ Selecione os pontos acima da tabela Roles.
 
 ### 2. Escolher Create role
 
-Selecione **Create role**.
+Selecione **Criar função**.
 
 ![Escolha Create role.](roles-guide-create-menu.png)
 
@@ -60,19 +60,19 @@ Use um nome reconhecido pela equipa. O exemplo usa `Documentation reader`.
 
 ### 4. Verificar o slug
 
-**Slug** é o identificador da função. O nome preenche-o automaticamente até o editar. Escolha-o com cuidado porque não pode alterá-lo após a criação.
+**Identificador** é o identificador da função. O nome preenche-o automaticamente até o editar. Escolha-o com cuidado porque não pode alterá-lo após a criação.
 
 ![Confira o identificador. Fica apenas de leitura após a criação.](roles-guide-slug.png)
 
 ### 5. Descrever a função
 
-Indique o objetivo em **Description**. Isto ajuda outros administradores a perceber a quem atribuir a função.
+Indique o objetivo em **Descrição**. Isto ajuda outros administradores a perceber a quem atribuir a função.
 
 ![Descreva quem deve usar esta função.](roles-guide-description.png)
 
 ### 6. Selecionar as capacidades
 
-Ative cada permissão necessária. Leia a descrição junto de cada interruptor. O exemplo seleciona **View dashboards**.
+Ative cada permissão necessária. Leia a descrição junto de cada interruptor. O exemplo seleciona **Ver painéis**.
 
 ![Escolha cada permissão necessária. O exemplo permite consultar painéis.](roles-guide-capability.png)
 
@@ -84,7 +84,7 @@ Selecione os pontos no topo do painel Create role.
 
 ### 8. Criar a função
 
-Selecione **Create**.
+Selecione **Criar**.
 
 ![Escolha Create para guardar a função.](roles-guide-create-save.png)
 
@@ -98,7 +98,7 @@ Use esta tarefa quando mudam as responsabilidades das pessoas com a função. Co
 
 ### 1. Encontrar a função
 
-Introduza o nome em **Search roles**. O exemplo pesquisa `Documentation`.
+Introduza o nome em **Pesquisar funções**. O exemplo pesquisa `Documentation`.
 
 ![Use Search roles para encontrar uma função pelo nome.](roles-guide-search.png)
 
@@ -110,25 +110,25 @@ Selecione os pontos na linha da função correspondente.
 
 ### 3. Escolher Edit
 
-Selecione **Edit**. Selecionar a linha abre o mesmo painel.
+Selecione **Editar**. Selecionar a linha abre o mesmo painel.
 
 ![Escolha Edit para alterar a descrição ou as permissões.](roles-guide-edit-menu.png)
 
 ### 4. Atualizar a descrição
 
-Altere **Description** se o objetivo mudou. Também pode alterar Name. Slug continua apenas de leitura.
+Altere **Descrição** se o objetivo mudou. Também pode alterar Name. Slug continua apenas de leitura.
 
 ![Atualize a descrição. O slug continua apenas de leitura.](roles-guide-edit-description.png)
 
 ### 5. Ajustar as permissões individuais
 
-Ative ou desative capacidades. O exemplo acrescenta **View reports**.
+Ative ou desative capacidades. O exemplo acrescenta **Ver relatórios**.
 
 ![Ative ou desative capacidades individuais.](roles-guide-edit-capability.png)
 
 ### 6. Guardar a função
 
-Abra os pontos do painel e selecione **Save**.
+Abra os pontos do painel e selecione **Guardar**.
 
 ![Escolha Save para guardar as alterações.](roles-guide-edit-save.png)
 
@@ -140,11 +140,11 @@ Abra os pontos do painel e selecione **Save**.
 
 Faça isto depois de instalar um plugin que acrescenta as suas próprias permissões. Elas aparecem num grupo com o nome do plugin.
 
-1. Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Roles**.
-2. Encontre a função, abra os pontos da sua linha e selecione **Edit**.
+1. Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Funções**.
+2. Encontre a função, abra os pontos da sua linha e selecione **Editar**.
 3. Desloque o painel até ao grupo com o nome do plugin.
 4. Ative cada permissão do plugin de que a função precisa. Leia a descrição junto de cada interruptor.
-5. Abra os pontos do painel e selecione **Save**.
+5. Abra os pontos do painel e selecione **Guardar**.
 
 **Resultado esperado:** as pessoas com esta função podem executar as ações do plugin que pedem estas permissões. Se o plugin só mostra a sua página a algumas permissões, passam a vê-la no menu principal.
 
@@ -158,13 +158,13 @@ Uma instalação que executou uma versão de desenvolvimento pode mostrar uma fu
 
 ### 1. Escolher Delete
 
-Encontre a função, abra os pontos da linha e selecione **Delete**.
+Encontre a função, abra os pontos da linha e selecione **Eliminar**.
 
 ![Delete está disponível para uma função personalizada.](roles-guide-delete-menu.png)
 
 ### 2. Confirmar a função e o efeito
 
-Leia a confirmação. Os membros perdem as capacidades concedidas pela função. Selecione **Delete** para confirmar ou **Cancel** para a manter.
+Leia a confirmação. Os membros perdem as capacidades concedidas pela função. Selecione **Eliminar** para confirmar ou **Cancelar** para a manter.
 
 ![Confira o nome da função e o efeito nos membros antes de confirmar.](roles-guide-delete-confirm.png)
 
@@ -178,13 +178,13 @@ Use a mesma página Roles no telemóvel. Colunas largas podem exigir deslocaçã
 
 ### 1. Pesquisar a função
 
-Introduza o nome em **Search roles**.
+Introduza o nome em **Pesquisar funções**.
 
 ![Pesquise funções no telemóvel. A tabela pode deslocar-se horizontalmente.](roles-guide-phone-search.png)
 
 ### 2. Abrir as definições
 
-Selecione a linha da função. Desloque o painel para ler a descrição e as capacidades. Selecione **Close** no canto superior direito para regressar.
+Selecione a linha da função. Desloque o painel para ler a descrição e as capacidades. Selecione **Fechar** no canto superior direito para regressar.
 
 ![O painel da função usa a largura do telemóvel. Desloque-o para consultar as capacidades.](roles-guide-phone-sheet.png)
 
@@ -204,7 +204,7 @@ Criar uma função não a atribui a ninguém. As atribuições são geridas em U
 
 As permissões de um plugin ficam nas funções que as têm quando o plugin é desativado ou removido. O seu grupo sai da página Roles, e as permissões deixam de abrir o que quer que seja. Guardar a função mantém-nas. Quando o plugin volta a ser instalado, o seu grupo regressa com os mesmos interruptores ativos. Para retirar uma permissão, desative-a enquanto o plugin está instalado. `openldr roles doctor` lista como mantidas as permissões que um plugin removido deixou.
 
-**Find a patient** (`patients.find`), ou seja, encontrar um paciente, está no grupo **Patients**. Permite a uma página de plugin encontrar um paciente nas unidades da própria pessoa, por um identificador exato, ou pelo nome com a data de nascimento completa. Não abre o índice de pacientes. Uma pessoa cujos dados estão limitados a alguns locais mantém-na, e perde **View patient index** (`patients.view`). Entre as funções do sistema, só Administrator a tem.
+**Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, está no grupo **Patients**. Permite a uma página de plugin encontrar um paciente nas unidades da própria pessoa, por um identificador exato, ou pelo nome com a data de nascimento completa. Não abre o índice de pacientes. Uma pessoa cujos dados estão limitados a alguns locais mantém-na, e perde **Ver o índice de pacientes** (`patients.view`). Entre as funções do sistema, só Administrator a tem.
 
 ## Resolução de problemas
 
@@ -214,7 +214,7 @@ As permissões de um plugin ficam nas funções que as têm quando o plugin é d
 
 **Falta o grupo de um plugin.** O plugin está desativado ou removido, ou não acrescenta permissões. Verifique Marketplace.
 
-**Uma pessoa não vê um plugin no menu principal.** As suas funções não têm a permissão que o plugin pede, ou o seu layout não lista a página do plugin. Verifique as suas funções e depois a caixa do plugin em **Plugin pages** no seu layout (veja [Layouts](/docs/layouts)).
+**Uma pessoa não vê um plugin no menu principal.** As suas funções não têm a permissão que o plugin pede, ou o seu layout não lista a página do plugin. Verifique as suas funções e depois a caixa do plugin em **Páginas de plugins** no seu layout (veja [Layouts](/docs/layouts)).
 
 ## Guias relacionados
 

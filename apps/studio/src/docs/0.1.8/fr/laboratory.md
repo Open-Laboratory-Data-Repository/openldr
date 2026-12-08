@@ -12,7 +12,7 @@ Effectuez cette tâche après l'installation ou lorsque les coordonnées du labo
 
 ### 1. Ouvrir Settings puis Laboratory
 
-Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **Laboratory**.
+Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Laboratoire**.
 
 ![Ouvrez votre menu utilisateur en bas à gauche.](laboratory-guide-user-menu.png)
 
@@ -22,13 +22,13 @@ Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **
 
 ### 2. Saisir le nom du laboratoire
 
-Saisissez le nom du laboratoire émetteur dans **Laboratory name**. L'exemple utilise `Documentation laboratory`.
+Saisissez le nom du laboratoire émetteur dans **Nom du laboratoire**. L'exemple utilise `Documentation laboratory`.
 
 ![Saisissez le nom du laboratoire émetteur.](laboratory-guide-name.png)
 
 ### 3. Saisir l'adresse
 
-Saisissez l'adresse à imprimer sur l'en-tête dans **Address**. Elle peut comporter plusieurs lignes.
+Saisissez l'adresse à imprimer sur l'en-tête dans **Adresse**. Elle peut comporter plusieurs lignes.
 
 ![Saisissez l'adresse que vos modèles de rapport doivent imprimer.](laboratory-guide-address.png)
 
@@ -40,7 +40,7 @@ Saisissez les coordonnées approuvées dans **Contact**. L'image utilise une adr
 
 ### 5. Choisir le registre d'établissements
 
-Dans **Facility register**, sélectionnez une source déjà enregistrée. Si elle manque, enregistrez-la d'abord dans Facilities. Ce choix fournit le registre par défaut du formulaire Facility.
+Dans **Registre des établissements**, sélectionnez une source déjà enregistrée. Si elle manque, enregistrez-la d'abord dans Facilities. Ce choix fournit le registre par défaut du formulaire Facility.
 
 ![Choisissez un registre existant. Enregistrez la source dans Facilities si elle manque.](laboratory-guide-register.png)
 
@@ -56,7 +56,7 @@ Choisissez le pays de votre laboratoire dans **Pays**. La liste vient de la list
 
 ### 8. Enregistrer les coordonnées
 
-Ouvrez le menu à points de la page en haut à droite et sélectionnez **Save**.
+Ouvrez le menu à points de la page en haut à droite et sélectionnez **Enregistrer**.
 
 ![Ouvrez le menu à points de Laboratory.](laboratory-guide-page-actions.png)
 
@@ -78,7 +78,7 @@ Sélectionnez **Clear** à côté de Logo. Seul le brouillon change.
 
 ### 2. Enregistrer le retrait
 
-Ouvrez le menu à points de la page et sélectionnez **Save**.
+Ouvrez le menu à points de la page et sélectionnez **Enregistrer**.
 
 ![Choisissez Save pour conserver les paramètres du laboratoire.](laboratory-guide-save-clear-logo.png)
 
@@ -90,7 +90,7 @@ Utilisez un fichier PNG ou JPEG de 256 Ko maximum. Un PNG transparent convient �
 
 ### 1. Choisir l'image
 
-Sélectionnez **Choose file…** à côté de Logo, puis votre image locale approuvée.
+Sélectionnez **Choisir un fichier…** à côté de Logo, puis votre image locale approuvée.
 
 ![Choose file ouvre la sélection d'un fichier image.](laboratory-guide-choose-logo.png)
 
@@ -102,7 +102,7 @@ Vérifiez que l'image attendue apparaît à côté de Logo. L'image reprend le s
 
 ### 3. Enregistrer le logo
 
-Ouvrez le menu à points de la page et sélectionnez **Save**.
+Ouvrez le menu à points de la page et sélectionnez **Enregistrer**.
 
 ![Choisissez Save pour conserver les paramètres du laboratoire.](laboratory-guide-save-logo.png)
 

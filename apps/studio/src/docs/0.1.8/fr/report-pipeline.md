@@ -4,7 +4,7 @@ Utilisez deux workflows lorsqu'un rapport exige des données préparées et un m
 
 Commencez avec votre requête de rapport et votre classeur. Aucune donnée d'exemple n'est requise. Le petit comptage ci-dessous fonctionne aussi avec un entrepôt vide. Le classeur de pratique facultatif se trouve à la fin.
 
-Vous avez besoin de **Edit workflows** et **Run workflows**. Configurer des connecteurs de base ou de messagerie exige aussi **Manage connectors**. Consultez [Workflows](/docs/workflows) pour les commandes du canevas.
+Vous avez besoin de **Modifier les flux de travail** et **Exécuter des flux de travail**. Configurer des connecteurs de base ou de messagerie exige aussi **Gérer les connecteurs**. Consultez [Workflows](/docs/workflows) pour les commandes du canevas.
 
 Créez et vérifiez le classeur avant d'ajouter un nœud d'envoi. Les captures utilisent une installation de test distincte. Les paramètres de courriel servent seulement d'explication. Aucun courriel n'a été envoyé pendant cette vérification.
 
@@ -66,13 +66,13 @@ Reliez la sortie de SQL Query à l'entrée de Materialize Dataset.
 
 ### 3. Nommer le jeu de données
 
-Ouvrez la configuration de Materialize Dataset. Saisissez le nom choisi dans **Dataset name**. L'exemple utilise `request_summary`.
+Ouvrez la configuration de Materialize Dataset. Saisissez le nom choisi dans **Nom du jeu de données**. L'exemple utilise `request_summary`.
 
 ![Choisir un nom stable. Une exécution ultérieure remplace les lignes enregistrées.](report-pipeline-guide-dataset-name.png)
 
 ### 4. Enregistrer la définition
 
-Sélectionnez **Save**.
+Sélectionnez **Enregistrer**.
 
 ![Enregistrer la définition avant de l'exécuter.](report-pipeline-guide-build-save.png)
 
@@ -98,7 +98,7 @@ Vérifiez le jeu de données avant de créer le classeur. Une requête de compta
 
 ### 1. Ouvrir Datasets
 
-Sélectionnez **Datasets** dans la barre du workflow.
+Sélectionnez **Jeux de données** dans la barre du workflow.
 
 ![Datasets ouvre les jeux de données enregistrés des workflows.](report-pipeline-guide-datasets-button.png)
 
@@ -176,7 +176,7 @@ Sélectionnez Save. L'envoi du modèle exige un identifiant de workflow enregist
 
 ### 2. Envoyer le modèle
 
-Ouvrez la configuration de Excel Template, sélectionnez **Upload template**, puis votre fichier .xlsx. La clé de l'artefact se remplit après l'envoi.
+Ouvrez la configuration de Excel Template, sélectionnez **Téléverser le modèle**, puis votre fichier .xlsx. La clé de l'artefact se remplit après l'envoi.
 
 ![Envoyer votre classeur .xlsx avec une ligne d'en-têtes.](report-pipeline-guide-template-upload.png)
 
@@ -184,25 +184,25 @@ Ouvrez la configuration de Excel Template, sélectionnez **Upload template**, pu
 
 ### 3. Définir la première cellule de données
 
-Définissez **Start cell** sur la cellule de données en haut à gauche. Utilisez A2 si la première ligne contient les en-têtes.
+Définissez **Cellule de départ** sur la cellule de données en haut à gauche. Utilisez A2 si la première ligne contient les en-têtes.
 
 ![A2 écrit les données sous l'en-tête de la première ligne.](report-pipeline-guide-start-cell.png)
 
 ### 4. Associer les colonnes dans l'ordre
 
-Dans **Columns (ordered)**, saisissez les noms des champs reçus séparés par des virgules. Le comptage utilise seulement `requests`.
+Dans **Colonnes (dans l'ordre)**, saisissez les noms des champs reçus séparés par des virgules. Le comptage utilise seulement `requests`.
 
 ![Lister les champs reçus dans l'ordre des colonnes du classeur.](report-pipeline-guide-template-columns.png)
 
 ### 5. Choisir un en-tête de filtre facultatif
 
-Définissez **Auto-filter header cell** sur A1 pour un filtre en première ligne, ou laissez vide.
+Définissez **Cellule d'en-tête du filtre automatique** sur A1 pour un filtre en première ligne, ou laissez vide.
 
 ![A1 active un filtre sur la ligne d'en-têtes.](report-pipeline-guide-auto-filter.png)
 
 ### 6. Nommer le fichier produit
 
-Renseignez **File name**, par exemple `request-summary.xlsx`.
+Renseignez **Nom du fichier**, par exemple `request-summary.xlsx`.
 
 ![Définir le nom du fichier à télécharger.](report-pipeline-guide-file-name.png)
 
@@ -250,7 +250,7 @@ Ouvrez le premier workflow et faites glisser Schedule depuis Node library sur le
 
 ### 2. Définir l'expression cron
 
-Ouvrez la configuration de Schedule. Définissez **Cron Expression** pour l'heure voulue. `0 6 * * *` signifie 06:00 chaque jour dans le fuseau choisi.
+Ouvrez la configuration de Schedule. Définissez **Expression cron** pour l'heure voulue. `0 6 * * *` signifie 06:00 chaque jour dans le fuseau choisi.
 
 ![Définir une expression cron à cinq parties pour l'heure de reconstruction.](report-pipeline-guide-schedule-cron.png)
 
@@ -318,7 +318,7 @@ Choisissez Plain text ou HTML selon le texte écrit.
 
 ### 7. Joindre le champ du classeur
 
-Définissez **Attachment field** sur `file`, le champ de sortie de Excel Template. Une valeur vide n'envoie aucune pièce jointe.
+Définissez **Champ de pièce jointe** sur `file`, le champ de sortie de Excel Template. Une valeur vide n'envoie aucune pièce jointe.
 
 ![Utiliser file pour joindre la sortie de Excel Template.](report-pipeline-guide-email-attachment.png)
 

@@ -4,7 +4,7 @@ Use Reports para executar uma entrada da biblioteca com filtros, ler Document ou
 
 Comece com um relatório adequado aos dados recebidos. Não precisa de dados de exemplo. As imagens usam Request summary report criado em Report Designer. O armazém de teste tem zero pedidos. A consulta devolve uma linha com zero.
 
-Precisa de **View reports** para abrir a biblioteca, **Run reports** para executar entradas e **Export reports** para descarregar resultados. **Edit report templates** permite gerir agendamentos, Edit template e ações de gestão dos relatórios.
+Precisa de **Ver relatórios** para abrir a biblioteca, **Executar relatórios** para executar entradas e **Exportar relatórios** para descarregar resultados. **Editar modelos de relatório** permite gerir agendamentos, Edit template e ações de gestão dos relatórios.
 
 Para acrescentar um relatório à biblioteca, guarde um desenho e use Create report from this design em [Editor de relatórios](/docs/report-designer). Publish revision, por si só, não cria uma entrada.
 

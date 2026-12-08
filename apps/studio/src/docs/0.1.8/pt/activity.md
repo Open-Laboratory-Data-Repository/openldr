@@ -4,7 +4,7 @@ Activity permite verificar se um envio recente chegou e o que OpenLDR registou d
 
 Use os seus envios recentes. Não são necessários dados de exemplo. As capturas seguem o paciente fictício enviado na instalação de teste de Workflows. Uma instalação vazia pode não ter envios recentes.
 
-Precisa de **View activity**. Esta página lê os eventos registados. Não altera, repete ou elimina os dados. [Auditoria](/docs/audit) regista alterações de utilizadores e administrativas.
+Precisa de **Ver atividade**. Esta página lê os eventos registados. Não altera, repete ou elimina os dados. [Auditoria](/docs/audit) regista alterações de utilizadores e administrativas.
 
 ## Acompanhar um envio
 

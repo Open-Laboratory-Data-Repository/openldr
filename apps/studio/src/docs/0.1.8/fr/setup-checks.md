@@ -12,7 +12,7 @@ Faites ces vérifications avant d'ouvrir l'installation au personnel. Elles s'ex
 
 ### 1. Ouvrir Settings puis Setup checks
 
-Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **Setup checks**.
+Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Vérifications d’installation**.
 
 ![Ouvrir le menu utilisateur en bas à gauche.](setup-checks-guide-user-menu.png)
 
@@ -40,7 +40,7 @@ Un avertissement demande une vérification même si le service est disponible. L
 
 ### 5. Vérifier les éléments ignorés
 
-**Skipped** signifie que la vérification ne s'appliquait pas. Cela ne prouve pas qu'une fonction inutilisée est configurée.
+**Ignoré** signifie que la vérification ne s'appliquait pas. Cela ne prouve pas qu'une fonction inutilisée est configurée.
 
 ![Skipped indique une vérification non applicable, pas une configuration validée.](setup-checks-guide-skipped.png)
 
@@ -70,7 +70,7 @@ Sur PostgreSQL ou MySQL, saisissez le nom du fuseau local. L'exemple utilise `Af
 
 ### 4. Enregistrer la correction
 
-Ouvrez le menu à points de Laboratory et choisissez **Save**.
+Ouvrez le menu à points de Laboratory et choisissez **Enregistrer**.
 
 ![Ouvrir le menu à points de Laboratory.](setup-checks-guide-laboratory-actions.png)
 
@@ -78,7 +78,7 @@ Ouvrez le menu à points de Laboratory et choisissez **Save**.
 
 ### 5. Revenir à Setup checks
 
-Sélectionnez **Setup checks** dans Settings. L'ouverture relance les vérifications.
+Sélectionnez **Vérifications d’installation** dans Settings. L'ouverture relance les vérifications.
 
 ![Laboratory name et Time zone indiquent maintenant Passed.](setup-checks-guide-corrected-result.png)
 
@@ -96,7 +96,7 @@ Sélectionnez les points en haut à droite de Setup checks.
 
 ### 2. Choisir Run again
 
-Sélectionnez **Run again**. Attendez la fin des vérifications.
+Sélectionnez **Relancer**. Attendez la fin des vérifications.
 
 ![Choisir Run again après une correction.](setup-checks-guide-run-again.png)
 

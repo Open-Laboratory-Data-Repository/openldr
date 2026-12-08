@@ -16,7 +16,7 @@ Faça esta tarefa quando uma pessoa precisa do seu próprio acesso. Verifique o 
 
 ### 1. Abrir Users
 
-Selecione **Users** no menu principal.
+Selecione **Utilizadores** no menu principal.
 
 ![Selecione Users no menu principal.](users-guide-open-users.png)
 
@@ -234,7 +234,7 @@ Verifique o nome de utilizador e selecione **Forçar término de sessão**.
 
 Use isto quando um agente de IA ou um script tiver de correr comandos `openldr` com a sua própria conta. Age com a chave, sem nenhuma pessoa iniciar sessão. Isto exige Manage users. Crie primeiro a conta da IA com **Criar uma conta de operador** acima. Deixe **Palavra-passe** em branco, e escolha o papel mais restrito que chega para o trabalho.
 
-1. Selecione **Users** no menu principal.
+1. Selecione **Utilizadores** no menu principal.
 2. Pesquise a conta da IA pelo nome de utilizador.
 3. Abra os pontos da linha e selecione **Chaves de acesso**.
 4. Abra os pontos no canto superior direito do painel e selecione **Nova chave**.
@@ -253,7 +253,7 @@ A mesma chave serve também para uma aplicação de IA que fala com o OpenLDR at
 
 Use isto quando o trabalho da IA terminar, ou quando uma chave possa ter sido divulgada.
 
-1. Selecione **Users** no menu principal.
+1. Selecione **Utilizadores** no menu principal.
 2. Pesquise a conta pelo nome de utilizador.
 3. Abra os pontos da linha e selecione **Chaves de acesso**.
 4. Encontre a chave pelo nome e pelos primeiros caracteres.
@@ -266,7 +266,7 @@ Use isto quando o trabalho da IA terminar, ou quando uma chave possa ter sido di
 
 Faça isto quando uma pessoa só deve ver números dos painéis da sua unidade, distrito ou região. É preciso a permissão de gerir funções.
 
-1. Selecione **Users** no menu principal.
+1. Selecione **Utilizadores** no menu principal.
 2. Encontre a conta, abra os pontos da linha e selecione **Editar**.
 3. Selecione **Dados** e escolha **Limitado**.
 4. Selecione **Adicionar uma região**, **Adicionar um distrito** ou **Adicionar uma unidade**, e escolha um local. Repita para cada local.
@@ -276,7 +276,7 @@ Faça isto quando uma pessoa só deve ver números dos painéis da sua unidade, 
 
 Os locais vêm do registo de unidades, por isso são escolhidos, nunca escritos. Um distrito aparece com a sua região, porque duas regiões podem ter um distrito com o mesmo nome. Um limite lista no máximo 300 locais; para mais, escolha o distrito ou a região. **Limitado** sem nenhum local não mostra números nos painéis.
 
-Um utilizador limitado perde estas permissões, seja qual for a sua função: relatórios, pacientes, consultas, exportações, fluxos de trabalho, conectores, auditoria, atividade, correções retidas, o registo de unidades e a sincronização. Não pode criar nem editar painéis, e um widget escrito em SQL mostra **Não disponível com o seu limite de dados**. Mantém os formulários. Num formulário, o limite decide a unidade que pode indicar e os registos que vê. Leia [Formulários](/docs/forms). O limite não cobre a pesquisa de pacientes dentro de um formulário. Nos pacientes, perde **View patient index** (`patients.view`), **View patient identifiers** (`patients.view_identifiers`) e **Manage patient index** (`patients.manage`). Mantém **Find a patient** (`patients.find`), ou seja, encontrar um paciente, quando a sua função lha dá. Uma página de plugin, como uma página de laboratório, pode então encontrar um paciente nas suas próprias unidades, por um identificador exato, ou pelo nome com a data de nascimento completa. Não pode percorrer a lista de pacientes. Leia [Funções](/docs/roles).
+Um utilizador limitado perde estas permissões, seja qual for a sua função: relatórios, pacientes, consultas, exportações, fluxos de trabalho, conectores, auditoria, atividade, correções retidas, o registo de unidades e a sincronização. Não pode criar nem editar painéis, e um widget escrito em SQL mostra **Não disponível com o seu limite de dados**. Mantém os formulários. Num formulário, o limite decide a unidade que pode indicar e os registos que vê. Leia [Formulários](/docs/forms). O limite não cobre a pesquisa de pacientes dentro de um formulário. Nos pacientes, perde **Ver o índice de pacientes** (`patients.view`), **Ver identificadores de pacientes** (`patients.view_identifiers`) e **Gerir o índice de pacientes** (`patients.manage`). Mantém **Encontrar um paciente** (`patients.find`), ou seja, encontrar um paciente, quando a sua função lha dá. Uma página de plugin, como uma página de laboratório, pode então encontrar um paciente nas suas próprias unidades, por um identificador exato, ou pelo nome com a data de nascimento completa. Não pode percorrer a lista de pacientes. Leia [Funções](/docs/roles).
 
 ## Usar Users num telemóvel
 

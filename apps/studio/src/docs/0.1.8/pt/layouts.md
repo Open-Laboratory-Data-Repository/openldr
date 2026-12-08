@@ -14,7 +14,7 @@ Use esta tarefa quando uma equipa precisar de uma barra lateral mais curta e de 
 
 ### 1. Abrir Settings e Layouts
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Layouts**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Disposições**.
 
 ![Abra o menu de utilizador no canto inferior esquerdo.](layouts-guide-user-menu.png)
 
@@ -24,7 +24,7 @@ Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e sel
 
 ### 2. Escolher New layout
 
-Abra os pontos da página no canto superior direito e selecione **New layout**.
+Abra os pontos da página no canto superior direito e selecione **Nova disposição**.
 
 ![Abra o menu de pontos de Layouts.](layouts-guide-page-actions.png)
 
@@ -32,7 +32,7 @@ Abra os pontos da página no canto superior direito e selecione **New layout**.
 
 ### 3. Dar um nome à disposição
 
-Introduza um **Name** claro. O exemplo usa `Documentation review`.
+Introduza um **Nome** claro. O exemplo usa `Documentation review`.
 
 ![Dê um nome à disposição segundo o uso previsto.](layouts-guide-name.png)
 
@@ -42,23 +42,23 @@ Selecione as páginas a mostrar nesta barra lateral. Escolha pelo menos uma. Doc
 
 ![Selecione as páginas a mostrar. Docs continua sempre disponível.](layouts-guide-pages.png)
 
-Uma página de plugin tem a sua própria caixa em **Plugin pages**, com o nome que tem no menu principal. Só aparecem os plugins que pode abrir. Quando um layout está em uso, um plugin só aparece na barra lateral se o layout o listar. Se a lista de plugins não puder ser lida, uma mensagem avisa, e o layout mantém as páginas de plugin que já tinha.
+Uma página de plugin tem a sua própria caixa em **Páginas de plugins**, com o nome que tem no menu principal. Só aparecem os plugins que pode abrir. Quando um layout está em uso, um plugin só aparece na barra lateral se o layout o listar. Se a lista de plugins não puder ser lida, uma mensagem avisa, e o layout mantém as páginas de plugin que já tinha.
 
 ### 5. Escolher a página inicial
 
-Abra **Start page** e escolha uma página selecionada. O exemplo escolhe Reports. A opção predefinida é Dashboard.
+Abra **Página inicial** e escolha uma página selecionada. O exemplo escolhe Reports. A opção predefinida é Dashboard.
 
 ![Escolha a página a abrir primeiro. Só são propostas páginas selecionadas.](layouts-guide-start-page.png)
 
 ### 6. Escolher as predefinições de funções
 
-Em **Default for roles**, selecione as funções que devem usar esta disposição por predefinição. Deixe vazio se as pessoas a escolherem individualmente.
+Em **Predefinição para as funções**, selecione as funções que devem usar esta disposição por predefinição. Deixe vazio se as pessoas a escolherem individualmente.
 
 ![Pode definir esta disposição como predefinição para funções escolhidas.](layouts-guide-role-default.png)
 
 ### 7. Guardar a disposição
 
-Abra os pontos do editor no canto superior direito e selecione **Save**.
+Abra os pontos do editor no canto superior direito e selecione **Guardar**.
 
 ![Abra os pontos do editor da disposição.](layouts-guide-sheet-actions.png)
 
@@ -80,19 +80,19 @@ Encontre a disposição e selecione os pontos da linha.
 
 ### 2. Escolher Edit
 
-Selecione **Edit**.
+Selecione **Editar**.
 
 ![Escolha Edit.](layouts-guide-edit-layout.png)
 
 ### 3. Alterar as páginas
 
-Selecione ou desmarque páginas. O exemplo acrescenta **Activity**. Remover a página inicial selecionada limpa essa escolha.
+Selecione ou desmarque páginas. O exemplo acrescenta **Atividade**. Remover a página inicial selecionada limpa essa escolha.
 
 ![Altere as páginas selecionadas. O exemplo acrescenta Activity.](layouts-guide-edit-page.png)
 
 ### 4. Guardar as alterações
 
-Abra os pontos do editor e selecione **Save**.
+Abra os pontos do editor e selecione **Guardar**.
 
 ![Escolha Save no menu de pontos do editor.](layouts-guide-edit-save.png)
 
@@ -112,7 +112,7 @@ Selecione o menu de utilizador no canto inferior esquerdo.
 
 ### 2. Abrir Layout
 
-Abra **Layout**. Este menu aparece quando existe pelo menos uma disposição com nome.
+Abra **Disposição**. Este menu aparece quando existe pelo menos uma disposição com nome.
 
 ![Abra Layout.](layouts-guide-pick-layout-menu.png)
 
@@ -138,7 +138,7 @@ Abra o menu de utilizador e Layout. Selecione **Role default** para limpar a esc
 
 ### 2. Escolher Full sidebar quando necessário
 
-Para mostrar todas as páginas permitidas, abra o mesmo menu Layout e selecione **Full sidebar**.
+Para mostrar todas as páginas permitidas, abra o mesmo menu Layout e selecione **Barra lateral completa**.
 
 ![Escolha Full sidebar para mostrar todas as páginas permitidas.](layouts-guide-full-sidebar.png)
 
@@ -152,13 +152,13 @@ Use esta tarefa quando uma barra com nome deixar de ser necessária. Confira as 
 
 ### 1. Escolher Delete
 
-Abra os pontos da linha correta e selecione **Delete**.
+Abra os pontos da linha correta e selecione **Eliminar**.
 
 ![Escolha Delete para a disposição correta.](layouts-guide-delete-layout.png)
 
 ### 2. Confirmar a alternativa
 
-Confira o nome. As pessoas que a escolheram regressam à predefinição da função. As funções que a usam perdem essa predefinição. Selecione **Delete layout** para confirmar.
+Confira o nome. As pessoas que a escolheram regressam à predefinição da função. As funções que a usam perdem essa predefinição. Selecione **Eliminar disposição** para confirmar.
 
 ![Confira o nome e o comportamento de substituição antes de confirmar.](layouts-guide-delete-confirm.png)
 
@@ -172,7 +172,7 @@ Use a mesma página Layouts no telemóvel. A lista de secções de Settings desl
 
 ### 1. Abrir Layouts
 
-Selecione **Layouts** na lista de secções de Settings.
+Selecione **Disposições** na lista de secções de Settings.
 
 ![Use Layouts na lista horizontal de secções de Settings no telemóvel.](layouts-guide-phone-layouts.png)
 

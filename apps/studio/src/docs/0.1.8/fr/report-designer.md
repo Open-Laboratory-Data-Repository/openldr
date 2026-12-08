@@ -4,7 +4,7 @@ Utilisez Report Designer pour disposer les éléments imprimables, les lier à d
 
 Commencez avec votre requête enregistrée et votre mise en page prévue. Aucun jeu de données de documentation n'est nécessaire. Les images utilisent une requête retournant zéro demande avec des paramètres Text nommés `from` et `to`. Un paramètre de requête Date range est aussi accepté. L'exercice facultatif est à la fin.
 
-Vous devez avoir **Edit report templates** pour créer, modifier et publier les conceptions. **View reports** ouvre la bibliothèque et **Run reports** exécute ses entrées.
+Vous devez avoir **Modifier les modèles de rapport** pour créer, modifier et publier les conceptions. **Voir les rapports** ouvre la bibliothèque et **Exécuter des rapports** exécute ses entrées.
 
 Publier une révision et créer un rapport de bibliothèque sont deux actions distinctes. Enregistrez la nouvelle conception avant chacune.
 

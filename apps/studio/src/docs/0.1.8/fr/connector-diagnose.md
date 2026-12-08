@@ -2,7 +2,7 @@
 
 Utilisez Diagnose lorsqu'un connecteur hôte enregistré ne se connecte pas. Il vérifie les paramètres, le nom du serveur, le port, l'authentification et la version du serveur, dans cet ordre.
 
-Vous devez avoir **Manage connectors**. Le diagnostic part du serveur OpenLDR avec les identifiants enregistrés. Il ouvre une connexion de test sans importer de données.
+Vous devez avoir **Gérer les connecteurs**. Le diagnostic part du serveur OpenLDR avec les identifiants enregistrés. Il ouvre une connexion de test sans importer de données.
 
 Utilisez votre propre connexion enregistrée. Les images montrent une vraie connexion Postgres isolée et une instance SQL Server volontairement absente. Un exemple d'échec ne prouve pas qu'une authentification SQL Server fonctionne.
 
@@ -12,13 +12,13 @@ Commencez par une connexion que vous utilisez déjà, ou par le connecteur de l'
 
 ### 1. Ouvrir Connectors
 
-Ouvrez **Settings**, puis **Connectors**.
+Ouvrez **Paramètres**, puis **Connecteurs**.
 
 ![Ouvrez Settings, puis Connectors.](connector-diagnose-guide-open.png)
 
 ### 2. Choisir Diagnose
 
-Ouvrez les points de la ligne du connecteur hôte et sélectionnez **Diagnose**. Les contrôles commencent à l'ouverture du panneau.
+Ouvrez les points de la ligne du connecteur hôte et sélectionnez **Diagnostiquer**. Les contrôles commencent à l'ouverture du panneau.
 
 ![Choisissez Diagnose dans la ligne d'un connecteur hôte.](connector-diagnose-guide-diagnose.png)
 
@@ -30,13 +30,13 @@ Lisez le statut et le message de chaque étape. Un avertissement donne un consei
 
 ### 4. Lire les résultats de connexion
 
-Vérifiez **Port**, **Login** et **Server version**. L'exemple Postgres local réussit tous les contrôles.
+Vérifiez **Port**, **Connexion** et **Version du serveur**. L'exemple Postgres local réussit tous les contrôles.
 
 ![Port, Login et Server version confirment la connexion testée.](connector-diagnose-guide-login.png)
 
 ### 5. Répéter si nécessaire
 
-Ouvrez les points du panneau de diagnostic et sélectionnez **Run again**. Les paramètres actuellement enregistrés sont utilisés.
+Ouvrez les points du panneau de diagnostic et sélectionnez **Relancer**. Les paramètres actuellement enregistrés sont utilisés.
 
 ![Run again répète les contrôles avec les paramètres enregistrés.](connector-diagnose-guide-again.png)
 
@@ -48,37 +48,37 @@ Demandez à l'opérateur de la base s'il faut une instance nommée, un port TCP 
 
 ### 1. Ajouter un connecteur hôte
 
-Fermez le diagnostic. Ouvrez les points de Connectors et choisissez **Add connector**. Saisissez un nom utile et réglez Category sur **Host**.
+Fermez le diagnostic. Ouvrez les points de Connectors et choisissez **Ajouter un connecteur**. Saisissez un nom utile et réglez Category sur **Hôte**.
 
 ![Choisissez Add connector pour une connexion SQL Server.](connector-diagnose-guide-add.png)
 
 ### 2. Choisir Microsoft SQL
 
-Réglez **Database type** sur **Microsoft SQL**.
+Réglez **Type de base de données** sur **Microsoft SQL**.
 
 ![Choisissez Microsoft SQL.](connector-diagnose-guide-sql-type.png)
 
 ### 3. Saisir le serveur et l'instance
 
-Saisissez **Host**. Une valeur collée `SERVER\INSTANCE` se sépare en Host et Instance name à la sortie du champ. Utilisez un Port fixe uniquement si Instance name est vide.
+Saisissez **Hôte**. Une valeur collée `SERVER\INSTANCE` se sépare en Host et Instance name à la sortie du champ. Utilisez un Port fixe uniquement si Instance name est vide.
 
 ![Le serveur et l'instance collés sont répartis dans des champs distincts.](connector-diagnose-guide-split.png)
 
 ### 4. Saisir la base et le compte
 
-Remplissez **Database**, **User** et **Password**. Pour un compte Windows, renseignez Windows domain et saisissez le nom d'utilisateur sans domaine. Laissez le domaine vide pour un compte SQL.
+Remplissez **Base de données**, **Utilisateur** et **Mot de passe**. Pour un compte Windows, renseignez Windows domain et saisissez le nom d'utilisateur sans domaine. Laissez le domaine vide pour un compte SQL.
 
 ![Saisissez la base et les identifiants. Windows domain concerne seulement les comptes Windows.](connector-diagnose-guide-login-fields.png)
 
 ### 5. Vérifier le chiffrement
 
-**Encrypt** est activé au départ. Suivez les exigences de chiffrement et de certificat de l'opérateur du serveur. Trust server certificate accepte un certificat sans la validation habituelle.
+**Chiffrer** est activé au départ. Suivez les exigences de chiffrement et de certificat de l'opérateur du serveur. Trust server certificate accepte un certificat sans la validation habituelle.
 
 ![Encrypt est activé au départ. Adaptez le chiffrement et les certificats au serveur.](connector-diagnose-guide-encryption.png)
 
 ### 6. Enregistrer le connecteur
 
-Ouvrez les points du panneau et choisissez **Save**.
+Ouvrez les points du panneau et choisissez **Enregistrer**.
 
 ![Save enregistre les paramètres avant le diagnostic.](connector-diagnose-guide-save.png)
 
@@ -90,7 +90,7 @@ Le diagnostic s'arrête au premier contrôle en échec. Les étapes suivantes so
 
 ### 1. Diagnostiquer la ligne enregistrée
 
-Ouvrez les points de la ligne et choisissez **Diagnose**.
+Ouvrez les points de la ligne et choisissez **Diagnostiquer**.
 
 ![Choisissez Diagnose sur l'instance nommée enregistrée.](connector-diagnose-guide-bad-diagnose.png)
 
@@ -108,7 +108,7 @@ Ici, Port, Login et Server version n'ont pas été tentés. Une authentification
 
 ### 4. Corriger les paramètres enregistrés
 
-Fermez le diagnostic, ouvrez les points de la ligne et choisissez **Edit**. Vérifiez Host et Instance name. Si l'opérateur fournit un port TCP fixe, effacez Instance name et saisissez ce port. Enregistrez toute modification, puis relancez le diagnostic.
+Fermez le diagnostic, ouvrez les points de la ligne et choisissez **Modifier**. Vérifiez Host et Instance name. Si l'opérateur fournit un port TCP fixe, effacez Instance name et saisissez ce port. Enregistrez toute modification, puis relancez le diagnostic.
 
 ![Vérifiez le serveur et l'instance. Vous pouvez aussi effacer Instance name et saisir le vrai port TCP fixe.](connector-diagnose-guide-correction.png)
 

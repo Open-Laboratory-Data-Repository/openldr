@@ -12,7 +12,7 @@ Faça esta tarefa após a instalação ou quando os dados do laboratório emisso
 
 ### 1. Abrir Settings e Laboratory
 
-Abra o menu do utilizador no canto inferior esquerdo, escolha **Settings** e depois **Laboratory**.
+Abra o menu do utilizador no canto inferior esquerdo, escolha **Settings** e depois **Laboratório**.
 
 ![Abra o menu do utilizador no canto inferior esquerdo.](laboratory-guide-user-menu.png)
 
@@ -22,7 +22,7 @@ Abra o menu do utilizador no canto inferior esquerdo, escolha **Settings** e dep
 
 ### 2. Introduzir o nome do laboratório
 
-Introduza o nome do laboratório emissor em **Laboratory name**. O exemplo usa `Documentation laboratory`.
+Introduza o nome do laboratório emissor em **Nome do laboratório**. O exemplo usa `Documentation laboratory`.
 
 ![Introduza o nome do laboratório emissor.](laboratory-guide-name.png)
 
@@ -34,13 +34,13 @@ Introduza em **Address** a morada a imprimir no cabeçalho. Pode ocupar várias 
 
 ### 4. Introduzir os contactos
 
-Introduza os contactos aprovados em **Contact**. A imagem usa um endereço de email example.invalid.
+Introduza os contactos aprovados em **Contacto**. A imagem usa um endereço de email example.invalid.
 
 ![Introduza os contactos do laboratório emissor.](laboratory-guide-contact.png)
 
 ### 5. Escolher o registo de unidades
 
-Em **Facility register**, selecione uma origem já registada. Se faltar, registe-a primeiro em Facilities. Esta escolha fornece o registo predefinido do formulário Facility.
+Em **Registo de unidades**, selecione uma origem já registada. Se faltar, registe-a primeiro em Facilities. Esta escolha fornece o registo predefinido do formulário Facility.
 
 ![Escolha um registo existente. Registe a origem em Facilities se faltar.](laboratory-guide-register.png)
 
@@ -56,7 +56,7 @@ Escolha o país do seu laboratório em **País**. A lista vem da lista de códig
 
 ### 8. Guardar os dados
 
-Abra os pontos da página no canto superior direito e selecione **Save**.
+Abra os pontos da página no canto superior direito e selecione **Guardar**.
 
 ![Abra o menu de pontos de Laboratory.](laboratory-guide-page-actions.png)
 
@@ -72,13 +72,13 @@ Faça esta tarefa quando o logótipo atual já não deva aparecer nos modelos qu
 
 ### 1. Limpar o logótipo do rascunho
 
-Selecione **Clear** junto a Logo. Isto altera apenas o rascunho.
+Selecione **Limpar** junto a Logo. Isto altera apenas o rascunho.
 
 ![Clear remove o logótipo atual do rascunho.](laboratory-guide-clear-logo.png)
 
 ### 2. Guardar a remoção
 
-Abra os pontos da página e selecione **Save**.
+Abra os pontos da página e selecione **Guardar**.
 
 ![Escolha Save para guardar as definições do laboratório.](laboratory-guide-save-clear-logo.png)
 
@@ -90,7 +90,7 @@ Use um ficheiro PNG ou JPEG até 256 KB. Um PNG transparente é útil para um lo
 
 ### 1. Escolher a imagem
 
-Selecione **Choose file…** junto a Logo e escolha a imagem local aprovada.
+Selecione **Escolher ficheiro…** junto a Logo e escolha a imagem local aprovada.
 
 ![Choose file abre a seleção de um ficheiro de imagem.](laboratory-guide-choose-logo.png)
 
@@ -102,7 +102,7 @@ Confirme que a imagem esperada aparece junto a Logo. A imagem reutiliza a marca 
 
 ### 3. Guardar o logótipo
 
-Abra os pontos da página e selecione **Save**.
+Abra os pontos da página e selecione **Guardar**.
 
 ![Escolha Save para guardar as definições do laboratório.](laboratory-guide-save-logo.png)
 

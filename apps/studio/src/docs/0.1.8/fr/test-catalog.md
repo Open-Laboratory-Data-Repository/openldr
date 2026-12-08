@@ -6,7 +6,7 @@ Maintenez une liste partagée de tests, choisissez ceux proposés par ce laborat
 
 Utilisez vos codes de tests, noms, prélèvements et fichiers. Les captures utilisent des exemples fictifs. Aucun jeu de données de documentation n'est nécessaire. Les [fichiers d'exercice facultatifs](#exercice-facultatif-avec-des-donnees-fictives) se trouvent à la fin.
 
-La lecture exige **Browse terminology**. Les modifications exigent **Manage terminology**. Si le catalogue vient du central, ce laboratoire peut changer la disponibilité, les prélèvements et les noms locaux. Il ne peut pas modifier les définitions partagées.
+La lecture exige **Parcourir la terminologie**. Les modifications exigent **Gérer la terminologie**. Si le catalogue vient du central, ce laboratoire peut changer la disponibilité, les prélèvements et les noms locaux. Il ne peut pas modifier les définitions partagées.
 
 Les captures utilisent une installation propriétaire de son catalogue. Les exemples de champs utilisent aussi un petit dictionnaire fictif de résultats. Les nombres des intervalles de référence servent uniquement à la documentation. Utilisez les intervalles et significations de codes approuvés pour vos vrais tests.
 
@@ -16,7 +16,7 @@ Ajoutez ainsi un test lorsque cette installation possède son catalogue. Recherc
 
 ### 1. Ouvrir Test catalog
 
-Sélectionnez **Test catalog** dans le menu principal à gauche.
+Sélectionnez **Catalogue des examens** dans le menu principal à gauche.
 
 ![Test catalog se trouve dans le menu principal à gauche.](test-catalog-guide-open-page.png)
 
@@ -30,7 +30,7 @@ Sélectionnez **Tests**, puis ouvrez les points à côté de la recherche et des
 
 ### 3. Choisir Add test
 
-Sélectionnez **Add test**. Le panneau du test s'ouvre.
+Sélectionnez **Ajouter un examen**. Le panneau du test s'ouvre.
 
 ![Choisissez Add test pour saisir un test manuellement.](test-catalog-guide-add-menu.png)
 
@@ -84,7 +84,7 @@ Sélectionnez les points du panneau de test sous son titre.
 
 ### 3. Choisir Save
 
-Sélectionnez **Save**. Les nouveaux tests utilisent aussi Save.
+Sélectionnez **Enregistrer**. Les nouveaux tests utilisent aussi Save.
 
 ![Save crée le test. Ce laboratoire peut être configuré ensuite.](test-catalog-guide-save-menu.png)
 
@@ -104,7 +104,7 @@ Sélectionnez les points à droite de la ligne du test.
 
 ### 2. Choisir Switch on at this lab
 
-Sélectionnez **Switch on at this lab**. L'action devient Switch off at this lab pour un test activé.
+Sélectionnez **Activer dans ce laboratoire**. L'action devient Switch off at this lab pour un test activé.
 
 ![Switch on at this lab rend le test disponible ici.](test-catalog-guide-enable-menu.png)
 
@@ -118,7 +118,7 @@ Utilisez les réglages locaux si ce laboratoire affiche un autre nom ou accepte 
 
 ### 1. Choisir Edit
 
-Ouvrez les points de la ligne et sélectionnez **Edit**. Vous pouvez aussi changer le code du test ici. [Changer le code d'un test](#changer-le-code-d-un-test) l'explique.
+Ouvrez les points de la ligne et sélectionnez **Modifier**. Vous pouvez aussi changer le code du test ici. [Changer le code d'un test](#changer-le-code-d-un-test) l'explique.
 
 ![Edit ouvre le catalogue et les réglages locaux.](test-catalog-guide-edit-menu.png)
 
@@ -126,7 +126,7 @@ Ouvrez les points de la ligne et sélectionnez **Edit**. Vous pouvez aussi chang
 
 ### 2. Vérifier la disponibilité locale
 
-Sous **This lab**, utilisez **On at this lab** pour indiquer si ce laboratoire propose le test.
+Sous **Ce laboratoire**, utilisez **Activé ici** pour indiquer si ce laboratoire propose le test.
 
 ![Les réglages This lab contrôlent si cette installation propose le test.](test-catalog-guide-local-enabled.png)
 
@@ -144,7 +144,7 @@ Saisissez le nom local dans le champ correspondant, ou laissez vide pour utilise
 
 ### 5. Enregistrer les réglages locaux
 
-Ouvrez les points du panneau et sélectionnez **Save**.
+Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
 ![Save conserve les réglages locaux avec le test existant.](test-catalog-guide-local-save.png)
 
@@ -154,7 +154,7 @@ Ouvrez les points du panneau et sélectionnez **Save**.
 
 Faites-le quand votre liste nationale donne un nouveau code à un test. Le test garde son identifiant interne, donc ses demandes, ses réglages locaux et ses associations restent avec lui.
 
-1. Ouvrez les points de la ligne et sélectionnez **Edit**.
+1. Ouvrez les points de la ligne et sélectionnez **Modifier**.
 2. Dans **Informations de base**, remplacez la valeur de **Code du test**. L'exemple utilise `EXAMPLE-ALPHA-2`.
 3. Lisez la ligne en dessous. **Identifiant interne** donne l'identifiant, qui ne change pas.
 4. Ouvrez les points du panneau et sélectionnez **Enregistrer**.
@@ -169,7 +169,7 @@ Recherchez avant de créer un autre test. Vous pouvez aussi exporter les tests a
 
 ### 1. Rechercher par code ou nom
 
-Utilisez **Search code or name**. La recherche couvre aussi les noms courts et locaux. L'exemple trouve le test par son nom local.
+Utilisez **Rechercher un code ou un nom**. La recherche couvre aussi les noms courts et locaux. L'exemple trouve le test par son nom local.
 
 ![La recherche peut trouver un test par son nom de catalogue ou local.](test-catalog-guide-search.png)
 
@@ -197,7 +197,7 @@ Importez une liste CSV ou Excel .xlsx. Une ligne correspond à un test par son i
 
 ### 1. Choisir Import
 
-Dans Tests, ouvrez les points de la page et sélectionnez **Import**.
+Dans Tests, ouvrez les points de la page et sélectionnez **Importer**.
 
 ![Ouvrez le menu à points de la page Tests.](test-catalog-guide-page-actions-step-1.png)
 
@@ -207,7 +207,7 @@ Des exemples à importer se trouvent dans [examples/test-catalog](https://github
 
 ### 2. Choisir votre fichier
 
-Sélectionnez la zone de fichier et votre propre CSV ou XLSX. L'assistant le lit et ouvre **Step 2 of 4: Columns**.
+Sélectionnez la zone de fichier et votre propre CSV ou XLSX. L'assistant le lit et ouvre **Étape 2 sur 4 : Colonnes**.
 
 ![Choisissez votre CSV ou XLSX. Rien n'est écrit avant Apply.](test-catalog-guide-import-file.png)
 
@@ -219,7 +219,7 @@ Vérifiez chaque colonne suggérée. Name est obligatoire. Corrigez un champ ave
 
 ### 4. Vérifier les colonnes absentes et vides
 
-**Not in the file** laisse un champ existant inchangé. Une cellule vide dans une colonne sélectionnée efface ce champ. N'associez une colonne vide que si cela est voulu.
+**Absent du fichier** laisse un champ existant inchangé. Une cellule vide dans une colonne sélectionnée efface ce champ. N'associez une colonne vide que si cela est voulu.
 
 ![Not in the file conserve le champ existant. Une cellule vide dans une colonne associée l'efface.](test-catalog-guide-import-missing-column.png)
 
@@ -237,13 +237,13 @@ Values liste les textes de catégorie ou prélèvement sans choix configuré cor
 
 ### 1. Trouver les valeurs inconnues
 
-Lisez le texte et le nombre de lignes concernées. Une valeur laissée **Not chosen** entraîne le refus de sa ligne. Cet exemple contient une catégorie inconnue.
+Lisez le texte et le nombre de lignes concernées. Une valeur laissée **Non choisi** entraîne le refus de sa ligne. Cet exemple contient une catégorie inconnue.
 
 ![Une catégorie inconnue exige une décision avant l'importation de sa ligne.](test-catalog-guide-import-unknown.png)
 
 ### 2. Choisir la bonne catégorie
 
-Sélectionnez une catégorie existante de même sens. Choisissez **Add as a new category** seulement si une nouvelle catégorie est voulue.
+Sélectionnez une catégorie existante de même sens. Choisissez **Ajouter comme nouvelle catégorie** seulement si une nouvelle catégorie est voulue.
 
 ![Choisissez une catégorie existante, ou Add as a new category si le sens est nouveau.](test-catalog-guide-import-new-category.png)
 
@@ -267,7 +267,7 @@ Vérifiez New, Changed, Unchanged et Refused, les raisons de refus et Categories
 
 ### 6. Choisir Apply
 
-Si l'examen correspond à votre intention, ouvrez les points du panneau et sélectionnez **Apply**. Rien n'est écrit avant cette action.
+Si l'examen correspond à votre intention, ouvrez les points du panneau et sélectionnez **Appliquer**. Rien n'est écrit avant cette action.
 
 ![Apply écrit seulement après votre examen de l'importation.](test-catalog-guide-import-apply.png)
 
@@ -305,7 +305,7 @@ Allez à **Valeurs de référence**, sous les paramètres de résultat. Chaque c
 
 ### 4. Choisir Add range
 
-Sélectionnez **Add range**. Un formulaire d'intervalle de référence apparaît sous le titre du champ.
+Sélectionnez **Ajouter un intervalle**. Un formulaire d'intervalle de référence apparaît sous le titre du champ.
 
 ![Add range crée un intervalle de référence pour ce champ de résultat.](test-catalog-guide-add-range.png)
 
@@ -349,7 +349,7 @@ Saisissez les seuils approuvés dans **Seuil critique bas** et **Seuil critique 
 
 ### 6. Enregistrer le test
 
-Ouvrez les points du panneau de test et sélectionnez **Save**.
+Ouvrez les points du panneau de test et sélectionnez **Enregistrer**.
 
 ![Save enregistre les champs de résultat et les intervalles sélectionnés.](test-catalog-guide-parameter-save.png)
 
@@ -450,7 +450,7 @@ Une installation mise à jour depuis une version antérieure reçoit les types e
 
 Ouvrir un examen enregistré affiche les lignes LOINC mais ne remplit rien. Seul un code choisi dans le panneau remplit des champs. Pour qu'un autre type de prélèvement soit trouvé, associez-le à son code SNOMED dans [Terminologie](/docs/terminology).
 
-Pour ajouter votre propre type de prélèvement, travaillez dans [Terminologie](/docs/terminology), sous **System**. Ajoutez d'abord un terme dans le système de codes **LOCAL**. Ouvrez ensuite **Value sets**, puis **Specimen Type**, ajoutez le même code et enregistrez. Le panneau d'examen ne liste que les types de cet ensemble de valeurs. Enfin, associez le terme à son code SNOMED.
+Pour ajouter votre propre type de prélèvement, travaillez dans [Terminologie](/docs/terminology), sous **Système**. Ajoutez d'abord un terme dans le système de codes **LOCAL**. Ouvrez ensuite **Jeux de valeurs**, puis **Specimen Type**, ajoutez le même code et enregistrez. Le panneau d'examen ne liste que les types de cet ensemble de valeurs. Enfin, associez le terme à son code SNOMED.
 
 ## Ajouter un champ de résultat depuis l'examen
 
@@ -487,7 +487,7 @@ Effectuez cette tâche après l'arrivée de vos données habituelles. Si Observe
 
 ### 1. Ouvrir Observed
 
-Sélectionnez **Observed** en haut. Tests liste les codes reçus avec les commandes.
+Sélectionnez **Observés** en haut. Tests liste les codes reçus avec les commandes.
 
 ![Observed liste les codes de tests et résultats reçus de vos sources.](test-catalog-guide-observed-tab.png)
 
@@ -495,7 +495,7 @@ Sélectionnez **Observed** en haut. Tests liste les codes reçus avec les comman
 
 ### 2. Choisir Map to catalog test
 
-Ouvrez les points de la ligne du code reçu et sélectionnez **Map to catalog test**.
+Ouvrez les points de la ligne du code reçu et sélectionnez **Associer à un test du catalogue**.
 
 ![Ouvrez les points de la ligne du code source.](test-catalog-guide-observed-row-actions.png)
 
@@ -503,13 +503,13 @@ Ouvrez les points de la ligne du code reçu et sélectionnez **Map to catalog te
 
 ### 3. Ouvrir le sélecteur de destination
 
-Sélectionnez **Choose a catalog test**.
+Sélectionnez **Choisir un test du catalogue**.
 
 ![Choose a catalog test est le sélecteur de destination.](test-catalog-guide-map-picker.png)
 
 ### 4. Rechercher dans le catalogue
 
-Dans **Search catalog tests**, recherchez le test réellement représenté par ce code source.
+Dans **Rechercher dans le catalogue**, recherchez le test réellement représenté par ce code source.
 
 ![Recherchez le test du catalogue correspondant au sens réel du code source.](test-catalog-guide-map-search.png)
 
@@ -521,7 +521,7 @@ Choisissez le test correspondant. Vérifiez son code et son nom.
 
 ### 6. Enregistrer l'association
 
-Ouvrez les points du panneau d'association et sélectionnez **Save**.
+Ouvrez les points du panneau d'association et sélectionnez **Enregistrer**.
 
 ![Le panneau d'association a son propre menu à points.](test-catalog-guide-map-actions.png)
 
@@ -537,7 +537,7 @@ Les codes de résultat identifient les résultats individuels. Ils diffèrent de
 
 ### 1. Choisir Results dans Observed
 
-Sélectionnez **Results** pour voir les codes de résultat reçus.
+Sélectionnez **Résultats** pour voir les codes de résultat reçus.
 
 ![Results fait passer Observed des codes de test aux codes de résultat.](test-catalog-guide-results-toggle.png)
 
@@ -545,7 +545,7 @@ Sélectionnez **Results** pour voir les codes de résultat reçus.
 
 ### 2. Choisir Map matching codes
 
-Ouvrez les points de Observed et sélectionnez **Map matching codes**.
+Ouvrez les points de Observed et sélectionnez **Associer les codes identiques**.
 
 ![Ouvrez les points de Observed pour associer les codes de résultat.](test-catalog-guide-observed-actions.png)
 
@@ -571,7 +571,7 @@ Sélectionnez les points du panneau de correspondance.
 
 ### 6. Appliquer les correspondances
 
-Sélectionnez **Map these codes**. Pour des codes différents, utilisez plutôt Map to result field sur la ligne du code reçu.
+Sélectionnez **Associer ces codes**. Pour des codes différents, utilisez plutôt Map to result field sur la ligne du code reçu.
 
 ![Map these codes applique les correspondances proposées.](test-catalog-guide-match-apply.png)
 
@@ -587,7 +587,7 @@ Utilisez un code confirmé pour le sens de votre vrai champ. L'exemple fictif mo
 
 ### 1. Ouvrir Result fields
 
-Sélectionnez **Result fields**. Trouvez le code du dictionnaire et vérifiez son rôle et ses unités.
+Sélectionnez **Champs de résultat**. Trouvez le code du dictionnaire et vérifiez son rôle et ses unités.
 
 ![Result fields liste les champs du dictionnaire de résultats installé.](test-catalog-guide-result-fields-tab.png)
 
@@ -595,7 +595,7 @@ Sélectionnez **Result fields**. Trouvez le code du dictionnaire et vérifiez so
 
 ### 2. Choisir Link LOINC
 
-Ouvrez les points de la ligne du champ et sélectionnez **Link LOINC**.
+Ouvrez les points de la ligne du champ et sélectionnez **Lier un LOINC**.
 
 ![Ouvrez les points de la ligne du champ de résultat.](test-catalog-guide-result-field-actions.png)
 
@@ -609,7 +609,7 @@ Si LOINC est chargé, recherchez et sélectionnez-le. Sinon, saisissez votre cod
 
 ### 4. Enregistrer le lien
 
-Ouvrez les points du lien LOINC et sélectionnez **Save**.
+Ouvrez les points du lien LOINC et sélectionnez **Enregistrer**.
 
 ![Utilisez les points du lien LOINC pour enregistrer.](test-catalog-guide-loinc-actions.png)
 

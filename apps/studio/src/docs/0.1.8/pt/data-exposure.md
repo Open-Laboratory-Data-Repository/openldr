@@ -14,7 +14,7 @@ Use esta tarefa quando uma coluna adicional deixar de ser proposta no construtor
 
 ### 1. Abrir Settings e Data Exposure
 
-Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Data Exposure**.
+Abra o menu de utilizador no canto inferior esquerdo, escolha **Settings** e selecione **Exposição de dados**.
 
 ![Abra o menu de utilizador no canto inferior esquerdo.](data-exposure-guide-user-menu.png)
 
@@ -30,25 +30,25 @@ Encontre a tabela que contém a coluna. O exemplo usa **Patient**. Confira os no
 
 ### 3. Verificar o estado atual
 
-Leia **Shown** ou **Hidden** junto do interruptor. O exemplo começa com `managing_organization` em Shown.
+Leia **Visível** ou **Oculta** junto do interruptor. O exemplo começa com `managing_organization` em Shown.
 
 ![Shown indica que a coluna adicional é proposta no construtor de painéis.](data-exposure-guide-shown-column.png)
 
 ### 4. Desativar a coluna
 
-Desligue o interruptor. O rascunho passa a indicar **Hidden**.
+Desligue o interruptor. O rascunho passa a indicar **Oculta**.
 
 ![Desligue o interruptor para marcar a coluna adicional como Hidden.](data-exposure-guide-hide-column.png)
 
 ### 5. Verificar o indicador de alterações
 
-**Unsaved changes** significa que o rascunho ainda não alterou a política guardada.
+**Alterações não guardadas** significa que o rascunho ainda não alterou a política guardada.
 
 ![Unsaved changes indica que a política ainda não foi aplicada.](data-exposure-guide-unsaved.png)
 
 ### 6. Guardar a política
 
-Abra os pontos da página no canto superior direito e selecione **Save**.
+Abra os pontos da página no canto superior direito e selecione **Guardar**.
 
 ![Abra os pontos da página Data Exposure.](data-exposure-guide-page-actions.png)
 
@@ -70,7 +70,7 @@ Confira o interruptor alterado. O exemplo voltou a ativar a coluna oculta sem gu
 
 ### 2. Escolher Discard
 
-Abra os pontos da página e selecione **Discard**.
+Abra os pontos da página e selecione **Descartar**.
 
 ![Discard recarrega a política guardada e remove as alterações do rascunho.](data-exposure-guide-discard-menu.png)
 
@@ -84,25 +84,25 @@ Use esta tarefa apenas após decidir que os utilizadores dos painéis devem pode
 
 ### 1. Verificar o distintivo PII
 
-Encontre a tabela e a coluna corretas. O exemplo usa `surname` em Patient, marcado **PII** e Hidden.
+Encontre a tabela e a coluna corretas. O exemplo usa `surname` em Patient, marcado **DPI** e **Oculta**.
 
 ![PII identifica colunas com informação que permite identificar uma pessoa.](data-exposure-guide-pii-hidden.png)
 
 ### 2. Ler e confirmar o aviso
 
-Ative o interruptor. Leia o aviso e selecione **Un-hide** para aprovar o rascunho. Selecione Cancel para manter a coluna oculta.
+Ative o interruptor. Leia o aviso e selecione **Tornar visível** para aprovar o rascunho. Selecione Cancel para manter a coluna oculta.
 
 ![Leia o aviso de exposição antes de escolher Un-hide.](data-exposure-guide-pii-confirm.png)
 
 ### 3. Rever o estado do rascunho
 
-A coluna indica agora **Shown**. A política continua com alterações não guardadas.
+A coluna indica agora **Visível**. A política continua com alterações não guardadas.
 
 ![Confirmar marca a coluna Shown no rascunho. Save continua necessário para aplicar.](data-exposure-guide-pii-draft.png)
 
 ### 4. Guardar a aprovação
 
-Abra os pontos da página e selecione **Save**.
+Abra os pontos da página e selecione **Guardar**.
 
 ![Escolha Save para aplicar a política de colunas.](data-exposure-guide-save-pii.png)
 
@@ -122,7 +122,7 @@ Encontre a coluna e desligue o interruptor. O exemplo volta a ocultar `surname`.
 
 ### 2. Guardar a nova política
 
-Abra os pontos da página e selecione **Save**.
+Abra os pontos da página e selecione **Guardar**.
 
 ![Escolha Save para aplicar a política de colunas.](data-exposure-guide-save-rehide.png)
 
@@ -140,7 +140,7 @@ Encontre a coluna correta e ative o interruptor. O exemplo repõe `managing_orga
 
 ### 2. Guardar a política
 
-Abra os pontos da página e selecione **Save**.
+Abra os pontos da página e selecione **Guardar**.
 
 ![Escolha Save para aplicar a política de colunas.](data-exposure-guide-restore-column.png)
 

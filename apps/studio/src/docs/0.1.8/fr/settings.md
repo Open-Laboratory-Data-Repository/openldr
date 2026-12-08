@@ -14,7 +14,7 @@ Utilisez cette tâche pour signaler un problème ou décider de planifier une mi
 
 ### 1. Ouvrir Settings puis General
 
-Ouvrez votre menu utilisateur en bas à gauche, choisissez **Settings**, puis **General**.
+Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Général**.
 
 ![Ouvrir le menu utilisateur en bas à gauche.](settings-guide-user-menu.png)
 
@@ -28,11 +28,11 @@ Lisez la **Version** active, l'environnement et les services configurés dans Ab
 
 ![About présente la version active et les services configurés.](settings-guide-about.png)
 
-### 3. Lire Latest
+### 3. Lire Dernière version
 
-Lisez **Latest** et l'heure de dernière vérification. Utilisez les liens vers les notes de version et la procédure de mise à niveau pour la planifier. Cette page n'installe pas de mise à jour.
+Lisez **Dernière version** et l'heure de dernière vérification. Utilisez les liens vers les notes de version et la procédure de mise à niveau pour la planifier. Cette page n'installe pas de mise à jour.
 
-![Lire Latest et l'heure de dernière vérification des mises à jour.](settings-guide-update-state.png)
+![Lire Dernière version et l'heure de dernière vérification des mises à jour.](settings-guide-update-state.png)
 
 **Résultat attendu :** vous connaissez la version active et le résultat actuel de la vérification du serveur.
 
@@ -40,17 +40,17 @@ Lisez **Latest** et l'heure de dernière vérification. Utilisez les liens vers 
 
 Utilisez cette tâche pour décider si le serveur doit rechercher les versions disponibles.
 
-### 1. Modifier Auto update check
+### 1. Modifier Vérification automatique des mises à jour
 
-Activez ou désactivez **Auto update check** dans About. Le changement s'enregistre immédiatement.
+Activez ou désactivez **Vérification automatique des mises à jour** dans About. Le changement s'enregistre immédiatement.
 
-![Auto update check détermine si le serveur recherche les versions disponibles.](settings-guide-update-switch.png)
+![Vérification automatique des mises à jour détermine si le serveur recherche les versions disponibles.](settings-guide-update-switch.png)
 
 ### 2. Lire l'état obtenu
 
-Quand l'option est désactivée, Latest indique **update check is off**. La réactiver autorise de nouvelles vérifications. Cela ne met pas l'installation à niveau.
+Quand l'option est désactivée, Dernière version indique **vérification des mises à jour désactivée**. La réactiver autorise de nouvelles vérifications. Cela ne met pas l'installation à niveau.
 
-![La désactivation apparaît dans Latest. Elle n'installe aucune mise à jour.](settings-guide-update-off.png)
+![La désactivation apparaît dans Dernière version. Elle n'installe aucune mise à jour.](settings-guide-update-off.png)
 
 **Résultat attendu :** le choix de vérification est enregistré.
 
@@ -60,13 +60,13 @@ Décidez d'abord quelles fonctions l'installation doit proposer. Lisez la descri
 
 ### 1. Modifier l'interrupteur de fonction
 
-Dans **Feature Flags**, activez ou désactivez l'option voulue. L'exemple active **Dashboard raw SQL**.
+Dans **Indicateurs de fonctionnalités**, activez ou désactivez l'option voulue. L'exemple active **SQL brut pour les tableaux de bord**.
 
 ![Activer ou désactiver la fonction facultative. L'exemple active Dashboard raw SQL.](settings-guide-flag.png)
 
 ### 2. Vérifier le message d'enregistrement
 
-Le changement s'enregistre immédiatement. Vérifiez le message **Saved**. Ces fonctions n'ont pas de bouton Save séparé.
+Le changement s'enregistre immédiatement. Vérifiez le message **Enregistré**. Ces fonctions n'ont pas de bouton Save séparé.
 
 ![Les interrupteurs de fonction enregistrent immédiatement.](settings-guide-flag-saved.png)
 
@@ -78,7 +78,7 @@ Utilisez cette tâche pour régler une limite sans redémarrer. Lisez sa descrip
 
 ### 1. Saisir la valeur
 
-Dans **Limits & tuning**, saisissez le nombre voulu. L'exemple définit **Dashboard SQL row cap** sur `5000`.
+Dans **Limites et réglages**, saisissez le nombre voulu. L'exemple définit **Plafond de lignes SQL des tableaux de bord** sur `5000`.
 
 ![Saisir la limite voulue. L'exemple fixe un plafond de 5000 lignes.](settings-guide-number-value.png)
 
@@ -102,13 +102,13 @@ Utilisez cette tâche pour changer les données acceptées. Une validation plus 
 
 ### 1. Ouvrir Data validation
 
-Descendez à **Danger Zone** et ouvrez **Data validation**.
+Descendez à **Zone dangereuse** et ouvrez **Validation des données**.
 
 ![Ouvrir Data validation dans Danger Zone.](settings-guide-validation-menu.png)
 
 ### 2. Choisir le niveau
 
-Choisissez Low, Medium ou High selon vos besoins. L'exemple passe de High à **Medium**.
+Choisissez Faible, Moyen ou Élevé selon vos besoins. L'exemple passe de Élevé à **Moyen**.
 
 ![Choisir le niveau requis. L'exemple passe à Medium.](settings-guide-validation-level.png)
 
@@ -126,7 +126,7 @@ Saisissez exactement le niveau en minuscules indiqué. L'exemple saisit `medium`
 
 ### 5. Appliquer le changement
 
-Sélectionnez **Apply**. Choisissez Cancel pour garder le niveau précédent.
+Sélectionnez **Appliquer**. Choisissez Cancel pour garder le niveau précédent.
 
 ![Choisir Apply pour enregistrer le nouveau niveau.](settings-guide-validation-apply.png)
 
@@ -140,7 +140,7 @@ Utilisez cette action seulement pour supprimer tous les tableaux de bord et rét
 
 ### 1. Ouvrir les points de l'action
 
-Dans Danger Zone, sélectionnez les points près de **Reset dashboards**.
+Dans Danger Zone, sélectionnez les points près de **Réinitialiser les tableaux de bord**.
 
 ![Ouvrir les points près de Reset dashboards.](settings-guide-reset-dashboards-actions.png)
 
@@ -178,7 +178,7 @@ Utilisez cette action seulement pour supprimer définitivement l'audit et l'hist
 
 ### 1. Ouvrir les points de l'action
 
-Dans Danger Zone, sélectionnez les points près de **Clear audit log**.
+Dans Danger Zone, sélectionnez les points près de **Vider le journal d'audit**.
 
 ![Ouvrir les points près de Clear audit log.](settings-guide-clear-audit-actions.png)
 
@@ -216,13 +216,13 @@ Utilisez cette action seulement pour vider toutes les données internes et les r
 
 ### 1. Ouvrir les points de l'action
 
-Dans Danger Zone, sélectionnez les points près de **Factory reset**.
+Dans Danger Zone, sélectionnez les points près de **Réinitialisation usine**.
 
 ![Ouvrir les points près de Factory reset.](settings-guide-factory-reset-actions.png)
 
 ### 2. Choisir Factory reset
 
-Sélectionnez **Factory reset**.
+Sélectionnez **Réinitialisation usine**.
 
 ![Choisir Factory reset.](settings-guide-factory-reset-menu.png)
 
@@ -240,7 +240,7 @@ Saisissez `factory reset` exactement comme indiqué.
 
 ### 5. Confirmer Factory reset
 
-Sélectionnez **Factory reset** pour exécuter l'opération. Attendez sa fin.
+Sélectionnez **Réinitialisation usine** pour exécuter l'opération. Attendez sa fin.
 
 ![Confirmer Factory reset seulement pour l'opération voulue.](settings-guide-factory-reset-confirm.png)
 
@@ -286,8 +286,8 @@ La vérification des mises à jour n'installe pas de version. Les interrupteurs 
 
 **Une confirmation reste désactivée.** Saisissez la phrase exacte affichée.
 
-**Latest ne confirme pas une mise à jour.** Lisez l'erreur de dernière vérification et corrigez la connexion sortante du serveur avant de vous fier au résultat.
+**Dernière version ne confirme pas une mise à jour.** Lisez l'erreur de dernière vérification et corrigez la connexion sortante du serveur avant de vous fier au résultat.
 
 ## Guides associés
 
-Consultez [Vérifications de configuration](/docs/setup-checks) pour la préparation et [Laboratoire](/docs/laboratory) pour le laboratoire émetteur. Consultez [Audit](/docs/audit) pour les actions administratives enregistrées. **Auto update check** se règle aussi en ligne de commande avec `openldr settings update-check on` ou `off`. La page CLI du site web le décrit.
+Consultez [Vérifications de configuration](/docs/setup-checks) pour la préparation et [Laboratoire](/docs/laboratory) pour le laboratoire émetteur. Consultez [Audit](/docs/audit) pour les actions administratives enregistrées. **Vérification automatique des mises à jour** se règle aussi en ligne de commande avec `openldr settings update-check on` ou `off`. La page CLI du site web le décrit.

@@ -309,7 +309,7 @@ Ce que vous voyez dépend des autorisations de votre rôle. Un administrateur le
 | Edit dashboards | Utiliser **Modifier**, ajouter et modifier des widgets et des filtres, déplacer et redimensionner. |
 | Delete dashboards | Utiliser **Supprimer** en mode modification. |
 
-Sans **View dashboards**, Studio affiche une page d'accès refusé et ne charge aucune donnée. La navigation, la documentation et la déconnexion restent accessibles.
+Sans **Voir les tableaux de bord**, Studio affiche une page d'accès refusé et ne charge aucune donnée. La navigation, la documentation et la déconnexion restent accessibles.
 
 Deux paramètres comptent aussi. Ils sont réservés aux administrateurs et décrits dans [Limites et paramètres](#limites-et-parametres) :
 
@@ -338,10 +338,10 @@ Chaque nouveau tableau de bord s'appelle **Nouveau tableau de bord**, puis **Nou
 ![L'éditeur de widget. 1 Titre. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Titre.** Affiché sur la carte du widget.
-2. **Data.** Ce qu'il faut compter : **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Établissements**.
+2. **Data.** Ce qu'il faut compter : **Test Orders**, **Résultats**, **Rapports**, **Prélèvements**, **Patients** ou **Établissements**.
 3. **Summarize.** La mesure. **Count** par défaut. **Ajouter une mesure** en ajoute une autre, comme **Distinct Patients** ou **Avg Value**. **Formule** divise une mesure par une autre, par exemple pour montrer un pourcentage.
 4. **Group by.** Répartit la mesure selon un champ. Un champ de date demande aussi un **Granularité** : jour, semaine, mois, trimestre ou année.
-5. **Builder** ou **SQL.** Passer à SQL montre la requête écrite par le Builder. Vous ne pouvez la modifier que si **SQL brut pour les tableaux de bord** est activé.
+5. **Générateur** ou **SQL.** Passer à SQL montre la requête écrite par le Builder. Vous ne pouvez la modifier que si **SQL brut pour les tableaux de bord** est activé.
 6. **Editor menu.** **Tableaux** liste les champs. **Graphiques** choisit l'image. **Filtres** règle les variables SQL. **Enregistrer** enregistre. **Supprimer** supprime un widget enregistré.
 
 La rangée de boutons sous **Résumer** ajoute d'autres parties : **Filtre**, **Grouper par**, **Ventilation**, **Trier**, **Joindre des données** et **Colonne personnalisée**, dans cet ordre. Chaque partie a un **×** pour la retirer.
@@ -396,7 +396,7 @@ Comptez les résultats marqués hauts.
 
 1. Ouvrez le menu à trois points et sélectionnez **Ajouter un widget**.
 2. Tapez le titre `High results`.
-3. Ouvrez **Données** et choisissez **Results**.
+3. Ouvrez **Données** et choisissez **Résultats**.
 4. Sélectionnez **Filtre**, puis **Ajouter une condition**.
 5. Réglez le champ sur **Interpretation**. Laissez l'opérateur sur **eq**, qui veut dire égal. Tapez `H` comme valeur.
 6. **Nombre** est déjà le type de graphique. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Enregistrer**.
@@ -541,13 +541,13 @@ Seuls le propriétaire du tableau de bord ou un administrateur voient **Partager
 
 ## Ce que voit un utilisateur avec une limite de données
 
-Un administrateur peut limiter une personne à certains établissements, districts ou régions dans **Users**. Pour cette personne, chaque widget ne compte que les demandes envoyées depuis ces lieux, ou analysées dans ces lieux. Les résultats et les rapports comptent par leur demande.
+Un administrateur peut limiter une personne à certains établissements, districts ou régions dans **Utilisateurs**. Pour cette personne, chaque widget ne compte que les demandes envoyées depuis ces lieux, ou analysées dans ces lieux. Les résultats et les rapports comptent par leur demande.
 
 - Un widget écrit en SQL affiche **Non disponible avec votre limite de données**. Le SQL ne peut pas être limité sans risque, donc il ne s'exécute pas.
 - Sur **Lab Overview (Sample)**, seuls **Order → Report Pipeline** et **Recent Orders** sont en SQL, donc seuls ces deux affichent la note.
 - Un filtre dont les choix viennent du SQL n'offre aucun choix. Tapez la valeur.
 - Les patients, les échantillons et les établissements ne sont pas proposés comme données, car leurs lignes ne nomment aucun établissement.
-- Une demande dont l'établissement n'est pas encore connu n'est pas comptée. Un nouveau code d'établissement compte une fois qu'il est mis en correspondance dans **Établissements** et que les établissements des rapports affichent **Current**.
+- Une demande dont l'établissement n'est pas encore connu n'est pas comptée. Un nouveau code d'établissement compte une fois qu'il est mis en correspondance dans **Établissements** et que les établissements des rapports affichent **À jour**.
 
 ## Supprimer un tableau de bord
 
@@ -597,7 +597,7 @@ PostgreSQL, MySQL, MariaDB et SQL Server arrêtent tous le travail de la base au
 
 - **Chaque chiffre vaut 0 et chaque graphique affiche No data.** L'entrepôt est vide. [Chargez les données d'exemple](#charger-les-donnees-d-exemple), ou chargez les vôtres. Tant que l'installation ne contient aucune donnée de laboratoire, vous pouvez aussi charger les données d'exemple depuis le menu à trois points de Paramètres → Vérifications d’installation.
 - **Aucun tableau de bord n'apparaît.** Il n'en existe encore aucun. La page vide propose **Nouveau tableau de bord** et **Importer**.
-- **Edit n'apparaît pas dans le menu.** Votre rôle n'a pas **Edit dashboards**.
+- **Edit n'apparaît pas dans le menu.** Votre rôle n'a pas **Modifier les tableaux de bord**.
 - **Le SQL n'est pas modifiable, ou l'enregistrement affiche `raw SQL widgets are disabled`.** Activez **SQL brut pour les tableaux de bord**. Voir [Activer les widgets SQL](#activer-les-widgets-sql).
 - **Un widget ignore la barre de filtres.** Il n'est pas relié à ce filtre. Pour un widget du Builder, choisissez un champ dans son bloc **Filtres du tableau de bord**. Un widget SQL ne suit un filtre que si son SQL utilise les jetons et si ses variables sont reliées dans **Filtres**.
 - **Breakdown ne change rien à mon camembert.** Un camembert ou un entonnoir additionne les valeurs de Breakdown. Utilisez un graphique en barres pour les voir côte à côte.

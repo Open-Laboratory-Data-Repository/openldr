@@ -2,7 +2,7 @@
 
 Use Marketplace para rever e instalar plugins, modelos de formulário, relatórios e pacotes de conteúdo. Os pacotes vêm de registos, listas de ficheiros fornecidas por um editor.
 
-**View marketplace** permite consultar pacotes disponíveis e instalados. **Manage marketplace** permite instalar, desativar, remover e gerir registos.
+**Ver o marketplace** permite consultar pacotes disponíveis e instalados. **Gerir o marketplace** permite instalar, desativar, remover e gerir registos.
 
 Comece pelo registo aprovado pela organização. Uma instalação nova inclui Default registry no GitHub. O servidor tem de chegar a esse registo para ler os pacotes.
 

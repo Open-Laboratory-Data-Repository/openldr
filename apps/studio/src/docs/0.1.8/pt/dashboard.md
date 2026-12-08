@@ -309,7 +309,7 @@ O que vê depende das permissões da sua função. Um administrador define-as em
 | Edit dashboards | Usar **Editar**, adicionar e alterar widgets e filtros, mover e redimensionar. |
 | Delete dashboards | Usar **Eliminar** no modo de edição. |
 
-Sem **View dashboards**, o Studio apresenta uma página de acesso negado e não carrega dados. A navegação, a documentação e a opção de terminar a sessão continuam a funcionar.
+Sem **Ver painéis**, o Studio apresenta uma página de acesso negado e não carrega dados. A navegação, a documentação e a opção de terminar a sessão continuam a funcionar.
 
 Duas definições também contam. São para administradores e estão descritas em [Limites e definições](#limites-e-definicoes):
 
@@ -338,10 +338,10 @@ Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim p
 ![O editor de widgets. 1 Título. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
 
 1. **Título.** Aparece no cartão do widget.
-2. **Data.** O que contar: **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Unidades**.
+2. **Data.** O que contar: **Test Orders**, **Resultados**, **Relatórios**, **Amostras**, **Patients** ou **Unidades**.
 3. **Summarize.** A medida. **Count** por predefinição. **Adicionar medida** junta outra, como **Distinct Patients** ou **Avg Value**. **Fórmula** divide uma medida por outra, por exemplo para mostrar uma percentagem.
 4. **Group by.** Divide a medida por um campo. Um campo de data pede também um **Granularidade**: dia, semana, mês, trimestre ou ano.
-5. **Builder** ou **SQL.** Passar para SQL mostra a consulta que o Builder escreveu. Só a pode editar com **SQL bruto no painel** ativada.
+5. **Construtor** ou **SQL.** Passar para SQL mostra a consulta que o Builder escreveu. Só a pode editar com **SQL bruto no painel** ativada.
 6. **Editor menu.** **Tabelas** lista os campos. **Gráficos** escolhe a imagem. **Filtros** define as variáveis SQL. **Guardar** guarda. **Eliminar** remove um widget guardado.
 
 A fila de botões por baixo de **Resumir** junta outras partes: **Filtro**, **Agrupar por**, **Desagregação**, **Ordenar**, **Juntar dados** e **Coluna personalizada**, por esta ordem. Cada parte tem um **×** para a retirar.
@@ -396,7 +396,7 @@ Conte os resultados marcados como altos.
 
 1. Abra o menu de três pontos e selecione **Adicionar widget**.
 2. Escreva o título `High results`.
-3. Abra **Dados** e escolha **Results**.
+3. Abra **Dados** e escolha **Resultados**.
 4. Selecione **Filtro** e depois **Adicionar condição**.
 5. Defina o campo como **Interpretation**. Deixe o operador em **eq**, que quer dizer igual. Escreva `H` como valor.
 6. **Número** já é o tipo de gráfico. Abra o **Menu do editor** e selecione **Guardar**.
@@ -541,13 +541,13 @@ Só o proprietário do painel ou um administrador vê **Partilhar**. Um painel c
 
 ## O que vê um utilizador com limite de dados
 
-Um administrador pode limitar uma pessoa a algumas unidades, distritos ou regiões em **Users**. Para essa pessoa, cada widget conta apenas pedidos enviados desses locais, ou analisados neles. Resultados e relatórios contam pelo seu pedido.
+Um administrador pode limitar uma pessoa a algumas unidades, distritos ou regiões em **Utilizadores**. Para essa pessoa, cada widget conta apenas pedidos enviados desses locais, ou analisados neles. Resultados e relatórios contam pelo seu pedido.
 
 - Um widget escrito em SQL mostra **Não disponível com o seu limite de dados**. O SQL não pode ser limitado com segurança, por isso não é executado.
 - Em **Lab Overview (Sample)**, só **Order → Report Pipeline** e **Recent Orders** são SQL, por isso só esses dois mostram a nota.
 - Um filtro cujas opções vêm do SQL não oferece opções. Escreva o valor.
 - Pacientes, amostras e unidades não são oferecidos como dados, porque as suas linhas não indicam nenhuma unidade.
-- Um pedido cuja unidade ainda não é conhecida não é contado. Um novo código de unidade conta depois de ser mapeado em **Unidades** e de as unidades dos relatórios mostrarem **Current**.
+- Um pedido cuja unidade ainda não é conhecida não é contado. Um novo código de unidade conta depois de ser mapeado em **Unidades** e de as unidades dos relatórios mostrarem **Atual**.
 
 ## Eliminar um painel
 
@@ -597,7 +597,7 @@ O PostgreSQL, o MySQL, o MariaDB e o SQL Server param todos o trabalho da base n
 
 - **Cada número é 0 e cada gráfico mostra No data.** O armazém está vazio. [Carregue os dados de exemplo](#carregar-os-dados-de-exemplo), ou carregue os seus. Enquanto a instalação não tiver dados de laboratório, também pode carregar os dados de exemplo a partir do menu de três pontos em Definições → Verificações de instalação.
 - **Não aparece nenhum painel.** Ainda não existe nenhum. A página vazia oferece **Novo painel** e **Importar**.
-- **Edit não aparece no menu.** A sua função não tem **Edit dashboards**.
+- **Edit não aparece no menu.** A sua função não tem **Editar painéis**.
 - **O SQL não se pode editar, ou guardar mostra `raw SQL widgets are disabled`.** Ative **SQL bruto no painel**. Veja [Ativar os widgets SQL](#ativar-os-widgets-sql).
 - **Um widget ignora a barra de filtros.** Não está ligado a esse filtro. Num widget do Builder, escolha um campo no bloco **Filtros do painel**. Um widget SQL só segue um filtro quando o seu SQL usa os tokens e as suas variáveis estão ligadas em **Filtros**.
 - **Breakdown não muda nada no meu gráfico circular.** Um gráfico circular ou um funil soma os valores de Breakdown. Use um gráfico de barras para os ver lado a lado.
