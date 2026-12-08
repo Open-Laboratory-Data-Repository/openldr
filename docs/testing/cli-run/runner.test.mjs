@@ -203,6 +203,7 @@ test('run-all refuses an unknown --from letter', () => {
 
 test('a retry after a crash with no row scored still gets the recovery note', () => {
   const { env, home } = setup();
+  execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
   mkdirSync(join(home, 'attempts'));
   writeFileSync(join(home, 'attempts', 'A'), '1\n');
   const { prompt } = printSection('A', env);
@@ -234,7 +235,9 @@ test('run-all stops on a filled Stopped at line', () => {
   chmodSync(fake, 0o755);
   const r = spawnSync('bash', [runAll], { env: { ...env, RUN_SECTION: fake }, encoding: 'utf8' });
   assert.equal(r.status, 4);
-  assert.match(r.stdout, /stopped: tester stopped: preflight: no v0.1.22/);
+  assert.match(r.stdout, /stopped: the tester wrote "Stopped at" in /);
+  assert.doesNotMatch(r.stdout, /no v0\.1\.22/);
+  assert.doesNotMatch(readFileSync(join(home, 'runner.txt'), 'utf8'), /no v0\.1\.22/);
   assert.ok(!existsSync(calls));
 });
 
@@ -243,4 +246,27 @@ test('run-all refuses --from past an earlier unscored row', () => {
   const r = spawnSync('bash', [runAll, '--from', 'C'], { env, encoding: 'utf8' });
   assert.notEqual(r.status, 0);
   assert.match(r.stdout, /stopped: section A has unscored rows before C/);
+});
+
+test('a lost results file after an earlier attempt stops both entry points', () => {
+  const { env, home } = setup();
+  mkdirSync(join(home, 'attempts'));
+  writeFileSync(join(home, 'attempts', 'A'), '1\n');
+  const one = spawnSync('bash', [runSection, 'A', '--print'], { env, encoding: 'utf8' });
+  assert.notEqual(one.status, 0);
+  assert.match(one.stderr, /results\.md is missing but an earlier run was started/);
+  const all = spawnSync('bash', [runAll], { env, encoding: 'utf8' });
+  assert.notEqual(all.status, 0);
+  assert.match(all.stdout, /results\.md is missing but an earlier run was started/);
+  assert.ok(!existsSync(join(home, 'results.md')));
+});
+
+test('a bad score is reported by row and kind, not by its text', () => {
+  const { env, home } = setup();
+  execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
+  const f = join(home, 'results.md');
+  writeFileSync(f, readFileSync(f, 'utf8').replace(/^\| A1 \|.*$/m, '| A1 | | s3cretValue99 | MCP | |'));
+  const r = spawnSync('bash', [runAll], { env, encoding: 'utf8' });
+  assert.match(r.stdout, /A1: unknown score/);
+  assert.doesNotMatch(r.stdout + readFileSync(join(home, 'runner.txt'), 'utf8'), /s3cretValue99/);
 });

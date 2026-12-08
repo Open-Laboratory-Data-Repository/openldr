@@ -14,6 +14,10 @@ export CU_TEST="${CU_TEST:-$HOME/cu-test}"
 export CLI_RUN_CHECKOUT="${CLI_RUN_CHECKOUT:-$(cd "$here/../../.." && pwd)}"
 claude_bin="${CLAUDE_BIN:-claude}"
 
+if [ ! -f "$CLI_RUN_HOME/results.md" ] && [ -n "$(ls -A "$CLI_RUN_HOME/attempts" 2>/dev/null)" ]; then
+  echo "stopped: $CLI_RUN_HOME/results.md is missing but an earlier run was started ($CLI_RUN_HOME/attempts). Restore results.md, or move attempts/ aside for a new run." >&2
+  exit 5
+fi
 mkdir -p "$CLI_RUN_HOME/evidence" "$CLI_RUN_HOME/browser" "$CLI_RUN_HOME/browser-2"
 checklist="$CLI_RUN_CHECKOUT/docs/testing/computer-use-checklist.md"
 [ -f "$CLI_RUN_HOME/results.md" ] || node "$here/results.mjs" init "$checklist" "$CLI_RUN_HOME/results.md"

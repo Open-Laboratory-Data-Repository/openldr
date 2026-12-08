@@ -144,7 +144,8 @@ export function problems(md, ids) {
     if (found.length > 1) { out.push(`${id}: ${found.length} lines`); continue; }
     const c = found[0];
     if (c.length !== 5) { out.push(`${id}: ${c.length} cells, expected 5`); continue; }
-    if (kind(c[2]) === 'unknown') out.push(`${id}: unknown score "${c[2]}"`);
+    // The text itself stays in results.md: it may hold anything, so it is not copied into logs.
+    if (kind(c[2]) === 'unknown') out.push(`${id}: unknown score`);
   }
   const known = new Set(ids);
   for (const id of Object.keys(lines)) if (!known.has(id)) out.push(`${id}: not a checklist row`);

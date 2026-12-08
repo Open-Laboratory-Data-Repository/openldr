@@ -140,7 +140,7 @@ test('problems reports unknown scores, broken rows, duplicates and gone rows', (
   const md = head + row('A1', 'OOPS') + '| A2 | | PASS | MCP | x | extra |\n' + row('A3', 'FAIL: x') + row('A3', 'PASS')
     + row('A5', 'PASS', 'MCP', 'used a \\| b');
   const p = problems(md, ['A1', 'A2', 'A3', 'A4', 'A5']);
-  assert.deepEqual(p, ['A1: unknown score "OOPS"', 'A2: 6 cells, expected 5', 'A3: 2 lines', 'A4: no line']);
+  assert.deepEqual(p, ['A1: unknown score', 'A2: 6 cells, expected 5', 'A3: 2 lines', 'A4: no line']);
 });
 
 test('a note with an escaped pipe still reads as one row', () => {

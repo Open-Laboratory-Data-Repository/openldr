@@ -26,6 +26,9 @@ show_totals() { node "$here/results.mjs" totals "$results" "$checklist" "$CLI_RU
 stop() { local code="$1"; shift; say "stopped: $*"; show_totals; exit "$code"; }
 
 [ -f "$checklist" ] || fail "no checklist at $checklist"
+if [ ! -f "$results" ] && [ -n "$(ls -A "$CLI_RUN_HOME/attempts" 2>/dev/null)" ]; then
+  fail "$results is missing but an earlier run was started ($CLI_RUN_HOME/attempts). Restore results.md, or move attempts/ aside for a new run."
+fi
 if [ ! -f "$results" ]; then
   node "$here/results.mjs" init "$checklist" "$results" || fail "could not make $results"
 fi
@@ -37,7 +40,8 @@ check() {
   r="$(node "$here/results.mjs" rootstop "$results" "$checklist")" || fail "results.mjs rootstop failed"
   if [ -n "$r" ]; then stop 3 "root row $r"; fi
   s="$(node "$here/results.mjs" stopped "$results")" || fail "results.mjs stopped failed"
-  if [ -n "$s" ]; then stop 4 "tester stopped: $s"; fi
+  # The reason itself stays in results.md; it is not copied into runner.txt.
+  if [ -n "$s" ]; then stop 4 "the tester wrote \"Stopped at\" in $results; read the reason there"; fi
 }
 
 letters="$(node "$here/results.mjs" sections "$checklist" | cut -d' ' -f1)" || fail "results.mjs sections failed"
