@@ -320,7 +320,7 @@ Duas definições também contam. São para administradores e estão descritas e
 
 Selecione **Atualizar**, o ícone com setas, para voltar a executar todos os widgets agora.
 
-Um widget também se pode atualizar sozinho. Os widgets de exemplo atualizam-se a cada 5 minutos. Para o definir, abra o widget no editor e escreva um número de segundos em **Atualizar a cada (segundos)**, acima das opções do gráfico. O campo aparece antes de a consulta correr. Num telemóvel, está no separador **Style**.
+Um widget também se pode atualizar sozinho. Os widgets de exemplo atualizam-se a cada 5 minutos. Para o definir, abra o widget no editor e escreva um número de segundos em **Atualizar a cada (segundos)**, acima das opções do gráfico. O campo aparece antes de a consulta correr. Num telemóvel, está no separador **Estilo**.
 
 Como a atualização funciona:
 
@@ -346,7 +346,7 @@ Cada painel novo chama-se **Novo painel**, depois **Novo painel (2)**, e assim p
 
 A fila de botões por baixo de **Resumir** junta outras partes: **Filtro**, **Agrupar por**, **Desagregação**, **Ordenar**, **Juntar dados** e **Coluna personalizada**, por esta ordem. Cada parte tem um **×** para a retirar.
 
-Em baixo à esquerda vê as linhas brutas. Em baixo à direita fica o estilo: que coluna é a categoria, qual é o valor, e a cor. Num telemóvel, estas zonas passam a quatro separadores: **Build**, **Preview**, **Dados** e **Style**.
+Em baixo à esquerda vê as linhas brutas. Em baixo à direita fica o estilo: que coluna é a categoria, qual é o valor, e a cor. Num telemóvel, estas zonas passam a quatro separadores: **Construir**, **Antevisão**, **Dados** e **Estilo**.
 
 Para alterar um widget guardado, entre no modo de edição, abra o menu de três pontos do widget e selecione **Editar**.
 

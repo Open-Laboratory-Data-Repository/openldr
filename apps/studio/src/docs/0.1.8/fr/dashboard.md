@@ -346,7 +346,7 @@ Chaque nouveau tableau de bord s'appelle **Nouveau tableau de bord**, puis **Nou
 
 La rangée de boutons sous **Résumer** ajoute d'autres parties : **Filtre**, **Grouper par**, **Ventilation**, **Trier**, **Joindre des données** et **Colonne personnalisée**, dans cet ordre. Chaque partie a un **×** pour la retirer.
 
-En bas à gauche, on voit les lignes brutes. En bas à droite se trouve le style : quelle colonne sert de catégorie, laquelle sert de valeur, et la couleur. Sur un téléphone, ces zones deviennent quatre onglets : **Build**, **Preview**, **Données** et **Style**.
+En bas à gauche, on voit les lignes brutes. En bas à droite se trouve le style : quelle colonne sert de catégorie, laquelle sert de valeur, et la couleur. Sur un téléphone, ces zones deviennent quatre onglets : **Construire**, **Aperçu**, **Données** et **Style**.
 
 Pour modifier un widget enregistré, passez en mode modification, ouvrez le menu à trois points du widget et sélectionnez **Modifier**.
 
