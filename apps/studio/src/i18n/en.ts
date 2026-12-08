@@ -330,7 +330,7 @@ export const en = {
       saveError: 'User saved, but the data limit failed: {{error}}',
     },
     roleNames: {
-      lab_admin: 'Lab Admin',
+      lab_admin: 'Administrator',
       lab_manager: 'Lab Manager',
       lab_technician: 'Lab Technician',
       data_analyst: 'Data Analyst',

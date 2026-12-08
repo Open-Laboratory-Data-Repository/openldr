@@ -19,6 +19,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { listRoles, deleteRole, type RoleRecord } from '@/api';
 import { RoleSheet } from '@/roles/RoleSheet';
 import { SettingsHeader } from './settings/SettingsHeader';
+import { roleLabel } from '@/roles/roleLabel';
 
 /**
  * Settings → Roles: lists capability-based roles and hosts the create/edit sheet.
@@ -51,7 +52,7 @@ export function Roles() {
     const next = [...prev]; next[i] = r; return next;
   });
 
-  const onSaved = (r: RoleRecord) => { upsert(r); toast.success(t('roles.savedToast', { name: r.name })); };
+  const onSaved = (r: RoleRecord) => { upsert(r); toast.success(t('roles.savedToast', { name: roleLabel(r, t) })); };
 
   const doDelete = useCallback(async () => {
     if (!pendingDelete) return;
@@ -60,7 +61,7 @@ export function Roles() {
     try {
       await deleteRole(r.id);
       setRows((prev) => prev.filter((x) => x.id !== r.id));
-      toast.success(t('roles.deletedToast', { name: r.name }));
+      toast.success(t('roles.deletedToast', { name: roleLabel(r, t) }));
     } catch (e) {
       toast.error(t('roles.errorToast', { error: e instanceof Error ? e.message : String(e) }));
     }
@@ -72,7 +73,7 @@ export function Roles() {
       accessor: (r) => (
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <TruncatedText text={r.name} className="max-w-[16rem]" />
+            <TruncatedText text={roleLabel(r, t)} className="max-w-[16rem]" />
             {r.isSystem && <Badge variant="outline" className="shrink-0 text-[10px] text-muted-foreground">{t('roles.systemBadge')}</Badge>}
             {r.locked && <Badge variant="secondary" className="shrink-0 text-[10px]">{t('roles.lockedBadge')}</Badge>}
           </div>
@@ -97,10 +98,10 @@ export function Roles() {
   // memberCount's accessor renders a translated string; the filter/sort must compare the raw
   // number, which is what this getter supplies instead of the rendered node.
   const valueGetters = useMemo(() => ({
-    name: (r: RoleRecord) => r.name,
+    name: (r: RoleRecord) => roleLabel(r, t),
     description: (r: RoleRecord) => r.description ?? '',
     memberCount: (r: RoleRecord) => r.memberCount,
-  }), []);
+  }), [t]);
 
   const table = useTableState({ columns, defaultPageSize: 25 });
 
@@ -185,7 +186,7 @@ export function Roles() {
                         <div className="flex items-center justify-end">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" data-testid={`role-actions-${r.id}`} aria-label={t('roles.actionsFor', { name: r.name })}>
+                              <Button variant="ghost" size="icon" data-testid={`role-actions-${r.id}`} aria-label={t('roles.actionsFor', { name: roleLabel(r, t) })}>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -232,7 +233,7 @@ export function Roles() {
       <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(o) => { if (!o) setPendingDelete(null); }}
-        title={t('roles.deleteTitle', { name: pendingDelete?.name ?? '' })}
+        title={t('roles.deleteTitle', { name: pendingDelete ? roleLabel(pendingDelete, t) : '' })}
         description={t('roles.deleteDescription')}
         confirmLabel={t('roles.delete')}
         destructive

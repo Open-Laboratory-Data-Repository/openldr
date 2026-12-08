@@ -24,6 +24,7 @@ import { PASSWORD_RULE_KEYS } from './ResetPasswordDialog';
 import { FormRuntime } from '@/forms-runtime/FormRuntime';
 import type { FormSchema, RuntimeAnswers } from '@/forms-runtime/types';
 import { FormSchema as FormSchemaZ } from '@openldr/forms/pure';
+import { roleLabel } from '@/roles/roleLabel';
 
 // CORE apiProperty keys that map to Keycloak identity fields. OpenLDR role assignment is
 // handled separately (below) via the roles.* capability API, not written to Keycloak here.
@@ -435,7 +436,7 @@ export function UserDialog({ open, onOpenChange, user, onSaved, identityAdmin = 
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                    <SelectItem key={r.id} value={r.id}>{roleLabel(r, t)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
