@@ -319,6 +319,37 @@ openldr workflows set-secret wf-ingest secret.txt --force
 
 After import, copy, delete and reset, webhooks and schedules follow at once. Restart the server for listeners, ingest and event triggers to follow. `--json` prints the result as JSON.
 
+## Manage the report library
+
+These do what the Reports page and Report Designer do, through the same code. Each change is audited as it is in Studio.
+
+```text
+Usage: openldr report-def add [options]
+Usage: openldr report-def set-status [options] <id> <status>
+Usage: openldr report-def categories list [options]
+Usage: openldr report-def categories add [options] <categoryId> <label>
+Usage: openldr report-def categories remove [options] <categoryId>
+Usage: openldr report-design copy [options] <id>
+```
+
+```
+openldr report-design copy DESIGN_ID --name "Monthly TB summary"
+openldr report-def categories list
+openldr report-def categories add tb "TB programme"
+openldr report-def add --name "Monthly TB summary" --design DESIGN_ID --query QUERY_ID --category tb
+openldr report-def set-status REPORT_ID draft
+openldr report-def categories remove tb --force
+```
+
+- `report-def add` adds a report to the library, as **New report** does. `--design`, `--query` and `--category` must name a design, a saved query and a category on this install, or nothing is saved. The report is published at once, as in Studio. Add `--draft` to keep it a draft. `--description` sets the text shown on the Reports page. Needs `reports.edit_templates`.
+- `report-def set-status <id> draft|published` unpublishes or publishes a library report. Only its status changes, so an edit someone saves at the same time is kept. Needs `reports.edit_templates`.
+- `report-def categories list` lists the categories the Reports page groups reports by. Needs `reports.view`.
+- `report-def categories add <id> <label>` adds a category at the end of the list. An id already in use is refused. Needs `reports.edit_templates`.
+- `report-def categories remove <id>` removes a category. Without `--force` it changes nothing. It is refused while a report uses the category, and the message names those reports. Change their category in Studio, or delete them, first. Needs `reports.edit_templates`.
+- `report-design copy <id>` copies a design under a new id, as **Duplicate** does. The copy is a draft named "Copy of" the original, or the name given with `--name`. It goes through the same checks as a design saved in Studio. Needs `reports.edit_templates`.
+
+`--json` prints the result as JSON.
+
 ## Report schedules
 
 `openldr report schedules` does what the Schedules sheet on the Reports page does. `add` and `change` check the hour and timezone the same way Studio does. `add`, `change`, `remove` and `run` each write an audit entry; `list` only reads. Run locally, the CLI records the actor as `cli`. Signed in, it records your account.

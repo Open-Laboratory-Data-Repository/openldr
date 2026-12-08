@@ -74,8 +74,9 @@ Most commands return `0` on success and `1` on validation/runtime failure. Comma
 | `openldr provenance audit` | Inspect provenance/audit information. |
 | `openldr plugin ...` | Install, list, test, run, and remove WASM plugins. |
 | `openldr report ...` | List/run reports and export GLASS RIS. |
-| `openldr report-def list/delete` | Manage data-driven report definitions. |
-| `openldr report-design list/delete` | Manage Report Designer page designs. |
+| `openldr report-def list/add/set-status/delete` | Manage the report library: add a report, publish or unpublish it, delete it. |
+| `openldr report-def categories list/add/remove` | Manage the categories the Reports page groups reports by. |
+| `openldr report-design list/copy/publish/versions/delete` | Manage Report Designer page designs. `copy` makes a draft copy, as Duplicate does. |
 | `openldr audit list` | Query append-only audit events. |
 | `openldr auth rebind-issuer --force` | Bind the database to a new `OIDC_ISSUER_URL` after the same provider moved address. Refuses without `--force`. Not for switching providers. |
 | `openldr users list` / `openldr user ...` | Manage local users and roles. |

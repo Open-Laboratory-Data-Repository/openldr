@@ -451,6 +451,18 @@ Use `./openldr` in your installed Linux or macOS folder, `.\openldr.ps1` on Wind
 
 Replace REPORT_ID with the entry listed by the first command. Replace dates and output paths with the values you intend. The reviewed CLI JSON run returned one row with requests equal to zero.
 
+## Manage the library from the CLI
+
+```shell
+./openldr report-def categories list
+./openldr report-def add --name "Monthly TB summary" --design DESIGN_ID --query QUERY_ID --category CATEGORY_ID
+./openldr report-def set-status REPORT_ID draft
+./openldr report-def categories add CATEGORY_ID "Category label"
+./openldr report-def categories remove CATEGORY_ID --force
+```
+
+`report-def add` does what **New report** does. The design, query and category must already exist on this install. The report is published at once. Add `--draft` to keep it a draft. `set-status` publishes or unpublishes a report, and changes nothing else. A category that a report still uses cannot be removed. Each change is audited as it is in Studio.
+
 ## Optional review output
 
 Normal use needs your reports and received data. No documentation bundle is required. To build the same small practice report, use the optional reporting query in [Report Designer](/docs/report-designer#optional-practice-reference).

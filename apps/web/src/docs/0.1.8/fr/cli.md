@@ -301,6 +301,37 @@ openldr workflows set-secret wf-ingest secret.txt --force
 
 Après import, copie, suppression et réinitialisation, les webhooks et les planifications suivent tout de suite. Redémarrez le serveur pour que les écouteurs, l'ingestion et les déclencheurs d'événements suivent. `--json` affiche le résultat en JSON.
 
+## Gérer la bibliothèque de rapports
+
+Ces commandes font ce que font la page Rapports et le Report Designer, par le même code. Chaque changement est audité comme dans le Studio.
+
+```text
+Usage: openldr report-def add [options]
+Usage: openldr report-def set-status [options] <id> <status>
+Usage: openldr report-def categories list [options]
+Usage: openldr report-def categories add [options] <categoryId> <label>
+Usage: openldr report-def categories remove [options] <categoryId>
+Usage: openldr report-design copy [options] <id>
+```
+
+```
+openldr report-design copy DESIGN_ID --name "Monthly TB summary"
+openldr report-def categories list
+openldr report-def categories add tb "TB programme"
+openldr report-def add --name "Monthly TB summary" --design DESIGN_ID --query QUERY_ID --category tb
+openldr report-def set-status REPORT_ID draft
+openldr report-def categories remove tb --force
+```
+
+- `report-def add` ajoute un rapport à la bibliothèque, comme **New report**. `--design`, `--query` et `--category` doivent nommer une conception, une requête enregistrée et une catégorie de cette installation, sinon rien n'est enregistré. Le rapport est publié tout de suite, comme dans le Studio. Ajoutez `--draft` pour le garder en brouillon. `--description` fixe le texte affiché sur la page Rapports. Demande `reports.edit_templates`.
+- `report-def set-status <id> draft|published` dépublie ou publie un rapport de la bibliothèque. Seul son statut change, donc une modification enregistrée au même moment par quelqu'un d'autre est gardée. Demande `reports.edit_templates`.
+- `report-def categories list` liste les catégories qui regroupent les rapports sur la page Rapports. Demande `reports.view`.
+- `report-def categories add <id> <libellé>` ajoute une catégorie en fin de liste. Un id déjà pris est refusé. Demande `reports.edit_templates`.
+- `report-def categories remove <id>` retire une catégorie. Sans `--force`, rien ne change. C'est refusé tant qu'un rapport utilise la catégorie, et le message nomme ces rapports. Changez d'abord leur catégorie dans le Studio, ou supprimez-les. Demande `reports.edit_templates`.
+- `report-design copy <id>` copie une conception sous un nouvel id, comme **Duplicate**. La copie est un brouillon nommé « Copy of » suivi du nom d'origine, ou le nom donné avec `--name`. Elle passe les mêmes contrôles qu'une conception enregistrée dans le Studio. Demande `reports.edit_templates`.
+
+`--json` affiche le résultat en JSON.
+
 ## Planifications de rapports
 
 `openldr report schedules` fait ce que fait le volet Planifications de la page Rapports. `add` et `change` vérifient l'heure et le fuseau comme Studio. `add`, `change`, `remove` et `run` écrivent chacune une entrée d'audit ; `list` ne fait que lire. En local, la CLI enregistre l'acteur `cli`. Connectée, elle enregistre votre compte.

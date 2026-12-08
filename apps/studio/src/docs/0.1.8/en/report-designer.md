@@ -360,6 +360,8 @@ A Letterhead uses laboratory identity configured in Settings. It can give severa
 
 More actions includes Duplicate and Delete. Duplicate starts a separate design for a variation. Delete permanently removes a design after confirmation; check linked reports first.
 
+From the CLI, `./openldr report-design copy DESIGN_ID --name "New name"` makes the same draft copy as Duplicate.
+
 Versions Restore changes the working copy and can be undone. Preview the restored design before publishing deliberately. Publishing another revision does not require another library report for the same design.
 
 Create report from this design adds a separate library entry. It does not replace Publish revision. A published design absent from Reports still needs the library-creation step.
