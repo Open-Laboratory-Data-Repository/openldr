@@ -1,6 +1,7 @@
 import type { NodeFormProps } from './index';
 import type { TriggerNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Ingest trigger form. Fires the workflow when a lab-data batch finishes
@@ -10,28 +11,29 @@ import { FormField, TextInput } from './shared';
  *   data.triggerType = 'ingest', data.config.sourceFilter (optional).
  */
 export function IngestForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as TriggerNodeData;
   const config = data.config ?? {};
   const sourceFilter = (config.sourceFilter as string | undefined) ?? '';
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
         />
       </FormField>
 
-      <FormField label="Event" hint="Fires whenever a lab-data batch finishes ingesting.">
+      <FormField label={t('workflows.nodeForms.common.event')} hint={t('workflows.nodeForms.ingest.eventHint')}>
         <div className="mt-1.5 break-all rounded-md border border-border bg-secondary/40 px-3 py-2 font-mono text-[11px] text-muted-foreground">
           ingest.batch.done
         </div>
       </FormField>
 
       <FormField
-        label="Source Filter"
-        hint="Optional. Only run for batches from this source (e.g. whonet). Leave empty to run for all sources."
+        label={t('workflows.nodeForms.ingest.sourceFilter')}
+        hint={t('workflows.nodeForms.ingest.sourceFilterHint')}
       >
         <TextInput
           value={sourceFilter}

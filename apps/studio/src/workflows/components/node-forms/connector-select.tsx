@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Select } from './shared';
 import { fetchNodeOptions, type WorkflowNodeOption } from '@/api';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Connector picker for hand-written node forms. Reuses the same server-backed
@@ -18,6 +19,7 @@ export function ConnectorSelect({
   value: string;
   onChange: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<WorkflowNodeOption[]>([]);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function ConnectorSelect({
 
   return (
     <Select value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Select a connector…</option>
+      <option value="">{t('workflows.nodeForms.common.selectConnector')}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}

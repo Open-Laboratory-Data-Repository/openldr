@@ -2,6 +2,7 @@ import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
 import { FormField, TextInput, TextArea, Select } from './shared';
 import { ConnectorSelect } from './connector-select';
+import { useTranslation } from 'react-i18next';
 
 /** action → the connector type its picker filters to. */
 const CONNECTOR_TYPE: Record<string, string> = {
@@ -17,6 +18,7 @@ const CONNECTOR_TYPE: Record<string, string> = {
  * `attachBinaryField`.
  */
 export function EmailForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const patch = (p: Record<string, unknown>) => update({ config: { ...config, ...p } });
@@ -25,31 +27,31 @@ export function EmailForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
-      <FormField label="Connector" hint="Select the email connector that sends the message.">
+      <FormField label={t('workflows.nodeForms.common.connector')} hint={t('workflows.nodeForms.email.connectorHint')}>
         <ConnectorSelect type={connType} value={String(config.connectorId ?? '')} onChange={(id) => patch({ connectorId: id })} />
       </FormField>
-      <FormField label="To" hint="Recipient address(es), comma-separated. Supports {{ $json.x }}.">
+      <FormField label={t('workflows.nodeForms.email.to')} hint={t('workflows.nodeForms.email.toHint', { template: '{{ $json.x }}' })}>
         <TextInput value={String(config.to ?? '')} onChange={(e) => patch({ to: e.target.value })} placeholder="you@gmail.com" />
       </FormField>
-      <FormField label="Cc" hint="Optional, comma-separated.">
+      <FormField label={t('workflows.nodeForms.email.cc')} hint={t('workflows.nodeForms.email.ccHint')}>
         <TextInput value={String(config.cc ?? '')} onChange={(e) => patch({ cc: e.target.value })} />
       </FormField>
-      <FormField label="Subject">
+      <FormField label={t('workflows.nodeForms.email.subject')}>
         <TextInput value={String(config.subject ?? '')} onChange={(e) => patch({ subject: e.target.value })} />
       </FormField>
-      <FormField label="Body">
+      <FormField label={t('workflows.nodeForms.common.body')}>
         <TextArea rows={5} value={String(config.body ?? '')} onChange={(e) => patch({ body: e.target.value })} />
       </FormField>
-      <FormField label="Body format">
+      <FormField label={t('workflows.nodeForms.email.bodyFormat')}>
         <Select value={config.html ? 'html' : 'text'} onChange={(e) => patch({ html: e.target.value === 'html' })}>
-          <option value="text">Plain text</option>
+          <option value="text">{t('workflows.nodeForms.email.plainText')}</option>
           <option value="html">HTML</option>
         </Select>
       </FormField>
-      <FormField label="Attachment field" hint="Binary field on the incoming item to attach (e.g. the Excel Template output). Blank = no attachment.">
+      <FormField label={t('workflows.nodeForms.email.attachmentField')} hint={t('workflows.nodeForms.email.attachmentFieldHint')}>
         <TextInput value={attach} onChange={(e) => patch({ attachBinaryField: e.target.value })} />
       </FormField>
     </div>

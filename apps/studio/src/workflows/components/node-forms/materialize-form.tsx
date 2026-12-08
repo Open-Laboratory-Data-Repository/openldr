@@ -1,17 +1,19 @@
 import type { NodeFormProps } from './index';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 export function MaterializeForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as { label?: string; config?: { datasetName?: string } };
   const config = data.config ?? {};
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
       <FormField
-        label="Dataset name"
-        hint="Must be downstream of a SQL or Code node. Results are upserted by name (latest run wins)."
+        label={t('workflows.nodeForms.common.datasetName')}
+        hint={t('workflows.nodeForms.materialize.datasetHint')}
       >
         <TextInput
           value={config.datasetName ?? ''}

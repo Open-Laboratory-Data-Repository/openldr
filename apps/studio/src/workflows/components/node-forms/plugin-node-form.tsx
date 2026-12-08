@@ -4,8 +4,10 @@ import { FormField, TextInput, Select } from './shared';
 import { CodeEditor } from './code-editor';
 import { Switch } from '@/components/ui/switch';
 import { fetchWorkflowNodes, fetchNodeOptions, fetchNodeDetail, type WorkflowNodeConfigField, type WorkflowNodeOption } from '@/api';
+import { useTranslation } from 'react-i18next';
 
 export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as {
     label?: string;
     pluginId?: string;
@@ -34,14 +36,14 @@ export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
         if (!match) {
           // Plugin nodes whose plugin was uninstalled show a warning; host nodes
           // with no declarative config simply render label-only.
-          if (isPlugin) setError('This plugin node is no longer installed.');
+          if (isPlugin) setError(t('workflows.nodeForms.plugin.notInstalled'));
           setFields([]);
           return;
         }
         setFields(match.config);
       })
       .catch(() => {
-        if (isPlugin) setError('Could not load node configuration.');
+        if (isPlugin) setError(t('workflows.nodeForms.plugin.loadFailed'));
         setFields([]);
       });
   }, [data.pluginId, data.nodeId, isPlugin, hostId]);
@@ -51,7 +53,7 @@ export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value } as never)} />
       </FormField>
       {error && (
@@ -60,7 +62,7 @@ export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
         </p>
       )}
       {fields === null && (
-        <p className="text-xs text-muted-foreground">Loading configuration…</p>
+        <p className="text-xs text-muted-foreground">{t('workflows.nodeForms.plugin.loading')}</p>
       )}
       {fields?.map((f) => (
         <PluginField
@@ -94,6 +96,7 @@ function PluginField({
   /** Set the field value AND merge extra resolved keys into config in a single update. */
   onChangeMerge: (v: unknown, merge: Record<string, unknown>) => void;
 }) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<WorkflowNodeOption[]>(field.options ?? []);
 
   useEffect(() => {
@@ -126,7 +129,7 @@ function PluginField({
             }
           }}
         >
-          <option value="">Select…</option>
+          <option value="">{t('workflows.nodeForms.common.select')}</option>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -194,8 +197,8 @@ function PluginField({
 
   if (field.type === 'file') {
     return (
-      <FormField label={field.label} hint="File inputs arrive in a later release.">
-        <TextInput disabled value="" placeholder="(not yet supported)" />
+      <FormField label={field.label} hint={t('workflows.nodeForms.plugin.fileLater')}>
+        <TextInput disabled value="" placeholder={t('workflows.nodeForms.plugin.notSupported')} />
       </FormField>
     );
   }

@@ -16,6 +16,7 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select';
+import { useTranslation } from 'react-i18next';
 
 export const inputClass =
   'mt-1.5 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground transition-colors hover:border-muted-foreground/50 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20';
@@ -92,12 +93,13 @@ export function Select({
   disabled,
   'aria-label': ariaLabel,
 }: SelectHTMLAttributes<HTMLSelectElement>) {
+  const { t } = useTranslation();
   const opts = collectOptions(children);
   const placeholderOpt = opts.find((o) => o.value === '');
   const items = opts.filter((o) => o.value !== '');
   const current = value == null ? '' : String(value);
   const placeholder =
-    typeof placeholderOpt?.label === 'string' ? placeholderOpt.label : 'Select…';
+    typeof placeholderOpt?.label === 'string' ? placeholderOpt.label : t('workflows.nodeForms.common.select');
   return (
     <ShSelect
       value={current === '' ? undefined : current}
@@ -123,8 +125,9 @@ export function Select({
  * accepts `{{ $json.foo }}` substitution.
  */
 export function ExpressionInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const { t } = useTranslation();
   return (
-    <FormField label={typeof props['aria-label'] === 'string' ? props['aria-label'] : 'Value'} hint="Templates: {{ $json.foo }} or {{ $node('id').0.json.bar }}">
+    <FormField label={typeof props['aria-label'] === 'string' ? props['aria-label'] : t('workflows.nodeForms.common.value')} hint={t('workflows.nodeForms.common.templatesHint', { a: '{{ $json.foo }}', b: "{{ $node('id').0.json.bar }}" })}>
       <TextInput {...props} placeholder={props.placeholder ?? '{{ $json.body }}'} />
     </FormField>
   );

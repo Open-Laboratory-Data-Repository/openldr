@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { NodeFormProps } from './index';
 import type { ConditionNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 interface SwitchRule {
   name: string;
@@ -13,6 +14,7 @@ interface SwitchRule {
  * matching rule determines which output branch the data flows through.
  */
 export function SwitchForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ConditionNodeData;
   const rules = (data.rules ?? []) as SwitchRule[];
   const fallbackOutput = (data.fallbackOutput as string) ?? 'fallback';
@@ -32,7 +34,7 @@ export function SwitchForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
@@ -42,7 +44,7 @@ export function SwitchForm({ node, update }: NodeFormProps) {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Rules
+            {t('workflows.nodeForms.switch.rules')}
           </span>
           <button
             type="button"
@@ -50,7 +52,7 @@ export function SwitchForm({ node, update }: NodeFormProps) {
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-violet-400 transition-colors hover:bg-violet-500/10"
           >
             <Plus className="h-3 w-3" />
-            Add
+            {t('workflows.nodeForms.common.add')}
           </button>
         </div>
 
@@ -60,7 +62,7 @@ export function SwitchForm({ node, update }: NodeFormProps) {
               <TextInput
                 value={rule.name}
                 onChange={(e) => updateRule(i, { name: e.target.value })}
-                placeholder="branch name"
+                placeholder={t('workflows.nodeForms.switch.branchNamePlaceholder')}
                 className="!mt-0 text-xs"
               />
               <TextInput
@@ -72,7 +74,7 @@ export function SwitchForm({ node, update }: NodeFormProps) {
             </div>
             <button
               type="button"
-              aria-label="Remove rule"
+              aria-label={t('workflows.nodeForms.switch.removeRule')}
               onClick={() => removeRule(i)}
               className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-400"
             >
@@ -83,12 +85,12 @@ export function SwitchForm({ node, update }: NodeFormProps) {
 
         {rules.length === 0 && (
           <p className="text-[10px] text-muted-foreground/70 italic">
-            No rules defined. Click Add to create one.
+            {t('workflows.nodeForms.switch.noRules')}
           </p>
         )}
       </div>
 
-      <FormField label="Fallback Output" hint="Branch name used when no rule matches.">
+      <FormField label={t('workflows.nodeForms.switch.fallbackOutput')} hint={t('workflows.nodeForms.switch.fallbackOutputHint')}>
         <TextInput
           value={fallbackOutput}
           onChange={(e) => update({ fallbackOutput: e.target.value })}

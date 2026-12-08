@@ -8,12 +8,14 @@ import { uploadWorkflowFile } from '@/api';
 import { Button } from '@/components/ui/button';
 import { TruncatedText } from '@/components/ui/truncated-text';
 import { FormField, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 const XLSX_ACCEPT = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Config form for the Excel Template node. Upload a branded .xlsx once (the key
  *  fills in automatically); `columns` is a comma-separated ordered field list. */
 export function ExcelTemplateForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const patch = (p: Record<string, unknown>) => update({ config: { ...config, ...p } });
@@ -30,7 +32,7 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
     const file = ev.target.files?.[0];
     ev.target.value = ''; // allow re-picking the same file
     if (!file) return;
-    if (!workflowId) { setError('Save the workflow first, then upload the template.'); return; }
+    if (!workflowId) { setError(t('workflows.nodeForms.excelTemplate.saveFirst')); return; }
     setError(null);
     setUploading(true);
     try {
@@ -38,7 +40,7 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
       patch({ templateRef: ref.objectKey });
       setUploadedName(ref.fileName ?? file.name);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Upload failed');
+      toast.error(e instanceof Error ? e.message : t('workflows.nodeForms.excelTemplate.uploadFailed'));
     } finally {
       setUploading(false);
     }
@@ -46,15 +48,15 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label"><TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} /></FormField>
+      <FormField label={t('workflows.nodeForms.common.label')}><TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} /></FormField>
 
-      <FormField label="Template (.xlsx)" hint="Upload the branded template once — the key below fills in automatically.">
+      <FormField label={t('workflows.nodeForms.excelTemplate.template')} hint={t('workflows.nodeForms.excelTemplate.templateHint')}>
         <div className="space-y-2">
-          <input ref={fileRef} type="file" aria-label="Upload template file" accept={XLSX_ACCEPT} className="hidden" onChange={onFile} />
+          <input ref={fileRef} type="file" aria-label={t('workflows.nodeForms.excelTemplate.uploadFile')} accept={XLSX_ACCEPT} className="hidden" onChange={onFile} />
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
               {uploading ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
-              {config.templateRef ? 'Replace template' : 'Upload template'}
+              {config.templateRef ? t('workflows.nodeForms.excelTemplate.replaceTemplate') : t('workflows.nodeForms.excelTemplate.uploadTemplate')}
             </Button>
             {uploadedName && <TruncatedText text={uploadedName} className="min-w-0 text-xs text-muted-foreground" />}
           </div>
@@ -62,27 +64,27 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
           <TextInput
             value={String(config.templateRef ?? '')}
             onChange={(e) => patch({ templateRef: e.target.value })}
-            placeholder="workflow-uploads/…/AMR_temp.xlsx (or paste a key)"
+            placeholder={t('workflows.nodeForms.excelTemplate.keyPlaceholder')}
           />
         </div>
       </FormField>
 
-      <FormField label="Start cell" hint="Top-left of the data write range, e.g. A2.">
+      <FormField label={t('workflows.nodeForms.excelTemplate.startCell')} hint={t('workflows.nodeForms.excelTemplate.startCellHint')}>
         <TextInput value={String(config.startCell ?? 'A2')} onChange={(e) => patch({ startCell: e.target.value })} />
       </FormField>
-      <FormField label="Columns (ordered)" hint="Comma-separated item fields, in template column order.">
+      <FormField label={t('workflows.nodeForms.excelTemplate.columns')} hint={t('workflows.nodeForms.excelTemplate.columnsHint')}>
         <TextInput value={columns} onChange={(e) => patch({ columns: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
       </FormField>
-      <FormField label="Auto-filter header cell" hint="e.g. A1. Leave blank to disable.">
+      <FormField label={t('workflows.nodeForms.excelTemplate.autoFilter')} hint={t('workflows.nodeForms.excelTemplate.autoFilterHint')}>
         <TextInput value={String(config.autoFilter ?? '')} onChange={(e) => patch({ autoFilter: e.target.value })} />
       </FormField>
-      <FormField label="File name" hint="Output attachment name; supports templating.">
+      <FormField label={t('workflows.nodeForms.excelTemplate.fileName')} hint={t('workflows.nodeForms.excelTemplate.fileNameHint')}>
         <TextInput value={String(config.fileName ?? '')} onChange={(e) => patch({ fileName: e.target.value })} />
       </FormField>
-      <FormField label="Password connector id" hint="Connector holding the report password (optional).">
+      <FormField label={t('workflows.nodeForms.excelTemplate.passwordConnector')} hint={t('workflows.nodeForms.excelTemplate.passwordConnectorHint')}>
         <TextInput value={pw.connectorId ?? ''} onChange={(e) => patch({ password: { ...pw, connectorId: e.target.value } })} />
       </FormField>
-      <FormField label="Password secret key" hint="Config key of the password within that connector.">
+      <FormField label={t('workflows.nodeForms.excelTemplate.passwordKey')} hint={t('workflows.nodeForms.excelTemplate.passwordKeyHint')}>
         <TextInput value={pw.key ?? ''} onChange={(e) => patch({ password: { ...pw, key: e.target.value } })} />
       </FormField>
     </div>

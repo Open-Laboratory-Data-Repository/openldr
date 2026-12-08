@@ -1,12 +1,14 @@
 import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
 import { FormField, Select, TextInput } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Read-Write-File node form. Configures file I/O operations in the sandboxed
  * workspace root. Requires WORKFLOW_FILE_ACCESS_ENABLED + WORKFLOW_FILE_ACCESS_ROOT.
  */
 export function ReadWriteFileForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const operation = (config.operation as string) ?? 'read';
@@ -16,46 +18,46 @@ export function ReadWriteFileForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Operation">
+      <FormField label={t('workflows.nodeForms.readWriteFile.operation')}>
         <Select
           value={operation}
           onChange={(e) => patchConfig({ operation: e.target.value })}
         >
-          <option value="read">read</option>
-          <option value="write">write</option>
-          <option value="list">list</option>
-          <option value="delete">delete</option>
+          <option value="read">{t('workflows.nodeForms.readWriteFile.read')}</option>
+          <option value="write">{t('workflows.nodeForms.readWriteFile.write')}</option>
+          <option value="list">{t('workflows.nodeForms.readWriteFile.list')}</option>
+          <option value="delete">{t('workflows.nodeForms.readWriteFile.delete')}</option>
         </Select>
       </FormField>
 
-      <FormField label="Path">
+      <FormField label={t('workflows.nodeForms.common.path')}>
         <TextInput
           value={(config.path as string) ?? ''}
-          placeholder="path relative to the sandbox root"
+          placeholder={t('workflows.nodeForms.readWriteFile.pathPlaceholder')}
           onChange={(e) => patchConfig({ path: e.target.value })}
         />
       </FormField>
 
       {operation === 'read' && (
         <>
-          <FormField label="Read as text">
+          <FormField label={t('workflows.nodeForms.readWriteFile.readAsText')}>
             <div className="mt-1.5 flex items-center gap-2">
               <input
                 type="checkbox"
                 id="rwf-as-text"
-                aria-label="Read as text"
+                aria-label={t('workflows.nodeForms.readWriteFile.readAsText')}
                 checked={!!(config.asText as boolean)}
                 onChange={(e) => patchConfig({ asText: e.target.checked })}
                 className="h-4 w-4 rounded border-border accent-violet-500"
               />
-              <span className="text-sm text-foreground">Return content as a text string</span>
+              <span className="text-sm text-foreground">{t('workflows.nodeForms.readWriteFile.readAsTextDescription')}</span>
             </div>
           </FormField>
 
-          <FormField label="Output field" hint="Field name on the output item where file data is stored.">
+          <FormField label={t('workflows.nodeForms.readWriteFile.outputField')} hint={t('workflows.nodeForms.readWriteFile.outputFieldHint')}>
             <TextInput
               value={(config.binaryField as string) ?? ''}
-              placeholder="output field (default: file / content)"
+              placeholder={t('workflows.nodeForms.readWriteFile.outputFieldPlaceholder')}
               onChange={(e) => patchConfig({ binaryField: e.target.value })}
             />
           </FormField>
@@ -64,18 +66,18 @@ export function ReadWriteFileForm({ node, update }: NodeFormProps) {
 
       {operation === 'write' && (
         <>
-          <FormField label="Binary input field" hint="Item field holding a BinaryRef to write. Leave blank when writing text content.">
+          <FormField label={t('workflows.nodeForms.readWriteFile.binaryInputField')} hint={t('workflows.nodeForms.readWriteFile.binaryInputFieldHint')}>
             <TextInput
               value={(config.binaryField as string) ?? ''}
-              placeholder="binary field name"
+              placeholder={t('workflows.nodeForms.readWriteFile.binaryInputFieldPlaceholder')}
               onChange={(e) => patchConfig({ binaryField: e.target.value })}
             />
           </FormField>
 
-          <FormField label="Text content">
+          <FormField label={t('workflows.nodeForms.readWriteFile.textContent')}>
             <TextInput
               value={(config.textContent as string) ?? ''}
-              placeholder="text content (used when no binary field)"
+              placeholder={t('workflows.nodeForms.readWriteFile.textContentPlaceholder')}
               onChange={(e) => patchConfig({ textContent: e.target.value })}
             />
           </FormField>
@@ -83,7 +85,7 @@ export function ReadWriteFileForm({ node, update }: NodeFormProps) {
       )}
 
       <p className="text-[10px] leading-snug text-muted-foreground/80">
-        Requires the operator to enable WORKFLOW_FILE_ACCESS_ENABLED and set WORKFLOW_FILE_ACCESS_ROOT.
+        {t('workflows.nodeForms.readWriteFile.requiresNote')}
       </p>
     </div>
   );

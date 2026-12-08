@@ -55,14 +55,14 @@ export function WebhookForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput
           value={data.label ?? ''}
           onChange={(e) => update({ label: e.target.value })}
         />
       </FormField>
 
-      <FormField label="Method">
+      <FormField label={t('workflows.nodeForms.common.method')}>
         <Select
           value={method}
           onChange={(e) => update({ method: e.target.value as WebhookNodeData['method'] })}
@@ -75,8 +75,8 @@ export function WebhookForm({ node, update }: NodeFormProps) {
       </FormField>
 
       <FormField
-        label="Path"
-        hint="Path segment under /api/workflows/hooks/. Save the workflow to register the route."
+        label={t('workflows.nodeForms.common.path')}
+        hint={t('workflows.nodeForms.webhook.pathHint')}
       >
         <TextInput
           value={path}
@@ -85,18 +85,18 @@ export function WebhookForm({ node, update }: NodeFormProps) {
         />
       </FormField>
 
-      <FormField label="URL">
+      <FormField label={t('workflows.nodeForms.common.url')}>
         <div className="mt-1.5 break-all rounded-md border border-border bg-secondary/40 px-3 py-2 font-mono text-[11px] text-muted-foreground">
           {fullUrl}
         </div>
       </FormField>
 
       <FormField
-        label="Secret"
+        label={t('workflows.nodeForms.webhook.secret')}
         hint={
           secretIsRef
             ? t('workflows.secretWriteOnlyHelp')
-            : 'Send this with each request as the X-Webhook-Token header. Regenerate to rotate it (then save).'
+            : t('workflows.nodeForms.webhook.secretHint')
         }
       >
         <div className="mt-1.5 flex items-center gap-2">
@@ -110,15 +110,15 @@ export function WebhookForm({ node, update }: NodeFormProps) {
             type="button"
             onClick={() => update({ secret: generateSecret() })}
             className="flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/70"
-            title={secretIsRef ? t('workflows.replaceSecret') : 'Regenerate secret'}
+            title={secretIsRef ? t('workflows.replaceSecret') : t('workflows.nodeForms.webhook.regenerateSecret')}
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            {secretIsRef ? t('workflows.replaceSecret') : 'Regenerate'}
+            {secretIsRef ? t('workflows.replaceSecret') : t('workflows.nodeForms.webhook.regenerate')}
           </button>
         </div>
       </FormField>
 
-      <FormField label="Header">
+      <FormField label={t('workflows.nodeForms.webhook.header')}>
         <div className="mt-1.5 break-all rounded-md border border-border bg-secondary/40 px-3 py-2 font-mono text-[11px] text-muted-foreground">
           X-Webhook-Token: {secretIsRef ? '••••••' : secret || '<secret>'}
         </div>

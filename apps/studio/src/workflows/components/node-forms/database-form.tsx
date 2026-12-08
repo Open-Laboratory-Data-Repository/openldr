@@ -3,6 +3,7 @@ import type { ActionNodeData } from '../../lib/types';
 import { FormField, TextInput } from './shared';
 import { CodeEditor } from './code-editor';
 import { ConnectorSelect } from './connector-select';
+import { useTranslation } from 'react-i18next';
 
 const DB_LABEL: Record<string, string> = {
   postgres: 'Postgres',
@@ -17,6 +18,7 @@ const DB_LABEL: Record<string, string> = {
  * (syntax highlight + line numbers) rather than a plain textarea.
  */
 export function DatabaseForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as ActionNodeData;
   const config = (data.config ?? {}) as Record<string, unknown>;
   const dbType = (data.action as string) || 'postgres';
@@ -24,13 +26,13 @@ export function DatabaseForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
-      <FormField label="Connector" hint={`Select a ${DB_LABEL[dbType] ?? dbType} connector.`}>
+      <FormField label={t('workflows.nodeForms.common.connector')} hint={t('workflows.nodeForms.database.connectorHint', { db: DB_LABEL[dbType] ?? dbType })}>
         <ConnectorSelect type={dbType} value={String(config.connectorId ?? '')} onChange={(id) => patch({ connectorId: id })} />
       </FormField>
-      <FormField label="SQL" hint="Use {{ $json.x }} to template values from the incoming item.">
+      <FormField label={t('workflows.nodeForms.common.sql')} hint={t('workflows.nodeForms.database.sqlHint', { template: '{{ $json.x }}' })}>
         <CodeEditor
           language="sql"
           value={String(config.sql ?? '')}

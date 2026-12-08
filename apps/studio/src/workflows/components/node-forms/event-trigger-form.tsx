@@ -1,6 +1,7 @@
 import type { NodeFormProps } from './index';
 import type { TriggerNodeData } from '../../lib/types';
 import { FormField, TextInput, Select } from './shared';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Event trigger form. Fires the workflow when a matching internal domain event
@@ -10,6 +11,7 @@ import { FormField, TextInput, Select } from './shared';
  * eventNodeMatches): data.triggerType = 'event', data.config.{event,source,resourceType}.
  */
 export function EventTriggerForm({ node, update }: NodeFormProps) {
+  const { t } = useTranslation();
   const data = node.data as TriggerNodeData;
   const config = data.config ?? {};
   const event = (config.event as string | undefined) ?? 'data.persisted';
@@ -18,17 +20,17 @@ export function EventTriggerForm({ node, update }: NodeFormProps) {
 
   return (
     <div className="space-y-4">
-      <FormField label="Label">
+      <FormField label={t('workflows.nodeForms.common.label')}>
         <TextInput value={data.label ?? ''} onChange={(e) => update({ label: e.target.value })} />
       </FormField>
 
-      <FormField label="Event" hint="Fires when this internal event is published.">
+      <FormField label={t('workflows.nodeForms.common.event')} hint={t('workflows.nodeForms.eventTrigger.eventHint')}>
         <Select value={event} onChange={(e) => update({ config: { ...config, event: e.target.value } })}>
           <option value="data.persisted">data.persisted</option>
         </Select>
       </FormField>
 
-      <FormField label="Source filter" hint="Optional. Only run for events from this source (e.g. demo-lab). Empty = all.">
+      <FormField label={t('workflows.nodeForms.eventTrigger.sourceFilter')} hint={t('workflows.nodeForms.eventTrigger.sourceFilterHint')}>
         <TextInput
           value={source}
           onChange={(e) => update({ config: { ...config, source: e.target.value } })}
@@ -36,7 +38,7 @@ export function EventTriggerForm({ node, update }: NodeFormProps) {
         />
       </FormField>
 
-      <FormField label="Resource type filter" hint="Optional. Only run when this resource type was persisted (e.g. Observation). Empty = all.">
+      <FormField label={t('workflows.nodeForms.eventTrigger.resourceTypeFilter')} hint={t('workflows.nodeForms.eventTrigger.resourceTypeFilterHint')}>
         <TextInput
           value={resourceType}
           onChange={(e) => update({ config: { ...config, resourceType: e.target.value } })}
