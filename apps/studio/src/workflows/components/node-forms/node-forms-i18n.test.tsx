@@ -1,10 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 import { StopErrorForm } from './stop-error-form';
 import { LogForm } from './log-form';
 import { LoopForm } from './loop-form';
 import { ExcelTemplateForm } from './excel-template-form';
+import { DeclarativeNodeForm } from './plugin-node-form';
+import * as api from '@/api';
+
+vi.mock('@/api', async (orig) => ({ ...(await orig<typeof api>()), fetchWorkflowNodes: vi.fn() }));
 
 vi.mock('../../hooks/use-workflow-store', () => ({
   useWorkflowStore: (sel: (s: { workflowId: string | null }) => unknown) => sel({ workflowId: null }),
@@ -17,6 +21,7 @@ describe('node forms follow the chosen language', () => {
     await i18n.changeLanguage('fr');
   });
   afterEach(async () => {
+    cleanup();
     await i18n.changeLanguage('en');
   });
 
@@ -44,5 +49,23 @@ describe('node forms follow the chosen language', () => {
     render(<ExcelTemplateForm node={action({ config: {} })} update={vi.fn()} />);
     expect(screen.getByText('Téléverser le modèle')).toBeInTheDocument();
     expect(screen.getByText('Cellule de départ')).toBeInTheDocument();
+  });
+
+  it('shows a Portuguese log level caption and keeps the stored value', async () => {
+    await i18n.changeLanguage('pt');
+    render(<LogForm node={action({ message: '', level: 'warn' })} update={vi.fn()} />);
+    expect(screen.getByText('aviso')).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveTextContent('aviso');
+  });
+
+  it('redraws a plugin warning in the new language without a refetch', async () => {
+    vi.mocked(api.fetchWorkflowNodes).mockResolvedValue([]);
+    render(<DeclarativeNodeForm node={{ id: 'p1', type: 'plugin-node', data: { label: 'p', pluginId: 'gone', nodeId: 'x' } } as never} update={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText("Ce nœud de plugin n'est plus installé.")).toBeInTheDocument());
+    await act(async () => {
+      await i18n.changeLanguage('pt');
+    });
+    expect(screen.getByText('Este nó de plugin já não está instalado.')).toBeInTheDocument();
+    expect(api.fetchWorkflowNodes).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,7 +18,7 @@ export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
   };
   const config = data.config ?? {};
   const [fields, setFields] = useState<WorkflowNodeConfigField[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'notInstalled' | 'loadFailed' | null>(null);
 
   const isPlugin = Boolean(data.pluginId);
   const hostId = data.action ?? data.templateId ?? data.nodeId;
@@ -36,14 +36,14 @@ export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
         if (!match) {
           // Plugin nodes whose plugin was uninstalled show a warning; host nodes
           // with no declarative config simply render label-only.
-          if (isPlugin) setError(t('workflows.nodeForms.plugin.notInstalled'));
+          if (isPlugin) setError('notInstalled');
           setFields([]);
           return;
         }
         setFields(match.config);
       })
       .catch(() => {
-        if (isPlugin) setError(t('workflows.nodeForms.plugin.loadFailed'));
+        if (isPlugin) setError('loadFailed');
         setFields([]);
       });
   }, [data.pluginId, data.nodeId, isPlugin, hostId]);
@@ -58,7 +58,7 @@ export function DeclarativeNodeForm({ node, update }: NodeFormProps) {
       </FormField>
       {error && (
         <p className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-400">
-          {error}
+          {t(`workflows.nodeForms.plugin.${error}`)}
         </p>
       )}
       {fields === null && (

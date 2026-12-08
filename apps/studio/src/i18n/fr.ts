@@ -3291,6 +3291,11 @@ export const fr: EnShape = {
       },
       log: {
         level: "Niveau",
+        levelLog: "journal",
+        levelInfo: "info",
+        levelWarn: "avertissement",
+        levelError: "erreur",
+        messagePlaceholder: "reçu {{example}}",
         message: "Message",
         messageHint: "Modèles : {{a}}, {{b}}, {{c}}. Les valeurs non textuelles sont converties en JSON.",
       },

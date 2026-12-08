@@ -3408,6 +3408,11 @@ export const en = {
       },
       log: {
         level: "Level",
+        levelLog: "log",
+        levelInfo: "info",
+        levelWarn: "warn",
+        levelError: "error",
+        messagePlaceholder: "got {{example}}",
         message: "Message",
         messageHint: "Templates: {{a}}, {{b}}, {{c}}. Non-string values are JSON-stringified.",
       },

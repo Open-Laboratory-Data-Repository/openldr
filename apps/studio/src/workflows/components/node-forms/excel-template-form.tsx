@@ -26,14 +26,14 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadedName, setUploadedName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [needsSave, setNeedsSave] = useState(false);
 
   const onFile = async (ev: React.ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0];
     ev.target.value = ''; // allow re-picking the same file
     if (!file) return;
-    if (!workflowId) { setError(t('workflows.nodeForms.excelTemplate.saveFirst')); return; }
-    setError(null);
+    if (!workflowId) { setNeedsSave(true); return; }
+    setNeedsSave(false);
     setUploading(true);
     try {
       const ref = await uploadWorkflowFile(workflowId, file);
@@ -60,7 +60,7 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
             </Button>
             {uploadedName && <TruncatedText text={uploadedName} className="min-w-0 text-xs text-muted-foreground" />}
           </div>
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {needsSave && <p className="text-xs text-destructive">{t('workflows.nodeForms.excelTemplate.saveFirst')}</p>}
           <TextInput
             value={String(config.templateRef ?? '')}
             onChange={(e) => patch({ templateRef: e.target.value })}

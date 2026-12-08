@@ -28,10 +28,10 @@ export function LogForm({ node, update }: NodeFormProps) {
           value={level}
           onChange={(e) => update({ level: e.target.value as ActionNodeData['level'] })}
         >
-          <option value="log">log</option>
-          <option value="info">info</option>
-          <option value="warn">warn</option>
-          <option value="error">error</option>
+          <option value="log">{t('workflows.nodeForms.log.levelLog')}</option>
+          <option value="info">{t('workflows.nodeForms.log.levelInfo')}</option>
+          <option value="warn">{t('workflows.nodeForms.log.levelWarn')}</option>
+          <option value="error">{t('workflows.nodeForms.log.levelError')}</option>
         </Select>
       </FormField>
 
@@ -43,7 +43,7 @@ export function LogForm({ node, update }: NodeFormProps) {
           className="h-24 resize-none font-mono text-xs leading-relaxed"
           value={message}
           onChange={(e) => update({ message: e.target.value })}
-          placeholder="got {{ $json.body.name }}"
+          placeholder={t('workflows.nodeForms.log.messagePlaceholder', { example: '{{ $json.body.name }}' })}
           spellCheck={false}
         />
       </FormField>
