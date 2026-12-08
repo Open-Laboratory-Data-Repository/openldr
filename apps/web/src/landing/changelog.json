@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "b3350e3a1",
+          "type": "fix",
+          "scope": "workflows",
+          "title": "An import that left out secrets lands disabled and names what was left out"
+        },
+        {
+          "hash": "97c59c01f",
+          "type": "fix",
+          "scope": "workflows",
+          "title": "An import no longer shares another workflow's stored secret; ISO run times and a quoted forms doc example"
+        },
+        {
           "hash": "b09242875",
           "type": "fix",
           "scope": "workflows",
