@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { describe, expect, it } from 'vitest';
-import { createInternalDb, createMigrator, internalMigrations } from '@openldr/db';
-import { resetInternalData } from './danger';
+import { createInternalDb, createMigrator, internalMigrations, migrateAllDown } from '@openldr/db';
+import { listInternalDataTables, rebuildInternalDatabase, RESET_KEPT_TABLE, resetInternalData } from './danger';
 import { PLUGIN_PATIENT_REF_KEY } from './plugin-patient-ref';
 
 // U4 of the Dec 8 CLI run, on a real Postgres: every internal migration runs down and up again, and
@@ -43,6 +43,23 @@ describe.skipIf(!url)('factory reset on PostgreSQL', () => {
       expect((await db.selectFrom('app_settings').select('value').where('key', '=', PLUGIN_PATIENT_REF_KEY).executeTakeFirstOrThrow()).value).toBe('kept-value');
       const pending = (await createMigrator(db, internalMigrations).getMigrations()).filter((m) => !m.executedAt);
       expect(pending).toEqual([]);
+
+      // Codex review of Task 3: a reset that stops after going down keeps the key in the held table,
+      // committed, so a boot in between and the next reset still end on the original key.
+      const migrator = createMigrator(db, internalMigrations);
+      await expect(rebuildInternalDatabase(db, {
+        downAll: () => migrateAllDown(migrator),
+        upAll: async () => { throw new Error('the process stopped'); },
+      })).rejects.toThrow('the process stopped');
+      expect((await db.selectFrom(RESET_KEPT_TABLE).select('value').executeTakeFirstOrThrow()).value).toBe('kept-value');
+      const boot = await createMigrator(db, internalMigrations).migrateToLatest();
+      if (boot.error) throw boot.error;
+      await db.insertInto('app_settings').values({ key: PLUGIN_PATIENT_REF_KEY, value: 'new-key-at-boot' })
+        .onConflict((oc: any) => oc.column('key').doUpdateSet({ value: 'new-key-at-boot' })).execute();
+      await resetInternalData(db);
+      expect((await db.selectFrom('app_settings').select('value').where('key', '=', PLUGIN_PATIENT_REF_KEY).executeTakeFirstOrThrow()).value).toBe('kept-value');
+      expect(await listInternalDataTables(db)).not.toContain(RESET_KEPT_TABLE);
+      expect(await counts()).toEqual(fresh);
     } finally {
       await internal.close();
       await admin.query(`drop database "${name}" with (force)`);

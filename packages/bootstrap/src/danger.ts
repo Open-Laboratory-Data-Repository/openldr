@@ -18,7 +18,12 @@ export async function listInternalDataTables(db: Kysely<InternalSchema>): Promis
   const rows = await sql<{ tablename: string }>`
     select tablename from pg_tables where schemaname = 'public'
   `.execute(db);
-  return rows.rows.map((r) => r.tablename).filter((t) => !RESERVED_TABLES.includes(t as never));
+  return dataTables(rows.rows.map((r) => r.tablename));
+}
+
+/** The tables a wipe empties: all but kysely's bookkeeping and the settings a factory reset holds aside. */
+export function dataTables(all: string[]): string[] {
+  return all.filter((t) => !RESERVED_TABLES.includes(t as never) && t !== RESET_KEPT_TABLE);
 }
 
 /** Truncate the given tables in one CASCADE statement. No-op when the list is empty. */
@@ -74,23 +79,50 @@ export function migratorRunner(migrator: Migrator): MigrationRunner {
   };
 }
 
+/** Not made by a migration, so going down leaves it. It holds the kept settings while the
+ *  migrations run down and up, so a reset that stops part way does not lose them: the next factory
+ *  reset finds them here and puts them back over whatever the boot in between wrote. */
+export const RESET_KEPT_TABLE = 'reset_kept_settings';
+
 /** Factory reset (U4 of the Dec 8 CLI run): rebuild the internal database from the migrations, so
  *  the reference rows they write (publishers, code systems, value sets, role capabilities) are back
  *  as on a fresh install. A truncate removed them and nothing wrote them back. Keeps
- *  RESET_KEPT_SETTING_KEYS. If going down fails part way, it still goes up again before throwing,
- *  so the server is never left without its tables. */
+ *  RESET_KEPT_SETTING_KEYS. If going down fails part way, it still goes up again and puts the kept
+ *  settings back before throwing, so the server is never left without its tables or its keys. */
 export async function rebuildInternalDatabase(db: Kysely<InternalSchema>, runner: MigrationRunner): Promise<void> {
+  const any = db as unknown as Kysely<any>;
+  const held = await any.selectFrom('information_schema.tables').select('table_name')
+    .where('table_schema', '=', 'public').where('table_name', '=', RESET_KEPT_TABLE).executeTakeFirst();
+  if (!held) {
+    await any.schema.createTable(RESET_KEPT_TABLE)
+      .addColumn('key', 'text', (c) => c.primaryKey())
+      .addColumn('value', 'text', (c) => c.notNull())
+      .addColumn('updated_at', 'timestamptz')
+      .addColumn('updated_by', 'text')
+      .execute();
+  }
   const kept = await db.selectFrom('app_settings').selectAll().where('key', 'in', [...RESET_KEPT_SETTING_KEYS]).execute();
+  // A row already held is from a reset that stopped part way: that one is the original, so it wins.
+  if (kept.length) await any.insertInto(RESET_KEPT_TABLE).values(kept).onConflict((oc) => oc.column('key').doNothing()).execute();
   try {
     await runner.downAll();
   } finally {
     await runner.upAll();
+    await restoreKeptSettings(any);
   }
-  if (kept.length) {
-    // A migration may write a default for a kept key: the kept value wins.
-    await db.deleteFrom('app_settings').where('key', 'in', kept.map((r) => r.key)).execute();
-    await db.insertInto('app_settings').values(kept).execute();
-  }
+}
+
+/** Put the held settings back over any default a migration wrote, in one transaction, then drop the
+ *  holding table. */
+async function restoreKeptSettings(db: Kysely<any>): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const rows = await trx.selectFrom(RESET_KEPT_TABLE).selectAll().execute();
+    if (rows.length) {
+      await trx.deleteFrom('app_settings').where('key', 'in', rows.map((r) => r.key)).execute();
+      await trx.insertInto('app_settings').values(rows).execute();
+    }
+    await trx.schema.dropTable(RESET_KEPT_TABLE).execute();
+  });
 }
 
 /** The factory reset's database step: empty every table (some are not made by a migration), then
