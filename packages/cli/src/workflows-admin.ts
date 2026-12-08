@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
-  createAppContext, createWorkflow, dropSecretRefs, workflowCreateFromImport, deleteWorkflowById, duplicateWorkflowById, listWorkflowsRedacted, newWorkflowId,
+  createAppContext, createWorkflow, droppedSecretKinds, workflowImportWithoutSecrets, deleteWorkflowById, duplicateWorkflowById, listWorkflowsRedacted, newWorkflowId,
   recordAuditEvent, resetSystemWorkflow, runSavedWorkflow, setWorkflowWebhookSecret, stripWorkflowSecrets,
   type WorkflowAdminResult,
 } from '@openldr/bootstrap';
@@ -57,6 +57,9 @@ function redactRun<T extends { error?: unknown; result?: unknown }>(run: T): T {
   };
 }
 
+/** A stored time as ISO 8601. The run store returns a Date from Postgres and a string from pg-mem. */
+const isoTime = (t: unknown): string => { const d = new Date(t as string); return Number.isNaN(d.getTime()) ? String(t) : d.toISOString(); };
+
 const refuse = (command: string, msg: string): number => { process.stderr.write(`workflows ${command} refused: ${msg}\n`); return 1; };
 
 /** Read a JSON file, or say why it cannot be read. */
@@ -111,13 +114,15 @@ export async function runWorkflowsExport(id: string, opts: { json: boolean; out:
 export async function runWorkflowsImport(file: string, opts: { json: boolean }): Promise<number> {
   const read = readJson(file);
   if (!read.ok) return refuse('import', read.msg);
-  const input = workflowCreateFromImport(read.value, newWorkflowId());
-  if (!input) return refuse('import', `${file} needs a "name" and a "definition" with "nodes" and "edges" arrays`);
-  const { definition, dropped } = dropSecretRefs(input.definition);
-  return runAdmin('import', opts, (ctx) => createWorkflow(ctx, { ...input, definition }), (b) => {
+  const prepared = workflowImportWithoutSecrets(read.value, newWorkflowId());
+  if (!prepared) return refuse('import', `${file} needs a "name" and a "definition" with "nodes" and "edges" arrays`);
+  const { input, dropped } = prepared;
+  return runAdmin('import', opts, (ctx) => createWorkflow(ctx, input), (b) => {
     const w = b as Wf;
     const lines = [`imported "${w.name}" as ${w.id} (${w.enabled ? 'enabled' : 'disabled'}). ${RESTART_NOTE}`];
-    if (dropped.length > 0) lines.push(`dropped ${dropped.length} sealed secret(s) from another install: ${dropped.join(', ')}. Set a webhook secret with workflows set-secret.`);
+    if (dropped.length > 0) {
+      lines.push(`left out the ${droppedSecretKinds(dropped).join(' and ')} saved in another workflow (${dropped.join(', ')}), so it was imported disabled. Set them again (a webhook secret with workflows set-secret, HTTP auth headers in Studio), then run workflows enable ${w.id}.`);
+    }
     return lines.join('\n');
   });
 }
@@ -190,7 +195,7 @@ export async function runWorkflowsRunsList(workflowId: string, opts: { json: boo
   try {
     const rows = (await ctx.workflows.runs.list(workflowId, { limit, offset })).map(redactRun);
     if (opts.json) process.stdout.write(JSON.stringify(rows, null, 2) + '\n');
-    else process.stdout.write((rows.map((r) => `${r.id}\t${r.status}\t${r.triggerSource}\t${r.startedAt}${r.error ? `\t${r.error}` : ''}`).join('\n') || '(no runs)') + '\n');
+    else process.stdout.write((rows.map((r) => `${r.id}\t${r.status}\t${r.triggerSource}\t${isoTime(r.startedAt)}${r.error ? `\t${r.error}` : ''}`).join('\n') || '(no runs)') + '\n');
     return 0;
   } finally {
     await ctx.close();

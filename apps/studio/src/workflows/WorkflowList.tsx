@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadFailed, LoadStale, useLoadErrorToast } from '@/components/ui/load-failed';
 import { LoadingState } from '@/components/ui/spinner';
 import { fetchWorkflows, createWorkflow, deleteWorkflow, duplicateWorkflow, resetWorkflow, setWorkflowEnabled, type Workflow } from '@/api';
-import { workflowCreateFromImport } from './workflow-import';
+import { droppedSecretKinds, workflowImportWithoutSecrets } from './workflow-import';
 
 function newWorkflowId(): string {
   return `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -64,12 +64,17 @@ export function WorkflowList() {
     if (!file) return;
     try {
       const parsed: unknown = JSON.parse(await file.text());
-      const input = workflowCreateFromImport(parsed, newWorkflowId());
-      if (!input) {
+      const prepared = workflowImportWithoutSecrets(parsed, newWorkflowId());
+      if (!prepared) {
         toast.error('Import JSON must include a name and a definition with nodes/edges arrays.');
         return;
       }
-      await createWorkflow(input);
+      // A stored secret in the file belongs to the workflow it came from, so it is not carried over,
+      // and the workflow is imported disabled until its secrets are set again.
+      await createWorkflow(prepared.input);
+      if (prepared.dropped.length > 0) {
+        toast.warning(`Imported ${prepared.input.name} disabled, without its ${droppedSecretKinds(prepared.dropped).join(' and ')}. Set them again, then enable it.`);
+      }
       await load();
       setPage(0);
     } catch (e) {

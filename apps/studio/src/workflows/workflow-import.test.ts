@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { workflowCreateFromImport } from './workflow-import';
+import { dropSecretRefs, workflowCreateFromImport } from './workflow-import';
 
 const definition = { nodes: [{ id: 'a' }], edges: [] };
 
@@ -28,5 +28,19 @@ describe('workflowCreateFromImport', () => {
       enabled: true,
       createdBy: null,
     });
+  });
+});
+
+describe('dropSecretRefs', () => {
+  it('drops stored secret references, keeps a plaintext secret, and names what it dropped', () => {
+    const def = { nodes: [
+      { id: 't1', type: 'webhook', data: { path: 'a', secret: { secretRef: 'wsec_x' } } },
+      { id: 't2', type: 'trigger', data: { triggerType: 'webhook', path: 'b', secret: 'typed-in-file' } },
+    ], edges: [] };
+    const { definition, dropped } = dropSecretRefs(def);
+    expect(dropped).toEqual(['t1.data.secret']);
+    expect(definition.nodes[0]!.data).toEqual({ path: 'a' });
+    expect(definition.nodes[1]!.data.secret).toBe('typed-in-file');
+    expect(def.nodes[0]!.data.secret).toEqual({ secretRef: 'wsec_x' });
   });
 });

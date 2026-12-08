@@ -64,6 +64,8 @@ vi.mock('@openldr/bootstrap', async () => {
     ...admin,
     newWorkflowId: dup.newWorkflowId,
     workflowCreateFromImport: imp.workflowCreateFromImport,
+    droppedSecretKinds: imp.droppedSecretKinds,
+    workflowImportWithoutSecrets: imp.workflowImportWithoutSecrets,
     recordAuditEvent: mocks.audit,
     createAppContext: async () => {
       mocks.opened++;
@@ -150,7 +152,8 @@ describe('workflows admin commands', () => {
     expect(await runWorkflowsImport(file, OPTS)).toBe(0);
     const created = [...mocks.ctx.workflows.values()][0]!;
     expect(created.definition.nodes[0]!.data.secret).toBeUndefined();
-    expect(out()).toContain('dropped 1 sealed secret(s) from another install: t1.data.secret');
+    expect(created.enabled).toBe(false);
+    expect(out()).toContain('left out the webhook secret saved in another workflow (t1.data.secret), so it was imported disabled');
   });
 
   it('import refuses bad JSON and a file with no name or definition, without opening the app', async () => {
@@ -256,9 +259,9 @@ describe('workflows admin commands', () => {
     expect(await runWorkflowsRunsList('wf-a', { json: false, limit: '500' })).toBe(1);
     expect(err()).toContain('limit must be 1 to 100');
     expect(mocks.opened).toBe(0);
-    mocks.ctx.runs.push({ id: 'r1', workflowId: 'wf-a', status: 'completed', triggerSource: 'manual', startedAt: '2026-12-08T00:00:00Z', error: null });
+    mocks.ctx.runs.push({ id: 'r1', workflowId: 'wf-a', status: 'completed', triggerSource: 'manual', startedAt: new Date('2026-12-08T00:00:00Z'), error: null });
     expect(await runWorkflowsRunsList('wf-a', OPTS)).toBe(0);
-    expect(out()).toContain('r1\tcompleted\tmanual');
+    expect(out()).toContain('r1\tcompleted\tmanual\t2026-12-08T00:00:00.000Z');
     expect(await runWorkflowsRunsShow('r1', OPTS)).toBe(0);
     expect(await runWorkflowsRunsShow('r9', OPTS)).toBe(1);
     expect(err()).toContain('unknown run: r9');

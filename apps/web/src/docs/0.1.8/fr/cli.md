@@ -291,7 +291,7 @@ openldr workflows set-secret wf-ingest secret.txt --force
 
 - `workflows list` liste chaque flux avec son id, s'il est activé, et `system` pour un flux livré. Les secrets sont cachés. Demande `workflows.view`.
 - `workflows export <id> --out <fichier>` écrit le flux dans un fichier `.workflow.json`, comme **Export**. Chaque secret est laissé de côté, et la commande nomme les champs retirés. Demande `workflows.view`.
-- `workflows import <fichier>` ajoute un flux depuis un tel fichier, comme **Import**. Un secret écrit dans le fichier est enregistré scellé. Un secret scellé venu d'une autre installation est retiré, car il ne marche que là où il a été créé. Un webhook sans secret refuse toute requête jusqu'à ce que vous en définissiez un. Demande `workflows.edit`.
+- `workflows import <fichier>` ajoute un flux depuis un tel fichier, comme **Import**. Un secret écrit dans le fichier est enregistré scellé. Un secret scellé venu d'un autre flux est retiré, car il ne marche que là ; le flux est alors importé désactivé, et la commande nomme ce qui a été retiré. Un webhook sans secret refuse toute requête jusqu'à ce que vous en définissiez un. Demande `workflows.edit`.
 - `workflows copy <id>` fait une copie, comme **Duplicate**. La copie démarre désactivée, avec un nouveau secret de webhook. Changez son chemin de webhook, puis lancez `workflows enable`. Demande `workflows.edit`.
 - `workflows delete <id>` supprime un flux avec ses secrets et ses planifications. Sans `--force`, rien ne change. Un flux livré est refusé ; réinitialisez-le plutôt. Demande `workflows.edit`.
 - `workflows reset <id>` remet un flux livré à son état par défaut, comme **Reset to default**. Sans `--force`, rien ne change. Il garde le secret du webhook quand il y en a un. Sinon il affiche un avertissement : un nouveau secret est en vigueur, définissez-en un que vous pouvez donner aux expéditeurs. Demande `workflows.edit`.
@@ -781,7 +781,7 @@ openldr forms import lab-order.form.json
 openldr forms publish form-sample-order --label v2
 openldr forms set-status form-sample-order archived --force
 openldr forms copy form-sample-order
-openldr forms delete <form id> --force
+openldr forms delete FORM_ID --force
 openldr forms export form-sample-order --out lab-order.questionnaire.json
 openldr forms export-bundle form-sample-order --out lab-order.zip
 ```

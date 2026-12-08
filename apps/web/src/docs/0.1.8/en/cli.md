@@ -309,7 +309,7 @@ openldr workflows set-secret wf-ingest secret.txt --force
 
 - `workflows list` lists every workflow with its id, whether it is enabled, and `system` for a shipped workflow. Secrets are hidden. Needs `workflows.view`.
 - `workflows export <id> --out <file>` writes the workflow as a `.workflow.json` file, as **Export** does. Every secret is left out, and the command names the fields it left out. Needs `workflows.view`.
-- `workflows import <file>` adds a workflow from such a file, as **Import** does. A secret written in the file is stored sealed. A sealed secret from another install is dropped, because it only works where it was made. A webhook with no secret refuses every request until you set one. Needs `workflows.edit`.
+- `workflows import <file>` adds a workflow from such a file, as **Import** does. A secret written in the file is stored sealed. A sealed secret from another workflow is dropped, because it only works there; the workflow is then imported disabled, and the command names what was left out. A webhook with no secret refuses every request until you set one. Needs `workflows.edit`.
 - `workflows copy <id>` makes a copy, as **Duplicate** does. The copy starts disabled, with a new webhook secret. Change its webhook path, then run `workflows enable`. Needs `workflows.edit`.
 - `workflows delete <id>` deletes a workflow with its secrets and schedules. Without `--force` it changes nothing. A shipped workflow is refused; reset it instead. Needs `workflows.edit`.
 - `workflows reset <id>` puts a shipped workflow back to its default, as **Reset to default** does. Without `--force` it changes nothing. It keeps the webhook secret when there is one. When there is none, it prints a warning: a new secret is in force, so set one you can give your senders. Needs `workflows.edit`.
@@ -799,7 +799,7 @@ openldr forms import lab-order.form.json
 openldr forms publish form-sample-order --label v2
 openldr forms set-status form-sample-order archived --force
 openldr forms copy form-sample-order
-openldr forms delete <form id> --force
+openldr forms delete FORM_ID --force
 openldr forms export form-sample-order --out lab-order.questionnaire.json
 openldr forms export-bundle form-sample-order --out lab-order.zip
 ```

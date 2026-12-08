@@ -55,17 +55,6 @@ export function stripWorkflowSecrets(definition: unknown): { definition: unknown
   return { definition: out, removed };
 }
 
-/**
- * Drop every `{ secretRef }` from a definition read from a file. A ref names a row in the store of
- * the workflow it came from, so an imported copy would share, and lose, that workflow's secret.
- * Plaintext secrets stay and are sealed on save. Returns the fields dropped.
- */
-export function dropSecretRefs<T>(definition: T): { definition: T; dropped: string[] } {
-  const dropped: string[] = [];
-  const out = mapSecretFields(definition, (f) => { if (isSecretRef(f.value)) { dropped.push(f.path); f.set(undefined); } }) as T;
-  return { definition: out, dropped };
-}
-
 /** GET /api/workflows: every workflow, its secrets redacted, with whether it is a system workflow. */
 export async function listWorkflowsRedacted(ctx: Pick<AppContext, 'workflows'>): Promise<Array<Record<string, unknown>>> {
   const all = await ctx.workflows.store.list();
@@ -124,6 +113,11 @@ async function syncTriggers(ctx: Ctx, workflow: { id: string; enabled: boolean; 
 export async function createWorkflow(ctx: Ctx, body: unknown): Promise<WorkflowAdminResult> {
   try {
     const parsed = WorkflowSchema.parse(body);
+    // A new workflow owns no stored secret yet, so a reference here names another workflow's row.
+    // Storing it would share that secret, and lose it when that workflow rotates or is deleted.
+    if (secretRefsOf(parsed.definition).length > 0) {
+      return { status: 400, body: { error: 'a new workflow cannot use a stored secret of another workflow; set its secrets again' } };
+    }
     const clash = await pathClash(ctx, parsed);
     if (clash) return { status: 409, body: { error: clash } };
     const created = await storeWithSecrets(ctx, parsed.id, parsed.definition, null,
