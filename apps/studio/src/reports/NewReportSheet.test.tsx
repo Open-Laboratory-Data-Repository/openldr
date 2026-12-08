@@ -13,6 +13,8 @@ const { listReportCategories, saveReportCategories } = vi.hoisted(() => ({
   saveReportCategories: vi.fn(async (list: unknown) => list),
 }));
 vi.mock('./reportCategoriesApi', () => ({ listReportCategories, saveReportCategories }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 
 vi.mock('../api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api')>();
@@ -43,6 +45,23 @@ describe('NewReportSheet', () => {
     createReportDef.mockClear();
     listReportCategories.mockClear();
     saveReportCategories.mockClear();
+    toast.error.mockClear();
+  });
+
+  it('toasts a failed create and keeps the sheet open with what was entered', async () => {
+    createReportDef.mockRejectedValueOnce(new Error('report-def create failed: 500'));
+    const onCreated = vi.fn();
+    const onOpenChange = vi.fn();
+    render(<NewReportSheet open onOpenChange={onOpenChange} onCreated={onCreated} />);
+    await waitFor(() => screen.getByText('Facility'));
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'AMR Resistance' } });
+    openMenu();
+    fireEvent.click(await screen.findByText(/create report/i));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('report-def create failed: 500'));
+    expect(screen.queryByText('report-def create failed: 500')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/name/i)).toHaveValue('AMR Resistance');
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 
   it("previews the chosen template's filters", async () => {

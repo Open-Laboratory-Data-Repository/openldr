@@ -81,7 +81,9 @@ export function ReportDesignerPage(): JSX.Element {
   // so the user can still expand it. Widening leaves it as the user set it.
   const narrow = useIsNarrowViewport(1023);
   useEffect(() => { if (narrow) setCollapsed(true); }, [narrow]);
-  const [error, setError] = useState<string>();
+  // The banner shows load failures only, one state per load, so one load never clears the other's.
+  const [listError, setListError] = useState<string>();
+  const [designError, setDesignError] = useState<string>();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   // On phones the inspector is an off-canvas drawer (no room for a static column). It auto-opens
@@ -136,15 +138,14 @@ export function ReportDesignerPage(): JSX.Element {
     }
   };
 
+  // An action's failure is a toast. The banner below is kept for a list or design that could not load.
   const fail = (e: unknown) => {
-    const msg = e instanceof Error ? e.message : String(e);
-    setError(msg);
-    toast.error(msg);
+    toast.error(e instanceof Error ? e.message : String(e));
   };
 
   // Load the design list on mount.
   useEffect(() => {
-    listReportDesigns().then(setTemplates).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    listReportDesigns().then(setTemplates).catch((e) => setListError(e instanceof Error ? e.message : String(e)));
   }, []);
 
   // Load the design named in the URL when it isn't already the open one.
@@ -154,13 +155,15 @@ export function ReportDesignerPage(): JSX.Element {
     void getReportDesign(routeId)
       .then((d) => {
         if (cancelled) return;
+        // A design that loads clears an earlier design-load failure, not a list failure.
+        setDesignError(undefined);
         loadedIdRef.current = d.id;
         setTemplates((ts) => upsert(ts, d));
         setSelectedId(d.id);
         setSelectedIds([]);
         setEditingId(null);
       })
-      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); });
+      .catch((e) => { if (!cancelled) setDesignError(e instanceof Error ? e.message : String(e)); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeId]);
@@ -427,7 +430,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onSave = async () => {
     if (!template) return;
-    setError(undefined);
     const isNew = transientIds.has(template.id);
     try {
       const saved = isNew ? await createReportDesign(template) : await updateReportDesign(template.id, template);
@@ -446,7 +448,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onExportPdf = async () => {
     if (!template) return;
-    setError(undefined);
     try {
       await downloadReportDesignPdf(template, lang || undefined);
       toast.success(t('reportDesigner.exportedToast', { name: template.name }));
@@ -455,7 +456,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onExportExcel = async () => {
     if (!template) return;
-    setError(undefined);
     try {
       const n = await exportDesignToExcel(template);
       if (n === 0) { toast.info(t('reportDesigner.nothingToExport')); return; }
@@ -487,7 +487,6 @@ export function ReportDesignerPage(): JSX.Element {
 
   const onDelete = async () => {
     if (!template) return;
-    setError(undefined);
     const isNew = transientIds.has(template.id);
     const deletedId = template.id;
     try {
@@ -558,7 +557,9 @@ export function ReportDesignerPage(): JSX.Element {
 
   return (
     <AppShell title={t('reportDesigner.title')} fullBleed>
-      {error && <div className="shrink-0 border-b border-border px-4 py-2 text-xs text-destructive">{error}</div>}
+      {(listError || designError) && (
+        <div className="shrink-0 border-b border-border px-4 py-2 text-xs text-destructive">{[listError, designError].filter(Boolean).join(' ')}</div>
+      )}
       <div className="flex h-full min-h-0">
         {collapsed ? (
           <div className="flex w-8 shrink-0 flex-col items-center border-r border-border py-2">

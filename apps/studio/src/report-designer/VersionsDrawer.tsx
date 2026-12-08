@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -48,13 +49,12 @@ export function VersionsDrawer({ open, designId, onClose, onRestore }: Props): J
 
   const restore = async (version: number) => {
     setBusy(version);
-    setError(undefined);
     try {
       const snapshot = await getReportDesignVersion(designId, version);
       onRestore(snapshot as ReportTemplate, version);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }

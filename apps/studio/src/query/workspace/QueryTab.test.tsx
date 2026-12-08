@@ -8,6 +8,9 @@ import { QueryTab } from './QueryTab';
 import { queryApi } from '../api';
 import { useQueryStore, type QueryTab as QueryTabModel } from '../store';
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
+
 vi.mock('../api', () => ({ queryApi: {
   connectors: vi.fn(async () => [{ id: 'c1', name: 'PG', type: 'postgres' }]),
   run: vi.fn(async () => ({ columns: [{ key: 'n', label: 'n' }], rows: [{ n: 1 }], rowCount: 1, ms: 3 })),
@@ -111,6 +114,18 @@ describe('saving named queries', () => {
     await action('Save', 'Name actions');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(useQueryStore.getState().tabs[0]).toMatchObject({ title: 'Another query', customQueryId: 'saved-new' });
+  });
+
+  it('toasts a save failure that is not about the name, and leaves the name field valid', async () => {
+    toast.error.mockClear();
+    vi.mocked(queryApi.create).mockRejectedValueOnce(new Error('custom-query create failed: 500'));
+    render(<Workspace />);
+    await action('Save');
+    await action('Save', 'Name actions');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('custom-query create failed: 500'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Name')).toHaveValue('Query #1');
   });
 
   it('renames an existing query without replacing its id', async () => {

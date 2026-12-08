@@ -8,6 +8,8 @@ import { labResultTarget, SavedMappingSchema, seededStarterPacks } from '@openld
 import { TEST_TARGET, MARKERS, ROWS_A, ROWS_B, ROWS_FORM, FORM_EXAMPLES, asItems } from './test-fixtures';
 
 vi.mock('@/components/ui/select', () => import('./test-select-mock'));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 vi.mock('@/api', async (orig) => ({
   ...(await orig<typeof api>()),
   fetchMapTargets: vi.fn(),
@@ -190,6 +192,7 @@ describe('MapToFhirSheet', () => {
   });
 
   it('outside the workflow page, Save keeps the mapping in the node and says to save the workflow', async () => {
+    toast.success.mockClear();
     setRun(ROWS_A);
     const { update } = renderSheet();
     await screen.findByTestId('map-row-Patient.identifier.value');
@@ -197,7 +200,8 @@ describe('MapToFhirSheet', () => {
     fireEvent.change(sourceSelect('Test'), { target: { value: 'test_a' } });
     openMenuAndClick('Save');
     expect(update).toHaveBeenCalledOnce();
-    expect(screen.getByText(/Save the workflow to keep it/)).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/Save the workflow to keep it/));
+    expect(screen.queryByText(/Save the workflow to keep it/)).not.toBeInTheDocument();
   });
 
   it('a Save the sheet refuses asks the page for nothing', async () => {

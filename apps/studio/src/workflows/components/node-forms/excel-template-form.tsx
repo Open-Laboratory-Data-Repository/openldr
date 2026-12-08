@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Upload, Loader2 } from 'lucide-react';
 import type { NodeFormProps } from './index';
 import type { ActionNodeData } from '../../lib/types';
@@ -37,7 +38,7 @@ export function ExcelTemplateForm({ node, update }: NodeFormProps) {
       patch({ templateRef: ref.objectKey });
       setUploadedName(ref.fileName ?? file.name);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed');
+      toast.error(e instanceof Error ? e.message : 'Upload failed');
     } finally {
       setUploading(false);
     }

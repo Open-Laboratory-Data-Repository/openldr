@@ -49,7 +49,6 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
     return rest;
   });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string>();
 
   const paramFields = parameters.filter((p) => p.type !== 'daterange');
   const setParam = (id: string, v: string | undefined) => {
@@ -63,7 +62,6 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
 
   const handleSave = async () => {
     setSaving(true);
-    setError(undefined);
     const body: ScheduleInput = {
       frequency,
       dayOfWeek: frequency === 'weekly' ? Number(dayOfWeek) : null,
@@ -80,7 +78,8 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
       onSaved();
       onClose();
     } catch {
-      setError(t('reports.scheduling.saveError'));
+      // The sheet stays open with what was entered, so the user can try again.
+      toast.error(t('reports.scheduling.saveError'));
     } finally {
       setSaving(false);
     }
@@ -186,7 +185,6 @@ export function ScheduleDialog({ open, reportId, parameters, options, initialPar
           ))}
           </div>
           <p className="mt-4 text-xs text-muted-foreground">{t('reports.scheduling.dateWindowAuto')}</p>
-          {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
 
       </SheetContent>

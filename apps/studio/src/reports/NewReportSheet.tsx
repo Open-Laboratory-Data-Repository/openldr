@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import { listReportDesigns } from '../api';
@@ -56,13 +57,14 @@ export function NewReportSheet({ open, onOpenChange, onCreated, initialDesignId 
   const [designId, setDesignId] = useState('');
   const [primaryQueryId, setPrimaryQueryId] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string>();
+  // Only a failed load of the pickers is shown in the sheet: without them nothing can be chosen.
+  const [loadError, setLoadError] = useState<string>();
 
   useEffect(() => {
     if (!open) return;
     setName('');
     setDescription('');
-    setError(undefined);
+    setLoadError(undefined);
     Promise.all([listReportDesigns(), queryApi.list(), listReportCategories()])
       .then(([ds, qs, cats]) => {
         setDesigns(ds);
@@ -73,7 +75,7 @@ export function NewReportSheet({ open, onOpenChange, onCreated, initialDesignId 
         setDesignId(initial);
         setPrimaryQueryId(firstBoundQueryId(ds.find((d) => d.id === initial)));
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialDesignId]);
 
@@ -86,7 +88,7 @@ export function NewReportSheet({ open, onOpenChange, onCreated, initialDesignId 
 
   const handleCategoriesChange = (list: ReportCategory[]) => {
     setCategories(list);
-    saveReportCategories(list).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    saveReportCategories(list).catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
   };
 
   const canCreate = name.trim().length > 0 && designId.length > 0 && primaryQueryId.length > 0 && category.length > 0 && !saving;
@@ -94,7 +96,6 @@ export function NewReportSheet({ open, onOpenChange, onCreated, initialDesignId 
   const handleCreate = async () => {
     if (!canCreate) return;
     setSaving(true);
-    setError(undefined);
     try {
       const report = await createReportDef({
         id: newId(),
@@ -108,7 +109,7 @@ export function NewReportSheet({ open, onOpenChange, onCreated, initialDesignId 
       onCreated(report);
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
@@ -192,7 +193,7 @@ export function NewReportSheet({ open, onOpenChange, onCreated, initialDesignId 
             )}
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {loadError && <p className="text-sm text-destructive">{loadError}</p>}
         </div>
       </SheetContent>
     </Sheet>

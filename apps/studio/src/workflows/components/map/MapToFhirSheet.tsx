@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import { testMapping } from '@/api';
@@ -22,7 +23,8 @@ import { codeListUrlOf, decimalMarkOf, examplesOf, fhirListCodes, suggestRuleFor
 import { useMappingDraft } from './useMappingDraft';
 import { useSamples } from './useSamples';
 
-type Notice = { tone: 'error' | 'ok'; text: string } | null;
+/** A mapping problem the user must fix in the sheet. A saved result goes in a toast. */
+type Notice = string | null;
 const P = 'workflows.mapToFhir';
 const COLS = 'sm:grid-cols-[minmax(0,1fr)_minmax(0,7rem)_minmax(0,10rem)_minmax(0,9rem)]';
 
@@ -144,7 +146,7 @@ export function MapToFhirSheet({
         return t(`${P}.sheet.testCount`, { label: built.label, count: built.count, owner: built.owner, ownerCount: built.ownerCount });
     }
   };
-  const problem = (built: Extract<BuildResult, { ok: false }>) => setNotice({ tone: 'error', text: problemText(built) });
+  const problem = (built: Extract<BuildResult, { ok: false }>) => setNotice(problemText(built));
 
   // A column set that edits a wider saved mapping keeps that mapping's field names and hash, so the node
   // never holds two mappings where one's columns contain the other's.
@@ -187,7 +189,8 @@ export function MapToFhirSheet({
       setNotice(null);
       requestSave({ successMessage: t(`${P}.sheet.savedToast`) });
     } else {
-      setNotice({ tone: 'ok', text: t(`${P}.sheet.saved`) });
+      setNotice(null);
+      toast.success(t(`${P}.sheet.saved`));
     }
   };
 
@@ -500,14 +503,7 @@ export function MapToFhirSheet({
             </p>
           )}
           {showWebhookHint && <p className="px-6 pb-2 text-xs text-amber-500">{t(`${P}.webhookHint`)}</p>}
-          {notice && (
-            <p
-              role={notice.tone === 'error' ? 'alert' : 'status'}
-              className={`px-6 pb-2 text-xs ${notice.tone === 'error' ? 'text-destructive' : 'text-emerald-500'}`}
-            >
-              {notice.text}
-            </p>
-          )}
+          {notice && <p role="alert" className="px-6 pb-2 text-xs text-destructive">{notice}</p>}
 
           {/* grow, never shrink: a flex child with a set min height would shrink below its rows. */}
           <div className="flex min-h-[16rem] min-w-0 shrink-0 grow flex-col">{body}</div>
