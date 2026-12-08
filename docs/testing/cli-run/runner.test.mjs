@@ -36,7 +36,7 @@ function fakeOpenldr(dir) {
 function scoreRows(file, scores) {
   let md = readFileSync(file, 'utf8');
   for (const [id, score] of Object.entries(scores)) {
-    md = md.replace(new RegExp(`^\\| ${id} \\| (.*?) \\| \\| \\| \\|$`, 'm'), `| ${id} | $1 | ${score} | MCP | |`);
+    md = md.replace(new RegExp(`^\\| ${id} \\|.*$`, 'm'), `| ${id} | | ${score} | MCP | |`);
   }
   writeFileSync(file, md);
 }
@@ -48,7 +48,7 @@ test('section A with no install has the browsers and no openldr server', () => {
   assert.ok(names.includes('cu-browser'));
   assert.ok(names.includes('cu-browser-2'));
   assert.equal(names.filter((n) => n.startsWith('openldr')).length, 0);
-  assert.match(prompt, /the first row/);
+  assert.match(prompt, /these rows, in order: A1, A2, A3, A4, A5, A6, A7, A9, A8\./);
   assert.match(prompt, /preflight/i);
   assert.doesNotMatch(prompt, /\{\{/);
 });
@@ -76,7 +76,7 @@ test('a half-done section resumes at its first unscored row', () => {
   execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
   scoreRows(join(home, 'results.md'), { A1: 'PASS', A2: 'PASS' });
   const { prompt } = printSection('A', env);
-  assert.match(prompt, /from A3 to/);
+  assert.match(prompt, /these rows, in order: A3, A4, A5, A6, A7, A9, A8\./);
   assert.doesNotMatch(prompt, /preflight in "Before each run"/);
   assert.match(prompt, /may have changed/);
 });
@@ -95,8 +95,8 @@ test('the command line pins the model and the MCP config, without --bare', () =>
 
 test('section E gets 150 extra minutes for E9 and E10', () => {
   const { env } = setup();
-  assert.match(printSection('E', env).command, /^timeout 300m /);
-  assert.match(printSection('B', env).command, /^timeout 90m /);
+  assert.match(printSection('E', env).command, /^timeout -k 2m 300m /);
+  assert.match(printSection('B', env).command, /^timeout -k 2m 90m /);
 });
 
 test('run-all stops before any section when a root row failed', () => {
@@ -122,4 +122,74 @@ test('run-all stops when a section is still unfinished after two tries', () => {
   assert.notEqual(r.status, 0);
   assert.equal(readFileSync(calls, 'utf8'), 'A\nA\n');
   assert.match(r.stdout, /stopped: section A unfinished after 2 tries/);
+});
+
+test('a resume lists only the unscored rows, not the scored ones after a gap', () => {
+  const { env, home } = setup();
+  execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
+  scoreRows(join(home, 'results.md'), { B1: 'PASS', B3: 'PASS', B4: 'PASS', B5: 'PASS', B6: 'PASS' });
+  const { prompt, command } = printSection('B', env);
+  assert.match(prompt, /these rows, in order: B2\./);
+  assert.match(command, /^timeout -k 2m 15m /);
+});
+
+test('the tester gets a checklist copy without the Dec 4 columns', () => {
+  const { env, home } = setup();
+  const { prompt } = printSection('A', env);
+  const copy = join(home, 'checklist.md');
+  assert.ok(existsSync(copy));
+  assert.doesNotMatch(readFileSync(copy, 'utf8'), /\| Claude \|/);
+  assert.match(prompt, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+});
+
+test('a missing ~/cu-test is not added and not created', () => {
+  const { env, cuTest } = setup();
+  execFileSync('rmdir', [cuTest]);
+  const { command } = printSection('A', env);
+  assert.ok(!command.includes(`--add-dir ${cuTest}`));
+  assert.ok(!existsSync(cuTest));
+});
+
+test('run-all stops on a damaged results line instead of re-running', () => {
+  const { env, home, root } = setup();
+  execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
+  const f = join(home, 'results.md');
+  writeFileSync(f, readFileSync(f, 'utf8').replace(/^\| C5 \|.*\n/m, ''));
+  const calls = join(root, 'calls.txt');
+  const fake = join(root, 'fake-section.sh');
+  writeFileSync(fake, `#!/bin/sh\necho "$1" >> ${calls}\n`);
+  chmodSync(fake, 0o755);
+  const r = spawnSync('bash', [runAll], { env: { ...env, RUN_SECTION: fake }, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /stopped: damaged results rows C5/);
+  assert.ok(!existsSync(calls));
+});
+
+test('run-all exits non-zero and prints totals on a root stop', () => {
+  const { env, home, root } = setup();
+  execFileSync('node', [results, 'init', checklist, join(home, 'results.md')]);
+  scoreRows(join(home, 'results.md'), { A1: 'FAIL: x' });
+  const fake = join(root, 'fake-section.sh');
+  writeFileSync(fake, '#!/bin/sh\nexit 0\n');
+  chmodSync(fake, 0o755);
+  const r = spawnSync('bash', [runAll], { env: { ...env, RUN_SECTION: fake }, encoding: 'utf8' });
+  assert.equal(r.status, 3);
+  assert.match(r.stdout, /"secretLines"/);
+});
+
+test('run-all fails loudly when the checklist cannot be read', () => {
+  const { env, root } = setup();
+  const fake = join(root, 'fake-section.sh');
+  writeFileSync(fake, '#!/bin/sh\nexit 0\n');
+  chmodSync(fake, 0o755);
+  const r = spawnSync('bash', [runAll], { env: { ...env, RUN_SECTION: fake, CLI_RUN_CHECKOUT: root }, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.doesNotMatch(r.stdout, /run finished/);
+});
+
+test('run-all refuses an unknown --from letter', () => {
+  const { env } = setup();
+  const r = spawnSync('bash', [runAll, '--from', 'Z'], { env, encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.doesNotMatch(r.stdout, /run finished/);
 });

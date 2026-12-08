@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  parseChecklist, buildResults, readScores, firstUnscored, rootStop, totals, secretLike,
+  parseChecklist, buildResults, readScores, firstUnscored, rootStop, totals, secretLines,
+  unscoredIds, damaged, fillDec4, stripChecklist,
 } from './results.mjs';
 
 const checklistPath = fileURLToPath(new URL('../computer-use-checklist.md', import.meta.url));
@@ -76,7 +77,48 @@ test('totals counts scores and the Via column', () => {
   assert.deepEqual(t.missing, []);
 });
 
-test('secretLike flags a note that looks like a password', () => {
-  assert.deepEqual(secretLike(head + row('C1', 'PASS', 'MCP', 'temporary password was bP5mJZQf4UqZvkeS')), ['C1']);
-  assert.deepEqual(secretLike(head + row('C1', 'PASS', 'MCP', 'the temporary password was shown once')), []);
+test('secretLines flags lines that look like a password or key', () => {
+  assert.deepEqual(secretLines(head + row('C1', 'PASS', 'MCP', 'temporary password was bP5mJZQf4UqZvkeS')), [3]);
+  assert.deepEqual(secretLines('ok\nthe password is Hunter2!pass\n'), [2]);
+  assert.deepEqual(secretLines('key sk-ant-abc_def-ghijklmnop1 used\n'), [1]);
+  assert.deepEqual(secretLines(head + row('C1', 'PASS', 'MCP', 'the temporary password was shown once')), []);
+  assert.deepEqual(secretLines('| Model (exact ID) | claude-sonnet-5-5 |\nfixtures at 68efeed28\n'), []);
+});
+
+test('the results file carries no Dec 4 notes until fillDec4', () => {
+  const c = parseChecklist(real);
+  const md = buildResults(c);
+  assert.doesNotMatch(md, /Add field|Laboratory\.tsx/);
+  for (const id of Object.keys(readScores(md))) assert.match(md, new RegExp(`^\\| ${id} \\| \\|`, 'm'));
+  const filled = fillDec4(md, c);
+  assert.match(filled, /^\| A1 \| PASS \| \| \| \|$/m);
+  assert.ok(filled.includes(`| B3 | ${c.dec4.B3} |`));
+});
+
+test('stripChecklist removes the Claude and Codex columns everywhere', () => {
+  const stripped = stripChecklist(real);
+  assert.doesNotMatch(stripped, /\| Claude \||\| Codex \|/);
+  assert.doesNotMatch(stripped, /Laboratory\.tsx|Add field/);
+  assert.match(stripped, /^\| A1 \| Prepare the host .*\| Docker runs; .*\| \|$/m);
+  assert.equal(parseChecklist(stripped).sections.flatMap((s) => s.ids).length, 197);
+  assert.deepEqual(parseChecklist(stripped).roots, ['A1', 'A2', 'A3', 'A4', 'A5']);
+});
+
+test('scores in backticks, bold or another case still count', () => {
+  const md = head + row('A1', '`FAIL: x`') + row('A2', '**PASS**') + row('A3', 'Pass') + row('A4', '`BUG: y`')
+    + row('A5', 'done');
+  assert.equal(rootStop(md, ['A1', 'A2']), 'A1');
+  const t = totals(md, ['A1', 'A2', 'A3', 'A4', 'A5']);
+  assert.equal(t.pass, 2);
+  assert.equal(t.fail, 1);
+  assert.equal(t.bug, 1);
+  assert.deepEqual(t.unknown, ['A5']);
+});
+
+test('unscoredIds lists only gaps, and damaged lists rows whose line is gone', () => {
+  const md = head + row('C5') + row('C6', 'PASS') + row('C8');
+  const s = { ids: ['C5', 'C6', 'C7', 'C8'] };
+  assert.deepEqual(unscoredIds(md, s), ['C5', 'C8']);
+  assert.equal(firstUnscored(md, s), 'C5');
+  assert.deepEqual(damaged(md, s.ids), ['C7']);
 });

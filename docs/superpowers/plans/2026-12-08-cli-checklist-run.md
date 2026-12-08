@@ -218,8 +218,8 @@ git commit -m "fix(cli-run): settings flag proven by the isolation probe"
 **Files:**
 - Create: `docs/testing/cli-run-2026-12.md`
 
-- [ ] **Step 1:** Copy `~/cli-run/results.md` to `docs/testing/cli-run-2026-12.md`. Run `results.mjs totals` and write the totals into its "Where a run is" block.
-- [ ] **Step 2:** Show the operator every ID `secretLike` lists. Change those notes to a description before going on.
+- [ ] **Step 1:** Copy `~/cli-run/results.md` to `docs/testing/cli-run-2026-12.md`. Fill its Dec 4 column with `results.mjs dec4 <file> docs/testing/computer-use-checklist.md`. Run `results.mjs totals <file> <checklist> ~/cli-run/claude-cli.log` and write the totals into its "Where a run is" block.
+- [ ] **Step 2:** Show the operator every line `secretLines` and `secretLinesInLog` list. Change those to a description before going on. Kept screenshots are checked by eye.
 - [ ] **Step 3:** Add a section "Compared with Dec 4": one line per row whose score differs, with the reason. For a row that improved, name the fix commit from `git log --oneline v0.1.19..v0.1.21`.
 - [ ] **Step 4:** Add "What this run did not show": the probe notes from Tasks 4 and 7, and anything the run could not prove.
 - [ ] **Step 5:** Commit on the branch, publish the file as a page for the phone, and ask the operator to approve a merge.

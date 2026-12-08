@@ -17,6 +17,8 @@ claude_bin="${CLAUDE_BIN:-claude}"
 mkdir -p "$CLI_RUN_HOME/evidence" "$CLI_RUN_HOME/browser" "$CLI_RUN_HOME/browser-2"
 checklist="$CLI_RUN_CHECKOUT/docs/testing/computer-use-checklist.md"
 [ -f "$CLI_RUN_HOME/results.md" ] || node "$here/results.mjs" init "$checklist" "$CLI_RUN_HOME/results.md"
+# The tester reads this copy: the checklist without the Dec 4 Claude and Codex columns.
+node "$here/results.mjs" strip "$checklist" "$CLI_RUN_HOME/checklist.md"
 
 config="$CLI_RUN_HOME/mcp-$letter.json"
 node "$here/section.mjs" config "$letter" > "$config"
@@ -28,14 +30,16 @@ args=(
   --model claude-sonnet-5-5
   --setting-sources project
   --mcp-config "$config" --strict-mcp-config
-  --add-dir "$CLI_RUN_CHECKOUT" --add-dir "$CU_TEST"
+  --add-dir "$CLI_RUN_CHECKOUT"
   --allowedTools "Bash Read Write Edit Glob Grep mcp__cu-browser mcp__cu-browser-2 mcp__openldr-site mcp__openldr-central mcp__openldr-standalone"
 )
+# ~/cu-test must not exist before A2 (the preflight checks it), so add it only once it does.
+if [ -d "$CU_TEST" ]; then args+=(--add-dir "$CU_TEST"); fi
 
 if [ "$mode" = "--print" ]; then
   cat "$config"
   echo "---"
-  echo "timeout ${limit}m $claude_bin -p <prompt> ${args[*]:2}"
+  echo "timeout -k 2m ${limit}m $claude_bin -p <prompt> ${args[*]:2}"
   echo "---"
   printf '%s\n' "$prompt"
   exit 0
@@ -49,7 +53,7 @@ fi
 cd "$CLI_RUN_HOME"
 echo "$(date +%Y-%m-%dT%H:%M:%S) section $letter start, limit ${limit}m" >> "$CLI_RUN_HOME/section-$letter.out"
 set +e
-timeout "${limit}m" "$claude_bin" "${args[@]}" < /dev/null >> "$CLI_RUN_HOME/section-$letter.out" 2>&1
+timeout -k 2m "${limit}m" "$claude_bin" "${args[@]}" < /dev/null >> "$CLI_RUN_HOME/section-$letter.out" 2>&1
 code=$?
 set -e
 echo "$(date +%Y-%m-%dT%H:%M:%S) section $letter end, exit $code" >> "$CLI_RUN_HOME/section-$letter.out"

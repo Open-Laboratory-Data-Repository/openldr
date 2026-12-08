@@ -5,8 +5,10 @@ Your checkout is {{CHECKOUT}}. Read {{CHECKOUT}}/docs/testing/cli-run/CLI-RUN-BR
 exactly what it says. It tells you which other pages to read first. Your results file is
 {{RESULTS}}.
 
-Your section is {{SECTION}}. Score its rows from {{RESUME_FROM}} to the last row of the section,
-in order, then stop. Do not score rows of any other section. If a root row (A1 to A5) scores FAIL
+Read the checklist from {{CHECKLIST}}. It is the run's checklist without the earlier runs' scores.
+
+Your section is {{SECTION}}. Score these rows, in order: {{ROWS_TO_DO}}. Then stop. Do not score
+rows of any other section. If a root row (A1 to A5) scores FAIL
 or BUG, stop there and write the reason in "Stopped at".
 
 {{SECTION_NOTE}}

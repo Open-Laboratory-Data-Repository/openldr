@@ -7,10 +7,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseChecklist, firstUnscored } from './results.mjs';
+import { parseChecklist, unscoredIds } from './results.mjs';
 
 const INSTALLS = ['site', 'central', 'standalone'];
-const EXTRA_MINUTES = { E: 150 };
 
 export function sectionRows(md, letter) {
   const lines = md.split('\n');
@@ -40,24 +39,30 @@ export function mcpConfig({ home, cuTest, checkout }) {
   return { mcpServers: servers };
 }
 
+// Before results.md exists every row of the section is to do.
+function buildEmpty(section) {
+  return section.ids.map((id) => `| ${id} | | | | |`).join('\n');
+}
+
 function plan({ home, checkout }, letter) {
   const checklistMd = readFileSync(join(checkout, 'docs', 'testing', 'computer-use-checklist.md'), 'utf8');
   const section = parseChecklist(checklistMd).sections.find((s) => s.letter === letter);
   if (!section) throw new Error(`no section ${letter} in the checklist`);
   const resultsFile = join(home, 'results.md');
   const resultsMd = existsSync(resultsFile) ? readFileSync(resultsFile, 'utf8') : '';
-  const resume = firstUnscored(resultsMd, section);
-  return { checklistMd, section, resume, resultsFile };
+  const todo = unscoredIds(resultsMd || buildEmpty(section), section);
+  return { checklistMd, section, todo, resultsFile };
 }
 
 export function prompt(ctx, letter) {
-  const { checklistMd, section, resume, resultsFile } = plan(ctx, letter);
-  const resumed = resume !== null && resume !== section.ids[0];
+  const { checklistMd, section, todo, resultsFile } = plan(ctx, letter);
+  const resumed = todo.length > 0 && todo.length < section.ids.length;
   let note = '';
   if (resumed) {
-    note = `An earlier session stopped inside this section. Before you score ${resume}, check what `
-      + `${resume} may have changed before it stopped, and that the folders under ~/cu-test still `
-      + 'match what the results file records.';
+    note = `An earlier session stopped inside this section. Before you score ${todo[0]}, check what `
+      + `${todo[0]} may have changed before it stopped, and that the folders under ~/cu-test still `
+      + 'match what the results file records. Rows of this section that already have a score stay as '
+      + 'they are: do not redo them.';
   } else if (letter === 'A') {
     note = 'Before A1, do the preflight in "Before each run" of the checklist, with 0.1.21 and 0.1.22 '
       + 'in place of 0.1.19 and 0.1.20, and write the result in the "Where a run is" block of your '
@@ -68,7 +73,8 @@ export function prompt(ctx, letter) {
     CHECKOUT: ctx.checkout,
     RESULTS: resultsFile,
     SECTION: `${section.letter}. ${section.title}`,
-    RESUME_FROM: resumed ? resume : 'the first row',
+    ROWS_TO_DO: todo.join(', '),
+    CHECKLIST: join(ctx.home, 'checklist.md'),
     SECTION_NOTE: note,
     ROWS: sectionRows(checklistMd, letter),
   };
@@ -76,9 +82,10 @@ export function prompt(ctx, letter) {
 }
 
 export function minutes(ctx, letter) {
-  const { section, resume } = plan(ctx, letter);
-  const left = resume === null ? 0 : section.ids.length - section.ids.indexOf(resume);
-  return left * 15 + (EXTRA_MINUTES[letter] ?? 0);
+  const { todo } = plan(ctx, letter);
+  // 15 minutes a row; E9 and E10 get 90, so 75 more each.
+  const extra = ['E9', 'E10'].filter((id) => todo.includes(id)).length * 75;
+  return todo.length * 15 + extra;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

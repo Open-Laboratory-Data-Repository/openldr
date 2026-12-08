@@ -2,11 +2,14 @@
 // Reads the computer-use checklist and the results file of the run through the CLI.
 // Usage:
 //   node results.mjs init <checklist.md> <results.md>
-//   node results.mjs totals <results.md> <checklist.md>
+//   node results.mjs totals <results.md> <checklist.md> [<progress.log>]
 //   node results.mjs sections <checklist.md>         (one line per section: letter and row count)
 //   node results.mjs resume <results.md> <checklist.md> <letter>
 //   node results.mjs rootstop <results.md> <checklist.md>
-import { readFileSync, writeFileSync } from 'node:fs';
+//   node results.mjs damaged <results.md> <checklist.md>     (IDs whose line is gone or broken)
+//   node results.mjs strip <checklist.md> <out.md>          (the checklist without the Dec 4 columns)
+//   node results.mjs dec4 <results.md> <checklist.md>        (fill the Dec 4 column, after the run)
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROW = /^\|\s*([A-Z][0-9]+)\s*\|/;
@@ -15,6 +18,11 @@ const ROW = /^\|\s*([A-Z][0-9]+)\s*\|/;
 function cells(line) {
   const parts = line.trim().split(/(?<!\\)\|/).map((c) => c.trim());
   return parts.slice(1, parts.at(-1) === '' ? -1 : undefined);
+}
+
+// Writes cells back as a table line, an empty cell as "| |".
+function line(c) {
+  return `|${c.map((x) => (x === '' ? ' ' : ` ${x} `)).join('|')}|`;
 }
 
 export function parseChecklist(md) {
@@ -56,7 +64,8 @@ export function buildResults(checklist) {
   for (const s of checklist.sections) {
     out.push(`## ${s.letter}. ${s.title}`, '', '| ID | Dec 4 Claude | CLI run | Via | Note |',
       '|----|--------------|---------|-----|------|');
-    for (const id of s.ids) out.push(`| ${id} | ${checklist.dec4[id] ?? ''} | | | |`);
+    // The Dec 4 cell stays empty during the run: its notes say how each row was solved.
+    for (const id of s.ids) out.push(`| ${id} | | | | |`);
     out.push('');
   }
   return out.join('\n');
@@ -74,26 +83,68 @@ export function readScores(md) {
   return scores;
 }
 
-export function firstUnscored(md, section) {
+export function fillDec4(md, checklist) {
+  return md.split('\n').map((text) => {
+    const m = text.match(ROW);
+    if (!m || !(m[1] in checklist.dec4)) return text;
+    const c = cells(text);
+    if (c.length < 5) return text;
+    c[1] = checklist.dec4[m[1]];
+    return line(c);
+  }).join('\n');
+}
+
+// Drops the Claude and Codex columns from every table whose header has them.
+export function stripChecklist(md) {
+  let drop = [];
+  return md.split('\n').map((text) => {
+    if (!text.startsWith('|')) { drop = []; return text; }
+    const c = cells(text);
+    if (c.includes('Claude') || c.includes('Codex')) drop = c.map((x, i) => (x === 'Claude' || x === 'Codex' ? i : -1)).filter((i) => i >= 0);
+    if (drop.length === 0) return line;
+    return line(c.filter((_, i) => !drop.includes(i)));
+  }).join('\n');
+}
+
+// A score as the tester may write it: in backticks, in bold, in any case.
+function kind(score) {
+  const s = score.replace(/[`*]/g, '').trim().toUpperCase();
+  if (s === '') return 'empty';
+  for (const k of ['PASS', 'FAIL', 'BUG', 'BLOCKED']) if (new RegExp(`^${k}\\b`).test(s)) return k.toLowerCase();
+  return 'unknown';
+}
+
+export function unscoredIds(md, section) {
   const scores = readScores(md);
-  return section.ids.find((id) => !scores[id] || scores[id].score === '') ?? null;
+  return section.ids.filter((id) => scores[id] && kind(scores[id].score) === 'empty');
+}
+
+export function firstUnscored(md, section) {
+  return unscoredIds(md, section)[0] ?? null;
+}
+
+export function damaged(md, ids) {
+  const scores = readScores(md);
+  return ids.filter((id) => !scores[id]);
 }
 
 export function rootStop(md, roots) {
   const scores = readScores(md);
-  return roots.find((id) => /^(FAIL|BUG)\b/.test(scores[id]?.score ?? '')) ?? null;
+  return roots.find((id) => ['fail', 'bug'].includes(kind(scores[id]?.score ?? ''))) ?? null;
 }
 
 export function totals(md, ids) {
   const scores = readScores(md);
-  const t = { score: 0, pass: 0, fail: 0, bug: 0, blocked: 0, missing: [], viaCliOnly: 0, viaBrowser: 0 };
+  const t = { score: 0, pass: 0, fail: 0, bug: 0, blocked: 0, missing: [], unknown: [], viaCliOnly: 0, viaBrowser: 0 };
   for (const id of ids) {
     const s = scores[id];
-    if (!s || s.score === '') { t.missing.push(id); continue; }
-    if (/^PASS\b/.test(s.score)) { t.pass += 1; t.score += 1; }
-    else if (/^FAIL\b/.test(s.score)) { t.fail += 1; t.score -= 1; }
-    else if (/^BUG\b/.test(s.score)) t.bug += 1;
-    else if (/^BLOCKED\b/.test(s.score)) t.blocked += 1;
+    const k = s ? kind(s.score) : 'empty';
+    if (k === 'empty') { t.missing.push(id); continue; }
+    if (k === 'pass') { t.pass += 1; t.score += 1; }
+    else if (k === 'fail') { t.fail += 1; t.score -= 1; }
+    else if (k === 'bug') t.bug += 1;
+    else if (k === 'blocked') t.blocked += 1;
+    else t.unknown.push(id);
     const via = s.via.split('+').map((v) => v.trim()).filter(Boolean);
     if (via.length > 0 && via.every((v) => v === 'MCP' || v === 'CLI')) t.viaCliOnly += 1;
     if (via.includes('browser')) t.viaBrowser += 1;
@@ -101,11 +152,22 @@ export function totals(md, ids) {
   return t;
 }
 
-export function secretLike(md) {
-  const scores = readScores(md);
-  return Object.entries(scores)
-    .filter(([, s]) => /[A-Za-z0-9]{16,}/.test(s.note) && /[0-9]/.test(s.note.match(/[A-Za-z0-9]{16,}/)[0]))
-    .map(([id]) => id);
+// Line numbers (from 1) of lines that may hold a password, key or token. A heuristic for the operator
+// to read before anything is committed or published, not a guarantee.
+const SECRET_PATTERNS = [
+  /(?<![A-Za-z0-9])(?=[A-Za-z0-9]*[0-9])(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{16,}(?![A-Za-z0-9])/, // long mixed run
+  /\b(sk|pk|ghp|gho|xox[bpa])[-_][A-Za-z0-9_-]{10,}/, // prefixed keys and tokens
+  /\b(password|passwd|secret|token|api[ _-]?key|client secret)\b\s*(is|was|:|=)\s*\S*[0-9!@#$%^&*][^\s|]*/i,
+];
+export function secretLines(text) {
+  return text.split('\n').flatMap((l, i) => {
+    const hit = SECRET_PATTERNS.some((re) => {
+      const m = l.match(re);
+      // A git commit ID (7 to 40 hex) is not a secret.
+      return m && !/^[0-9a-f]{7,40}$/.test(m[0]);
+    });
+    return hit ? [i + 1] : [];
+  });
 }
 
 function allIds(checklist) {
@@ -119,13 +181,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(b, buildResults(parseChecklist(read(a))));
   } else if (cmd === 'totals') {
     const md = read(a);
-    console.log(JSON.stringify({ ...totals(md, allIds(parseChecklist(read(b)))), secretLike: secretLike(md) }, null, 2));
+    const checklist = parseChecklist(read(b));
+    const log = c && existsSync(c) ? read(c) : '';
+    console.log(JSON.stringify({
+      ...totals(md, allIds(checklist)),
+      damaged: damaged(md, allIds(checklist)),
+      secretLines: secretLines(md),
+      secretLinesInLog: secretLines(log),
+    }, null, 2));
   } else if (cmd === 'sections') {
     for (const s of parseChecklist(read(a)).sections) console.log(`${s.letter} ${s.ids.length}`);
   } else if (cmd === 'resume') {
     const s = parseChecklist(read(b)).sections.find((x) => x.letter === c);
     if (!s) { console.error(`no section ${c}`); process.exit(2); }
     console.log(firstUnscored(read(a), s) ?? '');
+  } else if (cmd === 'damaged') {
+    console.log(damaged(read(a), allIds(parseChecklist(read(b)))).join(' '));
+  } else if (cmd === 'strip') {
+    writeFileSync(b, stripChecklist(read(a)));
+  } else if (cmd === 'dec4') {
+    writeFileSync(a, fillDec4(read(a), parseChecklist(read(b))));
+  } else if (cmd === 'unscored') {
+    const s = parseChecklist(read(b)).sections.find((x) => x.letter === c);
+    if (!s) { console.error(`no section ${c}`); process.exit(2); }
+    console.log(unscoredIds(read(a), s).join(' '));
   } else if (cmd === 'rootstop') {
     console.log(rootStop(read(a), parseChecklist(read(b)).roots) ?? '');
   } else {

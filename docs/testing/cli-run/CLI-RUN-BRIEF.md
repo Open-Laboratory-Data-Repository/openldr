@@ -5,9 +5,14 @@ the same scores, stop rule, time limits, ports and install flags. What changes i
 use the `openldr` command line first, through its MCP server, and the browser only where the CLI
 has no way to do a step.
 
-Read `docs/testing/TESTER-BRIEF.md` and the checklist's opening sections ("How a run works",
-"Scores", "Before each run", "Where a run is") first. Everything there holds, except what this page
+Read `docs/testing/TESTER-BRIEF.md` first, then the opening sections of the checklist ("How a run
+works", "Scores", "Before each run", "Where a run is"). Everything there holds, except what this page
 changes below. Where the two disagree, this page wins.
+
+Your checklist is `~/cli-run/checklist.md`: the same rows without the earlier runs' Claude and Codex
+columns. This run is compared with those runs, so do not look at how they did a row. Do not open the
+checklist in your checkout (`docs/testing/computer-use-checklist.md`), its git history, the earlier
+runs' logs and evidence in `~/cu-runs/`, or the `cli-run-*.md` results in `docs/testing/`.
 
 ## 1. Versions
 
@@ -26,7 +31,8 @@ changes below. Where the two disagree, this page wins.
   - your progress log is `~/cli-run/claude-cli.log`, with the line format of the tester brief,
     section 4;
   - evidence (screenshots, command output) in `~/cli-run/evidence/`, named after the row.
-- Do not edit the checklist. You score in `~/cli-run/results.md`, not in the checklist's columns.
+- Do not edit either checklist. You score in `~/cli-run/results.md`. Its `Dec 4 Claude` column
+  stays empty during the run; it is filled in after the run.
 - Apart from these, write only what a row itself has the app or a guide write (for example the
   autostart file in V7, or the files Y3 and Y5 ask you to make).
 
