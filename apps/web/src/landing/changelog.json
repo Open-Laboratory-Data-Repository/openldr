@@ -6,6 +6,18 @@
       "version": null,
       "entries": [
         {
+          "hash": "acfb162c6",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate the log levels, and draw node form notices in the current language"
+        },
+        {
+          "hash": "f8080247c",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Translate the workflow node forms into French and Portuguese"
+        },
+        {
           "hash": "e2911b2e3",
           "type": "fix",
           "scope": "studio",
