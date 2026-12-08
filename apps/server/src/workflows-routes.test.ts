@@ -246,6 +246,17 @@ describe('workflow routes', () => {
     expect((await app.inject({ method: 'GET', url: '/api/workflows' })).json()).toEqual([]);
   });
 
+  // One zod copy for the whole server: a schema from @openldr/workflows must raise the ZodError
+  // workflowErrorResult checks for, or a bad body becomes a 500 with the raw issue list.
+  it('POST /api/workflows with a body that fails the schema → 400 invalid payload', async () => {
+    const app = Fastify();
+    app.addHook('onRequest', async (req: any) => { req.user = MANAGER_USER; });
+    registerWorkflowRoutes(app, fakeCtx());
+    const res = await app.inject({ method: 'POST', url: '/api/workflows', payload: { name: 'no id' } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'invalid payload' });
+  });
+
   it('GET /api/workflows → 200 and array length 1 after create', async () => {
     const app = Fastify();
     app.addHook('onRequest', async (req: any) => { req.user = MANAGER_USER; });

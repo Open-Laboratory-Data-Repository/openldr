@@ -1048,8 +1048,8 @@ importers:
         specifier: ^0.28.17
         version: 0.28.17
       zod:
-        specifier: 3.24.0
-        version: 3.24.0
+        specifier: ^3.25.76
+        version: 3.25.76
     devDependencies:
       pg-mem:
         specifier: ^3.0.14
@@ -1334,8 +1334,8 @@ importers:
         specifier: ^2.0.4
         version: 2.0.4
       zod:
-        specifier: 3.24.0
-        version: 3.24.0
+        specifier: ^3.25.76
+        version: 3.25.76
     devDependencies:
       '@types/pdfkit':
         specifier: ^0.13.4
@@ -1548,8 +1548,8 @@ importers:
         specifier: ^1.21.0
         version: 1.21.0
       zod:
-        specifier: 3.24.0
-        version: 3.24.0
+        specifier: ^3.25.76
+        version: 3.25.76
     devDependencies:
       '@types/pdf-parse':
         specifier: ^1.1.4
@@ -8011,9 +8011,6 @@ packages:
     resolution: {integrity: sha512-O/PgfnpT1xKSDeQYSCfRI5Gy3hPf91mKVDuYLUHZJMiDFptvP41MSnWofm8dnCm0256ZNfZIM7DSzuSMAFnjHA==}
     peerDependencies:
       zod: ^3.25.28 || ^4
-
-  zod@3.24.0:
-    resolution: {integrity: sha512-Hz+wiY8yD0VLA2k/+nsg2Abez674dDGTai33SwNvMPuf9uIrBC9eFgIMQxBBbHFxVXi8W+5nX9DcAh9YNSQm/w==}
 
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
@@ -15198,8 +15195,6 @@ snapshots:
   zod-to-json-schema@3.25.2(zod@3.25.76):
     dependencies:
       zod: 3.25.76
-
-  zod@3.24.0: {}
 
   zod@3.25.76: {}
 

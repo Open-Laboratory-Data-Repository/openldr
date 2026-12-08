@@ -62,6 +62,13 @@ function appWith(ctx: any = fakeCtx(), roles: string[] = ['lab_admin'], capabili
 }
 
 describe('dashboard routes', () => {
+  // One zod copy for the whole server: a schema from @openldr/dashboards must raise the ZodError
+  // the route checks for, or a bad body becomes a 500 with the raw issue list.
+  it('answers a create body that fails the schema with 400 invalid payload', async () => {
+    const res = await appWith(fakeCtx()).inject({ method: 'POST', url: '/api/dashboards', payload: {} });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'invalid payload' });
+  });
   it('lists models', async () => {
     const app = appWith(fakeCtx());
     const res = await app.inject({ method: 'GET', url: '/api/dashboards/models' });

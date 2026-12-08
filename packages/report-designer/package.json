@@ -18,7 +18,7 @@
     "kysely": "^0.28.17",
     "pdfkit": "^0.15.0",
     "qrcode-generator": "^2.0.4",
-    "zod": "3.24.0"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/pdfkit": "^0.13.4",
