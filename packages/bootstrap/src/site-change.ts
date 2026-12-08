@@ -105,14 +105,17 @@ export async function announceSyncConfigChange(ctx: Pick<AppContext, 'siteSignal
 }
 
 /** The server's side: sync settings saved by another process rebuild this server's sync workers. */
-export function listenForSyncConfigChanges(client: SiteChangeListenClient, origin: string, onChange: () => void, logger: Logger): void {
+export function listenForSyncConfigChanges(client: SiteChangeListenClient, origin: string, onChange: () => void, logger: Logger): { stop(): void } {
+  let stopped = false;
   client.query(`listen ${SYNC_CONFIG_CHANNEL}`).catch((err: unknown) => {
     logger.warn({ err: (err as Error).message }, 'sync config: LISTEN failed; settings saved by the CLI apply after a restart');
   });
   client.on('notification', (m) => {
-    if (m.channel !== SYNC_CONFIG_CHANNEL || !m.payload || m.payload === origin) return;
+    if (stopped || m.channel !== SYNC_CONFIG_CHANNEL || !m.payload || m.payload === origin) return;
     try { onChange(); } catch (err) {
       logger.warn({ err: (err as Error).message }, 'sync config: could not rebuild the sync workers; settings saved by the CLI apply after a restart');
     }
   });
+  // close() calls this before it stops the sync runtime, so a late notice cannot restart workers.
+  return { stop() { stopped = true; } };
 }

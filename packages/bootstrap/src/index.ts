@@ -1785,6 +1785,7 @@ const reporting: ReportingApi = {
   // held here through Postgres. Only the long-running server holds calls, so only it listens. Its own
   // client: the projection worker reacts to every notification on its client.
   let siteChangeListenClient: pg.Client | undefined;
+  let syncConfigListener: { stop(): void } | undefined;
   if (opts.startSyncWorkers) {
     const client = new pg.Client({ connectionString: cfg.INTERNAL_DATABASE_URL });
     client.on('error', (err: Error) => {
@@ -1798,7 +1799,7 @@ const reporting: ReportingApi = {
       listenForSiteDecisions(client, siteSignal.origin, () => syncRuntime.planWorker()?.trigger(), logger);
       // R11 of the Dec 8 CLI run: sync settings saved by the CLI rebuild this server's workers, as a
       // save from Studio does. Read at call time, like the line above.
-      listenForSyncConfigChanges(client, siteSignal.origin, () => {
+      syncConfigListener = listenForSyncConfigChanges(client, siteSignal.origin, () => {
         void syncRuntime.reconcile().catch((err: unknown) => logger.warn({ err }, 'sync: reconcile after a CLI settings change failed'));
       }, logger);
       siteChangeListenClient = client;
@@ -2659,6 +2660,9 @@ const reporting: ReportingApi = {
         siteSignal.closeAll();
         if (jobSecretSweep) clearInterval(jobSecretSweep);
         await workflowListeners.stopAll();
+        // Before the runtime stops: a CLI sync save arriving now must not queue a reconcile that
+        // restarts workers while the databases close (Codex review of R11).
+        syncConfigListener?.stop();
         // The runtime stops both workers and ends the push LISTEN client it owns.
         await syncRuntime.stop();
         datasetRefresher?.stop();

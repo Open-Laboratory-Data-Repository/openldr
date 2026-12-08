@@ -215,6 +215,17 @@ describe('sync config change', () => {
     expect(n).toBe(1);
   });
 
+  it('after stop, a notification no longer rebuilds the workers', () => {
+    // Codex review of Task 2: close() stops this before the sync runtime, so a CLI save during
+    // shutdown cannot restart workers while the databases close.
+    const f = fakeClient();
+    let n = 0;
+    const listener = listenForSyncConfigChanges(f.client, 'me', () => { n++; }, quiet);
+    listener.stop();
+    f.send({ channel: SYNC_CONFIG_CHANNEL, payload: 'cli-process' });
+    expect(n).toBe(0);
+  });
+
   it('a reconcile that throws stays inside the listener', () => {
     const f = fakeClient();
     listenForSyncConfigChanges(f.client, 'me', () => { throw new Error('not ready'); }, quiet);
