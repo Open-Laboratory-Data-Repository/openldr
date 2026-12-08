@@ -1,6 +1,6 @@
 # Diagnostiquer les connexions
 
-Utilisez Diagnose lorsqu'un connecteur hôte enregistré ne se connecte pas. Il vérifie les paramètres, le nom du serveur, le port, l'authentification et la version du serveur, dans cet ordre.
+Utilisez Diagnostiquer lorsqu'un connecteur hôte enregistré ne se connecte pas. Il vérifie les paramètres, le nom du serveur, le port, l'authentification et la version du serveur, dans cet ordre.
 
 Vous devez avoir **Gérer les connecteurs**. Le diagnostic part du serveur OpenLDR avec les identifiants enregistrés. Il ouvre une connexion de test sans importer de données.
 
@@ -10,17 +10,17 @@ Utilisez votre propre connexion enregistrée. Les images montrent une vraie conn
 
 Commencez par une connexion que vous utilisez déjà, ou par le connecteur de l'entrepôt sur une nouvelle installation.
 
-### 1. Ouvrir Connectors
+### 1. Ouvrir Connecteurs
 
 Ouvrez **Paramètres**, puis **Connecteurs**.
 
-![Ouvrez Settings, puis Connectors.](connector-diagnose-guide-open.png)
+![Ouvrez Paramètres, puis Connecteurs.](connector-diagnose-guide-open.png)
 
-### 2. Choisir Diagnose
+### 2. Choisir Diagnostiquer
 
 Ouvrez les points de la ligne du connecteur hôte et sélectionnez **Diagnostiquer**. Les contrôles commencent à l'ouverture du panneau.
 
-![Choisissez Diagnose dans la ligne d'un connecteur hôte.](connector-diagnose-guide-diagnose.png)
+![Choisissez Diagnostiquer dans la ligne d'un connecteur hôte.](connector-diagnose-guide-diagnose.png)
 
 ### 3. Lire le résultat des paramètres
 
@@ -32,13 +32,13 @@ Lisez le statut et le message de chaque étape. Un avertissement donne un consei
 
 Vérifiez **Port**, **Connexion** et **Version du serveur**. L'exemple Postgres local réussit tous les contrôles.
 
-![Port, Login et Server version confirment la connexion testée.](connector-diagnose-guide-login.png)
+![Port, Connexion et Version du serveur confirment la connexion testée.](connector-diagnose-guide-login.png)
 
 ### 5. Répéter si nécessaire
 
 Ouvrez les points du panneau de diagnostic et sélectionnez **Relancer**. Les paramètres actuellement enregistrés sont utilisés.
 
-![Run again répète les contrôles avec les paramètres enregistrés.](connector-diagnose-guide-again.png)
+![Relancer répète les contrôles avec les paramètres enregistrés.](connector-diagnose-guide-again.png)
 
 **Résultat attendu :** un diagnostic réussi se termine par All checks passed. Il prouve la connexion testée. Il ne prouve ni une requête de rapport, ni le schéma source, ni les droits particuliers du compte.
 
@@ -48,9 +48,9 @@ Demandez à l'opérateur de la base s'il faut une instance nommée, un port TCP 
 
 ### 1. Ajouter un connecteur hôte
 
-Fermez le diagnostic. Ouvrez les points de Connectors et choisissez **Ajouter un connecteur**. Saisissez un nom utile et réglez Category sur **Hôte**.
+Fermez le diagnostic. Ouvrez les points de Connecteurs et choisissez **Ajouter un connecteur**. Saisissez un nom utile et réglez Catégorie sur **Hôte**.
 
-![Choisissez Add connector pour une connexion SQL Server.](connector-diagnose-guide-add.png)
+![Choisissez Ajouter un connecteur pour une connexion SQL Server.](connector-diagnose-guide-add.png)
 
 ### 2. Choisir Microsoft SQL
 
@@ -60,27 +60,27 @@ Réglez **Type de base de données** sur **Microsoft SQL**.
 
 ### 3. Saisir le serveur et l'instance
 
-Saisissez **Hôte**. Une valeur collée `SERVER\INSTANCE` se sépare en Host et Instance name à la sortie du champ. Utilisez un Port fixe uniquement si Instance name est vide.
+Saisissez **Hôte**. Une valeur collée `SERVER\INSTANCE` se sépare en Hôte et Nom d'instance à la sortie du champ. Utilisez un Port fixe uniquement si Nom d'instance est vide.
 
 ![Le serveur et l'instance collés sont répartis dans des champs distincts.](connector-diagnose-guide-split.png)
 
 ### 4. Saisir la base et le compte
 
-Remplissez **Base de données**, **Utilisateur** et **Mot de passe**. Pour un compte Windows, renseignez Windows domain et saisissez le nom d'utilisateur sans domaine. Laissez le domaine vide pour un compte SQL.
+Remplissez **Base de données**, **Utilisateur** et **Mot de passe**. Pour un compte Windows, renseignez Domaine Windows et saisissez le nom d'utilisateur sans domaine. Laissez le domaine vide pour un compte SQL.
 
-![Saisissez la base et les identifiants. Windows domain concerne seulement les comptes Windows.](connector-diagnose-guide-login-fields.png)
+![Saisissez la base et les identifiants. Domaine Windows concerne seulement les comptes Windows.](connector-diagnose-guide-login-fields.png)
 
 ### 5. Vérifier le chiffrement
 
-**Chiffrer** est activé au départ. Suivez les exigences de chiffrement et de certificat de l'opérateur du serveur. Trust server certificate accepte un certificat sans la validation habituelle.
+**Chiffrer** est activé au départ. Suivez les exigences de chiffrement et de certificat de l'opérateur du serveur. Faire confiance au certificat serveur accepte un certificat sans la validation habituelle.
 
-![Encrypt est activé au départ. Adaptez le chiffrement et les certificats au serveur.](connector-diagnose-guide-encryption.png)
+![Chiffrer est activé au départ. Adaptez le chiffrement et les certificats au serveur.](connector-diagnose-guide-encryption.png)
 
 ### 6. Enregistrer le connecteur
 
 Ouvrez les points du panneau et choisissez **Enregistrer**.
 
-![Save enregistre les paramètres avant le diagnostic.](connector-diagnose-guide-save.png)
+![Enregistrer enregistre les paramètres avant le diagnostic.](connector-diagnose-guide-save.png)
 
 **Résultat attendu :** le connecteur enregistré peut être diagnostiqué. L'exemple nomme volontairement une instance inexistante.
 
@@ -92,7 +92,7 @@ Le diagnostic s'arrête au premier contrôle en échec. Les étapes suivantes so
 
 Ouvrez les points de la ligne et choisissez **Diagnostiquer**.
 
-![Choisissez Diagnose sur l'instance nommée enregistrée.](connector-diagnose-guide-bad-diagnose.png)
+![Choisissez Diagnostiquer sur l'instance nommée enregistrée.](connector-diagnose-guide-bad-diagnose.png)
 
 ### 2. Lire le premier échec
 
@@ -102,15 +102,15 @@ Lisez l'étape en échec et le message de correction. Cet exemple ne reçoit auc
 
 ### 3. Vérifier les étapes ignorées
 
-Ici, Port, Login et Server version n'ont pas été tentés. Une authentification ignorée ne signifie pas que le mot de passe est accepté.
+Ici, Port, Connexion et Version du serveur n'ont pas été tentés. Une authentification ignorée ne signifie pas que le mot de passe est accepté.
 
 ![Les étapes suivantes sont ignorées après le premier échec.](connector-diagnose-guide-skipped.png)
 
 ### 4. Corriger les paramètres enregistrés
 
-Fermez le diagnostic, ouvrez les points de la ligne et choisissez **Modifier**. Vérifiez Host et Instance name. Si l'opérateur fournit un port TCP fixe, effacez Instance name et saisissez ce port. Enregistrez toute modification, puis relancez le diagnostic.
+Fermez le diagnostic, ouvrez les points de la ligne et choisissez **Modifier**. Vérifiez Hôte et Nom d'instance. Si l'opérateur fournit un port TCP fixe, effacez Nom d'instance et saisissez ce port. Enregistrez toute modification, puis relancez le diagnostic.
 
-![Vérifiez le serveur et l'instance. Vous pouvez aussi effacer Instance name et saisir le vrai port TCP fixe.](connector-diagnose-guide-correction.png)
+![Vérifiez le serveur et l'instance. Vous pouvez aussi effacer Nom d'instance et saisir le vrai port TCP fixe.](connector-diagnose-guide-correction.png)
 
 **Résultat attendu :** suivez l'étape réellement en échec. La correction peut nécessiter une modification de service, de pare-feu ou de résolution de noms hors d'OpenLDR. L'instance absente n'a pas été réparée.
 
@@ -120,27 +120,27 @@ Le même menu de ligne ouvre le diagnostic à la largeur du téléphone.
 
 ### 1. Lire les messages des contrôles
 
-Ouvrez Diagnose, puis faites défiler le panneau pour lire chaque résultat. Les messages passent à la ligne sous le nom de l'étape.
+Ouvrez Diagnostiquer, puis faites défiler le panneau pour lire chaque résultat. Les messages passent à la ligne sous le nom de l'étape.
 
 ![Le panneau du téléphone renvoie chaque message à la ligne.](connector-diagnose-guide-phone.png)
 
 ## Comprendre les contrôles
 
-**Settings.** Un hôte est renseigné et le port est valide. L'avertissement localhost rappelle que chaque conteneur Docker a sa propre adresse de bouclage.
+**Paramètres.** Un hôte est renseigné et le port est valide. L'avertissement localhost rappelle que chaque conteneur Docker a sa propre adresse de bouclage.
 
-**Server name.** Le serveur OpenLDR résout le nom en adresse. Une résolution réussie ne prouve pas que le port de la base répond.
+**Nom du serveur.** Le serveur OpenLDR résout le nom en adresse. Une résolution réussie ne prouve pas que le port de la base répond.
 
 **SQL Server Browser.** Pour une instance SQL Server nommée, UDP 1434 indique son port TCP. Demandez à l'opérateur de démarrer Browser et d'autoriser UDP. Sinon, utilisez le vrai port TCP fixe sans nom d'instance.
 
 **Port.** Une connexion TCP s'ouvre. Un autre service peut aussi répondre sur ce port.
 
-**Login.** Le compte enregistré ouvre la base. En cas d'échec, vérifiez l'utilisateur, le mot de passe, le domaine et les accès à la base.
+**Connexion.** Le compte enregistré ouvre la base. En cas d'échec, vérifiez l'utilisateur, le mot de passe, le domaine et les accès à la base.
 
-**Server version.** Le serveur répond à une petite requête. Cela ne prouve toujours pas que les tables et colonnes nécessaires à l'importateur existent.
+**Version du serveur.** Le serveur répond à une petite requête. Cela ne prouve toujours pas que les tables et colonnes nécessaires à l'importateur existent.
 
 ## Lancer le même contrôle en ligne de commande
 
-Suivez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, listez les connecteurs pour obtenir l'identifiant. Diagnose retourne le code 1 lorsqu'une étape échoue. Ajoutez `--json` pour des résultats structurés.
+Suivez [Commencer ici](/docs/start-here) pour configurer la CLI. Depuis `openldr_ce`, listez les connecteurs pour obtenir l'identifiant. Diagnostiquer retourne le code 1 lorsqu'une étape échoue. Ajoutez `--json` pour des résultats structurés.
 
 ```shell
 pnpm openldr connectors list
@@ -156,7 +156,7 @@ Les contrôles documentés ont obtenu une réussite Postgres réelle et un déla
 
 ## Résolution des problèmes
 
-**Le premier contrôle échoue.** Lisez-le avant les résultats ignorés. Corrigez les paramètres enregistrés dans Edit, puis relancez Diagnose.
+**Le premier contrôle échoue.** Lisez-le avant les résultats ignorés. Corrigez les paramètres enregistrés dans Modifier, puis relancez Diagnostiquer.
 
 **Browser expire pour une instance SQL Server nommée.** Vérifiez les noms du serveur et de l'instance, ainsi que l'accès à SQL Server Browser. Les contrôles suivants restent ignorés jusqu'à la réussite de la découverte.
 

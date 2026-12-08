@@ -20,29 +20,29 @@ Selecione o menu da sua conta no fundo da barra lateral principal.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](connectors-guide-open-user-menu.png)
 
-### 2. Abrir Settings
+### 2. Abrir Definições
 
 Escolha **Definições** no menu da conta.
 
-![Escolher Settings no menu de utilizador.](connectors-guide-settings-menu.png)
+![Escolher Definições no menu de utilizador.](connectors-guide-settings-menu.png)
 
-### 3. Abrir Connectors
+### 3. Abrir Conectores
 
-Selecione **Conectores** em Settings.
+Selecione **Conectores** em Definições.
 
-![Abrir Settings e depois Connectors.](connectors-guide-open.png)
+![Abrir Definições e depois Conectores.](connectors-guide-open.png)
 
 ### 4. Abrir as ações da página
 
 Selecione os pontos acima da tabela.
 
-![O menu de pontos da página contém Add connector.](connectors-guide-actions.png)
+![O menu de pontos da página contém Adicionar conector.](connectors-guide-actions.png)
 
-### 5. Escolher Add connector
+### 5. Escolher Adicionar conector
 
 Selecione **Adicionar conector**.
 
-![Escolher Add connector.](connectors-guide-add.png)
+![Escolher Adicionar conector.](connectors-guide-add.png)
 
 ### 6. Dar um nome à ligação
 
@@ -82,7 +82,7 @@ Preencha **Utilizador** e **Palavra-passe** com a conta da base. Um teste de lig
 
 Ajuste **Usar SSL** aos requisitos da base. O exemplo local mantém desligado. Outros tipos têm as suas definições de transporte.
 
-![Ajustar Use SSL à base. O exemplo isolado não usa SSL.](connectors-guide-ssl.png)
+![Ajustar Usar SSL à base. O exemplo isolado não usa SSL.](connectors-guide-ssl.png)
 
 ### 4. Abrir as ações do painel
 
@@ -94,9 +94,9 @@ Selecione os pontos no cabeçalho do painel.
 
 Selecione **Guardar**.
 
-![Save guarda o conector e as credenciais cifradas.](connectors-guide-save.png)
+![Guardar guarda o conector e as credenciais cifradas.](connectors-guide-save.png)
 
-**Resultado esperado:** o conector aparece na lista e começa ativo. Allowed plugin host é uma restrição de rede dos plugins. A coluna não indica o endereço guardado da base.
+**Resultado esperado:** o conector aparece na lista e começa ativo. Host permitido do plugin é uma restrição de rede dos plugins. A coluna não indica o endereço guardado da base.
 
 ![A linha mostra o nome, o tipo, o endereço permitido aos plugins e o estado ativo.](connectors-guide-created.png)
 
@@ -104,29 +104,29 @@ Selecione **Guardar**.
 
 Faça um teste após criar o conector ou alterar as credenciais.
 
-### 1. Escolher Test
+### 1. Escolher Testar
 
 Abra os pontos da linha e escolha **Testar**.
 
-![Test connection verifica as credenciais guardadas.](connectors-guide-test.png)
+![Testar connection verifica as credenciais guardadas.](connectors-guide-test.png)
 
 ### 2. Ler o resultado
 
 Aguarde **Ligação OK** ou uma falha por baixo do menu da linha. Uma ligação bem-sucedida não prova que uma consulta ou envio de correio tem sucesso.
 
-![Connection OK confirma que este servidor consegue ligar com a conta guardada.](connectors-guide-test-result.png)
+![Ligação OK confirma que este servidor consegue ligar com a conta guardada.](connectors-guide-test-result.png)
 
-**Resultado esperado:** o servidor OpenLDR testa as credenciais guardadas. Os resultados aparecem em Audit.
+**Resultado esperado:** o servidor OpenLDR testa as credenciais guardadas. Os resultados aparecem em Auditoria.
 
 ## Alterar definições ou credenciais
 
 Edite diretamente as definições normais. As palavras-passe ficam vazias após guardar. Deixe uma palavra-passe vazia para a manter.
 
-### 1. Abrir Edit
+### 1. Abrir Editar
 
 Na linha correta, abra os pontos e escolha **Editar**.
 
-![Edit abre as definições normais guardadas.](connectors-guide-edit.png)
+![Editar abre as definições normais guardadas.](connectors-guide-edit.png)
 
 ### 2. Verificar os campos guardados
 
@@ -152,11 +152,11 @@ Pesquise pelo nome, tipo ou endereço permitido aos plugins.
 
 ![A pesquisa encontra o nome, o tipo e o endereço do conector.](connectors-guide-search.png)
 
-### 2. Desligar Enabled
+### 2. Desligar Ativado
 
 Desligue **Ativado** na linha correta. As consultas e workflows que dependem dele podem falhar enquanto estiver desativado.
 
-![Enabled pode impedir temporariamente o uso do conector.](connectors-guide-toggle.png)
+![Ativado pode impedir temporariamente o uso do conector.](connectors-guide-toggle.png)
 
 ### 3. Verificar o interruptor
 
@@ -170,11 +170,11 @@ Um interruptor desligado indica que está desativado. Ligue quando puder ser usa
 
 Verifique os workflows, consultas e relatórios dependentes antes de remover. Não remova o conector do armazém de dados apenas para limpar a lista.
 
-### 1. Escolher Remove
+### 1. Escolher Remover
 
 Abra os pontos da linha e escolha **Remover**.
 
-![Remove elimina o conector e as credenciais guardadas.](connectors-guide-remove.png)
+![Remover elimina o conector e as credenciais guardadas.](connectors-guide-remove.png)
 
 ### 2. Verificar a confirmação
 
@@ -182,7 +182,7 @@ Confirme o nome. Escolha **Remover** para eliminar ou **Cancelar** para manter. 
 
 ![Verificar o nome do conector antes de confirmar a remoção.](connectors-guide-remove-confirm.png)
 
-**Resultado esperado:** confirmar Remove elimina o conector e as credenciais. As referências restantes falham até serem reconfiguradas.
+**Resultado esperado:** confirmar Remover elimina o conector e as credenciais. As referências restantes falham até serem reconfiguradas.
 
 ## Deixar um plugin usar uma ligação
 
@@ -200,15 +200,15 @@ Cada linha de plugin diz como usa o conector: **Importa a partir dele** ou **Usa
 
 Ligue o interruptor do plugin. Guarda de imediato. Desligue-o para que o plugin deixe de usar este conector.
 
-**Resultado esperado:** Só um plugin ativado aqui pode usar este conector. Um plugin que o usa como conector só chega ao endereço deste conector e nunca vê a sua palavra-passe. Cada alteração aparece em Audit.
+**Resultado esperado:** Só um plugin ativado aqui pode usar este conector. Um plugin que o usa como conector só chega ao endereço deste conector e nunca vê a sua palavra-passe. Cada alteração aparece em Auditoria.
 
-## Usar Connectors num telemóvel
+## Usar Conectores num telemóvel
 
-A coluna Host fica oculta no telemóvel. Abra Edit para ler o endereço da ligação.
+A coluna Host fica oculta no telemóvel. Abra Editar para ler o endereço da ligação.
 
 ### 1. Encontrar a linha
 
-Use a pesquisa e depois os pontos da linha ou Enabled.
+Use a pesquisa e depois os pontos da linha ou Ativado.
 
 ![No telemóvel, o nome, o tipo, o interruptor e os pontos cabem na largura.](connectors-guide-phone-list.png)
 
@@ -224,7 +224,7 @@ Escolha **Editar** nos pontos da linha. O painel preenche o ecrã. Desloque dent
 
 **Outros serviços.** MongoDB, Redis, SMTP Email, IMAP Email, Gmail, Microsoft Outlook e SFTP mostram os campos do respetivo tipo. Use as credenciais fornecidas pelo operador. Gmail e Outlook exigem um registo de aplicação existente e um token de renovação. SMTP usa a conta de envio e as definições do retransmissor.
 
-**Destinos de plugin.** Escolha Category **Plugin**, selecione um plugin de destino instalado e preencha Base URL, Username e Password em conjunto. Ao editar, deixe os três vazios para os manter ou substitua os três. Instale um plugin de destino em [Mercado](/docs/marketplace) se a lista estiver vazia.
+**Destinos de plugin.** Escolha Category **Plugin**, selecione um plugin de destino instalado e preencha URL base, Utilizador e Palavra-passe em conjunto. Ao editar, deixe os três vazios para os manter ou substitua os três. Instale um plugin de destino em [Mercado](/docs/marketplace) se a lista estiver vazia.
 
 Um nó oferece conectores ativos do tipo exigido. Um conector em falta pode estar desativado ou ter outro tipo. Não coloque palavras-passe nos nomes dos workflows ou no texto SQL.
 
@@ -254,11 +254,11 @@ Não copie o endereço ou a palavra-passe das capturas para um conector real. D�
 
 ## Resolução de problemas
 
-**Ligação recusada ou tempo esgotado.** Verifique o endereço a partir do servidor OpenLDR e a firewall da base. Abra os pontos da linha e Diagnose para ligações Host.
+**Ligação recusada ou tempo esgotado.** Verifique o endereço a partir do servidor OpenLDR e a firewall da base. Abra os pontos da linha e Diagnosticar para ligações Host.
 
-**A autenticação falhou.** Verifique a conta e a base. Substitua a palavra-passe em Edit e teste novamente.
+**A autenticação falhou.** Verifique a conta e a base. Substitua a palavra-passe em Editar e teste novamente.
 
-**Erro SSL ou de certificado.** Pergunte ao operador que definições de transporte são necessárias. SQL Server mostra Encrypt e Trust server certificate.
+**Erro SSL ou de certificado.** Pergunte ao operador que definições de transporte são necessárias. SQL Server mostra Encriptar e Confiar no certificado do servidor.
 
 **O teste passa mas uma consulta falha.** Leia o erro ou a execução do workflow. A conta pode não ter acesso, o SQL pode usar outro dialeto ou a consulta exceder o prazo. As consultas dos conectores SQL têm um limite de 30 segundos.
 
@@ -266,4 +266,4 @@ Não copie o endereço ou a palavra-passe das capturas para um conector real. D�
 
 ## Guias relacionados
 
-[Diagnosticar ligações](/docs/connector-diagnose) explica as verificações. [Começar aqui](/docs/start-here) explica a CLI. Workflows e Custom Queries usam conectores guardados.
+[Diagnosticar ligações](/docs/connector-diagnose) explica as verificações. [Começar aqui](/docs/start-here) explica a CLI. Fluxos de trabalho e Custom Queries usam conectores guardados.

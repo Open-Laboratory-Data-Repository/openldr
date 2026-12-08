@@ -1,8 +1,8 @@
 # Atividade
 
-Activity permite verificar se um envio recente chegou e o que OpenLDR registou depois. Um envio é um lote de dados, como um pedido webhook ou um lote de ingestão pela CLI.
+Atividade permite verificar se um envio recente chegou e o que OpenLDR registou depois. Um envio é um lote de dados, como um pedido webhook ou um lote de ingestão pela CLI.
 
-Use os seus envios recentes. Não são necessários dados de exemplo. As capturas seguem o paciente fictício enviado na instalação de teste de Workflows. Uma instalação vazia pode não ter envios recentes.
+Use os seus envios recentes. Não são necessários dados de exemplo. As capturas seguem o paciente fictício enviado na instalação de teste de Fluxos de trabalho. Uma instalação vazia pode não ter envios recentes.
 
 Precisa de **Ver atividade**. Esta página lê os eventos registados. Não altera, repete ou elimina os dados. [Auditoria](/docs/audit) regista alterações de utilizadores e administrativas.
 
@@ -10,11 +10,11 @@ Precisa de **Ver atividade**. Esta página lê os eventos registados. Não alter
 
 Use esta tarefa quando um remetente pergunta se os dados chegaram. Tenha à mão o identificador da resposta ou a hora de envio.
 
-### 1. Abrir Activity
+### 1. Abrir Atividade
 
 Selecione **Atividade** no menu principal.
 
-![Abrir Activity para acompanhar envios recentes.](activity-guide-open-page.png)
+![Abrir Atividade para acompanhar envios recentes.](activity-guide-open-page.png)
 
 ### 2. Encontrar o envio
 
@@ -24,7 +24,7 @@ Introduza o identificador em **Search payloads...**. A pesquisa também encontra
 
 ### 3. Verificar a linha correspondente
 
-Confirme a origem e a hora de início. Leia a etapa e o estado atuais. O exemplo chegou a Persisted e Complete.
+Confirme a origem e a hora de início. Leia a etapa e o estado atuais. O exemplo chegou a Persistida e Concluída.
 
 ![Confirmar a origem, a hora de início, a etapa e o estado atuais.](activity-guide-matching-row.png)
 
@@ -40,17 +40,17 @@ Copie o identificador por baixo do título do painel ao comunicar um problema.
 
 ![Guardar o identificador ao pedir ajuda a um administrador.](activity-guide-payload-id.png)
 
-### 6. Ler Received
+### 6. Ler Recebida
 
-Leia a data e hora de chegada, os detalhes da origem e o identificador da execução associada. Use esse identificador no histórico de Workflows.
+Leia a data e hora de chegada, os detalhes da origem e o identificador da execução associada. Use esse identificador no histórico de Fluxos de trabalho.
 
-![Received regista a chegada e o identificador da execução do workflow.](activity-guide-received.png)
+![Recebida regista a chegada e o identificador da execução do workflow.](activity-guide-received.png)
 
-### 7. Ler Persisted
+### 7. Ler Persistida
 
 Leia o evento de armazenamento e as contagens de recursos. O exemplo guardou um Patient. Outros workflows podem registar etapas diferentes.
 
-![Persisted regista a contagem de recursos guardados.](activity-guide-persisted.png)
+![Persistida regista a contagem de recursos guardados.](activity-guide-persisted.png)
 
 ### 8. Regressar à lista
 
@@ -62,19 +62,19 @@ Selecione **Fechar** no canto superior direito.
 
 ## Obter o último estado registado
 
-Use Refresh após chegarem novos dados. Feche e reabra o painel para obter os detalhes atuais.
+Use Atualizar após chegarem novos dados. Feche e reabra o painel para obter os detalhes atuais.
 
-### 1. Abrir Activity actions
+### 1. Abrir Ações da atividade
 
 Selecione os pontos com o nome **Ações da atividade**.
 
-![Activity actions contém Refresh.](activity-guide-actions.png)
+![Ações da atividade contém Atualizar.](activity-guide-actions.png)
 
-### 2. Escolher Refresh
+### 2. Escolher Atualizar
 
 Selecione **Atualizar**. Reabra a linha para obter os detalhes atualizados do ciclo de vida.
 
-![Refresh volta a obter a lista recente.](activity-guide-refresh.png)
+![Atualizar volta a obter a lista recente.](activity-guide-refresh.png)
 
 **Resultado esperado:** a lista de envios recentes volta a carregar.
 
@@ -82,35 +82,35 @@ Selecione **Atualizar**. Reabra a linha para obter os detalhes atualizados do ci
 
 Use filtros Status para rever um resultado específico. Os filtros aplicam-se aos envios recentes carregados.
 
-### 1. Abrir Filter
+### 1. Abrir Filtrar
 
 Selecione **Filtrar**.
 
-![Filter reduz os envios recentes carregados.](activity-guide-filter.png)
+![Filtrar reduz os envios recentes carregados.](activity-guide-filter.png)
 
 ### 2. Adicionar uma regra
 
 Selecione **Adicionar filtro**.
 
-![Add filter cria uma regra.](activity-guide-add-filter.png)
+![Adicionar filtro cria uma regra.](activity-guide-add-filter.png)
 
 ### 3. Escolher Status
 
 Abra o seletor de coluna e escolha **Status**. Mantenha **Igual a**.
 
-![Escolher Status como coluna e manter Equals.](activity-guide-status-rule.png)
+![Escolher Status como coluna e manter Igual a.](activity-guide-status-rule.png)
 
-### 4. Escolher Complete
+### 4. Escolher Concluída
 
 Abra o seletor de valor e escolha **Concluída**. Escolha outro estado para investigar esse resultado.
 
-![Escolher Complete para inspecionar envios guardados sem execução de workflow falhada.](activity-guide-complete-value.png)
+![Escolher Concluída para inspecionar envios guardados sem execução de workflow falhada.](activity-guide-complete-value.png)
 
 ### 5. Aplicar a regra
 
 Selecione **Aplicar**. A regra aparece acima da tabela.
 
-![Apply atualiza as linhas visíveis.](activity-guide-apply-filter.png)
+![Aplicar atualiza as linhas visíveis.](activity-guide-apply-filter.png)
 
 **Resultado esperado:** as linhas visíveis correspondem à regra Status.
 
@@ -124,39 +124,39 @@ Ordene por hora quando a ordem de chegada importa. A ordenação altera apenas a
 
 Selecione **Ordenar** e depois **Adicionar ordenação**.
 
-![Add sort cria uma regra de ordenação.](activity-guide-add-sort.png)
+![Adicionar ordenação cria uma regra de ordenação.](activity-guide-add-sort.png)
 
-### 2. Escolher Started
+### 2. Escolher Iniciada
 
 Selecione **Iniciada** nas colunas disponíveis.
 
-![Escolher Started para ordenar pela hora de chegada.](activity-guide-sort-started.png)
+![Escolher Iniciada para ordenar pela hora de chegada.](activity-guide-sort-started.png)
 
 ### 3. Escolher a ordem descendente
 
 Selecione **Cresc.** uma vez para mudar para **Decresc.**.
 
-![Mudar Asc para Desc para mostrar os inícios mais recentes primeiro.](activity-guide-sort-direction.png)
+![Mudar Cresc. para Decresc. para mostrar os inícios mais recentes primeiro.](activity-guide-sort-direction.png)
 
 ### 4. Aplicar a ordenação
 
 Selecione **Aplicar**. Os inícios mais recentes aparecem primeiro.
 
-![Apply guarda a ordenação escolhida para as linhas carregadas.](activity-guide-apply-sort.png)
+![Aplicar guarda a ordenação escolhida para as linhas carregadas.](activity-guide-apply-sort.png)
 
 ## Escolher as colunas visíveis
 
 Use esta tarefa quando a tabela é mais larga do que a informação necessária.
 
-### 1. Abrir Columns
+### 1. Abrir Colunas
 
 Selecione **Colunas**.
 
-![Columns controla as colunas visíveis da tabela.](activity-guide-columns.png)
+![Colunas controla as colunas visíveis da tabela.](activity-guide-columns.png)
 
 ### 2. Escolher os campos
 
-Use as caixas das colunas para mostrar ou ocultar campos. Mantenha Payload visível para identificar as linhas. Feche o menu no fim.
+Use as caixas das colunas para mostrar ou ocultar campos. Mantenha Carga visível para identificar as linhas. Feche o menu no fim.
 
 ![Manter os campos necessários para a revisão.](activity-guide-column-options.png)
 
@@ -172,7 +172,7 @@ Pesquise primeiro para reduzir a tabela. Desloque horizontalmente para ler as co
 
 ### 1. Pesquisar envios recentes
 
-Use o campo de pesquisa no topo de Activity.
+Use o campo de pesquisa no topo de Atividade.
 
 ![Pesquisar envios recentes no telemóvel.](activity-guide-phone-search.png)
 
@@ -190,28 +190,28 @@ Desloque o painel para ler as etapas registadas e as contagens de recursos.
 
 ## Ler etapas e estados
 
-A barra destaca as etapas até à última registada. Leia o ciclo de vida para ver que eventos existem. A ausência de Validated não prova que todas as verificações anteriores falharam.
+A barra destaca as etapas até à última registada. Leia o ciclo de vida para ver que eventos existem. A ausência de Validada não prova que todas as verificações anteriores falharam.
 
-Um envio registado não prova que o destinatário aceitou ou leu os dados. Stuck não prova que o processamento parou. Consulte History e os resultados dos nós do workflow.
+Um envio registado não prova que o destinatário aceitou ou leu os dados. Bloqueada não prova que o processamento parou. Consulte History e os resultados dos nós do workflow.
 
 | Etapa | Significado |
 | --- | --- |
-| Received | Um lote de ingestão ou workflow registou a chegada. |
-| Validated | Um workflow registou uma verificação aprovada. |
-| Persisted | Um evento de armazenamento registou recursos guardados. |
-| Pushed | Uma etapa registou o envio para outro sistema. |
+| Recebida | Um lote de ingestão ou workflow registou a chegada. |
+| Validada | Um workflow registou uma verificação aprovada. |
+| Persistida | Um evento de armazenamento registou recursos guardados. |
+| Enviada | Uma etapa registou o envio para outro sistema. |
 
 | Estado | Significado |
 | --- | --- |
-| Complete | Os dados chegaram ao armazenamento sem execução de workflow falhada registada. |
-| Failed | Uma execução de workflow ou lote de ingestão associado falhou. |
-| Stuck | Os eventos registados não estabelecem conclusão nem falha. |
-| Running | Uma importação ou lote CLI continua ativo. |
-| Stopped | Uma importação ou lote CLI foi parado. |
+| Concluída | Os dados chegaram ao armazenamento sem execução de workflow falhada registada. |
+| Falhou | Uma execução de workflow ou lote de ingestão associado falhou. |
+| Bloqueada | Os eventos registados não estabelecem conclusão nem falha. |
+| Em curso | Uma importação ou lote CLI continua ativo. |
+| Parada | Uma importação ou lote CLI foi parado. |
 
 ## Acompanhar uma cópia da origem
 
-Uma cópia de uma base de dados de origem aparece em Activity como uma linha cuja origem começa por `copy:`. Abra-a para ler a linha **Persistida**. Enquanto a cópia não termina, a linha dá as linhas copiadas e depois a parte das chaves da origem já lida, por exemplo `45% of 2342719 keys`. Enquanto corre, acrescenta o tempo restante, por exemplo `about 31 min left`.
+Uma cópia de uma base de dados de origem aparece em Atividade como uma linha cuja origem começa por `copy:`. Abra-a para ler a linha **Persistida**. Enquanto a cópia não termina, a linha dá as linhas copiadas e depois a parte das chaves da origem já lida, por exemplo `45% of 2342719 keys`. Enquanto corre, acrescenta o tempo restante, por exemplo `about 31 min left`.
 
 O OpenLDR conta as chaves da origem quando uma cópia começa ou continua. O tempo restante é o número de chaves ainda por ler, à velocidade média desde esse momento. Aparece depois de um minuto de leitura. Muda quando a origem fica mais ocupada, e um reinício recomeça a média. Sem contagem, a linha dá só as linhas.
 
@@ -219,7 +219,7 @@ O OpenLDR conta as chaves da origem quando uma cópia começa ou continua. O tem
 
 Os painéis e os relatórios leem o armazém. O OpenLDR guarda primeiro cada registo e depois copia-o para o armazém. Durante uma importação grande, o armazém pode ficar muito atrasado, e um painel mostra então menos do que foi guardado.
 
-A linha **Armazém** no topo de Activity mostra em que ponto está. Atualiza-se sozinha.
+A linha **Armazém** no topo de Atividade mostra em que ponto está. Atualiza-se sozinha.
 
 | A linha diz | Significado |
 | --- | --- |
@@ -233,24 +233,24 @@ Num terminal, `openldr db warehouse-status` mostra os mesmos números.
 
 ## Compreender a janela do histórico
 
-Activity carrega até 200 envios recentes. A pesquisa, os filtros, a ordenação e a paginação atuam nessas linhas. Não pesquisam toda a base de dados.
+Atividade carrega até 200 envios recentes. A pesquisa, os filtros, a ordenação e a paginação atuam nessas linhas. Não pesquisam toda a base de dados.
 
 O histórico de lotes CLI também tem um limite próprio. Para lotes antigos, use `openldr pipeline status`. Leia [Começar aqui](/docs/start-here) para o lançador instalado ou a forma de desenvolvimento `pnpm openldr pipeline status`. Use a sua pasta real, como `~/Downloads/openldr_ce` ou `C:\openldr_ce`.
 
 ## Prática opcional com dados fictícios
 
-Pode acompanhar qualquer envio recebido sem criar mais dados. Para praticar num teste, use o Bundle fictício opcional de [Workflows](/docs/workflows#ficheiros-ficticios-opcionais-de-pratica). Complete os passos do webhook e procure aqui o identificador de correlação devolvido. Não é necessário um exemplo na utilização normal.
+Pode acompanhar qualquer envio recebido sem criar mais dados. Para praticar num teste, use o Bundle fictício opcional de [Fluxos de trabalho](/docs/workflows#ficheiros-ficticios-opcionais-de-pratica). Concluída os passos do webhook e procure aqui o identificador de correlação devolvido. Não é necessário um exemplo na utilização normal.
 
 ## Resolução de problemas
 
-**A lista está vazia.** Limpe a pesquisa e os filtros e escolha Refresh. Consulte as respostas ao remetente e History em Workflows antes de concluir que nada chegou. Os eventos antigos podem ficar fora da janela recente.
+**A lista está vazia.** Limpe a pesquisa e os filtros e escolha Atualizar. Consulte as respostas ao remetente e History em Fluxos de trabalho antes de concluir que nada chegou. Os eventos antigos podem ficar fora da janela recente.
 
-**Uma linha indica Failed.** Abra History do workflow e inspecione o nó que falhou. Activity não oferece repetição. Confira os efeitos antes de seguir o procedimento de recuperação do workflow.
+**Uma linha indica Falhou.** Abra History do workflow e inspecione o nó que falhou. Atividade não oferece repetição. Confira os efeitos antes de seguir o procedimento de recuperação do workflow.
 
-**O painel permanece em Loading.** Feche, escolha Refresh e reabra a linha. Se persistir, peça a um administrador que verifique o pedido API e os registos do servidor. O painel não distingue todos os pedidos falhados dos pedidos lentos.
+**O painel permanece em A carregar.** Feche, escolha Atualizar e reabra a linha. Se persistir, peça a um administrador que verifique o pedido API e os registos do servidor. O painel não distingue todos os pedidos falhados dos pedidos lentos.
 
-**Refresh apresenta um erro.** Tente mais uma vez. Comunique o erro exato se persistir.
+**Atualizar apresenta um erro.** Tente mais uma vez. Comunique o erro exato se persistir.
 
 ## Guias relacionados
 
-[Workflows](/docs/workflows) explica as execuções e recibos webhook. [Auditoria](/docs/audit) explica os registos de alterações administrativas.
+[Fluxos de trabalho](/docs/workflows) explica as execuções e recibos webhook. [Auditoria](/docs/audit) explica os registos de alterações administrativas.

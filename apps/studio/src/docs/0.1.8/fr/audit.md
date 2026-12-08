@@ -2,9 +2,9 @@
 
 Audit indique qui a réalisé une action, quand et sur quel élément. Les administrateurs et les contrôleurs l'utilisent pour examiner les changements et les accès.
 
-Vous avez besoin de View audit log. Utilisez les événements enregistrés par votre installation. Les captures montrent des modifications de comptes et de mises en page fictifs dans une installation de test. Aucune donnée d'exemple n'est nécessaire.
+Vous avez besoin de Voir le journal d’audit. Utilisez les événements enregistrés par votre installation. Les captures montrent des modifications de comptes et de mises en page fictifs dans une installation de test. Aucune donnée d'exemple n'est nécessaire.
 
-Audit est en lecture seule. Lire un événement ne le modifie pas. Before, After et Metadata apparaissent seulement si l'action a enregistré ces valeurs.
+Audit est en lecture seule. Lire un événement ne le modifie pas. Avant, Après et Métadonnées apparaissent seulement si l'action a enregistré ces valeurs.
 
 ## Rechercher les événements d'une action
 
@@ -20,19 +20,19 @@ Sélectionnez **Audit** dans le menu principal.
 
 Lisez **Quand**, **Acteur**, **Action**, **Type d’entité** et **ID d’entité**. Une action comme user.update décrit l'opération enregistrée.
 
-![Lire When, Actor, Action et les détails de l'élément avant d'ouvrir un événement.](audit-guide-read-event-row.png)
+![Lire Quand, Acteur, Action et les détails de l'élément avant d'ouvrir un événement.](audit-guide-read-event-row.png)
 
-### 3. Ouvrir Filter
+### 3. Ouvrir Filtrer
 
 Sélectionnez **Filtrer** au-dessus du tableau.
 
-![Utiliser Filter pour rechercher une action ou un auteur.](audit-guide-filter-open.png)
+![Utiliser Filtrer pour rechercher une action ou un auteur.](audit-guide-filter-open.png)
 
 ### 4. Ajouter une règle
 
 Sélectionnez **Ajouter un filtre**.
 
-![Choisir Add filter.](audit-guide-filter-add.png)
+![Choisir Ajouter un filtre.](audit-guide-filter-add.png)
 
 ### 5. Choisir Action
 
@@ -50,7 +50,7 @@ Saisissez l'action à examiner. L'exemple utilise `user.update` pour les changem
 
 Sélectionnez **Appliquer**.
 
-![Choisir Apply pour demander les événements correspondants.](audit-guide-filter-apply.png)
+![Choisir Appliquer pour demander les événements correspondants.](audit-guide-filter-apply.png)
 
 **Résultat attendu :** la liste montre les événements correspondants. Une liste vide indique qu'aucun événement ne correspond aux règles actuelles.
 
@@ -64,25 +64,25 @@ Identifiez ainsi la fiche concernée et comparez les changements. Les détails e
 
 Sélectionnez la ligne correspondante. Dans le panneau, lisez l'identifiant de l'événement, l'horodatage, l'auteur, l'action et l'élément concerné.
 
-![Vérifier Event ID, Timestamp, Actor et l'élément concerné.](audit-guide-event-identifiers.png)
+![Vérifier ID de l'événement, Horodatage, Acteur et l'élément concerné.](audit-guide-event-identifiers.png)
 
-### 2. Lire Before
+### 2. Lire Avant
 
 Descendez jusqu'à **Avant**. Cette section contient les anciennes valeurs si l'action les a fournies. **Rien d'enregistré.** indique qu'aucun instantané n'a été enregistré.
 
-![Before contient les anciennes valeurs si l'action les a fournies.](audit-guide-event-before.png)
+![Avant contient les anciennes valeurs si l'action les a fournies.](audit-guide-event-before.png)
 
-### 3. Lire After
+### 3. Lire Après
 
-Descendez jusqu'à **Après**. Comparez les valeurs enregistrées à Before. Ces copies enregistrées ne sont pas un éditeur.
+Descendez jusqu'à **Après**. Comparez les valeurs enregistrées à Avant. Ces copies enregistrées ne sont pas un éditeur.
 
-![After contient les valeurs enregistrées si l'action les a fournies.](audit-guide-event-after.png)
+![Après contient les valeurs enregistrées si l'action les a fournies.](audit-guide-event-after.png)
 
-### 4. Lire Metadata
+### 4. Lire Métadonnées
 
 Descendez jusqu'à **Métadonnées** pour consulter le contexte supplémentaire enregistré.
 
-![Metadata contient le contexte supplémentaire enregistré par l'action.](audit-guide-event-metadata.png)
+![Métadonnées contient le contexte supplémentaire enregistré par l'action.](audit-guide-event-metadata.png)
 
 ### 5. Copier une référence si nécessaire
 
@@ -94,7 +94,7 @@ Utilisez **Copy Event ID** près de l'identifiant pour conserver une référence
 
 Sélectionnez **Fermer** en haut à droite.
 
-![Close ramène à la liste filtrée.](audit-guide-event-close.png)
+![Fermer ramène à la liste filtrée.](audit-guide-event-close.png)
 
 **Résultat attendu :** vous retrouvez la même liste filtrée. L'événement d'audit reste inchangé.
 
@@ -104,7 +104,7 @@ Utilisez cette tâche pour consulter une autre page ou les changements enregistr
 
 ### 1. Effacer le filtre si nécessaire
 
-Ouvrez Filter et choisissez **Effacer** pour retrouver tous les événements.
+Ouvrez Filtrer et choisissez **Effacer** pour retrouver tous les événements.
 
 ![Clear retire les règles de filtre actives.](audit-guide-filter-clear.png)
 
@@ -112,7 +112,7 @@ Ouvrez Filter et choisissez **Effacer** pour retrouver tous les événements.
 
 Ouvrez **Lignes par page** en bas et choisissez une taille. L'exemple choisit **10**.
 
-![Utiliser Rows per page pour changer le nombre d'événements affichés.](audit-guide-page-size.png)
+![Utiliser Lignes par page pour changer le nombre d'événements affichés.](audit-guide-page-size.png)
 
 ![Choisir la taille de page. L'exemple choisit 10.](audit-guide-ten-rows.png)
 
@@ -120,13 +120,13 @@ Ouvrez **Lignes par page** en bas et choisissez une taille. L'exemple choisit **
 
 Sélectionnez **Page suivante** lorsque cette commande est disponible.
 
-![Next page lit le groupe d'événements suivant.](audit-guide-next-page.png)
+![Page suivante lit le groupe d'événements suivant.](audit-guide-next-page.png)
 
 ### 4. Revenir à la page précédente
 
 Sélectionnez **Page précédente**.
 
-![Previous page revient au groupe précédent.](audit-guide-previous-page.png)
+![Page précédente revient au groupe précédent.](audit-guide-previous-page.png)
 
 ### 5. Actualiser la liste
 
@@ -134,7 +134,7 @@ Ouvrez le menu à points de la page et choisissez **Actualiser**. Les filtres ac
 
 ![Ouvrir le menu à points d'Audit.](audit-guide-refresh-actions.png)
 
-![Choisir Refresh pour demander à nouveau la liste filtrée actuelle.](audit-guide-refresh-menu.png)
+![Choisir Actualiser pour demander à nouveau la liste filtrée actuelle.](audit-guide-refresh-menu.png)
 
 **Résultat attendu :** le tableau lit la page demandée ou les événements actualisés depuis le serveur.
 
@@ -146,7 +146,7 @@ Utilisez la même page Audit sur téléphone. Le tableau peut défiler horizonta
 
 Utilisez **Filtrer** au-dessus du tableau pour réduire les résultats avant de lire les lignes larges.
 
-![Filter reste disponible au-dessus du tableau sur téléphone.](audit-guide-phone-filter.png)
+![Filtrer reste disponible au-dessus du tableau sur téléphone.](audit-guide-phone-filter.png)
 
 ### 2. Ouvrir le panneau d'événement
 
@@ -156,7 +156,7 @@ Sélectionnez une ligne. Faites défiler le panneau pour lire les identifiants e
 
 ## Pratique facultative
 
-Dans une installation de test, effectuez un changement approuvé de profil ou de mise en page, puis recherchez son événement. Comparez Before et After lorsqu'ils sont présents. Aucun import de données d'audit n'est nécessaire.
+Dans une installation de test, effectuez un changement approuvé de profil ou de mise en page, puis recherchez son événement. Comparez Avant et Après lorsqu'ils sont présents. Aucun import de données d'audit n'est nécessaire.
 
 ## Limites
 
@@ -164,11 +164,11 @@ Cette page ne modifie, ne supprime et n'exporte pas les événements. Une copie 
 
 ## Résolution de problèmes
 
-**Aucun événement ne correspond.** Vérifiez les filtres actifs ou choisissez Filter, puis Clear.
+**Aucun événement ne correspond.** Vérifiez les filtres actifs ou choisissez Filtrer, puis Clear.
 
-**Un événement récent manque.** Choisissez Refresh et vérifiez les filtres et la page actuels.
+**Un événement récent manque.** Choisissez Actualiser et vérifiez les filtres et la page actuels.
 
-**Before ou After indique None recorded.** Utilisez l'auteur, l'action, l'élément et les métadonnées disponibles. Cette page ne peut pas récupérer la copie absente.
+**Avant ou Après indique Aucun recorded.** Utilisez l'auteur, l'action, l'élément et les métadonnées disponibles. Cette page ne peut pas récupérer la copie absente.
 
 ## Guides associés
 

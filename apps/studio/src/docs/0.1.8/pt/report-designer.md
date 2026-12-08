@@ -354,7 +354,7 @@ O nome impresso de uma coluna pode diferir do nome do campo da consulta. Use os 
 
 O seletor Idioma de impressão em Propriedades edita o texto de relatório de uma língua. As traduções vazias usam o texto original. Mudar a língua do desenho não traduz a saída da consulta.
 
-Um Cabeçalho do laboratório usa a identidade do laboratório configurada em Settings. Pode dar a vários desenhos o mesmo logótipo, nome e contactos.
+Um Cabeçalho do laboratório usa a identidade do laboratório configurada em Definições. Pode dar a vários desenhos o mesmo logótipo, nome e contactos.
 
 ## Gerir desenhos com cuidado
 

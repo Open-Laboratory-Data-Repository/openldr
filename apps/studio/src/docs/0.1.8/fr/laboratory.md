@@ -1,8 +1,8 @@
 # Laboratoire
 
-Laboratory conserve le nom, l'adresse, les coordonnées et le logo du laboratoire émetteur pour les modèles de rapport. Cette page définit aussi le registre d'établissements par défaut, le fuseau horaire local et le pays.
+Laboratoire conserve le nom, l'adresse, les coordonnées et le logo du laboratoire émetteur pour les modèles de rapport. Cette page définit aussi le registre d'établissements par défaut, le fuseau horaire local et le pays.
 
-Utilisez les coordonnées réelles et le logo approuvé de votre laboratoire. Les images montrent un laboratoire fictif sur une installation de test. Aucun jeu de données n'est nécessaire. View settings permet d'ouvrir la page. Edit general settings permet d'enregistrer.
+Utilisez les coordonnées réelles et le logo approuvé de votre laboratoire. Les images montrent un laboratoire fictif sur une installation de test. Aucun jeu de données n'est nécessaire. Voir les paramètres permet d'ouvrir la page. Modifier les paramètres généraux permet d'enregistrer.
 
 Le laboratoire émetteur produit les rapports. Les établissements envoient les demandes. Choisir un registre par défaut ici ne crée ni n'importe d'établissements.
 
@@ -10,15 +10,15 @@ Le laboratoire émetteur produit les rapports. Les établissements envoient les 
 
 Effectuez cette tâche après l'installation ou lorsque les coordonnées du laboratoire émetteur changent.
 
-### 1. Ouvrir Settings puis Laboratory
+### 1. Ouvrir Paramètres puis Laboratoire
 
 Ouvrez votre menu utilisateur en bas à gauche, choisissez **Paramètres**, puis **Laboratoire**.
 
 ![Ouvrez votre menu utilisateur en bas à gauche.](laboratory-guide-user-menu.png)
 
-![Choisissez Settings.](laboratory-guide-settings-menu.png)
+![Choisissez Paramètres.](laboratory-guide-settings-menu.png)
 
-![Sélectionnez Laboratory dans Settings.](laboratory-guide-laboratory-page.png)
+![Sélectionnez Laboratoire dans Paramètres.](laboratory-guide-laboratory-page.png)
 
 ### 2. Saisir le nom du laboratoire
 
@@ -40,9 +40,9 @@ Saisissez les coordonnées approuvées dans **Contact**. L'image utilise une adr
 
 ### 5. Choisir le registre d'établissements
 
-Dans **Registre des établissements**, sélectionnez une source déjà enregistrée. Si elle manque, enregistrez-la d'abord dans Facilities. Ce choix fournit le registre par défaut du formulaire Facility.
+Dans **Registre des établissements**, sélectionnez une source déjà enregistrée. Si elle manque, enregistrez-la d'abord dans Établissements. Ce choix fournit le registre par défaut du formulaire Facility.
 
-![Choisissez un registre existant. Enregistrez la source dans Facilities si elle manque.](laboratory-guide-register.png)
+![Choisissez un registre existant. Enregistrez la source dans Établissements si elle manque.](laboratory-guide-register.png)
 
 ### 6. Définir le fuseau horaire si nécessaire
 
@@ -58,11 +58,11 @@ Choisissez le pays de votre laboratoire dans **Pays**. La liste vient de la list
 
 Ouvrez le menu à points de la page en haut à droite et sélectionnez **Enregistrer**.
 
-![Ouvrez le menu à points de Laboratory.](laboratory-guide-page-actions.png)
+![Ouvrez le menu à points de Laboratoire.](laboratory-guide-page-actions.png)
 
-![Choisissez Save pour conserver les paramètres du laboratoire.](laboratory-guide-save-identity.png)
+![Choisissez Enregistrer pour conserver les paramètres du laboratoire.](laboratory-guide-save-identity.png)
 
-**Résultat attendu :** les coordonnées enregistrées restent présentes lorsque vous rouvrez Laboratory.
+**Résultat attendu :** les coordonnées enregistrées restent présentes lorsque vous rouvrez Laboratoire.
 
 ![L'identité enregistrée du laboratoire reste présente après réouverture de la page.](laboratory-guide-identity-result.png)
 
@@ -80,7 +80,7 @@ Sélectionnez **Effacer** à côté de Logo. Seul le brouillon change.
 
 Ouvrez le menu à points de la page et sélectionnez **Enregistrer**.
 
-![Choisissez Save pour conserver les paramètres du laboratoire.](laboratory-guide-save-clear-logo.png)
+![Choisissez Enregistrer pour conserver les paramètres du laboratoire.](laboratory-guide-save-clear-logo.png)
 
 **Résultat attendu :** les paramètres enregistrés du laboratoire ne contiennent plus de logo.
 
@@ -104,11 +104,11 @@ Vérifiez que l'image attendue apparaît à côté de Logo. L'image reprend le s
 
 Ouvrez le menu à points de la page et sélectionnez **Enregistrer**.
 
-![Choisissez Save pour conserver les paramètres du laboratoire.](laboratory-guide-save-logo.png)
+![Choisissez Enregistrer pour conserver les paramètres du laboratoire.](laboratory-guide-save-logo.png)
 
-**Résultat attendu :** le logo reste présent après réouverture de Laboratory. Un modèle doit utiliser les variables du laboratoire pour afficher ces valeurs.
+**Résultat attendu :** le logo reste présent après réouverture de Laboratoire. Un modèle doit utiliser les variables du laboratoire pour afficher ces valeurs.
 
-![Le logo enregistré reste présent après réouverture de Laboratory.](laboratory-guide-logo-result.png)
+![Le logo enregistré reste présent après réouverture de Laboratoire.](laboratory-guide-logo-result.png)
 
 ## Modifier les coordonnées sur un téléphone
 
@@ -118,7 +118,7 @@ Utilisez les mêmes champs sur un téléphone. La page défile verticalement.
 
 Saisissez le nom du laboratoire et les autres champs dans le formulaire adapté au téléphone.
 
-![Les champs de Laboratory tiennent dans la largeur du téléphone.](laboratory-guide-phone-name.png)
+![Les champs de Laboratoire tiennent dans la largeur du téléphone.](laboratory-guide-phone-name.png)
 
 ### 2. Faire défiler jusqu'à Logo
 
@@ -128,7 +128,7 @@ Descendez jusqu'à l'aperçu du logo et à Choose file. Enregistrez par le menu 
 
 ## Utiliser les coordonnées dans les modèles de rapport
 
-Les modèles peuvent utiliser `{{lab.name}}`, `{{lab.address}}`, `{{lab.contact}}` et `{{lab.logo}}`. La page affiche ces noms sous sa description. Placez-les dans un modèle avec Report Designer. Enregistrer Laboratory ne modifie aucun modèle.
+Les modèles peuvent utiliser `{{lab.name}}`, `{{lab.address}}`, `{{lab.contact}}` et `{{lab.logo}}`. La page affiche ces noms sous sa description. Placez-les dans un modèle avec Concepteur de rapports. Enregistrer Laboratoire ne modifie aucun modèle.
 
 ## Exercice facultatif
 
@@ -140,7 +140,7 @@ Le logo accepte les formats PNG et JPEG, jusqu'à 256 Ko. SVG, WebP et les adres
 
 ## Résolution des problèmes
 
-**La liste des registres est vide.** Ouvrez Facilities et enregistrez la source avant de revenir ici.
+**La liste des registres est vide.** Ouvrez Établissements et enregistrez la source avant de revenir ici.
 
 **Le fuseau horaire est refusé.** Utilisez un fuseau nommé, sans décalage fixe. Suivez l'exception SQL Server indiquée sous le champ.
 

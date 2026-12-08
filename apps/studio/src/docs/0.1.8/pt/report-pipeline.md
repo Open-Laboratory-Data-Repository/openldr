@@ -360,7 +360,7 @@ Para períodos de relatório, defina periodStart e periodEnd antes da consulta e
 
 Use Pivotar para transformar um valor recebido em várias colunas. Use Juntar com Combine by key para juntar dois ramos. Configurar as chaves reais e as regras de colisão necessárias. Estas transformações maiores não foram testadas nesta verificação.
 
-Também pode abrir os conjuntos em Conjuntos de dados de [Consultas](/docs/query). Publicar conjuntos de workflows no SQL do armazém é uma opção de Settings. Mantenha o mesmo nome nos dois workflows.
+Também pode abrir os conjuntos em Conjuntos de dados de [Consultas](/docs/query). Publicar conjuntos de workflows no SQL do armazém é uma opção de Definições. Mantenha o mesmo nome nos dois workflows.
 
 ## Escolher a hora de envio
 

@@ -455,9 +455,9 @@ Remplacez REPORT_ID par l'entrée listée avec la première commande. Remplacez 
 
 ```shell
 ./openldr report-def categories list
-./openldr report-def add --name "Mensuel TB summary" --design DESIGN_ID --query QUERY_ID --category CATEGORY_ID
+./openldr report-def add --name "Monthly TB summary" --design DESIGN_ID --query QUERY_ID --category CATEGORY_ID
 ./openldr report-def set-status REPORT_ID draft
-./openldr report-def categories add CATEGORY_ID "Catégorie label"
+./openldr report-def categories add CATEGORY_ID "Category label"
 ./openldr report-def categories remove CATEGORY_ID --force
 ```
 

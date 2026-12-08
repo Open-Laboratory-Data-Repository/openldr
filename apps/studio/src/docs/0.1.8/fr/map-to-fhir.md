@@ -1,8 +1,8 @@
-# Map to FHIR
+# Mapper vers FHIR
 
-Map to FHIR est un nœud de workflow qui transforme les lignes propres à un laboratoire en enregistrements FHIR qu'OpenLDR peut stocker. Il transmet aussi le FHIR, transforme les réponses à un formulaire accepté en enregistrements, et retient avec une raison ce qu'il ne sait pas mapper. Les responsables de laboratoire le configurent une fois pour chaque fichier de laboratoire.
+Mapper vers FHIR est un nœud de workflow qui transforme les lignes propres à un laboratoire en enregistrements FHIR qu'OpenLDR peut stocker. Il transmet aussi le FHIR, transforme les réponses à un formulaire accepté en enregistrements, et retient avec une raison ce qu'il ne sait pas mapper. Les responsables de laboratoire le configurent une fois pour chaque fichier de laboratoire.
 
-## Ajouter Map to FHIR à un workflow
+## Ajouter Mapper vers FHIR à un workflow
 
 Dans la bibliothèque de nœuds, le nœud s'appelle **Mapper vers FHIR**, comme ses paramètres et son panneau de mappage. Placez le nœud après l'étape qui fournit les lignes, par exemple un déclencheur **Webhook** ou **Extraire d'un fichier**.
 
@@ -31,7 +31,7 @@ Le panneau mappe les colonnes d'un vrai échantillon. Obtenez-en un avant de cho
 
 Pour utiliser une exécution déjà reçue, sélectionnez **Utiliser la dernière exécution enregistrée** à la place des étapes 4 et 5. Quand l'éditeur a sa propre exécution, le panneau la charge comme échantillon à l'ouverture. **Utiliser la dernière exécution de cet éditeur** la recharge.
 
-**Écouter** s'arrête à la première nouvelle exécution qui donne des lignes à ce nœud, ou au bout d'une minute. Pour envoyer un message, postez-le à l'adresse du webhook du workflow, comme l'indique le guide Workflows. Pour envoyer un fichier, postez-le avec l'en-tête `Content-Type: application/octet-stream` à un workflow qui commence par un **Webhook** et **Extraire d'un fichier**. Réglez alors le format d'Extract from File sur `csv` et activez **Read every cell as text**. Sur un workflow webhook, une exécution lancée dans l'éditeur n'a pas de corps et ne donne donc aucune ligne.
+**Écouter** s'arrête à la première nouvelle exécution qui donne des lignes à ce nœud, ou au bout d'une minute. Pour envoyer un message, postez-le à l'adresse du webhook du workflow, comme l'indique le guide Flux de travail. Pour envoyer un fichier, postez-le avec l'en-tête `Content-Type: application/octet-stream` à un workflow qui commence par un **Webhook** et **Extraire d'un fichier**. Réglez alors le format d'Extraire d'un fichier sur `csv` et activez **Read every cell as text**. Sur un workflow webhook, une exécution lancée dans l'éditeur n'a pas de corps et ne donne donc aucune ligne.
 
 Le panneau garde les 20 premières lignes de l'échantillon. Il liste toutes les colonnes trouvées dans les lignes de l'échantillon, même une colonne remplie seulement après la 20e ligne. Une telle colonne n'a pas d'exemple.
 
@@ -145,23 +145,23 @@ Le panneau refuse d'enregistrer tant qu'un champ obligatoire n'a ni colonne ni v
 
 ## Relier la sortie des lignes retenues
 
-Sur une nouvelle installation, le workflow fourni **Ingest** utilise Map to FHIR. **sortie** va vers **Persist store**, et **retenus** va vers une étape **Log held**. Ingest stocke donc les bonnes parties d'un message et journalise chaque partie retenue avec sa raison. La réponse à l'émetteur dit combien de parties ont été retenues, et pourquoi. Une installation mise en place avant cette version garde son ancien graphe Ingest. **Rétablir la valeur par défaut** donne le nouveau, et supprime toute modification faite à l'ancien.
+Sur une nouvelle installation, le workflow fourni **Ingest** utilise Mapper vers FHIR. **sortie** va vers **Persist store**, et **retenus** va vers une étape **Log held**. Ingest stocke donc les bonnes parties d'un message et journalise chaque partie retenue avec sa raison. La réponse à l'émetteur dit combien de parties ont été retenues, et pourquoi. Une installation mise en place avant cette version garde son ancien graphe Ingest. **Rétablir la valeur par défaut** donne le nouveau, et supprime toute modification faite à l'ancien.
 
 Pour refuser un message entier dès qu'une partie est retenue, supprimez le lien qui part de **retenus**. Une seule ligne retenue fait alors échouer l'exécution, et rien de ce message n'est stocké.
 
 1. Recherchez `Journal` dans la bibliothèque de nœuds.
 2. Glissez **Journal** à côté de **Mapper vers FHIR**.
 3. Glissez le point **retenus** de **Mapper vers FHIR** vers le point à gauche du nœud **Journal**.
-4. Dans les paramètres du nœud Log, réglez **Message** sur `Held: {{ $json.reason }}`.
+4. Dans les paramètres du nœud Journal, réglez **Message** sur `Held: {{ $json.reason }}`.
 5. Enregistrez le workflow.
 
-**Résultat attendu :** dans **Historique**, le nœud Log montre la raison de la première ligne retenue de l'exécution.
+**Résultat attendu :** dans **Historique**, le nœud Journal montre la raison de la première ligne retenue de l'exécution.
 
-Dans **Historique**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons. Ne journalisez que la raison, car un élément retenu contient aussi la ligne telle qu'elle est arrivée.
+Dans **Historique**, le résultat du nœud Mapper vers FHIR liste jusqu'à 20 raisons. Ne journalisez que la raison, car un élément retenu contient aussi la ligne telle qu'elle est arrivée.
 
 ## Limites
 
-- Une ligne correspond à un mappage enregistré quand chacune de ses colonnes est connue du mappage. **Extraire d'un fichier** laisse de côté les cellules vides, qui ne comptent donc pas. Dans un envoi JSON, une clé compte même si sa valeur est vide. Quand deux mappages enregistrés d'un même nœud conviennent à une ligne, le nœud la retient. Utilisez un nœud Map to FHIR par fichier de laboratoire.
+- Une ligne correspond à un mappage enregistré quand chacune de ses colonnes est connue du mappage. **Extraire d'un fichier** laisse de côté les cellules vides, qui ne comptent donc pas. Dans un envoi JSON, une clé compte même si sa valeur est vide. Quand deux mappages enregistrés d'un même nœud conviennent à une ligne, le nœud la retient. Utilisez un nœud Mapper vers FHIR par fichier de laboratoire.
 - Une ligne sans identifiant patient est retenue.
 - Une unité n'est stockée qu'avec un nombre. Quand une ligne a une unité mais pas de nombre, par exemple un résultat en texte, le résultat est stocké sans l'unité, et l'exécution le note.
 - Un nombre entier envoyé sans guillemets et trop long pour être gardé exactement, au-delà de 9 007 199 254 740 991, comme un numéro d'échantillon à 19 chiffres, garde tous ses chiffres. Le webhook le lit comme du texte, et la sortie du déclencheur dans **Historique** nomme le champ sous `notes`. Mappez-le sur un champ texte comme **Numéro d'échantillon**. **Résultat (nombre)** le refuse et retient la ligne, car un nombre ne peut pas garder autant de chiffres exactement. Demandez au laboratoire d'envoyer ces identifiants entre guillemets.
@@ -185,7 +185,7 @@ Dans **Historique**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons
 - Dans une boucle, la boucle ne transmet que ce que donnent les derniers nœuds de son corps. Reliez **sortie** et **retenus** chacun à un nœud placé dans le corps de la boucle.
 - OpenLDR n'enregistre jamais de valeur d'échantillon dans le workflow. Le panneau oublie l'échantillon quand vous le fermez.
 - La règle **Date** lit une date seule. Une cellule avec une heure après la date ne correspond pas au format, et la ligne est retenue.
-- Activez **Read every cell as text** sur **Extraire d'un fichier** avant un nœud Map to FHIR. Chaque cellule CSV arrive alors comme le texte du fichier : `12,5`, `007` et `03/11/2026` arrivent tels qu'écrits. Lisez-les avec les règles **Nombre** et **Date**. Un nœud ajouté depuis la bibliothèque de nœuds a l'option activée. Un nœud enregistré avant cette version l'a désactivée. Sans elle, `12,5` arrive comme le nombre 125, `007` comme 7, et une date comme `01/12/2024` comme un numéro de jour, que la règle **Date** retient. Les réglages de Map to FHIR avertissent quand le nœud précédent a l'option désactivée.
+- Activez **Read every cell as text** sur **Extraire d'un fichier** avant un nœud Mapper vers FHIR. Chaque cellule CSV arrive alors comme le texte du fichier : `12,5`, `007` et `03/11/2026` arrivent tels qu'écrits. Lisez-les avec les règles **Nombre** et **Date**. Un nœud ajouté depuis la bibliothèque de nœuds a l'option activée. Un nœud enregistré avant cette version l'a désactivée. Sans elle, `12,5` arrive comme le nombre 125, `007` comme 7, et une date comme `01/12/2024` comme un numéro de jour, que la règle **Date** retient. Les réglages de Mapper vers FHIR avertissent quand le nœud précédent a l'option désactivée.
 - Dans un fichier Excel, une cellule de date arrive comme un numéro de jour. Utilisez la règle **Date** avec **Une cellule de date Excel**. Elle ne lit que le système de dates 1900 habituel d'Excel. Un classeur enregistré dans le système de dates 1904, sur un ancien Mac, donne des dates quatre ans et un jour trop tôt.
 - **La liste de codes du laboratoire** demande un **Système source**. Sans lui, aucun code ne correspond. Quand un code donne deux cibles, la ligne est retenue avec `more than one match in the code list`.
 - Ce nœud ne lit pas les messages HL7 v2.
@@ -201,6 +201,6 @@ Dans **Historique**, le résultat du nœud Map to FHIR liste jusqu'à 20 raisons
 
 ## Guides associés
 
-- [Workflows](/docs/workflows)
+- [Flux de travail](/docs/workflows)
 - [Formulaires](/docs/forms)
 - [Terminologie](/docs/terminology)

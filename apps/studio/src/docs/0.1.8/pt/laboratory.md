@@ -1,8 +1,8 @@
 # Laboratório
 
-Laboratory guarda o nome, a morada, os contactos e o logótipo do laboratório emissor usados nos modelos de relatório. Também define o registo de unidades predefinido, o fuso horário local e o país.
+Laboratório guarda o nome, a morada, os contactos e o logótipo do laboratório emissor usados nos modelos de relatório. Também define o registo de unidades predefinido, o fuso horário local e o país.
 
-Use os dados reais e o logótipo aprovado do laboratório. As imagens mostram um laboratório fictício numa instalação de teste. Não precisa de dados de prática. View settings permite abrir a página. Edit general settings permite guardar.
+Use os dados reais e o logótipo aprovado do laboratório. As imagens mostram um laboratório fictício numa instalação de teste. Não precisa de dados de prática. Ver definições permite abrir a página. Editar definições gerais permite guardar.
 
 O laboratório emissor produz os relatórios. As unidades enviam os pedidos. Escolher aqui um registo predefinido não cria nem importa unidades.
 
@@ -10,15 +10,15 @@ O laboratório emissor produz os relatórios. As unidades enviam os pedidos. Esc
 
 Faça esta tarefa após a instalação ou quando os dados do laboratório emissor mudarem.
 
-### 1. Abrir Settings e Laboratory
+### 1. Abrir Definições e Laboratório
 
 Abra o menu do utilizador no canto inferior esquerdo, escolha **Definições** e depois **Laboratório**.
 
 ![Abra o menu do utilizador no canto inferior esquerdo.](laboratory-guide-user-menu.png)
 
-![Escolha Settings.](laboratory-guide-settings-menu.png)
+![Escolha Definições.](laboratory-guide-settings-menu.png)
 
-![Selecione Laboratory em Settings.](laboratory-guide-laboratory-page.png)
+![Selecione Laboratório em Definições.](laboratory-guide-laboratory-page.png)
 
 ### 2. Introduzir o nome do laboratório
 
@@ -40,9 +40,9 @@ Introduza os contactos aprovados em **Contacto**. A imagem usa um endereço de e
 
 ### 5. Escolher o registo de unidades
 
-Em **Registo de unidades**, selecione uma origem já registada. Se faltar, registe-a primeiro em Facilities. Esta escolha fornece o registo predefinido do formulário Facility.
+Em **Registo de unidades**, selecione uma origem já registada. Se faltar, registe-a primeiro em Unidades. Esta escolha fornece o registo predefinido do formulário Facility.
 
-![Escolha um registo existente. Registe a origem em Facilities se faltar.](laboratory-guide-register.png)
+![Escolha um registo existente. Registe a origem em Unidades se faltar.](laboratory-guide-register.png)
 
 ### 6. Definir o fuso horário quando aplicável
 
@@ -58,11 +58,11 @@ Escolha o país do seu laboratório em **País**. A lista vem da lista de códig
 
 Abra os pontos da página no canto superior direito e selecione **Guardar**.
 
-![Abra o menu de pontos de Laboratory.](laboratory-guide-page-actions.png)
+![Abra o menu de pontos de Laboratório.](laboratory-guide-page-actions.png)
 
-![Escolha Save para guardar as definições do laboratório.](laboratory-guide-save-identity.png)
+![Escolha Guardar para guardar as definições do laboratório.](laboratory-guide-save-identity.png)
 
-**Resultado esperado:** os dados guardados permanecem ao reabrir Laboratory.
+**Resultado esperado:** os dados guardados permanecem ao reabrir Laboratório.
 
 ![A identidade guardada do laboratório permanece após reabrir a página.](laboratory-guide-identity-result.png)
 
@@ -72,15 +72,15 @@ Faça esta tarefa quando o logótipo atual já não deva aparecer nos modelos qu
 
 ### 1. Limpar o logótipo do rascunho
 
-Selecione **Limpar** junto a Logo. Isto altera apenas o rascunho.
+Selecione **Limpar** junto a Logótipo. Isto altera apenas o rascunho.
 
-![Clear remove o logótipo atual do rascunho.](laboratory-guide-clear-logo.png)
+![Limpar remove o logótipo atual do rascunho.](laboratory-guide-clear-logo.png)
 
 ### 2. Guardar a remoção
 
 Abra os pontos da página e selecione **Guardar**.
 
-![Escolha Save para guardar as definições do laboratório.](laboratory-guide-save-clear-logo.png)
+![Escolha Guardar para guardar as definições do laboratório.](laboratory-guide-save-clear-logo.png)
 
 **Resultado esperado:** as definições guardadas do laboratório deixam de conter um logótipo.
 
@@ -90,13 +90,13 @@ Use um ficheiro PNG ou JPEG até 256 KB. Um PNG transparente é útil para um lo
 
 ### 1. Escolher a imagem
 
-Selecione **Escolher ficheiro…** junto a Logo e escolha a imagem local aprovada.
+Selecione **Escolher ficheiro…** junto a Logótipo e escolha a imagem local aprovada.
 
 ![Choose file abre a seleção de um ficheiro de imagem.](laboratory-guide-choose-logo.png)
 
 ### 2. Verificar a pré-visualização
 
-Confirme que a imagem esperada aparece junto a Logo. A imagem reutiliza a marca fornecida na instalação de teste.
+Confirme que a imagem esperada aparece junto a Logótipo. A imagem reutiliza a marca fornecida na instalação de teste.
 
 ![O PNG escolhido aparece na pré-visualização antes de guardar.](laboratory-guide-logo-preview.png)
 
@@ -104,11 +104,11 @@ Confirme que a imagem esperada aparece junto a Logo. A imagem reutiliza a marca 
 
 Abra os pontos da página e selecione **Guardar**.
 
-![Escolha Save para guardar as definições do laboratório.](laboratory-guide-save-logo.png)
+![Escolha Guardar para guardar as definições do laboratório.](laboratory-guide-save-logo.png)
 
-**Resultado esperado:** o logótipo permanece ao reabrir Laboratory. Um modelo de relatório tem de usar as variáveis do laboratório para mostrar estes valores.
+**Resultado esperado:** o logótipo permanece ao reabrir Laboratório. Um modelo de relatório tem de usar as variáveis do laboratório para mostrar estes valores.
 
-![O logótipo guardado permanece ao reabrir Laboratory.](laboratory-guide-logo-result.png)
+![O logótipo guardado permanece ao reabrir Laboratório.](laboratory-guide-logo-result.png)
 
 ## Alterar os dados num telemóvel
 
@@ -118,17 +118,17 @@ Use os mesmos campos no telemóvel. A página desloca-se verticalmente.
 
 Introduza o nome do laboratório e os outros dados no formulário adaptado ao telemóvel.
 
-![Os campos de Laboratory cabem na largura do telemóvel.](laboratory-guide-phone-name.png)
+![Os campos de Laboratório cabem na largura do telemóvel.](laboratory-guide-phone-name.png)
 
-### 2. Deslocar até Logo
+### 2. Deslocar até Logótipo
 
 Desça até à pré-visualização do logótipo e ao controlo Choose file. Guarde pelo menu de pontos da página.
 
-![Desça até Logo. A pré-visualização e os controlos continuam disponíveis.](laboratory-guide-phone-logo.png)
+![Desça até Logótipo. A pré-visualização e os controlos continuam disponíveis.](laboratory-guide-phone-logo.png)
 
 ## Usar os dados nos modelos de relatório
 
-Os modelos podem usar `{{lab.name}}`, `{{lab.address}}`, `{{lab.contact}}` e `{{lab.logo}}`. A página mostra estes nomes abaixo da descrição. Coloque-os num modelo com Report Designer. Guardar Laboratory não altera um modelo.
+Os modelos podem usar `{{lab.name}}`, `{{lab.address}}`, `{{lab.contact}}` e `{{lab.logo}}`. A página mostra estes nomes abaixo da descrição. Coloque-os num modelo com Designer de relatórios. Guardar Laboratório não altera um modelo.
 
 ## Prática opcional
 
@@ -140,7 +140,7 @@ O logótipo aceita PNG e JPEG até 256 KB. SVG, WebP e endereços web de imagens
 
 ## Resolução de problemas
 
-**A lista de registos está vazia.** Abra Facilities e registe a origem antes de voltar aqui.
+**A lista de registos está vazia.** Abra Unidades e registe a origem antes de voltar aqui.
 
 **O fuso horário é recusado.** Use um fuso com nome, sem desvio fixo. Siga a exceção SQL Server indicada abaixo do campo.
 

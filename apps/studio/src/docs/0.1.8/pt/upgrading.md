@@ -16,7 +16,7 @@ Leia as notas da versão pretendida e os requisitos de migração antes de parar
 
 Abra **Definições** e depois **Geral**.
 
-![Abra Settings e depois General para ler a versão em execução.](upgrading-guide-general.png)
+![Abra Definições e depois General para ler a versão em execução.](upgrading-guide-general.png)
 
 ### 2. Registar a versão em execução
 

@@ -8,15 +8,15 @@ Cette page vous aide à trouver et enregistrer ces documents. Elle n'ajoute aucu
 
 Recherchez dans le manuel les références d'installation, de CLI ou de serveur.
 
-### 1. Ouvrir Docs
+### 1. Ouvrir Documentation
 
-Sélectionnez **Docs** dans le menu principal.
+Sélectionnez **Documentation** dans le menu principal.
 
-![Ouvrez Docs dans le menu principal.](advanced-docs-guide-docs.png)
+![Ouvrez Documentation dans le menu principal.](advanced-docs-guide-docs.png)
 
 ### 2. Rechercher le sujet
 
-Saisissez `Deployment` dans Search documentation. Vous pouvez rechercher un sujet plus précis.
+Saisissez `Deployment` dans Rechercher dans la documentation. Vous pouvez rechercher un sujet plus précis.
 
 ![Recherchez la documentation par titre ou sujet.](advanced-docs-guide-search.png)
 
@@ -44,17 +44,17 @@ Utilisez le [site OpenLDR](https://openldr.online/docs) ou le [dépôt source](h
 
 Enregistrez les instructions de mise à niveau ou de récupération hors de Studio avant d'arrêter les services qui fournissent ce manuel.
 
-### 1. Ouvrir Download documentation
+### 1. Ouvrir Télécharger la documentation
 
 Sélectionnez le bouton de téléchargement en haut du guide.
 
 ![Téléchargez un guide avant de mettre Studio hors ligne.](advanced-docs-guide-download.png)
 
-### 2. Choisir This page
+### 2. Choisir Cette page
 
-Sélectionnez **Cette page**. Choisissez All docs si vous avez besoin du manuel complet.
+Sélectionnez **Cette page**. Choisissez Toute la documentation si vous avez besoin du manuel complet.
 
-![Choisissez This page pour ce guide uniquement.](advanced-docs-guide-this-page.png)
+![Choisissez Cette page pour ce guide uniquement.](advanced-docs-guide-this-page.png)
 
 ### 3. Choisir un format de fichier
 
@@ -116,7 +116,7 @@ Pour modifier un déploiement, suivez la documentation de sa version et vérifie
 
 **Un guide n'apparaît pas dans la recherche.** Vérifiez la langue et la version actuelles de la documentation, puis recherchez son titre ou son sujet.
 
-**Le téléchargement contient le mauvais guide.** Ouvrez le guide voulu et choisissez This page dans Download documentation.
+**Le téléchargement contient le mauvais guide.** Ouvrez le guide voulu et choisissez Cette page dans Télécharger la documentation.
 
 ## Guides associés
 

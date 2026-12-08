@@ -44,10 +44,10 @@ Ajoutez un widget pour afficher un graphique, un tableau ou un total. Choisissez
 
 Un nouveau tableau de bord est déjà en mode modification. Pour un tableau existant, ouvrez son menu à trois points et sélectionnez **Modifier**.
 
-![Edit dans le menu du tableau de bord.](dashboard-guide-bar-step-1-new-dashboard.png)
+![Modifier dans le menu du tableau de bord.](dashboard-guide-bar-step-1-new-dashboard.png)
 Ouvrez le menu à trois points du tableau et sélectionnez **Ajouter un widget**.
 
-![Add widget dans le menu de modification.](dashboard-guide-bar-step-2-add-widget.png)
+![Ajouter un widget dans le menu de modification.](dashboard-guide-bar-step-2-add-widget.png)
 
 
 
@@ -70,14 +70,14 @@ Dans **Données**, choisissez les dossiers à utiliser. Dans **Résumer**, chois
 
 Pour comparer des catégories, sélectionnez **Grouper par**, puis un champ. Pour un total unique, ne choisissez aucun regroupement.
 
-![Group by se trouve entre Filter et Breakdown.](dashboard-guide-bar-step-5-group-button.png)
+![Grouper par se trouve entre Filtre et Ventilation.](dashboard-guide-bar-step-5-group-button.png)
 
 
 
-![Les champs dépendent de Data. Test forme un groupe par nom d'examen.](dashboard-guide-bar-step-5-group-menu.png)
+![Les champs dépendent de Données. Test forme un groupe par nom d'examen.](dashboard-guide-bar-step-5-group-menu.png)
 Pour une date, utilisez **Granularité** pour choisir un intervalle disponible.
 
-![Un regroupement par Authored avec Grain réglé sur week.](dashboard-guide-widget-date-grain.png)
+![Un regroupement par Authored avec Granularité réglé sur week.](dashboard-guide-widget-date-grain.png)
 
 
 
@@ -86,10 +86,10 @@ Pour une date, utilisez **Granularité** pour choisir un intervalle disponible.
 
 Ouvrez le menu à trois points de l'éditeur et sélectionnez **Graphiques**.
 
-![Charts ouvre le choix de visualisation.](dashboard-guide-bar-step-6-chart-menu.png)
+![Graphiques ouvre le choix de visualisation.](dashboard-guide-bar-step-6-chart-menu.png)
 Choisissez **Nombre** pour un total, **Barres** pour comparer des catégories ou **Lignes** pour une évolution dans le temps.
 
-![Le choix Visualization Type.](dashboard-guide-bar-step-6-bar-picker.png)
+![Le choix Type de visualisation.](dashboard-guide-bar-step-6-bar-picker.png)
 
 
 
@@ -112,7 +112,7 @@ Retrouvez le widget par son titre. Les nouveaux widgets apparaissent en bas du t
 
 Ouvrez le menu à trois points du tableau de bord et sélectionnez **Terminé**.
 
-![Done enregistre le tableau et quitte le mode modification.](dashboard-guide-dashboard-done.png)
+![Terminé enregistre le tableau et quitte le mode modification.](dashboard-guide-dashboard-done.png)
 
 **Résultat attendu :** le widget affiche le titre et la présentation choisis. Les valeurs viennent des données sélectionnées. Répétez la tâche pour ajouter des widgets.
 
@@ -304,17 +304,17 @@ Ce que vous voyez dépend des autorisations de votre rôle. Un administrateur le
 
 | Autorisation | Ce qu'elle permet |
 | --- | --- |
-| View dashboards | Ouvrir **Tableau de bord**, lire les widgets, utiliser les filtres, actualiser, exporter. |
-| Create dashboards | Utiliser **Nouveau tableau de bord** et **Importer**. |
-| Edit dashboards | Utiliser **Modifier**, ajouter et modifier des widgets et des filtres, déplacer et redimensionner. |
-| Delete dashboards | Utiliser **Supprimer** en mode modification. |
+| Voir les tableaux de bord | Ouvrir **Tableau de bord**, lire les widgets, utiliser les filtres, actualiser, exporter. |
+| Créer des tableaux de bord | Utiliser **Nouveau tableau de bord** et **Importer**. |
+| Modifier les tableaux de bord | Utiliser **Modifier**, ajouter et modifier des widgets et des filtres, déplacer et redimensionner. |
+| Supprimer des tableaux de bord | Utiliser **Supprimer** en mode modification. |
 
 Sans **Voir les tableaux de bord**, Studio affiche une page d'accès refusé et ne charge aucune donnée. La navigation, la documentation et la déconnexion restent accessibles.
 
 Deux paramètres comptent aussi. Ils sont réservés aux administrateurs et décrits dans [Limites et paramètres](#limites-et-parametres) :
 
 - **SQL brut pour les tableaux de bord** décide si quelqu'un peut écrire des widgets SQL. Il est désactivé sur une nouvelle installation.
-- **Exposition des données** décide quelles colonnes supplémentaires le Builder peut proposer.
+- **Exposition des données** décide quelles colonnes supplémentaires le Générateur peut proposer.
 
 ### Actualiser
 
@@ -335,14 +335,14 @@ Chaque nouveau tableau de bord s'appelle **Nouveau tableau de bord**, puis **Nou
 
 ### L'éditeur de widget
 
-![L'éditeur de widget. 1 Titre. 2 Data. 3 Summarize. 4 Group by. 5 Builder ou SQL. 6 Editor menu.](dashboard-builder.png)
+![L'éditeur de widget. 1 Titre. 2 Données. 3 Résumer. 4 Grouper par. 5 Générateur ou SQL. 6 Menu de l'éditeur.](dashboard-builder.png)
 
 1. **Titre.** Affiché sur la carte du widget.
-2. **Data.** Ce qu'il faut compter : **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Facilities**.
-3. **Summarize.** La mesure. **Count** par défaut. **Ajouter une mesure** en ajoute une autre, comme **Distinct Patients** ou **Avg Value**. **Formule** divise une mesure par une autre, par exemple pour montrer un pourcentage.
-4. **Group by.** Répartit la mesure selon un champ. Un champ de date demande aussi un **Granularité** : jour, semaine, mois, trimestre ou année.
+2. **Données.** Ce qu'il faut compter : **Test Orders**, **Results**, **Reports**, **Specimens**, **Patients** ou **Facilities**.
+3. **Résumer.** La mesure. **Count** par défaut. **Ajouter une mesure** en ajoute une autre, comme **Distinct Patients** ou **Avg Value**. **Formule** divise une mesure par une autre, par exemple pour montrer un pourcentage.
+4. **Grouper par.** Répartit la mesure selon un champ. Un champ de date demande aussi un **Granularité** : jour, semaine, mois, trimestre ou année.
 5. **Générateur** ou **SQL.** Passer à SQL montre la requête écrite par le Builder. Vous ne pouvez la modifier que si **SQL brut pour les tableaux de bord** est activé.
-6. **Editor menu.** **Tableaux** liste les champs. **Graphiques** choisit l'image. **Filtres** règle les variables SQL. **Enregistrer** enregistre. **Supprimer** supprime un widget enregistré.
+6. **Menu de l'éditeur.** **Tableaux** liste les champs. **Graphiques** choisit l'image. **Filtres** règle les variables SQL. **Enregistrer** enregistre. **Supprimer** supprime un widget enregistré.
 
 La rangée de boutons sous **Résumer** ajoute d'autres parties : **Filtre**, **Grouper par**, **Ventilation**, **Trier**, **Joindre des données** et **Colonne personnalisée**, dans cet ordre. Chaque partie a un **×** pour la retirer.
 
@@ -352,22 +352,22 @@ Pour modifier un widget enregistré, passez en mode modification, ouvrez le menu
 
 ### Types de graphiques
 
-![Le choix du graphique, ouvert depuis Editor menu, Charts.](dashboard-chart-types.png)
+![Le choix du graphique, ouvert depuis Menu de l'éditeur, Graphiques.](dashboard-chart-types.png)
 
 | Type | Usage | Options de style |
 | --- | --- | --- |
-| Number | Un total | Colonne de valeur, suffixe comme `%` |
-| Line | Une évolution dans le temps | Catégorie, valeur, couleur |
-| Bar | Comparer des groupes | Catégorie, valeur, couleur |
-| Area | Un volume dans le temps | Catégorie, valeur, couleur |
-| Row | Des barres couchées, pour les noms longs | Catégorie, valeur, couleur |
-| Pie | Les parts d'un tout | Catégorie, valeur, rayon intérieur. 0 dessine un camembert, plus dessine un anneau |
-| Scatter | Deux mesures l'une contre l'autre | Colonne X, colonne Y, couleur |
-| Funnel | Des étapes qui rétrécissent | Catégorie, valeur |
-| Progress | Avancement vers un objectif | Colonne de valeur, objectif, couleur, suffixe |
-| Gauge | Une valeur sur un cadran | Colonne de valeur, min, max, vert à partir de, orange à partir de, suffixe |
-| Table | Les lignes elles-mêmes | Aucune |
-| Traffic Light | Bon, à surveiller ou mauvais | Colonne de valeur, vert à partir de, orange à partir de, suffixe |
+| Nombre | Un total | Colonne de valeur, suffixe comme `%` |
+| Lignes | Une évolution dans le temps | Catégorie, valeur, couleur |
+| Barres | Comparer des groupes | Catégorie, valeur, couleur |
+| Aires | Un volume dans le temps | Catégorie, valeur, couleur |
+| Barres horizontales | Des barres couchées, pour les noms longs | Catégorie, valeur, couleur |
+| Camembert | Les parts d'un tout | Catégorie, valeur, rayon intérieur. 0 dessine un camembert, plus dessine un anneau |
+| Nuage de points | Deux mesures l'une contre l'autre | Colonne X, colonne Y, couleur |
+| Entonnoir | Des étapes qui rétrécissent | Catégorie, valeur |
+| Progression | Avancement vers un objectif | Colonne de valeur, objectif, couleur, suffixe |
+| Jauge | Une valeur sur un cadran | Colonne de valeur, min, max, vert à partir de, orange à partir de, suffixe |
+| Tableau | Les lignes elles-mêmes | Aucune |
+| Feu tricolore | Bon, à surveiller ou mauvais | Colonne de valeur, vert à partir de, orange à partir de, suffixe |
 
 **Ventilation** ajoute une colonne `series`, par exemple une par priorité. Les graphiques en barres, en lignes horizontales, en ligne et en aires dessinent une série par valeur, chacune de sa couleur, avec une légende. Un camembert ou un entonnoir additionne les valeurs et montre un total par libellé. **Tableau** affiche la colonne `series` telle quelle.
 
@@ -426,7 +426,7 @@ Sur un téléphone, les cartes s'affichent sur une seule colonne et ne peuvent p
 
 Le tableau de bord d'exemple a trois filtres. Votre nouveau tableau de bord n'en a aucun. Ajoutez un filtre de période.
 
-![Ajouter un filtre Period.](dashboard-filter-add.mp4)
+![Ajouter un filtre Période.](dashboard-filter-add.mp4)
 
 1. En mode modification, ouvrez le menu à trois points et sélectionnez **Modifier les filtres**. Le panneau **Filtres du tableau de bord** s'ouvre.
 2. Ouvrez **Actions du filtre**, les trois points en haut du panneau, et sélectionnez **Ajouter un filtre**.
@@ -452,7 +452,7 @@ Un filtre texte peut remplir sa liste avec **SQL des options**. Le filtre **Test
 
 ## Exemple 5 : un widget écrit en SQL
 
-Montrez les demandes par établissement demandeur. Le Builder ne peut pas le faire, car **Test Orders** n'a pas de champ établissement. Écrivez donc du SQL.
+Montrez les demandes par établissement demandeur. Le Générateur ne peut pas le faire, car **Test Orders** n'a pas de champ établissement. Écrivez donc du SQL.
 
 ### Activer les widgets SQL
 
@@ -467,7 +467,7 @@ En ligne de commande, lancez `./openldr settings flags set dashboard.raw_sql tru
 
 ### Écrire le widget
 
-![Écrire le widget SQL, l'exécuter et choisir un graphique Row.](dashboard-sql.mp4)
+![Écrire le widget SQL, l'exécuter et choisir un graphique Barres horizontales.](dashboard-sql.mp4)
 
 1. Choisissez **Nouveau tableau de bord** dans le sélecteur. Ouvrez le menu à trois points et sélectionnez **Modifier**, puis **Ajouter un widget**.
 2. Tapez le titre `Orders by requesting site`.
@@ -490,9 +490,9 @@ Nommez la colonne de catégorie `label` et la colonne de nombre `value`. Les gra
 
 `{{period_from}}` est une variable. `[[ ... ]]` rend une ligne facultative. Si la variable n'a pas de valeur, toute la ligne disparaît. Sans les crochets, une variable vide devient `NULL` et la requête ne renvoie rien.
 
-### Relier les variables au filtre Period
+### Relier les variables au filtre Période
 
-![Ouvrir Filters, régler le type sur Date Range et le relier à Period.](dashboard-sql-variables.mp4)
+![Ouvrir Filtres, régler le type sur Période et le relier à Période.](dashboard-sql-variables.mp4)
 
 1. Ouvrez l'**Menu de l'éditeur** et sélectionnez **Filtres**. Le panneau **Variables** liste `{{period_from}}` et `{{period_to}}`.
 2. Réglez **Type** sur **Période**. Les deux variables n'en font plus qu'une, nommée `period`.
@@ -503,7 +503,7 @@ Seuls les filtres du même type apparaissent dans **Dashboard Filter**. **Test V
 
 ### Utiliser le filtre
 
-![Choisir octobre 2026 dans Period. Seul le widget SQL change.](dashboard-filter-apply.mp4)
+![Choisir octobre 2026 dans Période. Seul le widget SQL change.](dashboard-filter-apply.mp4)
 
 Sélectionnez **Période** et choisissez du 1er au 31 octobre 2026.
 
@@ -576,18 +576,18 @@ Ces réglages sont réservés aux administrateurs. Ils se trouvent dans **Param�
 | Paramètre | Par défaut | Effet |
 | --- | --- | --- |
 | SQL brut pour les tableaux de bord | Désactivé | Permet d'écrire et d'exécuter des widgets SQL. Le SQL de l'exemple s'exécute même désactivé. |
-| Délai SQL des tableaux de bord (ms) | 5000 | Arrête toute requête de widget, Builder ou SQL, qui dure plus longtemps. |
-| Plafond de lignes SQL des tableaux de bord | 10000 | Les widgets SQL renvoient au plus ce nombre de lignes. Les widgets du Builder échouent si la requête produit plus de groupes. |
+| Délai SQL des tableaux de bord (ms) | 5000 | Arrête toute requête de widget, Générateur ou SQL, qui dure plus longtemps. |
+| Plafond de lignes SQL des tableaux de bord | 10000 | Les widgets SQL renvoient au plus ce nombre de lignes. Les widgets du Générateur échouent si la requête produit plus de groupes. |
 
 Le plafond compte les groupes de la base avant que le tableau de bord regroupe les dates, additionne les séries ou garde les N premiers. Demander moins de premiers résultats ne contourne pas le plafond. Si un widget atteint le plafond, il affiche une erreur, jamais un total partiel. Restreignez les filtres ou regroupez moins.
 
 PostgreSQL, MySQL, MariaDB et SQL Server arrêtent tous le travail de la base au délai. SQL Server réinitialise aussi chaque connexion partagée après une requête, pour que les limites de lignes et de verrous ne touchent jamais la suivante.
 
-**Exposition des données**, aussi dans Paramètres, décide quelles colonnes supplémentaires de l'entrepôt le Builder peut proposer, par exemple dans **Joindre des données**. Voir [Exposition des données](/docs/data-exposure).
+**Exposition des données**, aussi dans Paramètres, décide quelles colonnes supplémentaires de l'entrepôt le Générateur peut proposer, par exemple dans **Joindre des données**. Voir [Exposition des données](/docs/data-exposure).
 
 ## Dépannage
 
-**Le widget affiche No data ou un total nul.** Vérifiez que des dossiers sont arrivés pour les données choisies. Vous pouvez enregistrer le widget avant leur arrivée.
+**Le widget affiche Aucune donnée ou un total nul.** Vérifiez que des dossiers sont arrivés pour les données choisies. Vous pouvez enregistrer le widget avant leur arrivée.
 
 **Mon nouveau widget est introuvable.** Les nouveaux widgets apparaissent en bas du tableau. Faites défiler la page.
 
@@ -595,12 +595,12 @@ PostgreSQL, MySQL, MariaDB et SQL Server arrêtent tous le travail de la base au
 
 **Mes totaux sont différents.** Les résultats supposent que seules les données d'exemple sont chargées. Les autres données changent les totaux.
 
-- **Chaque chiffre vaut 0 et chaque graphique affiche No data.** L'entrepôt est vide. [Chargez les données d'exemple](#charger-les-donnees-d-exemple), ou chargez les vôtres. Tant que l'installation ne contient aucune donnée de laboratoire, vous pouvez aussi charger les données d'exemple depuis le menu à trois points de Paramètres → Vérifications d’installation.
+- **Chaque chiffre vaut 0 et chaque graphique affiche Aucune donnée.** L'entrepôt est vide. [Chargez les données d'exemple](#charger-les-donnees-d-exemple), ou chargez les vôtres. Tant que l'installation ne contient aucune donnée de laboratoire, vous pouvez aussi charger les données d'exemple depuis le menu à trois points de Paramètres → Vérifications d’installation.
 - **Aucun tableau de bord n'apparaît.** Il n'en existe encore aucun. La page vide propose **Nouveau tableau de bord** et **Importer**.
-- **Edit n'apparaît pas dans le menu.** Votre rôle n'a pas **Modifier les tableaux de bord**.
+- **Modifier n'apparaît pas dans le menu.** Votre rôle n'a pas **Modifier les tableaux de bord**.
 - **Le SQL n'est pas modifiable, ou l'enregistrement affiche `raw SQL widgets are disabled`.** Activez **SQL brut pour les tableaux de bord**. Voir [Activer les widgets SQL](#activer-les-widgets-sql).
 - **Un widget ignore la barre de filtres.** Il n'est pas relié à ce filtre. Pour un widget du Builder, choisissez un champ dans son bloc **Filtres du tableau de bord**. Un widget SQL ne suit un filtre que si son SQL utilise les jetons et si ses variables sont reliées dans **Filtres**.
-- **Breakdown ne change rien à mon camembert.** Un camembert ou un entonnoir additionne les valeurs de Breakdown. Utilisez un graphique en barres pour les voir côte à côte.
+- **Ventilation ne change rien à mon camembert.** Un camembert ou un entonnoir additionne les valeurs de Ventilation. Utilisez un graphique en barres pour les voir côte à côte.
 - **Un widget affiche une erreur de délai ou de lignes.** Il a atteint le délai ou le plafond de lignes. Voir [Limites et paramètres](#limites-et-parametres).
 - **Un nouveau widget n'est pas visible.** Les nouveaux widgets vont en bas de la grille. Faites défiler vers le bas.
 

@@ -76,7 +76,7 @@ Selecione a ação de início de sessão do fornecedor. Uma troca de código bem
 
 ### 5. Verificar o acesso inicial
 
-O primeiro início de sessão cria uma conta local. Não concede acesso de administrador. O exemplo mostra Access denied na página pedida e continua a oferecer Docs e a navegação disponível.
+O primeiro início de sessão cria uma conta local. Não concede acesso de administrador. O exemplo mostra Acesso negado na página pedida e continua a oferecer Documentação e a navegação disponível.
 
 ![O primeiro início de sessão cria uma conta local sem acesso de administrador.](auth-providers-guide-first-access.png)
 
@@ -100,17 +100,17 @@ Execute `pnpm openldr user assign-role SUBJECT lab_admin` com esse sujeito exato
 
 ### 3. Verificar o acesso concedido
 
-Inicie sessão novamente ou recarregue a aplicação autenticada e verifique as páginas de administração permitidas. No teste, Users aparece após atribuir o papel local.
+Inicie sessão novamente ou recarregue a aplicação autenticada e verifique as páginas de administração permitidas. No teste, Utilizadores aparece após atribuir o papel local.
 
 ![Após atribuir o papel local, Studio mostra as páginas de administração permitidas.](auth-providers-guide-admin-access.png)
 
-**Resultado esperado:** a conta local escolhida tem o papel atribuído. O comando CLI do teste terminou com sucesso e a página real Users abriu.
+**Resultado esperado:** a conta local escolhida tem o papel atribuído. O comando CLI do teste terminou com sucesso e a página real Utilizadores abriu.
 
 ## Gerir acesso local sem administrar o fornecedor
 
 OIDC genérico mantém os papéis e controlos de acesso locais. A criação de contas, edição de perfis, reposição de palavras-passe e sessões permanecem no fornecedor de identidade.
 
-### 1. Abrir Users
+### 1. Abrir Utilizadores
 
 Selecione **Utilizadores**. Leia o aviso sobre administração do fornecedor acima da tabela.
 
@@ -124,7 +124,7 @@ Confirme o nome de utilizador e a informação de identidade disponível antes d
 
 ### 3. Usar as ações locais da linha
 
-Abra os pontos da linha. **Editar função** altera os papéis OpenLDR. Disable bloqueia esta conta em OpenLDR. Não desativa a conta nem termina as sessões do fornecedor.
+Abra os pontos da linha. **Editar função** altera os papéis OpenLDR. Desativar bloqueia esta conta em OpenLDR. Não desativa a conta nem termina as sessões do fornecedor.
 
 ![A linha oferece ações locais de papéis e acesso.](auth-providers-guide-local-actions.png)
 
@@ -140,11 +140,11 @@ Selecione o menu de utilizador no canto inferior esquerdo.
 
 ![Abrir o menu de utilizador para terminar sessão.](auth-providers-guide-user-menu.png)
 
-### 2. Escolher Sign out
+### 2. Escolher Terminar sessão
 
 Selecione **Terminar sessão**. Studio limpa a sua sessão e usa a saída do fornecedor quando disponível.
 
-![Sign out limpa a sessão da aplicação e usa a saída do fornecedor quando disponível.](auth-providers-guide-sign-out.png)
+![Terminar sessão limpa a sessão da aplicação e usa a saída do fornecedor quando disponível.](auth-providers-guide-sign-out.png)
 
 ### 3. Verificar o estado obtido
 
@@ -170,7 +170,7 @@ A página de documentação autenticada adapta-se à largura do telemóvel.
 
 ### 1. Abrir o guia
 
-Leia o guia de fornecedores de autenticação em Docs. A disposição do início de sessão vem do fornecedor e exige a sua própria verificação no telemóvel.
+Leia o guia de fornecedores de autenticação em Documentação. A disposição do início de sessão vem do fornecedor e exige a sua própria verificação no telemóvel.
 
 ![A documentação autenticada continua legível no telemóvel.](auth-providers-guide-phone-docs.png)
 

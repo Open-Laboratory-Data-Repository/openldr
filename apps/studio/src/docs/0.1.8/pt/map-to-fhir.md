@@ -1,8 +1,8 @@
-# Map to FHIR
+# Mapear para FHIR
 
-Map to FHIR é um nó de workflow que transforma as linhas próprias de um laboratório em registos FHIR que o OpenLDR pode guardar. Também deixa passar o FHIR, transforma as respostas a um formulário aceite em registos, e retém com um motivo o que não consegue mapear. Os responsáveis de laboratório configuram-no uma vez para cada ficheiro do laboratório.
+Mapear para FHIR é um nó de workflow que transforma as linhas próprias de um laboratório em registos FHIR que o OpenLDR pode guardar. Também deixa passar o FHIR, transforma as respostas a um formulário aceite em registos, e retém com um motivo o que não consegue mapear. Os responsáveis de laboratório configuram-no uma vez para cada ficheiro do laboratório.
 
-## Adicionar Map to FHIR a um workflow
+## Adicionar Mapear para FHIR a um workflow
 
 Na biblioteca de nós, o nó chama-se **Mapear para FHIR**, tal como as suas definições e o painel de mapeamento. Coloque o nó depois do passo que fornece as linhas, como um acionador **Webhook** ou **Extrair de ficheiro**.
 
@@ -31,7 +31,7 @@ O painel mapeia as colunas de uma amostra real. Obtenha uma antes de escolher as
 
 Para usar uma execução que já chegou, selecione **Usar a última execução guardada** em vez dos passos 4 e 5. Quando o editor tem uma execução própria, o painel carrega-a como amostra ao abrir. **Usar a última execução deste editor** volta a carregá-la.
 
-**Escutar** para na primeira execução nova que dê linhas a este nó, ou ao fim de um minuto. Para enviar uma mensagem, envie-a para o endereço do webhook do workflow, como mostra o guia Workflows. Para enviar um ficheiro, envie-o com o cabeçalho `Content-Type: application/octet-stream` para um workflow que comece por um **Webhook** e **Extrair de ficheiro**. Nesse caso, defina o formato de Extract from File como `csv` e ative **Read every cell as text**. Num workflow com webhook, uma execução iniciada no editor não tem corpo, por isso não dá linhas.
+**Escutar** para na primeira execução nova que dê linhas a este nó, ou ao fim de um minuto. Para enviar uma mensagem, envie-a para o endereço do webhook do workflow, como mostra o guia Fluxos de trabalho. Para enviar um ficheiro, envie-o com o cabeçalho `Content-Type: application/octet-stream` para um workflow que comece por um **Webhook** e **Extrair de ficheiro**. Nesse caso, defina o formato de Extrair de ficheiro como `csv` e ative **Read every cell as text**. Num workflow com webhook, uma execução iniciada no editor não tem corpo, por isso não dá linhas.
 
 O painel guarda as primeiras 20 linhas da amostra. Lista todas as colunas encontradas nas linhas da amostra, mesmo uma coluna preenchida só depois da 20.ª linha. Essa coluna não tem exemplo.
 
@@ -145,7 +145,7 @@ O painel recusa guardar enquanto um campo obrigatório não tiver coluna nem val
 
 ## Ligar a saída dos retidos
 
-Numa instalação nova, o workflow fornecido **Ingest** usa Map to FHIR. **saída** segue para **Persist store**, e **retidos** segue para um passo **Log held**. Por isso o Ingest guarda as partes boas de uma mensagem e regista cada parte retida com o seu motivo. A resposta ao emissor diz quantas partes foram retidas, e porquê. Uma instalação feita antes desta versão mantém o grafo Ingest antigo. **Repor a predefinição** aplica o novo e elimina qualquer alteração feita ao antigo.
+Numa instalação nova, o workflow fornecido **Ingest** usa Mapear para FHIR. **saída** segue para **Persist store**, e **retidos** segue para um passo **Log held**. Por isso o Ingest guarda as partes boas de uma mensagem e regista cada parte retida com o seu motivo. A resposta ao emissor diz quantas partes foram retidas, e porquê. Uma instalação feita antes desta versão mantém o grafo Ingest antigo. **Repor a predefinição** aplica o novo e elimina qualquer alteração feita ao antigo.
 
 Para recusar uma mensagem inteira quando alguma parte é retida, apague a ligação que sai de **retidos**. Uma única linha retida faz então falhar a execução, e nada dessa mensagem é guardado.
 
@@ -155,13 +155,13 @@ Para recusar uma mensagem inteira quando alguma parte é retida, apague a ligaç
 4. Nas definições do nó **Registo**, defina **Mensagem** como `Held: {{ $json.reason }}`.
 5. Guarde o workflow.
 
-**Resultado esperado:** em **Histórico**, o nó Log mostra o motivo da primeira linha retida da execução.
+**Resultado esperado:** em **Histórico**, o nó Registo mostra o motivo da primeira linha retida da execução.
 
-Em **Histórico**, o resultado do nó Map to FHIR lista até 20 motivos. Registe apenas o motivo, porque um item retido também contém a linha tal como chegou.
+Em **Histórico**, o resultado do nó Mapear para FHIR lista até 20 motivos. Registe apenas o motivo, porque um item retido também contém a linha tal como chegou.
 
 ## Limites
 
-- Uma linha corresponde a um mapeamento guardado quando todas as suas colunas são conhecidas do mapeamento. **Extrair de ficheiro** deixa de fora as células vazias, que por isso não contam. Num envio JSON, uma chave conta mesmo quando o valor está vazio. Quando dois mapeamentos guardados do mesmo nó servem para uma linha, o nó retém-na. Use um nó Map to FHIR por cada ficheiro do laboratório.
+- Uma linha corresponde a um mapeamento guardado quando todas as suas colunas são conhecidas do mapeamento. **Extrair de ficheiro** deixa de fora as células vazias, que por isso não contam. Num envio JSON, uma chave conta mesmo quando o valor está vazio. Quando dois mapeamentos guardados do mesmo nó servem para uma linha, o nó retém-na. Use um nó Mapear para FHIR por cada ficheiro do laboratório.
 - Uma linha sem número do paciente fica retida.
 - Uma unidade só é guardada com um número. Quando uma linha tem unidade mas não tem número, por exemplo um resultado em texto, o resultado é guardado sem a unidade, e a execução regista-o.
 - Um número inteiro enviado sem aspas e demasiado longo para ser guardado exatamente, acima de 9 007 199 254 740 991, como um número de amostra com 19 dígitos, mantém todos os dígitos. O webhook lê-o como texto, e a saída do gatilho no **Histórico** nomeia o campo em `notes`. Mapeie-o para um campo de texto como **Número da amostra**. **Resultado (número)** recusa-o e retém a linha, porque um número não consegue guardar tantos dígitos exatamente. Peça ao laboratório que envie esses identificadores entre aspas.
@@ -174,7 +174,7 @@ Em **Histórico**, o resultado do nó Map to FHIR lista até 20 motivos. Registe
 - Uma análise com resultado vazio, nulo ou em falta não dá registo de resultado. O pedido mantém a análise, e a execução regista-o. Um zero é um resultado e é mantido.
 - Um registo de resultado tem um só valor. Uma linha que preenche **Resultado (número)** e **Resultado (texto)** para a mesma análise fica retida com o motivo de ter mais de um valor de resultado.
 - Uma linha de JSON aninhado é lida achatada. `{ "patient": { "number": "P-1" } }` dá a coluna `patient.number`. Uma lista de objetos dá uma coluna lista por chave: `results: [{ code, value }, …]` dá `results.code` e `results.value`, e mapear **Análise** e **Resultado (número)** para elas dá um resultado por entrada. Só é lido um nível de lista. Uma lista dentro de uma entrada de lista, como os resultados de antibióticos de cada isolado de uma cultura, não é guardada. **Testar** mostra uma nota por baixo da linha, e o resultado do nó em **Histórico** lista-a em `notes`. Para manter esses dados, envie-os como FHIR. Duas colunas que acabam com o mesmo nome, como uma chave `patient.number` ao lado de um objeto `patient`, retêm a linha.
-- A mesma linha enviada duas vezes dá os mesmos registos, não cópias. Cada identificador de registo vem dos identificadores da própria linha. O do paciente usa o número do paciente e o seu sistema. O da amostra junta o número da amostra ou, na falta dele, a data de colheita. O do pedido junta o código de análise quando mapeado. O do resultado junta a análise e, quando mapeada, a data do resultado. Quando o campo **Análises pedidas** do pedido não está mapeado, o pedido recebe os códigos de análise de todos os seus resultados da execução, cada um uma vez, com o nome da análise enviado pelo laboratório, e o seu identificador não muda. Assim, o pedido conta nos gráficos por análise, como Orders by Test. Uma execução seguinte substitui-os pelos seus próprios códigos.
+- A mesma linha enviada duas vezes dá os mesmos registos, não cópias. Cada identificador de registo vem dos identificadores da própria linha. O do paciente usa o número do paciente e o seu sistema. O da amostra junta o número da amostra ou, na falta dele, a data de colheita. O do pedido junta o código de análise quando mapeado. O do resultado junta a análise e, quando mapeada, a data do resultado. Quando o campo **Análises pedidas** do pedido não está mapeado, o pedido recebe os códigos de análise de todos os seus resultados da execução, cada um uma vez, com o nome da análise enviado pelo laboratório, e o seu identificador não muda. Assim, o pedido conta nos gráficos por análise, como Orders by Testar. Uma execução seguinte substitui-os pelos seus próprios códigos.
 - Numa mesma execução, as linhas que dão o mesmo paciente, a mesma amostra ou o mesmo pedido fazem um só registo. Uma linha seguinte só preenche o que uma linha anterior deixou vazio.
 - Um ficheiro com menos colunas enviado depois de um mais completo substitui o paciente guardado. Os campos que o ficheiro mais pobre não tem ficam vazios. **Histórico** guarda a versão antiga.
 - Um paciente já guardado com outro identificador e o mesmo número do paciente, por exemplo a partir de um formulário, fica com um segundo registo Patient. Nada procura um paciente pelo número antes de guardar.
@@ -185,7 +185,7 @@ Em **Histórico**, o resultado do nó Map to FHIR lista até 20 motivos. Registe
 - Dentro de um ciclo, o ciclo só passa adiante o que os últimos nós do seu corpo dão. Ligue **saída** e **retidos** cada um a um nó dentro do corpo do ciclo.
 - O OpenLDR nunca grava valores da amostra no workflow. O painel esquece a amostra quando o fecha.
 - A regra **Data** lê apenas uma data. Uma célula com uma hora depois da data não corresponde ao formato, e a linha fica retida.
-- Ative **Read every cell as text** em **Extrair de ficheiro** antes de um nó Map to FHIR. Cada célula CSV chega então como o texto do ficheiro: `12,5`, `007` e `03/11/2026` chegam como foram escritos. Leia-os com as regras **Número** e **Data**. Um nó adicionado a partir da biblioteca de nós tem a opção ativa. Um nó guardado antes desta versão tem-na desativada. Sem ela, `12,5` chega como o número 125, `007` como 7, e uma data como `01/12/2024` como um número de dia, que a regra **Data** retém. As definições de Map to FHIR avisam quando o nó anterior tem a opção desativada.
+- Ative **Read every cell as text** em **Extrair de ficheiro** antes de um nó Mapear para FHIR. Cada célula CSV chega então como o texto do ficheiro: `12,5`, `007` e `03/11/2026` chegam como foram escritos. Leia-os com as regras **Número** e **Data**. Um nó adicionado a partir da biblioteca de nós tem a opção ativa. Um nó guardado antes desta versão tem-na desativada. Sem ela, `12,5` chega como o número 125, `007` como 7, e uma data como `01/12/2024` como um número de dia, que a regra **Data** retém. As definições de Mapear para FHIR avisam quando o nó anterior tem a opção desativada.
 - Num ficheiro Excel, uma célula de data chega como um número de dia. Use a regra **Data** com **Uma célula de data do Excel**. Ela só lê o sistema de datas 1900 habitual do Excel. Um livro guardado no sistema de datas 1904, num Mac antigo, dá datas quatro anos e um dia mais cedo.
 - **A lista de códigos do próprio laboratório** precisa de um **Sistema de origem**. Sem ele, nenhum código corresponde. Quando um código dá dois destinos, a linha é retida com `more than one match in the code list`.
 - Este nó não lê mensagens HL7 v2.
@@ -201,6 +201,6 @@ Em **Histórico**, o resultado do nó Map to FHIR lista até 20 motivos. Registe
 
 ## Guias relacionados
 
-- [Workflows](/docs/workflows)
+- [Fluxos de trabalho](/docs/workflows)
 - [Formulários](/docs/forms)
 - [Terminologia](/docs/terminology)
