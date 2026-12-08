@@ -64,7 +64,8 @@ vi.mock('@openldr/bootstrap', async () => {
     ...admin,
     newWorkflowId: dup.newWorkflowId,
     workflowCreateFromImport: imp.workflowCreateFromImport,
-    dropSecretRefs: imp.dropSecretRefs,
+    droppedSecretKinds: imp.droppedSecretKinds,
+    workflowImportWithoutSecrets: imp.workflowImportWithoutSecrets,
     recordAuditEvent: mocks.audit,
     createAppContext: async () => {
       mocks.opened++;
@@ -151,7 +152,8 @@ describe('workflows admin commands', () => {
     expect(await runWorkflowsImport(file, OPTS)).toBe(0);
     const created = [...mocks.ctx.workflows.values()][0]!;
     expect(created.definition.nodes[0]!.data.secret).toBeUndefined();
-    expect(out()).toContain('dropped 1 sealed secret(s) from another install: t1.data.secret');
+    expect(created.enabled).toBe(false);
+    expect(out()).toContain('left out the webhook secret saved in another workflow (t1.data.secret), so it was imported disabled');
   });
 
   it('import refuses bad JSON and a file with no name or definition, without opening the app', async () => {

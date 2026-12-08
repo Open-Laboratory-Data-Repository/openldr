@@ -372,7 +372,7 @@ Há exemplos para importar em [examples/workflows](https://github.com/Open-Labor
 
 ![Import lê uma definição anteriormente exportada.](workflows-guide-import.png)
 
-Uma importação não traz os segredos guardados nesta instalação, porque cada um pertence ao workflow de origem. Se o ficheiro tinha algum, uma mensagem indica-o. Abra o workflow importado e defina um novo segredo de webhook, como em Definir o segredo webhook de Ingest, antes de os remetentes o usarem.
+Uma importação não traz os segredos guardados nesta instalação, porque cada um pertence ao workflow de origem. Se o ficheiro tinha algum, o workflow é importado **Disabled** e uma mensagem indica o que ficou de fora: um segredo de webhook, cabeçalhos de autenticação HTTP, ou ambos. Abra o workflow, defina-os de novo (um segredo de webhook como em Definir o segredo webhook de Ingest), guarde e depois escolha **Enable** no seu menu.
 
 **Resultado esperado:** o workflow personalizado importado aparece na lista. Import não o executa.
 

@@ -372,7 +372,7 @@ Examples you can import are in [examples/workflows](https://github.com/Open-Labo
 
 ![Import reads a previously exported definition.](workflows-guide-import.png)
 
-Secrets saved in this installation are not carried over by an import, because each belongs to the workflow it came from. If the file had one, a message says so. Open the imported workflow and set a new webhook secret, as in Set the Ingest webhook secret, before senders use it.
+Secrets saved in this installation are not carried over by an import, because each belongs to the workflow it came from. When the file had any, the workflow is imported **Disabled** and a message names what was left out: a webhook secret, HTTP auth headers, or both. Open the workflow, set them again (a webhook secret as in Set the Ingest webhook secret), save, then choose **Enable** in its menu.
 
 **Expected result:** The imported custom workflow appears in the list. Import does not run it.
 

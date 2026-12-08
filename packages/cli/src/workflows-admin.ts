@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
-  createAppContext, createWorkflow, dropSecretRefs, workflowCreateFromImport, deleteWorkflowById, duplicateWorkflowById, listWorkflowsRedacted, newWorkflowId,
+  createAppContext, createWorkflow, droppedSecretKinds, workflowImportWithoutSecrets, deleteWorkflowById, duplicateWorkflowById, listWorkflowsRedacted, newWorkflowId,
   recordAuditEvent, resetSystemWorkflow, runSavedWorkflow, setWorkflowWebhookSecret, stripWorkflowSecrets,
   type WorkflowAdminResult,
 } from '@openldr/bootstrap';
@@ -114,13 +114,15 @@ export async function runWorkflowsExport(id: string, opts: { json: boolean; out:
 export async function runWorkflowsImport(file: string, opts: { json: boolean }): Promise<number> {
   const read = readJson(file);
   if (!read.ok) return refuse('import', read.msg);
-  const input = workflowCreateFromImport(read.value, newWorkflowId());
-  if (!input) return refuse('import', `${file} needs a "name" and a "definition" with "nodes" and "edges" arrays`);
-  const { definition, dropped } = dropSecretRefs(input.definition);
-  return runAdmin('import', opts, (ctx) => createWorkflow(ctx, { ...input, definition }), (b) => {
+  const prepared = workflowImportWithoutSecrets(read.value, newWorkflowId());
+  if (!prepared) return refuse('import', `${file} needs a "name" and a "definition" with "nodes" and "edges" arrays`);
+  const { input, dropped } = prepared;
+  return runAdmin('import', opts, (ctx) => createWorkflow(ctx, input), (b) => {
     const w = b as Wf;
     const lines = [`imported "${w.name}" as ${w.id} (${w.enabled ? 'enabled' : 'disabled'}). ${RESTART_NOTE}`];
-    if (dropped.length > 0) lines.push(`dropped ${dropped.length} sealed secret(s) from another install: ${dropped.join(', ')}. Set a webhook secret with workflows set-secret.`);
+    if (dropped.length > 0) {
+      lines.push(`left out the ${droppedSecretKinds(dropped).join(' and ')} saved in another workflow (${dropped.join(', ')}), so it was imported disabled. Set them again (a webhook secret with workflows set-secret, HTTP auth headers in Studio), then run workflows enable ${w.id}.`);
+    }
     return lines.join('\n');
   });
 }

@@ -45,3 +45,23 @@ export function dropSecretRefs<T>(definition: T): { definition: T; dropped: stri
   const out = mapSecretFields(definition, (f) => { if (isSecretRef(f.value)) { dropped.push(f.path); f.set(undefined); } }) as T;
   return { definition: out, dropped };
 }
+
+/** What kinds of secret a list of dropped fields held, in plain words, for the import message. */
+export function droppedSecretKinds(dropped: string[]): string[] {
+  const kinds: string[] = [];
+  if (dropped.some((p) => p.endsWith('.data.secret'))) kinds.push('webhook secret');
+  if (dropped.some((p) => p.endsWith('.data.config.headers'))) kinds.push('HTTP auth headers');
+  return kinds;
+}
+
+/**
+ * The create body for an imported file, with stored-secret references dropped. When any were
+ * dropped the workflow is imported disabled, so a schedule or listener does not start without the
+ * credentials it needs. Null when the file has no name or no definition, as workflowCreateFromImport.
+ */
+export function workflowImportWithoutSecrets(raw: unknown, id: string): { input: WorkflowCreateInput; dropped: string[] } | null {
+  const input = workflowCreateFromImport(raw, id);
+  if (!input) return null;
+  const { definition, dropped } = dropSecretRefs(input.definition);
+  return { input: { ...input, definition, enabled: dropped.length > 0 ? false : input.enabled }, dropped };
+}
