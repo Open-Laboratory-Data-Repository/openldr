@@ -6,6 +6,30 @@
       "version": null,
       "entries": [
         {
+          "hash": "d137849bb",
+          "type": "fix",
+          "scope": "cli-run",
+          "title": "Stop when results.md is lost after a start, and keep score text out of logs"
+        },
+        {
+          "hash": "b9f94946b",
+          "type": "fix",
+          "scope": "cli-run",
+          "title": "Keep untouched tables, catch bad results rows, recover a crashed first row"
+        },
+        {
+          "hash": "b05ee07b1",
+          "type": "fix",
+          "scope": "cli-run",
+          "title": "Hide the Dec 4 notes from the tester, and harden scoring and resume"
+        },
+        {
+          "hash": "5bb58e41e",
+          "type": "feat",
+          "scope": "cli-run",
+          "title": "Runner for the checklist run through the CLI"
+        },
+        {
           "hash": "acfb162c6",
           "type": "fix",
           "scope": "studio",
