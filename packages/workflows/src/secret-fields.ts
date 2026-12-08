@@ -40,7 +40,7 @@ export interface SecretFieldRef {
   set(v: SecretValue | undefined): void;
 }
 
-function isWebhookTrigger(node: { type?: unknown; data?: { triggerType?: unknown } }): boolean {
+export function isWebhookTrigger(node: { type?: unknown; data?: { triggerType?: unknown } }): boolean {
   return (
     node.type === 'webhook' ||
     (node.type === 'trigger' && node.data?.triggerType === 'webhook')

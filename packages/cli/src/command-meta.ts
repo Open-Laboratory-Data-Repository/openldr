@@ -634,4 +634,20 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   'workflows disable': { kind: 'app', capability: 'workflows.edit' },
   'workflows receipts list': { kind: 'app', capability: 'workflows.view' },
   'workflows receipts show': { kind: 'app', capability: 'workflows.view' },
+  // The Workflows page's actions (bootstrap workflow-admin.ts, the same functions the routes call).
+  // GET /api/workflows, guard VIEW. Export reads the full workflow (GET /api/workflows/:id, VIEW).
+  'workflows list': { kind: 'app', capability: 'workflows.view' },
+  'workflows export': { kind: 'app', capability: 'workflows.view', paths: [outFile('--out')] },
+  // POST /api/workflows, /:id/duplicate, DELETE /:id and POST /:id/reset, guard EDIT.
+  'workflows import': { kind: 'app', capability: 'workflows.edit', paths: [inFile('file')] },
+  'workflows copy': { kind: 'app', capability: 'workflows.edit' },
+  'workflows delete': { kind: 'app', capability: 'workflows.edit', destructive: true },
+  'workflows reset': { kind: 'app', capability: 'workflows.edit', destructive: true },
+  // A save of the webhook trigger (PUT /api/workflows/:id, EDIT). Senders with the old secret are cut off.
+  'workflows set-secret': { kind: 'app', capability: 'workflows.edit', destructive: true, paths: [inFile('secretFile')] },
+  // POST /api/workflows/:id/execute-stream, guard RUN.
+  'workflows run': { kind: 'app', capability: 'workflows.run', paths: [inFile('--input')] },
+  // GET /api/workflows/:id/runs and /runs/:runId, guard VIEW.
+  'workflows runs list': { kind: 'app', capability: 'workflows.view' },
+  'workflows runs show': { kind: 'app', capability: 'workflows.view' },
 });

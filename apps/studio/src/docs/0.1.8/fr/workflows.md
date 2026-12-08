@@ -454,6 +454,14 @@ Pour activer ou désactiver un flux de travail en ligne de commande, lancez `wor
 ./openldr workflows enable WORKFLOW_ID
 ```
 
+Pour lister, exporter, importer, copier, supprimer, réinitialiser ou lancer des flux depuis la ligne de commande, et pour définir un secret de webhook depuis un fichier, voyez **Gérer les flux de travail** sur la page CLI du site. L'export laisse les secrets de côté. `set-secret` coupe les expéditeurs qui utilisent encore l'ancien secret, d'où `--force`.
+
+```shell
+./openldr workflows list
+./openldr workflows run WORKFLOW_ID --input data/input.json
+./openldr workflows set-secret wf-ingest data/secret.txt --force
+```
+
 ## Restaurer un workflow fourni
 
 Les workflows système proposent **Reset to default** plutôt que Delete. La réinitialisation abandonne le graphe personnalisé et exige une confirmation. Exportez d'abord la définition actuelle si vous devez la conserver.

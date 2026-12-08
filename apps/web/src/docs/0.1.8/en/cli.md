@@ -106,7 +106,7 @@ These cases were reproduced on Linux with the installed launcher and real CLI in
 | `failed to connect to the docker API` with an incorrect `DOCKER_HOST` address | Run `docker info`. If the override is wrong, clear it with `unset DOCKER_HOST`, then retry `docker info` and CLI help. In PowerShell, clear it with `$env:DOCKER_HOST = $null`. This does not start a stopped Docker engine. |
 | `service "api" is not running` | Inspect `docker compose ps -a api`, run `docker compose up -d api`, then retry CLI help. The check proved launcher recovery, not full HTTP application startup. |
 | `ingest failed: ENOENT`, or `Cannot find <file>.` since commands go through the app, when the file is beside the launcher | Move the file into the installation's `data` folder. Run `./openldr fhir validate data/my-file.json`, then import that same path when intended. The development CLI reads ordinary local paths instead. |
-| `workflows` | Inspect durable webhook receipts |
+| `workflows` | List, export, import, copy, run and remove workflows, and inspect webhook receipts |
 | `connectors` | List, inspect, test and diagnose host connectors |
 | `import` | Allow sources and manage database-plugin imports |
 | `doctor` | Read the same readiness checks as Setup checks |
@@ -276,6 +276,48 @@ Enroll a lab on the central server, then connect a lab to it:
 openldr workflows disable wf_example
 openldr workflows enable wf_example
 ```
+
+## Manage workflows
+
+These do what the actions on the Workflows page do, through the same code, and each change is audited as it is in Studio.
+
+```text
+Usage: openldr workflows list [options]
+Usage: openldr workflows export [options] <workflowId>
+Usage: openldr workflows import [options] <file>
+Usage: openldr workflows copy [options] <workflowId>
+Usage: openldr workflows delete [options] <workflowId>
+Usage: openldr workflows reset [options] <workflowId>
+Usage: openldr workflows run [options] <workflowId>
+Usage: openldr workflows runs list [options] <workflowId>
+Usage: openldr workflows runs show [options] <runId>
+Usage: openldr workflows set-secret [options] <workflowId> <secretFile>
+```
+
+```
+openldr workflows list
+openldr workflows export wf_example --out example.workflow.json
+openldr workflows import example.workflow.json
+openldr workflows copy wf_example
+openldr workflows delete wf_example --force
+openldr workflows reset wf-ingest --force
+openldr workflows run wf_example --input input.json
+openldr workflows runs list wf_example --limit 25
+openldr workflows runs show RUN_ID
+openldr workflows set-secret wf-ingest secret.txt --force
+```
+
+- `workflows list` lists every workflow with its id, whether it is enabled, and `system` for a shipped workflow. Secrets are hidden. Needs `workflows.view`.
+- `workflows export <id> --out <file>` writes the workflow as a `.workflow.json` file, as **Export** does. Every secret is left out, and the command names the fields it left out. Needs `workflows.view`.
+- `workflows import <file>` adds a workflow from such a file, as **Import** does. A secret written in the file is stored sealed. A sealed secret from another install is dropped, because it only works where it was made. A webhook with no secret refuses every request until you set one. Needs `workflows.edit`.
+- `workflows copy <id>` makes a copy, as **Duplicate** does. The copy starts disabled, with a new webhook secret. Change its webhook path, then run `workflows enable`. Needs `workflows.edit`.
+- `workflows delete <id>` deletes a workflow with its secrets and schedules. Without `--force` it changes nothing. A shipped workflow is refused; reset it instead. Needs `workflows.edit`.
+- `workflows reset <id>` puts a shipped workflow back to its default, as **Reset to default** does. Without `--force` it changes nothing. It keeps the webhook secret when there is one. When there is none, it prints a warning: a new secret is in force, so set one you can give your senders. Needs `workflows.edit`.
+- `workflows run <id>` runs a saved workflow now, as **Run** does, with the same limits. `--input <file>` passes a JSON file as the trigger input. Its steps do what they always do, so a step that saves records or calls another system does so. It prints the run id and exits 1 when the run failed. Needs `workflows.run`.
+- `workflows runs list <id>` lists a workflow's runs, newest first, 1 to 100 at a time with `--limit` and `--offset`. `workflows runs show <run id>` prints one run with each step's result. Both need `workflows.view`.
+- `workflows set-secret <id> <file>` gives the webhook trigger a new secret, read from the file. One trailing line break is ignored. A sender still using the old secret is refused from the next request, so it needs `--force`. When a workflow has more than one webhook trigger, name it with `--node`. The secret is never printed or written to the audit log. Needs `workflows.edit`.
+
+After import, copy, delete and reset, webhooks and schedules follow at once. Restart the server for listeners, ingest and event triggers to follow. `--json` prints the result as JSON.
 
 ## Report schedules
 
