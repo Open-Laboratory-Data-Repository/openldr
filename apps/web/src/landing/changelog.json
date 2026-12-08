@@ -1,6 +1,24 @@
 {
-  "generatedAt": "2026-12-08",
+  "generatedAt": "2026-12-09",
   "days": [
+    {
+      "date": "2026-12-09",
+      "version": null,
+      "entries": [
+        {
+          "hash": "e73d8696f",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Clearer French description for the lab manager role"
+        },
+        {
+          "hash": "171905833",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Show built-in role descriptions in the reader's language"
+        }
+      ]
+    },
     {
       "date": "2026-12-08",
       "version": "v0.1.21",
