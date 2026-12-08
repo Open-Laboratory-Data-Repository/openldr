@@ -1,6 +1,6 @@
 # Pacientes
 
-Encontre as fichas de pacientes recebidas com os dados laboratoriais, leia identificadores e pedidos e reveja possíveis duplicados. A página Patients lê fichas da origem. Não permite editar nem juntar pacientes.
+Encontre as fichas de pacientes recebidas com os dados laboratoriais, leia identificadores e pedidos e reveja possíveis duplicados. A página Pacientes lê fichas da origem. Não permite editar nem juntar pacientes.
 
 **As definições de pacientes são opcionais.** O OpenLDR recebe pacientes com os dados laboratoriais antes de dar nomes aos sistemas de identificadores. Recomendamos adicionar nomes úteis e rever possíveis duplicados durante o uso.
 
@@ -14,13 +14,13 @@ Use as fichas recebidas e os seus sistemas de identificadores. Não precisa de d
 
 Verifique assim quem uma ficha da origem descreve e os seus pedidos laboratoriais. Se a lista estiver vazia, volte depois de o fluxo habitual enviar pacientes.
 
-### 1. Abrir Patients
+### 1. Abrir Pacientes
 
 Selecione **Pacientes** no menu principal e use o separador **Pacientes**.
 
-![Patients está no menu principal à esquerda.](patients-guide-open-page.png)
+![Pacientes está no menu principal à esquerda.](patients-guide-open-page.png)
 
-![Patients lista fichas recebidas dos sistemas de origem.](patients-guide-patients-tab.png)
+![Pacientes lista fichas recebidas dos sistemas de origem.](patients-guide-patients-tab.png)
 
 ### 2. Pesquisar a pessoa
 
@@ -36,31 +36,31 @@ Leia o nome, o sexo, a idade, os identificadores listados e a contagem de pedido
 
 ### 4. Abrir o paciente
 
-Selecione a linha. **Identidade** no painel Patient mostra dados da origem. O menu de pontos da linha também oferece **Ver**.
+Selecione a linha. **Identidade** no painel Paciente mostra dados da origem. O menu de pontos da linha também oferece **Ver**.
 
 ![Selecione a linha do paciente para abrir os detalhes de leitura.](patients-guide-open-row.png)
 
-![View no menu da linha abre os mesmos detalhes.](patients-guide-row-view.png)
+![Ver no menu da linha abre os mesmos detalhes.](patients-guide-row-view.png)
 
-![Identity mostra dados da origem. A página Patients não os edita.](patients-guide-identity.png)
+![Identidade mostra dados da origem. A página Pacientes não os edita.](patients-guide-identity.png)
 
 ### 5. Ler os identificadores
 
 Em **Identificadores**, leia cada sistema e valor. Um nome do sistema altera a apresentação, não o valor da origem.
 
-![Identifiers mostra os sistemas e valores recebidos para este paciente.](patients-guide-identifiers.png)
+![Identificadores mostra os sistemas e valores recebidos para este paciente.](patients-guide-identifiers.png)
 
 ### 6. Ler os pedidos
 
 Em **Pedidos**, verifique datas de pedido, painéis, unidades requisitantes, estados e contagens de resultados. Use a paginação se houver mais linhas.
 
-![Requests mostra pedidos, estados e contagens de resultados do paciente.](patients-guide-requests.png)
+![Pedidos mostra pedidos, estados e contagens de resultados do paciente.](patients-guide-requests.png)
 
 ### 7. Fechar o painel
 
 Selecione **Fechar** no canto superior direito para voltar à lista.
 
-![Close volta à lista de pacientes.](patients-guide-close-details-step-7.png)
+![Fechar volta à lista de pacientes.](patients-guide-close-details-step-7.png)
 
 **Resultado esperado:** consulta a ficha sem alterar os dados do paciente. As correções de identidade pertencem ao sistema que mantém esses dados.
 
@@ -68,19 +68,19 @@ Selecione **Fechar** no canto superior direito para voltar à lista.
 
 Um sistema de identificadores é o URI que indica o tipo de um valor de identificador. Configure os sistemas recebidos das suas origens. Use um nome reconhecível.
 
-### 1. Abrir Identifier systems
+### 1. Abrir Sistemas de identificadores
 
-Selecione **Sistemas de identificadores** no topo de Patients. Lista os sistemas recebidos e as contagens de pacientes.
+Selecione **Sistemas de identificadores** no topo de Pacientes. Lista os sistemas recebidos e as contagens de pacientes.
 
-![Identifier systems lista os tipos de identificadores recebidos.](patients-guide-identifier-tab.png)
+![Sistemas de identificadores lista os tipos de identificadores recebidos.](patients-guide-identifier-tab.png)
 
-### 2. Escolher Edit para o sistema
+### 2. Escolher Editar para o sistema
 
 Abra os pontos da linha certa e selecione **Editar**. Verifique o URI antes de alterar as definições.
 
 ![Abra os pontos do sistema a que pretende dar nome.](patients-guide-identifier-row-actions.png)
 
-![Edit abre as definições de apresentação e pesquisa do sistema.](patients-guide-identifier-edit.png)
+![Editar abre as definições de apresentação e pesquisa do sistema.](patients-guide-identifier-edit.png)
 
 ### 3. Introduzir o nome
 
@@ -90,17 +90,17 @@ Em **Etiqueta**, introduza um nome legível. O exemplo fictício usa `Example ID
 
 ### 4. Escolher se mostra os valores
 
-Ative **Mostrar na lista** para incluir este sistema na coluna Identifiers da tabela Patients.
+Ative **Mostrar na lista** para incluir este sistema na coluna Identificadores da tabela Pacientes.
 
-![Show in the list inclui o sistema de identificadores na tabela de pacientes.](patients-guide-identifier-list.png)
+![Mostrar na lista inclui o sistema de identificadores na tabela de pacientes.](patients-guide-identifier-list.png)
 
 ### 5. Verificar se participa nas pesquisas
 
 Mantenha **A pesquisa encontra-o** ligado para valores úteis à identificação. Desligue para um sistema de valores genéricos que não deve identificar uma pessoa. Isto também afeta a correspondência de duplicados por identificador igual.
 
-![Search matches it define se os identificadores do sistema participam nas pesquisas.](patients-guide-identifier-searchable.png)
+![A pesquisa encontra-o define se os identificadores do sistema participam nas pesquisas.](patients-guide-identifier-searchable.png)
 
-### 6. Abrir Identifier system actions
+### 6. Abrir Ações do sistema de identificadores
 
 Selecione os pontos deste painel de definições.
 
@@ -110,7 +110,7 @@ Selecione os pontos deste painel de definições.
 
 Selecione **Guardar**.
 
-![Save guarda o nome e as escolhas de apresentação e pesquisa.](patients-guide-identifier-save.png)
+![Guardar guarda o nome e as escolhas de apresentação e pesquisa.](patients-guide-identifier-save.png)
 
 **Resultado esperado:** a linha do sistema mostra o nome guardado e as definições de apresentação e pesquisa.
 
@@ -120,59 +120,59 @@ Selecione **Guardar**.
 
 Pesquise pelo valor do identificador, não pelo nome do sistema. Pode aparecer mais de uma ficha quando a origem tem um identificador partilhado ou duplicado.
 
-### 1. Voltar a Patients e pesquisar
+### 1. Voltar a Pacientes e pesquisar
 
 Selecione **Pacientes** e introduza o valor do identificador. O exemplo pesquisa `DOCS-001`.
 
-![Patients lista fichas recebidas dos sistemas de origem.](patients-guide-patients-tab.png)
+![Pacientes lista fichas recebidas dos sistemas de origem.](patients-guide-patients-tab.png)
 
 ![Pesquise o valor, não o nome. Estas duas fichas fictícias partilham DOCS-001 de propósito.](patients-guide-search-identifier.png)
 
 ### 2. Verificar o valor com nome
 
-Leia a coluna Identifiers. O exemplo mostra **Example ID: DOCS-001**. As duas fichas fictícias partilham-no de propósito.
+Leia a coluna Identificadores. O exemplo mostra **Example ID: DOCS-001**. As duas fichas fictícias partilham-no de propósito.
 
 ![O identificador listado aparece com o nome configurado.](patients-guide-listed-identifier.png)
 
-**Resultado esperado:** os pacientes correspondentes aparecem com o nome de identificador configurado. A coluna Identifiers vazia não significa que a ficha da origem não tem identificadores. Verifique a definição de apresentação.
+**Resultado esperado:** os pacientes correspondentes aparecem com o nome de identificador configurado. A coluna Identificadores vazia não significa que a ficha da origem não tem identificadores. Verifique a definição de apresentação.
 
-## Encontrar fichas marcadas Merged
+## Encontrar fichas marcadas Fundido
 
 Faça esta tarefa quando a origem desativou uma ficha ou comunicou uma substituição. A lista predefinida mostra fichas ativas.
 
-### 1. Abrir Filter
+### 1. Abrir Filtrar
 
 Selecione **Filtrar** acima da lista de pacientes.
 
-![Use Filter para incluir fichas marcadas Merged pela origem.](patients-guide-filter-open.png)
+![Use Filtrar para incluir fichas marcadas Fundido pela origem.](patients-guide-filter-open.png)
 
 ### 2. Adicionar um filtro
 
 Selecione **Adicionar filtro**.
 
-![Add filter inicia uma regra Status.](patients-guide-filter-add.png)
+![Adicionar filtro inicia uma regra Estado.](patients-guide-filter-add.png)
 
-### 3. Verificar a regra Status
+### 3. Verificar a regra Estado
 
 Use **Estado** como coluna e mantenha **Igual a**.
 
-![Escolha Status e mantenha o operador Equals.](patients-guide-filter-status.png)
+![Escolha Estado e mantenha o operador Igual a.](patients-guide-filter-status.png)
 
-### 4. Escolher Merged
+### 4. Escolher Fundido
 
 Selecione **Fundido** como valor.
 
-![Escolha Merged para consultar fichas inativas ou substituídas.](patients-guide-filter-merged.png)
+![Escolha Fundido para consultar fichas inativas ou substituídas.](patients-guide-filter-merged.png)
 
 ### 5. Aplicar o filtro
 
 Selecione **Aplicar**.
 
-![Apply atualiza a lista com esta regra Status.](patients-guide-filter-apply.png)
+![Aplicar atualiza a lista com esta regra Estado.](patients-guide-filter-apply.png)
 
-**Resultado esperado:** a lista mostra fichas Merged. Aparece uma indicação junto aos nomes. Limpe o filtro de estado para voltar às fichas ativas.
+**Resultado esperado:** a lista mostra fichas Fundido. Aparece uma indicação junto aos nomes. Limpe o filtro de estado para voltar às fichas ativas.
 
-![As fichas Merged mostram uma indicação junto ao nome do paciente.](patients-guide-merged-row-step-0.png)
+![As fichas Fundido mostram uma indicação junto ao nome do paciente.](patients-guide-merged-row-step-0.png)
 
 ## Seguir uma substituição comunicada pela origem
 
@@ -180,25 +180,25 @@ Uma ficha substituída pode apontar para o paciente com que foi junta na origem.
 
 ### 1. Abrir a ficha juntada
 
-Selecione a linha do paciente juntado. Uma substituição comunicada acrescenta um menu de ações em Identity.
+Selecione a linha do paciente juntado. Uma substituição comunicada acrescenta um menu de ações em Identidade.
 
-![As fichas Merged mostram uma indicação junto ao nome do paciente.](patients-guide-merged-row-step-1.png)
+![As fichas Fundido mostram uma indicação junto ao nome do paciente.](patients-guide-merged-row-step-1.png)
 
-![Uma substituição comunicada acrescenta um menu de pontos ao painel Patient.](patients-guide-merged-actions-step-1.png)
+![Uma substituição comunicada acrescenta um menu de pontos ao painel Paciente.](patients-guide-merged-actions-step-1.png)
 
-### 2. Abrir as ações do painel Patient
+### 2. Abrir as ações do painel Paciente
 
 Selecione os pontos junto a **Identidade**.
 
-![Uma substituição comunicada acrescenta um menu de pontos ao painel Patient.](patients-guide-merged-actions-step-2.png)
+![Uma substituição comunicada acrescenta um menu de pontos ao painel Paciente.](patients-guide-merged-actions-step-2.png)
 
 ### 3. Seguir a substituição
 
 Selecione **Abrir o paciente em que este registo foi fundido**.
 
-![Open the patient this record was merged into segue a substituição da origem.](patients-guide-merged-replacement.png)
+![Abrir o paciente em que este registo foi fundido segue a substituição da origem.](patients-guide-merged-replacement.png)
 
-**Resultado esperado:** o paciente de substituição abre no painel Patient de leitura.
+**Resultado esperado:** o paciente de substituição abre no painel Paciente de leitura.
 
 ![O paciente de substituição abre no mesmo painel de leitura.](patients-guide-replacement-result.png)
 
@@ -206,11 +206,11 @@ Selecione **Abrir o paciente em que este registo foi fundido**.
 
 Reveja os elementos antes de decidir se as fichas descrevem a mesma pessoa. Um identificador partilhado pode ser um erro de introdução ou um valor genérico. O OpenLDR não decide por si.
 
-### 1. Abrir Duplicates
+### 1. Abrir Duplicados
 
-Selecione **Duplicados** no topo de Patients.
+Selecione **Duplicados** no topo de Pacientes.
 
-![Duplicates lista grupos que podem representar a mesma pessoa.](patients-guide-duplicates-tab.png)
+![Duplicados lista grupos que podem representar a mesma pessoa.](patients-guide-duplicates-tab.png)
 
 ### 2. Ler a regra e os elementos
 
@@ -236,11 +236,11 @@ Use os pontos desse membro e selecione **Abrir paciente** para consultar a ficha
 
 ![Cada membro tem um menu de pontos para abrir o paciente completo.](patients-guide-member-actions.png)
 
-![Open patient abre a ficha de leitura do membro selecionado.](patients-guide-member-open.png)
+![Abrir paciente abre a ficha de leitura do membro selecionado.](patients-guide-member-open.png)
 
-**Resultado esperado:** o membro selecionado abre num painel Patient de leitura. Rever o grupo não junta fichas de pacientes.
+**Resultado esperado:** o membro selecionado abre num painel Paciente de leitura. Rever o grupo não junta fichas de pacientes.
 
-![Open patient mostra o membro selecionado no seu painel de leitura.](patients-guide-member-view-result.png)
+![Abrir paciente mostra o membro selecionado no seu painel de leitura.](patients-guide-member-view-result.png)
 
 ## Registar que um grupo contém pessoas diferentes
 
@@ -248,9 +248,9 @@ Use apenas depois de confirmar que as fichas sugeridas são pessoas diferentes. 
 
 ### 1. Voltar ao grupo
 
-Se o painel Patient de um membro estiver aberto, selecione **Fechar** para voltar a Likely duplicates.
+Se o painel Paciente de um membro estiver aberto, selecione **Fechar** para voltar a Duplicados prováveis.
 
-![Close volta à lista de pacientes.](patients-guide-close-details-step-1.png)
+![Fechar volta à lista de pacientes.](patients-guide-close-details-step-1.png)
 
 ### 2. Introduzir uma razão se for útil
 
@@ -260,7 +260,7 @@ Em **Motivo**, registe porque são pessoas diferentes. O exemplo descreve explic
 
 ### 3. Abrir as ações do grupo
 
-Selecione os pontos junto ao título Evidence do grupo.
+Selecione os pontos junto ao título Elemento comum do grupo.
 
 ![Use os pontos do grupo para registar a decisão.](patients-guide-duplicate-actions.png)
 
@@ -268,23 +268,23 @@ Selecione os pontos junto ao título Evidence do grupo.
 
 Selecione **Marcar como não duplicados**.
 
-![Mark as not duplicates oculta este grupo revisto em Open. Não junta nem elimina pacientes.](patients-guide-duplicate-mark.png)
+![Marcar como não duplicados oculta este grupo revisto em Abertos. Não junta nem elimina pacientes.](patients-guide-duplicate-mark.png)
 
-**Resultado esperado:** o grupo desaparece de Open. As fichas de pacientes permanecem iguais.
+**Resultado esperado:** o grupo desaparece de Abertos. As fichas de pacientes permanecem iguais.
 
-![O grupo revisto está ausente da lista Open.](patients-guide-duplicate-dismissed.png)
+![O grupo revisto está ausente da lista Abertos.](patients-guide-duplicate-dismissed.png)
 
 ## Mostrar novamente um grupo revisto
 
-Anule assim uma decisão anterior Not duplicates e devolva o grupo à revisão.
+Anule assim uma decisão anterior Não são duplicados e devolva o grupo à revisão.
 
-### 1. Escolher Not duplicates
+### 1. Escolher Não são duplicados
 
-Em Duplicates, abra **Estado** e escolha **Não são duplicados**.
+Em Duplicados, abra **Estado** e escolha **Não são duplicados**.
 
-![Use Status para encontrar grupos marcados como não duplicados.](patients-guide-duplicate-status.png)
+![Use Estado para encontrar grupos marcados como não duplicados.](patients-guide-duplicate-status.png)
 
-![Not duplicates lista grupos revistos.](patients-guide-duplicate-status-option.png)
+![Não são duplicados lista grupos revistos.](patients-guide-duplicate-status-option.png)
 
 ### 2. Abrir o grupo revisto
 
@@ -292,51 +292,51 @@ Selecione a linha.
 
 ![Abra o grupo revisto se precisar de anular a decisão.](patients-guide-duplicate-reopen.png)
 
-### 3. Escolher Show again
+### 3. Escolher Mostrar de novo
 
 Abra os pontos do grupo e selecione **Mostrar de novo**.
 
 ![Use os pontos do grupo para registar a decisão.](patients-guide-duplicate-actions.png)
 
-![Show again devolve o grupo a Open sem alterar fichas de pacientes.](patients-guide-duplicate-restore.png)
+![Mostrar de novo devolve o grupo a Abertos sem alterar fichas de pacientes.](patients-guide-duplicate-restore.png)
 
-### 4. Voltar a Open
+### 4. Voltar a Abertos
 
 Use **Estado** para escolher **Abertos**.
 
-![Escolha Open para voltar aos grupos de duplicados por resolver.](patients-guide-duplicate-status-open.png)
+![Escolha Abertos para voltar aos grupos de duplicados por resolver.](patients-guide-duplicate-status-open.png)
 
 **Resultado esperado:** o grupo volta à lista aberta de revisão.
 
-![O grupo está novamente em Open para revisão.](patients-guide-duplicate-restored.png)
+![O grupo está novamente em Abertos para revisão.](patients-guide-duplicate-restored.png)
 
 ## Exportar grupos de duplicados abertos
 
-Faça esta tarefa quando a equipa que mantém as fichas da origem precisa dos grupos abertos. A exportação exige View patient identifiers e é auditada.
+Faça esta tarefa quando a equipa que mantém as fichas da origem precisa dos grupos abertos. A exportação exige Ver identificadores de pacientes e é auditada.
 
-### 1. Abrir as ações de Duplicates
+### 1. Abrir as ações de Duplicados
 
-Selecione os pontos acima da tabela Duplicates.
+Selecione os pontos acima da tabela Duplicados.
 
-![O separador Duplicates tem um menu de exportação separado.](patients-guide-duplicate-export-actions.png)
+![O separador Duplicados tem um menu de exportação separado.](patients-guide-duplicate-export-actions.png)
 
-### 2. Escolher Export CSV
+### 2. Escolher Exportar CSV
 
 Selecione **Exportar CSV**. O navegador descarrega os grupos abertos.
 
-![Export CSV descarrega grupos abertos para a equipa que mantém os dados da origem.](patients-guide-duplicate-export.png)
+![Exportar CSV descarrega grupos abertos para a equipa que mantém os dados da origem.](patients-guide-duplicate-export.png)
 
 **Resultado esperado:** o CSV inclui os identificadores necessários à revisão na origem. A exportação não marca nem junta pacientes.
 
-## Usar Patients num telemóvel
+## Usar Pacientes num telemóvel
 
-Os separadores e o painel Patient continuam disponíveis no telemóvel. Uma lista larga pode deslocar-se horizontalmente.
+Os separadores e o painel Paciente continuam disponíveis no telemóvel. Uma lista larga pode deslocar-se horizontalmente.
 
 ### 1. Escolher o separador
 
-Use Patients, Identifier systems ou Duplicates no topo.
+Use Pacientes, Sistemas de identificadores ou Duplicados no topo.
 
-![Patients, Identifier systems e Duplicates continuam no topo no telemóvel.](patients-guide-phone-tabs.png)
+![Pacientes, Sistemas de identificadores e Duplicados continuam no topo no telemóvel.](patients-guide-phone-tabs.png)
 
 ### 2. Pesquisar o paciente
 
@@ -346,9 +346,9 @@ Use o campo de pesquisa com as mesmas permissões de identificadores do computad
 
 ### 3. Abrir os detalhes do paciente
 
-Selecione a linha correspondente e desloque o painel Patient para ler as secções.
+Selecione a linha correspondente e desloque o painel Paciente para ler as secções.
 
-![O painel Patient usa a largura do telemóvel e permite deslocar pelas secções.](patients-guide-phone-details.png)
+![O painel Paciente usa a largura do telemóvel e permite deslocar pelas secções.](patients-guide-phone-details.png)
 
 ## Prática opcional com pacientes fictícios
 
@@ -369,9 +369,9 @@ O ficheiro não exige os ficheiros opcionais de prática do catálogo de testes.
 
 ## Compreender a máscara e os limites dos duplicados
 
-Sem View patient identifiers, os nomes ficam mascarados, os identificadores mostram só os últimos quatro caracteres e as datas de nascimento apenas o ano. Telefone e email ficam ocultos. A pesquisa exige um identificador exato. Estes limites também se aplicam aos grupos de duplicados.
+Sem Ver identificadores de pacientes, os nomes ficam mascarados, os identificadores mostram só os últimos quatro caracteres e as datas de nascimento apenas o ano. Telefone e email ficam ocultos. A pesquisa exige um identificador exato. Estes limites também se aplicam aos grupos de duplicados.
 
-Os grupos por identificador igual usam o mesmo valor no mesmo sistema pesquisável. Excluem identificadores sem sistema e sistemas com Search matches it desligado. A comparação de nome e nascimento ignora maiúsculas, espaços e acentos. Compara fichas ativas.
+Os grupos por identificador igual usam o mesmo valor no mesmo sistema pesquisável. Excluem identificadores sem sistema e sistemas com A pesquisa encontra-o desligado. A comparação de nome e nascimento ignora maiúsculas, espaços e acentos. Compara fichas ativas.
 
 Um grupo mostra no máximo 50 membros. Não pode marcar aqui um grupo maior. Verifique se um identificador genérico foi usado para muitas pessoas. Corrija os dados da origem ou a definição de pesquisa do sistema.
 
@@ -381,11 +381,11 @@ Os dados dos pacientes pertencem ao processo da origem. Esta página lê identid
 
 **A lista de pacientes está vazia.** Verifique se chegaram dados de pacientes pelo fluxo habitual. Não precisa de exemplos nem de nomes de identificadores para receber pacientes.
 
-**Parte de um nome não encontra nada.** Sem View patient identifiers, pesquise o valor completo do identificador. Verifique Search matches it para esse sistema.
+**Parte de um nome não encontra nada.** Sem Ver identificadores de pacientes, pesquise o valor completo do identificador. Verifique A pesquisa encontra-o para esse sistema.
 
-**A coluna Identifiers está vazia.** Ative Show in the list num sistema recebido. Abra o painel Patient para verificar os identificadores da origem.
+**A coluna Identificadores está vazia.** Ative Mostrar na lista num sistema recebido. Abra o painel Paciente para verificar os identificadores da origem.
 
-**Não pode editar as definições de identificadores.** Verifique Manage patient index e se os nomes vêm do central. Um laboratório gerido pelo central consulta esses nomes aqui.
+**Não pode editar as definições de identificadores.** Verifique Gerir o índice de pacientes e se os nomes vêm do central. Um laboratório gerido pelo central consulta esses nomes aqui.
 
 **O painel indica que a lista está desatualizada.** Recarregue a página e reabra o paciente. A referência da lista pode expirar após reiniciar o servidor.
 

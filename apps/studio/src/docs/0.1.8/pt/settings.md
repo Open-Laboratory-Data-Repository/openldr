@@ -1,32 +1,32 @@
 # Definições
 
-General mostra informações da aplicação, funções opcionais e limites de execução. Também contém definições de validação dos dados e ações destrutivas de manutenção.
+Geral mostra informações da aplicação, funções opcionais e limites de execução. Também contém definições de validação dos dados e ações destrutivas de manutenção.
 
-View settings permite abrir General. Edit general settings permite alterar limites numéricos e validação. Manage feature flags permite os interruptores de funções opcionais. Danger zone permite manutenção destrutiva.
+Ver definições permite abrir Geral. Editar definições gerais permite alterar limites numéricos e validação. Gerir funcionalidades permite os interruptores de funções opcionais. Zona de perigo permite manutenção destrutiva.
 
 Use as suas opções operacionais aprovadas. As capturas mostram uma instalação de teste isolada. Os exemplos destrutivos executaram apenas nessa instalação descartável, após verificar a propriedade da base e do fornecedor de identidade. Não são necessários dados de prática.
 
-Em Settings, use as páginas ligadas Laboratory, Setup checks, Connectors, Roles, Layouts e Data Exposure. Este guia cobre General. Leia [Começar aqui](/docs/start-here) para configurar a linha de comandos.
+Em Definições, use as páginas ligadas Laboratório, Verificações de instalação, Conectores, Funções, Disposições e Exposição de dados. Este guia cobre Geral. Leia [Começar aqui](/docs/start-here) para configurar a linha de comandos.
 
 ## Ler a versão e o estado de atualização
 
 Use esta tarefa ao comunicar um problema ou decidir se agenda uma atualização.
 
-### 1. Abrir Settings e General
+### 1. Abrir Definições e Geral
 
 Abra o menu de utilizador no canto inferior esquerdo, escolha **Definições** e depois **Geral**.
 
 ![Abrir o menu de utilizador no canto inferior esquerdo.](settings-guide-user-menu.png)
 
-![Escolher Settings.](settings-guide-settings-menu.png)
+![Escolher Definições.](settings-guide-settings-menu.png)
 
-![Selecionar General em Settings.](settings-guide-general-page.png)
+![Selecionar Geral em Definições.](settings-guide-general-page.png)
 
-### 2. Ler About
+### 2. Ler Sobre
 
-Leia a **Versão** em execução, o ambiente e os serviços configurados em About.
+Leia a **Versão** em execução, o ambiente e os serviços configurados em Sobre.
 
-![About mostra a versão em execução e os serviços configurados.](settings-guide-about.png)
+![Sobre mostra a versão em execução e os serviços configurados.](settings-guide-about.png)
 
 ### 3. Ler Versão mais recente
 
@@ -42,7 +42,7 @@ Use esta tarefa para decidir se o servidor deve procurar versões disponíveis.
 
 ### 1. Alterar Verificação automática de atualizações
 
-Ligue ou desligue **Verificação automática de atualizações** em About. A alteração guarda imediatamente.
+Ligue ou desligue **Verificação automática de atualizações** em Sobre. A alteração guarda imediatamente.
 
 ![Verificação automática de atualizações determina se o servidor procura versões disponíveis.](settings-guide-update-switch.png)
 
@@ -62,11 +62,11 @@ Decida primeiro que funções opcionais a instalação deve oferecer. Leia a des
 
 Em **Indicadores de funcionalidades**, ligue ou desligue a opção pretendida. O exemplo liga **SQL bruto no painel**.
 
-![Ligar ou desligar a função opcional. O exemplo ativa Dashboard raw SQL.](settings-guide-flag.png)
+![Ligar ou desligar a função opcional. O exemplo ativa SQL bruto no painel.](settings-guide-flag.png)
 
 ### 2. Verificar a mensagem de gravação
 
-A alteração guarda imediatamente. Verifique a mensagem **Guardado**. Estas funções não têm um botão Save separado.
+A alteração guarda imediatamente. Verifique a mensagem **Guardado**. Estas funções não têm um botão Guardar separado.
 
 ![As alterações dos interruptores de funções guardam imediatamente.](settings-guide-flag-saved.png)
 
@@ -90,27 +90,27 @@ Selecione outro campo ou prima Tab. Sair do campo numérico guarda o valor. O se
 
 ### 3. Verificar o valor guardado
 
-Reabra General para confirmar a persistência. Leia o valor que o servidor manteve.
+Reabra Geral para confirmar a persistência. Leia o valor que o servidor manteve.
 
-![O limite guardado mantém-se após reabrir General.](settings-guide-number-reopened.png)
+![O limite guardado mantém-se após reabrir Geral.](settings-guide-number-reopened.png)
 
-**Resultado esperado:** o limite numérico permanece guardado após reabrir General.
+**Resultado esperado:** o limite numérico permanece guardado após reabrir Geral.
 
 ## Alterar a validação dos dados recebidos
 
 Use esta tarefa para alterar que dados recebidos a instalação aceita. Aumentar o rigor pode rejeitar dados antes aceites. Reduzir permite mais dados incompletos.
 
-### 1. Abrir Data validation
+### 1. Abrir Validação de dados
 
 Desloque até **Zona de perigo** e abra **Validação de dados**.
 
-![Abrir Data validation em Danger Zone.](settings-guide-validation-menu.png)
+![Abrir Validação de dados em Zona de perigo.](settings-guide-validation-menu.png)
 
 ### 2. Escolher o nível
 
 Escolha Baixo, Médio ou Alto conforme necessário. O exemplo muda Alto para **Médio**.
 
-![Escolher o nível necessário. O exemplo muda para Medium.](settings-guide-validation-level.png)
+![Escolher o nível necessário. O exemplo muda para Médio.](settings-guide-validation-level.png)
 
 ### 3. Ler o efeito
 
@@ -126,13 +126,13 @@ Introduza exatamente o nível em minúsculas apresentado. O exemplo escreve `med
 
 ### 5. Aplicar a alteração
 
-Selecione **Aplicar**. Escolha Cancel para manter o nível anterior.
+Selecione **Aplicar**. Escolha Cancelar para manter o nível anterior.
 
-![Escolher Apply para guardar o novo rigor.](settings-guide-validation-apply.png)
+![Escolher Aplicar para guardar o novo rigor.](settings-guide-validation-apply.png)
 
-**Resultado esperado:** Data validation apresenta o nível guardado.
+**Resultado esperado:** Validação de dados apresenta o nível guardado.
 
-![Data validation apresenta agora o nível Medium guardado.](settings-guide-validation-result.png)
+![Validação de dados apresenta agora o nível Médio guardado.](settings-guide-validation-result.png)
 
 ## Repor todos os painéis no exemplo
 
@@ -140,21 +140,21 @@ Use apenas para remover todos os painéis e repor o exemplo integrado. Esta oper
 
 ### 1. Abrir os pontos da ação
 
-Em Danger Zone, selecione os pontos junto de **Repor painéis**.
+Em Zona de perigo, selecione os pontos junto de **Repor painéis**.
 
-![Abrir os pontos junto de Reset dashboards.](settings-guide-reset-dashboards-actions.png)
+![Abrir os pontos junto de Repor painéis.](settings-guide-reset-dashboards-actions.png)
 
-### 2. Escolher Reset
+### 2. Escolher Repor
 
 Selecione **Repor**.
 
-![Escolher Reset.](settings-guide-reset-dashboards-menu.png)
+![Escolher Repor.](settings-guide-reset-dashboards-menu.png)
 
 ### 3. Ler o que a ação remove
 
 Verifique o título e o aviso. Cancele se a ação não corresponde à sua intenção.
 
-![Ler o que Reset dashboards remove antes de confirmar.](settings-guide-reset-dashboards-warning.png)
+![Ler o que Repor painéis remove antes de confirmar.](settings-guide-reset-dashboards-warning.png)
 
 ### 4. Introduzir a frase exata
 
@@ -162,15 +162,15 @@ Introduza `reset dashboards` exatamente como apresentado.
 
 ![Introduzir a frase de confirmação exata apresentada pela aplicação.](settings-guide-reset-dashboards-phrase.png)
 
-### 5. Confirmar Reset
+### 5. Confirmar Repor
 
 Selecione **Repor** para executar a operação. Aguarde a conclusão.
 
-![Confirmar Reset apenas para a operação pretendida.](settings-guide-reset-dashboards-confirm.png)
+![Confirmar Repor apenas para a operação pretendida.](settings-guide-reset-dashboards-confirm.png)
 
 **Resultado esperado:** todos os painéis são eliminados e o exemplo integrado é recriado.
 
-![A página indica a conclusão de Reset dashboards.](settings-guide-reset-dashboards-result.png)
+![A página indica a conclusão de Repor painéis.](settings-guide-reset-dashboards-result.png)
 
 ## Limpar eventos de auditoria e histórico de execuções
 
@@ -178,21 +178,21 @@ Use apenas para remover permanentemente a auditoria e o histórico de execuçõe
 
 ### 1. Abrir os pontos da ação
 
-Em Danger Zone, selecione os pontos junto de **Limpar registo de auditoria**.
+Em Zona de perigo, selecione os pontos junto de **Limpar registo de auditoria**.
 
-![Abrir os pontos junto de Clear audit log.](settings-guide-clear-audit-actions.png)
+![Abrir os pontos junto de Limpar registo de auditoria.](settings-guide-clear-audit-actions.png)
 
-### 2. Escolher Clear
+### 2. Escolher Limpar
 
 Selecione **Limpar**.
 
-![Escolher Clear.](settings-guide-clear-audit-menu.png)
+![Escolher Limpar.](settings-guide-clear-audit-menu.png)
 
 ### 3. Ler o que a ação remove
 
 Verifique o título e o aviso. Cancele se a ação não corresponde à sua intenção.
 
-![Ler o que Clear audit log remove antes de confirmar.](settings-guide-clear-audit-warning.png)
+![Ler o que Limpar registo de auditoria remove antes de confirmar.](settings-guide-clear-audit-warning.png)
 
 ### 4. Introduzir a frase exata
 
@@ -200,37 +200,37 @@ Introduza `clear audit` exatamente como apresentado.
 
 ![Introduzir a frase de confirmação exata apresentada pela aplicação.](settings-guide-clear-audit-phrase.png)
 
-### 5. Confirmar Clear
+### 5. Confirmar Limpar
 
 Selecione **Limpar** para executar a operação. Aguarde a conclusão.
 
-![Confirmar Clear apenas para a operação pretendida.](settings-guide-clear-audit-confirm.png)
+![Confirmar Limpar apenas para a operação pretendida.](settings-guide-clear-audit-confirm.png)
 
 **Resultado esperado:** os eventos antigos e o histórico dos workflows são removidos. A própria limpeza escreve um novo evento de auditoria.
 
-![A página indica a conclusão de Clear audit log.](settings-guide-clear-audit-result.png)
+![A página indica a conclusão de Limpar registo de auditoria.](settings-guide-clear-audit-result.png)
 
 ## Repor as predefinições internas de fábrica
 
-Use apenas para apagar todos os dados internos e os repor. Remove formulários, conectores, painéis, workflows, terminologia, utilizadores locais, auditoria e outros registos internos. Esta operação é irreversível.
+Use apenas para apagar todos os dados internos e os repor. Remover formulários, conectores, painéis, workflows, terminologia, utilizadores locais, auditoria e outros registos internos. Esta operação é irreversível.
 
 ### 1. Abrir os pontos da ação
 
-Em Danger Zone, selecione os pontos junto de **Redefinição de fábrica**.
+Em Zona de perigo, selecione os pontos junto de **Redefinição de fábrica**.
 
-![Abrir os pontos junto de Factory reset.](settings-guide-factory-reset-actions.png)
+![Abrir os pontos junto de Redefinição de fábrica.](settings-guide-factory-reset-actions.png)
 
-### 2. Escolher Factory reset
+### 2. Escolher Redefinição de fábrica
 
 Selecione **Redefinição de fábrica**.
 
-![Escolher Factory reset.](settings-guide-factory-reset-menu.png)
+![Escolher Redefinição de fábrica.](settings-guide-factory-reset-menu.png)
 
 ### 3. Ler o que a ação remove
 
 Verifique o título e o aviso. Cancele se a ação não corresponde à sua intenção.
 
-![Ler o que Factory reset remove antes de confirmar.](settings-guide-factory-reset-warning.png)
+![Ler o que Redefinição de fábrica remove antes de confirmar.](settings-guide-factory-reset-warning.png)
 
 ### 4. Introduzir a frase exata
 
@@ -238,25 +238,25 @@ Introduza `factory reset` exatamente como apresentado.
 
 ![Introduzir a frase de confirmação exata apresentada pela aplicação.](settings-guide-factory-reset-phrase.png)
 
-### 5. Confirmar Factory reset
+### 5. Confirmar Redefinição de fábrica
 
 Selecione **Redefinição de fábrica** para executar a operação. Aguarde a conclusão.
 
-![Confirmar Factory reset apenas para a operação pretendida.](settings-guide-factory-reset-confirm.png)
+![Confirmar Redefinição de fábrica apenas para a operação pretendida.](settings-guide-factory-reset-confirm.png)
 
 **Resultado esperado:** a base interna é apagada e as predefinições de fábrica são recriadas. Os dados externos de destino e as contas do fornecedor de identidade ficam fora desta reposição. Com o início de sessão próprio do OpenLDR, todas as contas e palavras-passe são também removidas. Para voltar a iniciar sessão é preciso um novo código de configuração obtido na linha de comandos do servidor.
 
-![A página indica a conclusão de Factory reset.](settings-guide-factory-reset-result.png)
+![A página indica a conclusão de Redefinição de fábrica.](settings-guide-factory-reset-result.png)
 
-## Ler General num telemóvel
+## Ler Geral num telemóvel
 
-Use a mesma página General no telemóvel. A página desloca-se verticalmente.
+Use a mesma página Geral no telemóvel. A página desloca-se verticalmente.
 
-### 1. Ler About
+### 1. Ler Sobre
 
 Leia a versão e as informações de atualização perto do topo.
 
-![Ler as informações de General no telemóvel.](settings-guide-phone-about.png)
+![Ler as informações de Geral no telemóvel.](settings-guide-phone-about.png)
 
 ### 2. Deslocar até aos limites
 
@@ -264,11 +264,11 @@ Leia a descrição do campo antes de alterar um limite numérico.
 
 ![Deslocar até aos limites. Os controlos mantêm-se dentro da largura do telemóvel.](settings-guide-phone-limit.png)
 
-### 3. Ler Danger Zone com atenção
+### 3. Ler Zona de perigo com atenção
 
 Desloque até à ação e leia a descrição antes de abrir os pontos.
 
-![Deslocar até Danger Zone e ler a descrição antes de abrir os pontos.](settings-guide-phone-danger.png)
+![Deslocar até Zona de perigo e ler a descrição antes de abrir os pontos.](settings-guide-phone-danger.png)
 
 ## Prática opcional
 
@@ -280,7 +280,7 @@ A verificação de atualizações não instala uma versão. Os interruptores gua
 
 ## Resolução de problemas
 
-**Falta um controlo.** Verifique a permissão separada para funções, alterações gerais ou ações Danger Zone.
+**Falta um controlo.** Verifique a permissão separada para funções, alterações gerais ou ações Zona de perigo.
 
 **Um valor muda após guardar.** O servidor limita-o ao intervalo aceite. Leia o valor guardado.
 

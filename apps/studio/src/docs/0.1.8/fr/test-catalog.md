@@ -14,11 +14,11 @@ Les captures utilisent une installation propriétaire de son catalogue. Les exem
 
 Ajoutez ainsi un test lorsque cette installation possède son catalogue. Recherchez un test existant avant d'ajouter un autre code.
 
-### 1. Ouvrir Test catalog
+### 1. Ouvrir Catalogue des examens
 
 Sélectionnez **Catalogue des examens** dans le menu principal à gauche.
 
-![Test catalog se trouve dans le menu principal à gauche.](test-catalog-guide-open-page.png)
+![Catalogue des examens se trouve dans le menu principal à gauche.](test-catalog-guide-open-page.png)
 
 ### 2. Ouvrir les actions de Tests
 
@@ -28,11 +28,11 @@ Sélectionnez **Tests**, puis ouvrez les points à côté de la recherche et des
 
 ![Ouvrez le menu à points de la page Tests.](test-catalog-guide-page-actions-step-2.png)
 
-### 3. Choisir Add test
+### 3. Choisir Ajouter un examen
 
 Sélectionnez **Ajouter un examen**. Le panneau du test s'ouvre.
 
-![Choisissez Add test pour saisir un test manuellement.](test-catalog-guide-add-menu.png)
+![Choisissez Ajouter un examen pour saisir un test manuellement.](test-catalog-guide-add-menu.png)
 
 Le panneau se lit de haut en bas dans cet ordre : **LOINC**, **Codages supplémentaires**, **Informations de base**, **Types de prélèvement**, **Paramètres de résultat**, **Valeurs de référence** et **Ce laboratoire**. Informations de base contient le code du test, le nom, le nom court, la catégorie, les deux délais de rendu et la vérification. Lorsque LOINC est chargé, choisissez d'abord le code LOINC. Il remplit les champs vides en dessous. [Remplir un examen depuis LOINC](#remplir-un-examen-depuis-loinc) explique ce qu'il remplit. Les étapes ci-dessous remplissent les mêmes champs à la main.
 
@@ -56,7 +56,7 @@ Saisissez le nom à afficher. Un nom court est facultatif. L'exemple utilise `Ex
 
 ### 6. Choisir la catégorie
 
-Sélectionnez la catégorie adaptée dans la liste configurée. Les catégories viennent de Terminology.
+Sélectionnez la catégorie adaptée dans la liste configurée. Les catégories viennent de Terminologie.
 
 ![Choisissez une catégorie dans la liste configurée.](test-catalog-guide-category-option.png)
 
@@ -82,15 +82,15 @@ Sélectionnez les points du panneau de test sous son titre.
 
 ![Le panneau de test a son propre menu à points.](test-catalog-guide-sheet-actions.png)
 
-### 3. Choisir Save
+### 3. Choisir Enregistrer
 
-Sélectionnez **Enregistrer**. Les nouveaux tests utilisent aussi Save.
+Sélectionnez **Enregistrer**. Les nouveaux tests utilisent aussi Enregistrer.
 
-![Save crée le test. Ce laboratoire peut être configuré ensuite.](test-catalog-guide-save-menu.png)
+![Enregistrer crée le test. Ce laboratoire peut être configuré ensuite.](test-catalog-guide-save-menu.png)
 
-**Résultat attendu :** le panneau se ferme et le nouveau test apparaît dans Tests. Il commence Off dans ce laboratoire sauf si vous l'avez activé dans le panneau.
+**Résultat attendu :** le panneau se ferme et le nouveau test apparaît dans Tests. Il commence Désactivé dans ce laboratoire sauf si vous l'avez activé dans le panneau.
 
-![Le test apparaît dans Tests. Il commence Off dans ce laboratoire.](test-catalog-guide-created.png)
+![Le test apparaît dans Tests. Il commence Désactivé dans ce laboratoire.](test-catalog-guide-created.png)
 
 ## Rendre un test disponible dans ce laboratoire
 
@@ -102,13 +102,13 @@ Sélectionnez les points à droite de la ligne du test.
 
 ![Utilisez les points de la ligne du test pour la disponibilité locale.](test-catalog-guide-row-actions.png)
 
-### 2. Choisir Switch on at this lab
+### 2. Choisir Activer dans ce laboratoire
 
-Sélectionnez **Activer dans ce laboratoire**. L'action devient Switch off at this lab pour un test activé.
+Sélectionnez **Activer dans ce laboratoire**. L'action devient Désactiver dans ce laboratoire pour un test activé.
 
-![Switch on at this lab rend le test disponible ici.](test-catalog-guide-enable-menu.png)
+![Activer dans ce laboratoire rend le test disponible ici.](test-catalog-guide-enable-menu.png)
 
-**Résultat attendu :** On at this lab affiche On. Les tests importés ne sont pas activés automatiquement.
+**Résultat attendu :** Activé ici affiche On. Les tests importés ne sont pas activés automatiquement.
 
 ![La colonne de disponibilité locale affiche maintenant On.](test-catalog-guide-enabled.png)
 
@@ -116,11 +116,11 @@ Sélectionnez **Activer dans ce laboratoire**. L'action devient Switch off at th
 
 Utilisez les réglages locaux si ce laboratoire affiche un autre nom ou accepte moins de prélèvements. Un laboratoire recevant le catalogue du central peut aussi les modifier.
 
-### 1. Choisir Edit
+### 1. Choisir Modifier
 
 Ouvrez les points de la ligne et sélectionnez **Modifier**. Vous pouvez aussi changer le code du test ici. [Changer le code d'un test](#changer-le-code-d-un-test) l'explique.
 
-![Edit ouvre le catalogue et les réglages locaux.](test-catalog-guide-edit-menu.png)
+![Modifier ouvre le catalogue et les réglages locaux.](test-catalog-guide-edit-menu.png)
 
 ![Un test enregistré garde son identifiant interne. Son code du test et les autres champs peuvent être corrigés.](test-catalog-guide-fixed-code.png)
 
@@ -128,7 +128,7 @@ Ouvrez les points de la ligne et sélectionnez **Modifier**. Vous pouvez aussi c
 
 Sous **Ce laboratoire**, utilisez **Activé ici** pour indiquer si ce laboratoire propose le test.
 
-![Les réglages This lab contrôlent si cette installation propose le test.](test-catalog-guide-local-enabled.png)
+![Les réglages Ce laboratoire contrôlent si cette installation propose le test.](test-catalog-guide-local-enabled.png)
 
 ### 3. Vérifier les prélèvements locaux
 
@@ -146,7 +146,7 @@ Saisissez le nom local dans le champ correspondant, ou laissez vide pour utilise
 
 Ouvrez les points du panneau et sélectionnez **Enregistrer**.
 
-![Save conserve les réglages locaux avec le test existant.](test-catalog-guide-local-save.png)
+![Enregistrer conserve les réglages locaux avec le test existant.](test-catalog-guide-local-save.png)
 
 **Résultat attendu :** les réglages du laboratoire sont enregistrés sans changer le code du test.
 
@@ -179,11 +179,11 @@ Vérifiez le code et le nom de catalogue avant modification. Le test garde son n
 
 ![Le test correspondant reste visible sous son nom de catalogue.](test-catalog-guide-search-result.png)
 
-### 3. Choisir Export CSV pour obtenir un fichier
+### 3. Choisir Exporter CSV pour obtenir un fichier
 
 Effacez la recherche si elle est inutile. Ouvrez les points de Tests et sélectionnez **Export CSV** pour télécharger les tests actifs. Un laboratoire géré par le central peut aussi exporter.
 
-![Export CSV télécharge les tests actifs dans un format importable.](test-catalog-guide-export.png)
+![Exporter CSV télécharge les tests actifs dans un format importable.](test-catalog-guide-export.png)
 
 **Résultat attendu :** le navigateur télécharge un CSV avec les colonnes comprises par l'assistant d'importation. L'export contient les tests actifs du catalogue, pas seulement une ligne visible.
 
@@ -195,13 +195,13 @@ Le fichier a trois colonnes pour le délai et la vérification : `expected_tat_h
 
 Importez une liste CSV ou Excel .xlsx. Une ligne correspond à un test par son identifiant interne quand le fichier a une colonne **Identifiant interne**, sinon par son code du test. Une ligne avec un nouveau code du test et sans identifiant ajoute un test. Un identifiant absent de ce catalogue, par exemple dans un fichier venu d'une autre installation, laisse la place au code du test : la ligne met à jour le test qui a ce code, ou ajoute un nouveau test avec son propre identifiant. La revue affiche une note pour chacune de ces lignes. L'importation ne retire pas les tests absents du fichier et ne change pas les réglages locaux.
 
-### 1. Choisir Import
+### 1. Choisir Importer
 
 Dans Tests, ouvrez les points de la page et sélectionnez **Importer**.
 
 ![Ouvrez le menu à points de la page Tests.](test-catalog-guide-page-actions-step-1.png)
 
-![Import ouvre l'assistant d'examen du fichier.](test-catalog-guide-import-menu.png)
+![Importer ouvre l'assistant d'examen du fichier.](test-catalog-guide-import-menu.png)
 
 Des exemples à importer se trouvent dans [examples/test-catalog](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/test-catalog).
 
@@ -209,27 +209,27 @@ Des exemples à importer se trouvent dans [examples/test-catalog](https://github
 
 Sélectionnez la zone de fichier et votre propre CSV ou XLSX. L'assistant le lit et ouvre **Étape 2 sur 4 : Colonnes**.
 
-![Choisissez votre CSV ou XLSX. Rien n'est écrit avant Apply.](test-catalog-guide-import-file.png)
+![Choisissez votre CSV ou XLSX. Rien n'est écrit avant Appliquer.](test-catalog-guide-import-file.png)
 
-### 3. Vérifier la colonne Name
+### 3. Vérifier la colonne Nom
 
-Vérifiez chaque colonne suggérée. Name est obligatoire. Corrigez un champ avec le sélecteur à côté du libellé.
+Vérifiez chaque colonne suggérée. Nom est obligatoire. Corrigez un champ avec le sélecteur à côté du libellé.
 
-![Vérifiez les associations de colonnes suggérées. Name est obligatoire.](test-catalog-guide-import-columns.png)
+![Vérifiez les associations de colonnes suggérées. Nom est obligatoire.](test-catalog-guide-import-columns.png)
 
 ### 4. Vérifier les colonnes absentes et vides
 
 **Absent du fichier** laisse un champ existant inchangé. Une cellule vide dans une colonne sélectionnée efface ce champ. N'associez une colonne vide que si cela est voulu.
 
-![Not in the file conserve le champ existant. Une cellule vide dans une colonne associée l'efface.](test-catalog-guide-import-missing-column.png)
+![Absent du fichier conserve le champ existant. Une cellule vide dans une colonne associée l'efface.](test-catalog-guide-import-missing-column.png)
 
 ### 5. Continuer vers Values
 
 Ouvrez les points du panneau d'importation et sélectionnez **Suivant**.
 
-![Next se trouve dans les points du panneau d'importation.](test-catalog-guide-import-next-actions.png)
+![Suivant se trouve dans les points du panneau d'importation.](test-catalog-guide-import-next-actions.png)
 
-![Next vérifie les catégories et les prélèvements.](test-catalog-guide-import-next.png)
+![Suivant vérifie les catégories et les prélèvements.](test-catalog-guide-import-next.png)
 
 ## Résoudre les valeurs et examiner l'importation
 
@@ -245,7 +245,7 @@ Lisez le texte et le nombre de lignes concernées. Une valeur laissée **Non cho
 
 Sélectionnez une catégorie existante de même sens. Choisissez **Ajouter comme nouvelle catégorie** seulement si une nouvelle catégorie est voulue.
 
-![Choisissez une catégorie existante, ou Add as a new category si le sens est nouveau.](test-catalog-guide-import-new-category.png)
+![Choisissez une catégorie existante, ou Ajouter comme nouvelle catégorie si le sens est nouveau.](test-catalog-guide-import-new-category.png)
 
 ### 3. Vérifier le code d'une nouvelle catégorie
 
@@ -257,23 +257,23 @@ Lors d'un ajout, vérifiez ou changez le code généré. Cet exemple ajoute une 
 
 Ouvrez les points du panneau et sélectionnez **Suivant**.
 
-![Next calcule les nombres à examiner avec vos décisions de valeurs.](test-catalog-guide-import-values-next.png)
+![Suivant calcule les nombres à examiner avec vos décisions de valeurs.](test-catalog-guide-import-values-next.png)
 
 ### 5. Lire les nombres et avertissements
 
-Vérifiez New, Changed, Unchanged et Refused, les raisons de refus et Categories to add. Utilisez Back dans les points pour corriger les décisions du fichier.
+Vérifiez Nouveaux, Modifiés, Inchangés et Refusés, les raisons de refus et Catégories à ajouter. Utilisez Retour dans les points pour corriger les décisions du fichier.
 
 ![Lisez les nombres de lignes nouvelles, modifiées, inchangées et refusées, puis les catégories à ajouter.](test-catalog-guide-import-review.png)
 
-### 6. Choisir Apply
+### 6. Choisir Appliquer
 
 Si l'examen correspond à votre intention, ouvrez les points du panneau et sélectionnez **Appliquer**. Rien n'est écrit avant cette action.
 
-![Apply écrit seulement après votre examen de l'importation.](test-catalog-guide-import-apply.png)
+![Appliquer écrit seulement après votre examen de l'importation.](test-catalog-guide-import-apply.png)
 
-**Résultat attendu :** le panneau se ferme et les tests importés apparaissent. Ils commencent Off dans ce laboratoire. Réimporter le même fichier indique des lignes inchangées, sans doublons.
+**Résultat attendu :** le panneau se ferme et les tests importés apparaissent. Ils commencent Désactivé dans ce laboratoire. Réimporter le même fichier indique des lignes inchangées, sans doublons.
 
-![Les tests importés apparaissent dans Tests et commencent Off dans ce laboratoire.](test-catalog-guide-import-result.png)
+![Les tests importés apparaissent dans Tests et commencent Désactivé dans ce laboratoire.](test-catalog-guide-import-result.png)
 
 ![Le fichier identique est reconnu comme inchangé sans créer de doublons.](test-catalog-guide-repeat-review.png)
 
@@ -283,9 +283,9 @@ Effectuez cette tâche pour la saisie de résultats avec ce test. Les choix vien
 
 ### 1. Ouvrir le test et choisir ses champs de résultat
 
-Choisissez Edit dans le menu de ligne. Cochez les champs produits par ce test sous ses paramètres de résultat.
+Choisissez Modifier dans le menu de ligne. Cochez les champs produits par ce test sous ses paramètres de résultat.
 
-![Edit ouvre le catalogue et les réglages locaux.](test-catalog-guide-edit-menu.png)
+![Modifier ouvre le catalogue et les réglages locaux.](test-catalog-guide-edit-menu.png)
 
 ![Cochez les champs produits par le test. Les choix viennent de votre dictionnaire de résultats.](test-catalog-guide-parameter-choice.png)
 
@@ -303,11 +303,11 @@ Allez à **Valeurs de référence**, sous les paramètres de résultat. Chaque c
 
 ![Les champs numériques ont leurs propres actions d'intervalle.](test-catalog-guide-parameter-actions.png)
 
-### 4. Choisir Add range
+### 4. Choisir Ajouter un intervalle
 
 Sélectionnez **Ajouter un intervalle**. Un formulaire d'intervalle de référence apparaît sous le titre du champ.
 
-![Add range crée un intervalle de référence pour ce champ de résultat.](test-catalog-guide-add-range.png)
+![Ajouter un intervalle crée un intervalle de référence pour ce champ de résultat.](test-catalog-guide-add-range.png)
 
 ## Définir l'intervalle de référence et enregistrer
 
@@ -351,7 +351,7 @@ Saisissez les seuils approuvés dans **Seuil critique bas** et **Seuil critique 
 
 Ouvrez les points du panneau de test et sélectionnez **Enregistrer**.
 
-![Save enregistre les champs de résultat et les intervalles sélectionnés.](test-catalog-guide-parameter-save.png)
+![Enregistrer enregistre les champs de résultat et les intervalles sélectionnés.](test-catalog-guide-parameter-save.png)
 
 **Résultat attendu :** les champs, types de résultat et intervalles de référence sélectionnés sont enregistrés avec le test.
 
@@ -483,29 +483,29 @@ Faites-le quand un autre système de codes désigne le même examen, comme un co
 
 ## Relier un code de test reçu au catalogue
 
-Effectuez cette tâche après l'arrivée de vos données habituelles. Si Observed est vide, créez le catalogue et revenez plus tard. Activer un test localement et associer un code reçu sont des actions distinctes.
+Effectuez cette tâche après l'arrivée de vos données habituelles. Si Observés est vide, créez le catalogue et revenez plus tard. Activer un test localement et associer un code reçu sont des actions distinctes.
 
-### 1. Ouvrir Observed
+### 1. Ouvrir Observés
 
 Sélectionnez **Observés** en haut. Tests liste les codes reçus avec les commandes.
 
-![Observed liste les codes de tests et résultats reçus de vos sources.](test-catalog-guide-observed-tab.png)
+![Observés liste les codes de tests et résultats reçus de vos sources.](test-catalog-guide-observed-tab.png)
 
 ![Chaque code source montre son association actuelle au catalogue.](test-catalog-guide-observed-test-row.png)
 
-### 2. Choisir Map to catalog test
+### 2. Choisir Associer à un test du catalogue
 
 Ouvrez les points de la ligne du code reçu et sélectionnez **Associer à un test du catalogue**.
 
 ![Ouvrez les points de la ligne du code source.](test-catalog-guide-observed-row-actions.png)
 
-![Map to catalog test ouvre le sélecteur de destination.](test-catalog-guide-map-test-menu.png)
+![Associer à un test du catalogue ouvre le sélecteur de destination.](test-catalog-guide-map-test-menu.png)
 
 ### 3. Ouvrir le sélecteur de destination
 
 Sélectionnez **Choisir un test du catalogue**.
 
-![Choose a catalog test est le sélecteur de destination.](test-catalog-guide-map-picker.png)
+![Choisir un test du catalogue est le sélecteur de destination.](test-catalog-guide-map-picker.png)
 
 ### 4. Rechercher dans le catalogue
 
@@ -525,9 +525,9 @@ Ouvrez les points du panneau d'association et sélectionnez **Enregistrer**.
 
 ![Le panneau d'association a son propre menu à points.](test-catalog-guide-map-actions.png)
 
-![Save enregistre l'association utilisée par les rapports.](test-catalog-guide-map-save.png)
+![Enregistrer enregistre l'association utilisée par les rapports.](test-catalog-guide-map-save.png)
 
-**Résultat attendu :** le code reçu affiche son Catalog test. Les rapports peuvent compter le code source sous cette identité du catalogue.
+**Résultat attendu :** le code reçu affiche son Test du catalogue. Les rapports peuvent compter le code source sous cette identité du catalogue.
 
 ![Le code source montre maintenant son test du catalogue.](test-catalog-guide-mapped-test.png)
 
@@ -535,21 +535,21 @@ Ouvrez les points du panneau d'association et sélectionnez **Enregistrer**.
 
 Les codes de résultat identifient les résultats individuels. Ils diffèrent des codes de test. La correspondance exacte sert lorsque la source et le dictionnaire utilisent les mêmes codes. Les associations existantes et les codes ambigus restent inchangés.
 
-### 1. Choisir Results dans Observed
+### 1. Choisir Résultats dans Observés
 
 Sélectionnez **Résultats** pour voir les codes de résultat reçus.
 
-![Results fait passer Observed des codes de test aux codes de résultat.](test-catalog-guide-results-toggle.png)
+![Résultats fait passer Observés des codes de test aux codes de résultat.](test-catalog-guide-results-toggle.png)
 
 ![Les codes de résultat sont distincts des codes de test.](test-catalog-guide-result-code-row.png)
 
-### 2. Choisir Map matching codes
+### 2. Choisir Associer les codes identiques
 
-Ouvrez les points de Observed et sélectionnez **Associer les codes identiques**.
+Ouvrez les points de Observés et sélectionnez **Associer les codes identiques**.
 
-![Ouvrez les points de Observed pour associer les codes de résultat.](test-catalog-guide-observed-actions.png)
+![Ouvrez les points de Observés pour associer les codes de résultat.](test-catalog-guide-observed-actions.png)
 
-![Map matching codes vérifie les correspondances exactes avec votre dictionnaire.](test-catalog-guide-match-menu.png)
+![Associer les codes identiques vérifie les correspondances exactes avec votre dictionnaire.](test-catalog-guide-match-menu.png)
 
 ### 3. Choisir le système de laboratoire
 
@@ -563,43 +563,43 @@ Vérifiez chaque code, nom de destination et nombre de résultats. Des noms corr
 
 ![Lisez les correspondances exactes proposées avant de les appliquer.](test-catalog-guide-match-preview.png)
 
-### 5. Ouvrir Matching actions
+### 5. Ouvrir Actions des codes identiques
 
 Sélectionnez les points du panneau de correspondance.
 
-![Ouvrez Matching actions après vérification de la liste.](test-catalog-guide-match-actions.png)
+![Ouvrez Actions des codes identiques après vérification de la liste.](test-catalog-guide-match-actions.png)
 
 ### 6. Appliquer les correspondances
 
-Sélectionnez **Associer ces codes**. Pour des codes différents, utilisez plutôt Map to result field sur la ligne du code reçu.
+Sélectionnez **Associer ces codes**. Pour des codes différents, utilisez plutôt Associer à un champ de résultat sur la ligne du code reçu.
 
-![Map these codes applique les correspondances proposées.](test-catalog-guide-match-apply.png)
+![Associer ces codes applique les correspondances proposées.](test-catalog-guide-match-apply.png)
 
-**Résultat attendu :** le code associé indique son Result field. Si la page signale une copie d'entrepôt périmée, ses points proposent Rebuild warehouse copy.
+**Résultat attendu :** le code associé indique son Champ de résultat. Si la page signale une copie d'entrepôt périmée, ses points proposent Reconstruire la copie de l’entrepôt.
 
 ![Le code de résultat reçu indique maintenant son champ de résultat.](test-catalog-guide-matched-result.png)
 
-![Rebuild warehouse copy retente la publication des associations lorsque la copie est signalée périmée.](test-catalog-guide-rebuild-menu.png)
+![Reconstruire la copie de l’entrepôt retente la publication des associations lorsque la copie est signalée périmée.](test-catalog-guide-rebuild-menu.png)
 
 ## Relier un champ de résultat à LOINC
 
 Utilisez un code confirmé pour le sens de votre vrai champ. L'exemple fictif montre uniquement l'éditeur. Son entrée LOINC illustrative n'est pas une recommandation pour votre champ. Un laboratoire recevant le dictionnaire du central ne peut pas modifier ces liens.
 
-### 1. Ouvrir Result fields
+### 1. Ouvrir Champs de résultat
 
 Sélectionnez **Champs de résultat**. Trouvez le code du dictionnaire et vérifiez son rôle et ses unités.
 
-![Result fields liste les champs du dictionnaire de résultats installé.](test-catalog-guide-result-fields-tab.png)
+![Champs de résultat liste les champs du dictionnaire de résultats installé.](test-catalog-guide-result-fields-tab.png)
 
-![Result fields montre le code, le rôle, les unités et le lien LOINC du dictionnaire.](test-catalog-guide-result-field-row.png)
+![Champs de résultat montre le code, le rôle, les unités et le lien LOINC du dictionnaire.](test-catalog-guide-result-field-row.png)
 
-### 2. Choisir Link LOINC
+### 2. Choisir Lier un LOINC
 
 Ouvrez les points de la ligne du champ et sélectionnez **Lier un LOINC**.
 
 ![Ouvrez les points de la ligne du champ de résultat.](test-catalog-guide-result-field-actions.png)
 
-![Link LOINC ouvre l'éditeur de lien du champ.](test-catalog-guide-loinc-link-menu.png)
+![Lier un LOINC ouvre l'éditeur de lien du champ.](test-catalog-guide-loinc-link-menu.png)
 
 ### 3. Saisir ou sélectionner le LOINC confirmé
 
@@ -613,23 +613,23 @@ Ouvrez les points du lien LOINC et sélectionnez **Enregistrer**.
 
 ![Utilisez les points du lien LOINC pour enregistrer.](test-catalog-guide-loinc-actions.png)
 
-![Save enregistre le lien. Vérifiez son sens avec votre terminologie avant utilisation.](test-catalog-guide-loinc-save.png)
+![Enregistrer enregistre le lien. Vérifiez son sens avec votre terminologie avant utilisation.](test-catalog-guide-loinc-save.png)
 
-**Résultat attendu :** la ligne du champ montre son code LOINC. Export CSV dans le menu Result fields télécharge les liens.
+**Résultat attendu :** la ligne du champ montre son code LOINC. Exporter CSV dans le menu Champs de résultat télécharge les liens.
 
 ![La ligne du champ montre maintenant le code LOINC enregistré.](test-catalog-guide-loinc-result.png)
 
-![Export CSV télécharge les liens du dictionnaire pour examen ou modification.](test-catalog-guide-result-export.png)
+![Exporter CSV télécharge les liens du dictionnaire pour examen ou modification.](test-catalog-guide-result-export.png)
 
-## Utiliser Test catalog sur un téléphone
+## Utiliser Catalogue des examens sur un téléphone
 
 Les mêmes onglets et actions restent disponibles sur un téléphone. Les tableaux larges peuvent défiler horizontalement.
 
 ### 1. Choisir l'onglet
 
-Utilisez Tests, Result fields ou Observed en haut de la page.
+Utilisez Tests, Champs de résultat ou Observés en haut de la page.
 
-![Tests, Result fields et Observed restent en haut sur un téléphone.](test-catalog-guide-phone-tests.png)
+![Tests, Champs de résultat et Observés restent en haut sur un téléphone.](test-catalog-guide-phone-tests.png)
 
 ### 2. Ouvrir les actions pertinentes
 
@@ -639,9 +639,9 @@ Dans Tests, les points de la page sont à côté de la recherche et des commande
 
 ### 3. Choisir les codes de résultat reçus
 
-Dans Observed, choisissez Results pour les codes de résultat reçus plutôt que les codes de test.
+Dans Observés, choisissez Résultats pour les codes de résultat reçus plutôt que les codes de test.
 
-![Utilisez Results pour traiter les codes de résultat reçus sur un téléphone.](test-catalog-guide-phone-results.png)
+![Utilisez Résultats pour traiter les codes de résultat reçus sur un téléphone.](test-catalog-guide-phone-results.png)
 
 ## Exercice facultatif avec des données fictives
 
@@ -649,7 +649,7 @@ Chaque tâche précédente peut utiliser vos données. Utilisez ces fichiers uni
 
 - [Télécharger un CSV de deux tests](https://openldr.online/docs-samples/user-guide/test-catalog/example-tests.csv) pour l'importation.
 - [Télécharger un dictionnaire de résultats à un champ](https://openldr.online/docs-samples/user-guide/test-catalog/example-result-fields.json) pour les tâches de champs de résultat.
-- [Télécharger quatre ressources de laboratoire fictives](https://openldr.online/docs-samples/user-guide/test-catalog/example-lab-data.json) pour remplir Observed.
+- [Télécharger quatre ressources de laboratoire fictives](https://openldr.online/docs-samples/user-guide/test-catalog/example-lab-data.json) pour remplir Observés.
 
 Pour suivre exactement les images, ajoutez d'abord EXAMPLE-ALPHA manuellement. Le CSV seul crée Beta et Gamma. Utilisez vos propres noms correspondants si vous ignorez les fichiers d'exercice.
 
@@ -680,21 +680,21 @@ Un catalogue reçu du central a des définitions partagées en lecture seule. La
 
 L'importation accepte au maximum 5 000 lignes et 5 Mo. Excel lit la première feuille. Les tests correspondent par identifiant interne, sinon par code du test. Un identifiant venu d'une autre installation laisse la place au code du test. Un fichier ne retire pas les tests absents et ne change pas les réglages locaux.
 
-Retirer un test le masque de la liste active par défaut. Il peut être restauré. Les tests du catalogue ne peuvent pas être supprimés. Utilisez le filtre Status pour trouver les tests retirés.
+Retirer un test le masque de la liste active par défaut. Il peut être restauré. Les tests du catalogue ne peuvent pas être supprimés. Utilisez le filtre Statut pour trouver les tests retirés.
 
 ## Résolution des problèmes
 
-**Add test ou Import manque.** Vérifiez si le catalogue vient du central et si votre compte peut gérer la terminologie. Lisez le message de propriété au-dessus du tableau.
+**Ajouter un examen ou Importer manque.** Vérifiez si le catalogue vient du central et si votre compte peut gérer la terminologie. Lisez le message de propriété au-dessus du tableau.
 
-**Un nouveau test manque dans Lab order.** Vérifiez On at this lab. Créer ou importer un test ne l'active pas automatiquement.
+**Un nouveau test manque dans Lab order.** Vérifiez Activé ici. Créer ou importer un test ne l'active pas automatiquement.
 
-**L'importation refuse des lignes.** Lisez chaque raison dans Review. Revenez à Values pour les catégories ou prélèvements sans choix. Vérifiez Name et le code du test. Chaque ligne a besoin d'un code du test.
+**L'importation refuse des lignes.** Lisez chaque raison dans Review. Revenez à Values pour les catégories ou prélèvements sans choix. Vérifiez Nom et le code du test. Chaque ligne a besoin d'un code du test.
 
 **Enregistrer dit qu'un code du test est déjà utilisé.** Un autre test a ce code, ou l'a eu avant. Un ancien code du test reste réservé à son test, pour que les demandes qui le portent comptent toujours. Choisissez un autre code.
 
 **Aucun paramètre de résultat n'apparaît.** Cette installation n'a aucun champ utilisable dans son dictionnaire. Chargez d'abord celui de votre système. Le dictionnaire d'exercice n'est qu'un exemple.
 
-**Un code reste sans association.** Vérifiez si vous avez choisi Tests ou Results. Associer un niveau n'associe pas l'autre.
+**Un code reste sans association.** Vérifiez si vous avez choisi Tests ou Résultats. Associer un niveau n'associe pas l'autre.
 
 **L'enregistrement refuse un seuil critique.** Le message, en anglais, nomme le champ et l'intervalle, par exemple `HGB range 1: the critical low limit must be at or below the low limit.` Corrigez le seuil et enregistrez de nouveau.
 
@@ -712,7 +712,7 @@ Retirer un test le masque de la liste active par défaut. Il peut être restaur�
 
 **Paramètres manque dans les points d'un champ.** Seuls les champs numérique, texte et date ont des paramètres. **Obligatoire** et les déplacements sont là pour chaque champ.
 
-**La page signale une copie d'entrepôt périmée.** Ouvrez les actions de Observed et choisissez Rebuild warehouse copy. La page signale un échec si la reconstruction est impossible.
+**La page signale une copie d'entrepôt périmée.** Ouvrez les actions de Observés et choisissez Reconstruire la copie de l’entrepôt. La page signale un échec si la reconstruction est impossible.
 
 ## Guides associés
 

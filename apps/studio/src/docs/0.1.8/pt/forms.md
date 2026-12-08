@@ -1,12 +1,12 @@
 # Formulários
 
-Forms permite ao pessoal introduzir dados em formulários publicados. Os autores usam o construtor para escolher campos, pré-visualizar e publicar versões.
+Formulários permite ao pessoal introduzir dados em formulários publicados. Os autores usam o construtor para escolher campos, pré-visualizar e publicar versões.
 
 Use os seus pacientes, testes ativos do catálogo e um formulário aprovado. As imagens mostram registos fictícios e Example request form numa instalação de teste isolada. Não precisa de ficheiros de exemplo da documentação.
 
-Use forms permite ler definições. Submit forms permite recolher dados. Edit forms permite alterar o desenho e Publish forms publicá-lo. Para escrever dados, o formulário também precisa de uma configuração de envio válida e de um workflow ativo para os dados recebidos.
+Usar formulários permite ler definições. Submeter formulários permite recolher dados. Editar formulários permite alterar o desenho e Publicar formulários publicá-lo. Para escrever dados, o formulário também precisa de uma configuração de envio válida e de um workflow ativo para os dados recebidos.
 
-Os formulários Draft e Archived continuam a abrir com View/Run. Submit está desativado até ao estado Published. Preview no construtor permite experimentar o desenho sem guardar uma resposta.
+Os formulários Rascunho e Arquivado continuam a abrir com View/Run. Submeter está desativado até ao estado Publicado. Pré-visualizar no construtor permite experimentar o desenho sem guardar uma resposta.
 
 Os números de versão nas imagens são exemplos. Cada publicação guarda um instantâneo e recebe o número seguinte. Os seus números dependem do histórico de publicação. Leia [Começar aqui](/docs/start-here) para a instalação e a CLI.
 
@@ -14,11 +14,11 @@ Os números de versão nas imagens são exemplos. Cada publicação guarda um in
 
 Use esta tarefa para registar um pedido pretendido no formulário publicado Lab order. Use o paciente e os testes adequados ao pedido.
 
-### 1. Abrir Forms
+### 1. Abrir Formulários
 
 Selecione **Formulários** no menu principal.
 
-![Forms está no menu principal à esquerda.](forms-guide-open-page.png)
+![Formulários está no menu principal à esquerda.](forms-guide-open-page.png)
 
 ### 2. Abrir Lab order
 
@@ -74,7 +74,7 @@ Continue após escolher o paciente, testes e detalhes da amostra. Preencha os ou
 
 Selecione **Fechar** no canto superior direito do painel de detalhes.
 
-![Close regressa ao pedido com a amostra escolhida.](forms-guide-order-details-close.png)
+![Fechar regressa ao pedido com a amostra escolhida.](forms-guide-order-details-close.png)
 
 ### 2. Escolher a prioridade
 
@@ -92,9 +92,9 @@ Confira o paciente, testes e amostras e abra os pontos no canto superior direito
 
 Selecione **Submeter** uma vez. Aguarde o resultado. Não envie novamente apenas para confirmar o sucesso.
 
-![Submit escreve uma resposta do formulário. Use-o uma vez para este pedido pretendido.](forms-guide-order-submit.png)
+![Submeter escreve uma resposta do formulário. Use-o uma vez para este pedido pretendido.](forms-guide-order-submit.png)
 
-**Resultado esperado:** **Resposta registada.** confirma a resposta guardada. As respostas ficam no ecrã. Outro Submit é outra escrita. Use-o apenas para um envio pretendido.
+**Resultado esperado:** **Resposta registada.** confirma a resposta guardada. As respostas ficam no ecrã. Outro Submeter é outra escrita. Use-o apenas para um envio pretendido.
 
 ![Response captured confirma a resposta enviada. Envie novamente apenas para outro pedido pretendido.](forms-guide-order-result.png)
 
@@ -138,7 +138,7 @@ Um número de requisição só pode ser usado uma vez por formulário e por unid
 `CS-0001 já foi introduzido em 22 de nov. de 2026 às 13:50 por aisha.`
 
 1. Selecione **Ver esse registo** no fim da mensagem.
-2. Compare esse registo com o pedido que tem à sua frente.
+2. Comparar esse registo com o pedido que tem à sua frente.
 3. Se for o mesmo pedido, feche o painel e pare. Já está guardado.
 4. Se escreveu mal o número, corrija-o no campo do número de requisição.
 5. Abra o menu de pontos no canto superior direito e selecione **Submeter**.
@@ -182,13 +182,13 @@ A coluna **Resumo** mostra até três respostas de cada registo. Se nenhum campo
 
 Use esta tarefa quando um formulário existente não recolhe a informação necessária ao workflow. O construtor escolhe uma versão do formato de dados de saúde FHIR e um tipo de recurso.
 
-### 1. Escolher New
+### 1. Escolher Novo
 
-Em Forms, abra os pontos no canto superior direito e selecione **Novo**.
+Em Formulários, abra os pontos no canto superior direito e selecione **Novo**.
 
-![O menu de pontos de Forms contém New.](forms-guide-page-actions.png)
+![O menu de pontos de Formulários contém Novo.](forms-guide-page-actions.png)
 
-![New abre Form Builder.](forms-guide-new-menu.png)
+![Novo abre Construtor de Formulários.](forms-guide-new-menu.png)
 
 ### 2. Dar nome ao formulário
 
@@ -258,11 +258,11 @@ Abra os pontos do pacote e selecione **Add 5 fields**.
 
 Abra os pontos do construtor no canto superior direito e selecione **Guardar rascunho**.
 
-![Abra Builder actions para pré-visualizar e guardar.](forms-guide-builder-actions-step-7.png)
+![Abra Ações do construtor para pré-visualizar e guardar.](forms-guide-builder-actions-step-7.png)
 
-![Save draft guarda o desenho atual sem o publicar.](forms-guide-draft-save.png)
+![Guardar rascunho guarda o desenho atual sem o publicar.](forms-guide-draft-save.png)
 
-**Resultado esperado:** a definição fica guardada como Draft. Guardar o desenho não envia respostas nem o publica.
+**Resultado esperado:** a definição fica guardada como Rascunho. Guardar o desenho não envia respostas nem o publica.
 
 ![O construtor lista os campos acrescentados do pacote.](forms-guide-builder-fields.png)
 
@@ -272,69 +272,69 @@ Use esta tarefa para usar termos reconhecidos pelo pessoal. O exemplo muda Refer
 
 ### 1. Abrir o editor do campo
 
-Selecione Edit no campo **Reference Number** do construtor.
+Selecione Editar no campo **Reference Number** do construtor.
 
 ![Abra Reference Number para alterar o nome visível.](forms-guide-field-open.png)
 
-### 2. Alterar Display Label
+### 2. Alterar Rótulo apresentado
 
 Em **Rótulo apresentado**, introduza `Requisition reference`.
 
-![Display Label altera o texto visto pela pessoa que introduz dados.](forms-guide-field-label.png)
+![Rótulo apresentado altera o texto visto pela pessoa que introduz dados.](forms-guide-field-label.png)
 
 ### 3. Introduzir uma indicação
 
 Em **Texto de exemplo**, introduza `Enter the requisition number`. Esta indicação aparece no campo vazio.
 
-![Placeholder fornece uma indicação curta num campo vazio.](forms-guide-field-placeholder.png)
+![Texto de exemplo fornece uma indicação curta num campo vazio.](forms-guide-field-placeholder.png)
 
-### 4. Verificar Required
+### 4. Verificar Obrigatório
 
 Mantenha **Obrigatório** desligado quando a resposta for opcional. Ative-o apenas quando o workflow exigir uma resposta.
 
-![Required torna a resposta obrigatória. Deixe-o desligado num campo opcional.](forms-guide-field-required.png)
+![Obrigatório torna a resposta obrigatória. Deixe-o desligado num campo opcional.](forms-guide-field-required.png)
 
-### 5. Verificar Enabled
+### 5. Verificar Ativo
 
 Mantenha **Ativado** ativo para mostrar o campo e recolher uma resposta.
 
-![Enabled controla a apresentação do campo e a recolha de uma resposta.](forms-guide-field-enabled.png)
+![Ativo controla a apresentação do campo e a recolha de uma resposta.](forms-guide-field-enabled.png)
 
 ### 6. Aplicar a alteração do campo
 
 Abra os pontos do editor do campo e selecione **Guardar**. A alteração aplica-se ao desenho atual do construtor.
 
-![Field actions contém Save e Cancel.](forms-guide-field-actions.png)
+![Ações do campo contém Guardar e Cancelar.](forms-guide-field-actions.png)
 
-![Save aplica as alterações do campo ao desenho atual.](forms-guide-field-save.png)
+![Guardar aplica as alterações do campo ao desenho atual.](forms-guide-field-save.png)
 
-**Resultado esperado:** a lista mostra Requisition reference. Use Save draft ou Publish do construtor para guardar o formulário alterado.
+**Resultado esperado:** a lista mostra Requisition reference. Use Guardar rascunho ou Publicar do construtor para guardar o formulário alterado.
 
 ![A lista de campos usa o novo nome visível.](forms-guide-field-updated.png)
 
 ## Experimentar o desenho sem recolher dados
 
-Use Preview para consultar o desenho atual antes de publicar. As respostas de exemplo não se tornam respostas enviadas.
+Use Pré-visualizar para consultar o desenho atual antes de publicar. As respostas de exemplo não se tornam respostas enviadas.
 
-### 1. Abrir Preview
+### 1. Abrir Pré-visualizar
 
 Abra os pontos do construtor e selecione **Pré-visualizar**.
 
-![Abra Builder actions para pré-visualizar e guardar.](forms-guide-builder-actions-step-1.png)
+![Abra Ações do construtor para pré-visualizar e guardar.](forms-guide-builder-actions-step-1.png)
 
 ![Preview abre o desenho atual sem enviar dados.](forms-guide-preview-menu.png)
 
-### 2. Abrir Preview actions
+### 2. Abrir Ações da pré-visualização
 
-Selecione os pontos no cabeçalho do painel Preview.
+Selecione os pontos no cabeçalho do painel Pré-visualização.
 
-![Preview actions contém Fill example e Reset.](forms-guide-preview-actions.png)
+![Ações da pré-visualização contém Preencher exemplo e Repor.](forms-guide-preview-actions.png)
 
 ### 3. Preencher respostas de exemplo
 
 Selecione **Preencher exemplo**.
 
-![Fill example fornece respostas de demonstração sem guardar uma resposta.](forms-guide-preview-fill.png)
+![Preencher exemplo fornece respostas de demonstração sem guardar uma resposta.](forms-guide-preview-fill.png)
 
 ### 4. Ler a pré-visualização
 
@@ -344,17 +344,17 @@ Confira o texto, os campos e as respostas de exemplo. O exemplo mostra o campo R
 
 ### 5. Limpar as respostas de exemplo
 
-Abra novamente Preview actions e selecione **Repor**.
+Abra novamente Ações da pré-visualização e selecione **Repor**.
 
-![Reset limpa as respostas de demonstração.](forms-guide-preview-reset.png)
+![Repor limpa as respostas de demonstração.](forms-guide-preview-reset.png)
 
-### 6. Fechar Preview
+### 6. Fechar Pré-visualizar
 
 Selecione **Fechar** no canto superior direito para regressar ao construtor.
 
-![Close regressa ao construtor.](forms-guide-preview-close.png)
+![Fechar regressa ao construtor.](forms-guide-preview-close.png)
 
-**Resultado esperado:** regressa ao mesmo desenho. Fill example e Reset não enviaram respostas nem guardaram a definição.
+**Resultado esperado:** regressa ao mesmo desenho. Preencher exemplo e Repor não enviaram respostas nem guardaram a definição.
 
 ## Guardar e publicar o desenho revisto
 
@@ -364,13 +364,13 @@ Use esta tarefa quando o desenho estiver pronto. Publicar guarda o desenho atual
 
 Abra os pontos do construtor e selecione **Guardar rascunho**.
 
-![Save draft guarda o desenho atualizado sem o publicar.](forms-guide-draft-save-edited.png)
+![Guardar rascunho guarda o desenho atualizado sem o publicar.](forms-guide-draft-save-edited.png)
 
 ### 2. Publicar o desenho
 
 Abra novamente os pontos do construtor e selecione **Publicar**.
 
-![Publish guarda o desenho e cria uma versão publicada.](forms-guide-publish-menu.png)
+![Publicar guarda o desenho e cria uma versão publicada.](forms-guide-publish-menu.png)
 
 ### 3. Ler a versão publicada
 
@@ -378,9 +378,9 @@ Confira o estado publicado e o número de instantâneo gerado no cabeçalho. Nã
 
 ![O cabeçalho mostra o estado publicado e o número de versão.](forms-guide-published-version.png)
 
-**Resultado esperado:** a lista Forms indica Published. O envio continua a exigir respostas válidas e um workflow de recolha configurado.
+**Resultado esperado:** a lista Formulários indica Publicado. O envio continua a exigir respostas válidas e um workflow de recolha configurado.
 
-![O novo formulário aparece como Published na lista.](forms-guide-published-row.png)
+![O novo formulário aparece como Publicado na lista.](forms-guide-published-row.png)
 
 ## Comparar uma indicação alterada com uma versão publicada
 
@@ -388,21 +388,21 @@ Use esta tarefa antes de publicar uma alteração posterior. O exemplo muda apen
 
 ### 1. Alterar a indicação
 
-Abra o editor de Requisition reference. Altere **Texto de exemplo** para `Enter the reference from the paper form` e use os pontos do campo para Save.
+Abra o editor de Requisition reference. Altere **Texto de exemplo** para `Enter the reference from the paper form` e use os pontos do campo para Guardar.
 
 ![Faça a alteração a comparar. O exemplo muda a indicação do campo.](forms-guide-version-draft-change.png)
 
-### 2. Abrir Compare
+### 2. Abrir Comparar
 
 Abra os pontos do construtor e selecione **Comparar**.
 
-![Compare lê as diferenças entre versões e o rascunho atual.](forms-guide-compare-menu.png)
+![Comparar lê as diferenças entre versões e o rascunho atual.](forms-guide-compare-menu.png)
 
 ### 3. Escolher a versão à esquerda
 
 Abra o seletor esquerdo e escolha o instantâneo publicado a comparar. O exemplo seleciona **v1**.
 
-![Escolha a versão publicada do lado From.](forms-guide-compare-from.png)
+![Escolha a versão publicada do lado De.](forms-guide-compare-from.png)
 
 ![Selecione a versão de referência para comparar.](forms-guide-compare-from-version.png)
 
@@ -410,7 +410,7 @@ Abra o seletor esquerdo e escolha o instantâneo publicado a comparar. O exemplo
 
 Mantenha **Rascunho atual** no seletor direito para comparar o desenho atual do construtor. Também pode escolher outra versão publicada.
 
-![O lado To pode ser Current draft ou outra versão publicada.](forms-guide-compare-to.png)
+![O lado To pode ser Rascunho atual ou outra versão publicada.](forms-guide-compare-to.png)
 
 ### 5. Ler a diferença indicada
 
@@ -418,9 +418,9 @@ O exemplo indica uma propriedade de campo alterada, **Field reference-number · 
 
 ![Leia as diferenças antes de decidir publicar ou restaurar.](forms-guide-compare-result.png)
 
-### 6. Fechar Compare com Escape
+### 6. Fechar Comparar com Escape
 
-Prima Escape para regressar ao construtor. Fechar Compare não guarda nem publica o desenho alterado.
+Prima Escape para regressar ao construtor. Fechar Comparar não guarda nem publica o desenho alterado.
 
 ![Escape regressa ao construtor sem alterar uma versão guardada.](forms-guide-compare-close.png)
 
@@ -436,11 +436,11 @@ Abra os pontos do construtor e selecione **Guardar rascunho**.
 
 ![Guarde a alteração revista em rascunho antes de publicar.](forms-guide-changed-save-draft.png)
 
-### 2. Verificar o estado Draft
+### 2. Verificar o estado Rascunho
 
-Se o conteúdo guardado diferir do publicado, o formulário passa a **Rascunho**. View/Run continua a abri-lo, mas Submit fica desativado até publicar.
+Se o conteúdo guardado diferir do publicado, o formulário passa a **Rascunho**. View/Run continua a abri-lo, mas Submeter fica desativado até publicar.
 
-![Alterar o conteúdo publicado guardado devolve o formulário a Draft.](forms-guide-changed-draft-status.png)
+![Alterar o conteúdo publicado guardado devolve o formulário a Rascunho.](forms-guide-changed-draft-status.png)
 
 ### 3. Publicar a alteração revista
 
@@ -448,17 +448,17 @@ Abra os pontos do construtor e selecione **Publicar** quando a alteração estiv
 
 ![Publique o rascunho alterado revisto para criar a versão seguinte.](forms-guide-changed-publish.png)
 
-**Resultado esperado:** o formulário passa a Published com o número seguinte. Guardar sem alterações não transforma, por si só, um formulário Published em Draft.
+**Resultado esperado:** o formulário passa a Publicado com o número seguinte. Guardar sem alterações não transforma, por si só, um formulário Publicado em Rascunho.
 
 ## Restaurar o conteúdo de um instantâneo publicado
 
 Use esta tarefa quando um desenho publicado anterior contiver o conteúdo pretendido. Restaurar substitui o formulário editável por esse instantâneo.
 
-### 1. Abrir Versions
+### 1. Abrir Versões
 
 Abra os pontos do construtor e selecione **Versões**.
 
-![Versions abre os instantâneos publicados, mais recentes primeiro.](forms-guide-versions-menu.png)
+![Versões abre os instantâneos publicados, mais recentes primeiro.](forms-guide-versions-menu.png)
 
 ### 2. Encontrar o instantâneo
 
@@ -472,35 +472,35 @@ Selecione os pontos do instantâneo a restaurar. A imagem usa a versão 1.
 
 ![Cada versão publicada tem o próprio menu de pontos.](forms-guide-version-row-actions.png)
 
-### 4. Escolher Restore
+### 4. Escolher Repor
 
 Selecione **Restaurar**.
 
-![Restore substitui o formulário editável pelo instantâneo escolhido.](forms-guide-restore-menu.png)
+![Repor substitui o formulário editável pelo instantâneo escolhido.](forms-guide-restore-menu.png)
 
 ### 5. Confirmar o instantâneo
 
-Leia a confirmação e selecione **Restaurar** para substituir o desenho atual. Cancel mantém o desenho.
+Leia a confirmação e selecione **Restaurar** para substituir o desenho atual. Cancelar mantém o desenho.
 
-![Reveja a versão escolhida. Restaurar conteúdo diferente devolve a Draft e desativa o envio até publicar.](forms-guide-restore-confirm.png)
+![Reveja a versão escolhida. Restaurar conteúdo diferente devolve a Rascunho e desativa o envio até publicar.](forms-guide-restore-confirm.png)
 
 ### 6. Verificar o estado resultante
 
-A restauração ilustrada altera o conteúdo publicado e o formulário passa a **Rascunho**. Restaurar conteúdo idêntico pode manter um formulário Published em Published.
+A restauração ilustrada altera o conteúdo publicado e o formulário passa a **Rascunho**. Restaurar conteúdo idêntico pode manter um formulário Publicado em Publicado.
 
-![O formulário restaurado é Draft. Publique-o novamente apenas após revisão.](forms-guide-restore-result.png)
+![O formulário restaurado é Rascunho. Publique-o novamente apenas após revisão.](forms-guide-restore-result.png)
 
-**Resultado esperado:** o construtor contém o conteúdo restaurado. Um Draft restaurado continua visível com View/Run, com Submit desativado até publicar.
+**Resultado esperado:** o construtor contém o conteúdo restaurado. Um Rascunho restaurado continua visível com View/Run, com Submeter desativado até publicar.
 
 ## Publicar conteúdo restaurado revisto
 
-Use esta tarefa após confirmar que o Draft restaurado é o desenho que o pessoal deve usar.
+Use esta tarefa após confirmar que o Rascunho restaurado é o desenho que o pessoal deve usar.
 
 ### 1. Publicar o formulário restaurado
 
 Abra os pontos do construtor e selecione **Publicar**.
 
-![Publish volta a disponibilizar o formulário restaurado revisto.](forms-guide-republish-menu.png)
+![Publicar volta a disponibilizar o formulário restaurado revisto.](forms-guide-republish-menu.png)
 
 ### 2. Verificar o novo número do instantâneo
 
@@ -508,7 +508,7 @@ Leia a versão publicada no cabeçalho. Publicar novamente cria o instantâneo s
 
 ![O formulário restaurado revisto volta a ser publicado com o número seguinte.](forms-guide-republished-version.png)
 
-**Resultado esperado:** o desenho restaurado volta a Published. A instalação de exemplo tem instantâneos 1 a 4. Os números são ilustrativos.
+**Resultado esperado:** o desenho restaurado volta a Publicado. A instalação de exemplo tem instantâneos 1 a 4. Os números são ilustrativos.
 
 ## Escolher quem pode abrir e submeter um formulário
 
@@ -542,17 +542,17 @@ Use esta tarefa para obter um ficheiro JSON FHIR Questionnaire. A exportação c
 
 ### 1. Abrir as ações da linha do formulário
 
-Regresse a Forms e abra os pontos do formulário a exportar.
+Regresse a Formulários e abra os pontos do formulário a exportar.
 
 ![O menu da linha contém ações de ciclo de vida e exportação.](forms-guide-list-actions.png)
 
-### 2. Escolher Export
+### 2. Escolher Exportar
 
 Selecione **Exportar**. O navegador descarrega o ficheiro JSON Questionnaire.
 
-![Export descarrega o formulário como ficheiro JSON Questionnaire.](forms-guide-export-menu.png)
+![Exportar descarrega o formulário como ficheiro JSON Questionnaire.](forms-guide-export-menu.png)
 
-**Resultado esperado:** o ficheiro contém a definição do formulário. Export não envia nem altera o formulário.
+**Resultado esperado:** o ficheiro contém a definição do formulário. Exportar não envia nem altera o formulário.
 
 ## Importar um formulário de um ficheiro
 
@@ -560,7 +560,7 @@ Use esta tarefa para juntar um formulário a partir de um ficheiro `.form.json`,
 
 ### 1. Abrir o menu da página
 
-Em Forms, abra os pontos no fim da barra de ferramentas, à direita.
+Em Formulários, abra os pontos no fim da barra de ferramentas, à direita.
 
 ### 2. Escolher Importar
 
@@ -576,69 +576,69 @@ Há exemplos para importar em [examples/forms](https://github.com/Open-Laborator
 
 ## Criar um rascunho separado e consultar o estado de envio
 
-Use Duplicate para adaptar um formulário existente mantendo a definição original.
+Use Duplicar para adaptar um formulário existente mantendo a definição original.
 
-### 1. Escolher Duplicate
+### 1. Escolher Duplicar
 
 Nos pontos da linha do formulário original, selecione **Duplicar**.
 
-![Duplicate cria um rascunho separado para adaptar um formulário existente.](forms-guide-duplicate-menu.png)
+![Duplicar cria um rascunho separado para adaptar um formulário existente.](forms-guide-duplicate-menu.png)
 
 ### 2. Verificar a cópia separada
 
-Encontre a nova cópia em Forms. Começa como **Rascunho**. O original mantém-se.
+Encontre a nova cópia em Formulários. Começa como **Rascunho**. O original mantém-se.
 
-![Duplicate cria um Draft separado mantendo o original.](forms-guide-duplicate-result.png)
+![Duplicar cria um Rascunho separado mantendo o original.](forms-guide-duplicate-result.png)
 
-### 3. Abrir View/Run no Draft
+### 3. Abrir View/Run no Rascunho
 
 Abra os pontos da cópia e selecione **View/Run**. A página avisa que o envio está desativado até publicar.
 
-![Pode abrir um Draft para consulta, mas o envio fica desativado até publicar.](forms-guide-draft-run-warning.png)
+![Pode abrir um Rascunho para consulta, mas o envio fica desativado até publicar.](forms-guide-draft-run-warning.png)
 
-### 4. Verificar Submit
+### 4. Verificar Submeter
 
 Abra os pontos da página. **Submeter** está desativado neste formulário não publicado.
 
-![Submit está desativado neste formulário não publicado.](forms-guide-draft-submit-disabled.png)
+![Submeter está desativado neste formulário não publicado.](forms-guide-draft-submit-disabled.png)
 
-**Resultado esperado:** a cópia continua um Draft separado. Abrir View/Run não publica nem envia respostas.
+**Resultado esperado:** a cópia continua um Rascunho separado. Abrir View/Run não publica nem envia respostas.
 
 ## Arquivar ou eliminar uma cópia sem uso
 
-Archive mantém a definição e impede o uso para envios. Delete elimina definitivamente a definição escolhida. As imagens retiram apenas a cópia de demonstração separada.
+Arquivar mantém a definição e impede o uso para envios. Eliminar elimina definitivamente a definição escolhida. As imagens retiram apenas a cópia de demonstração separada.
 
-### 1. Regressar a Forms
+### 1. Regressar a Formulários
 
 Selecione **Formulários** no menu principal. Encontre a cópia a retirar.
 
-![Forms está no menu principal à esquerda.](forms-guide-open-page.png)
+![Formulários está no menu principal à esquerda.](forms-guide-open-page.png)
 
 ### 2. Arquivar a cópia
 
 Abra os pontos da linha e selecione **Arquivar**.
 
-![Archive impede o uso normal para envios mantendo a definição.](forms-guide-archive-menu.png)
+![Arquivar impede o uso normal para envios mantendo a definição.](forms-guide-archive-menu.png)
 
-### 3. Verificar Archived
+### 3. Verificar Arquivado
 
-A cópia mantém-se na lista de gestão com o estado **Arquivado**. Deixa de ser Published para envio.
+A cópia mantém-se na lista de gestão com o estado **Arquivado**. Deixa de ser Publicado para envio.
 
 ![O formulário arquivado mantém-se na lista com o estado.](forms-guide-archive-result.png)
 
-### 4. Escolher Delete para uma remoção pretendida
+### 4. Escolher Eliminar para uma remoção pretendida
 
 Para remover definitivamente, abra os pontos da mesma cópia e selecione **Eliminar**. Confira que escolheu a cópia e não o original.
 
-![Delete elimina definitivamente a definição escolhida. Esta é apenas a cópia de demonstração prevista.](forms-guide-delete-menu.png)
+![Eliminar elimina definitivamente a definição escolhida. Esta é apenas a cópia de demonstração prevista.](forms-guide-delete-menu.png)
 
 ### 5. Confirmar o formulário indicado
 
-Leia o nome na confirmação. Selecione **Eliminar** para remover ou Cancel para manter.
+Leia o nome na confirmação. Selecione **Eliminar** para remover ou Cancelar para manter.
 
-![Leia o nome antes de confirmar. Cancel mantém o formulário.](forms-guide-delete-confirm.png)
+![Leia o nome antes de confirmar. Cancelar mantém o formulário.](forms-guide-delete-confirm.png)
 
-**Resultado esperado:** a cópia eliminada desaparece de Forms. O exemplo manteve o formulário original.
+**Resultado esperado:** a cópia eliminada desaparece de Formulários. O exemplo manteve o formulário original.
 
 ## Consultar formulários e pré-visualizações num telemóvel
 
@@ -648,25 +648,25 @@ Use as mesmas ações da lista e do construtor no telemóvel. Uma tabela larga p
 
 Use **Search forms** na lista à largura do telemóvel.
 
-![Forms está disponível num telemóvel. Colunas largas podem deslocar-se horizontalmente.](forms-guide-phone-list.png)
+![Formulários está disponível num telemóvel. Colunas largas podem deslocar-se horizontalmente.](forms-guide-phone-list.png)
 
-### 2. Abrir Builder actions
+### 2. Abrir Ações do construtor
 
 Abra o formulário no construtor e selecione os pontos no canto superior direito.
 
-![Builder actions continua disponível num telemóvel.](forms-guide-phone-builder-actions.png)
+![Ações do construtor continua disponível num telemóvel.](forms-guide-phone-builder-actions.png)
 
-### 3. Escolher Preview
+### 3. Escolher Pré-visualizar
 
 Selecione **Pré-visualizar** no menu do construtor.
 
-![Abra Preview no mesmo menu do construtor.](forms-guide-phone-preview-menu.png)
+![Abra Pré-visualizar no mesmo menu do construtor.](forms-guide-phone-preview-menu.png)
 
 ### 4. Consultar a pré-visualização no telemóvel
 
-Leia a pré-visualização e desloque os campos. Preview actions continua nos pontos do cabeçalho.
+Leia a pré-visualização e desloque os campos. Ações da pré-visualização continua nos pontos do cabeçalho.
 
-![Preview abre sobre o construtor à largura do telemóvel.](forms-guide-phone-preview.png)
+![Pré-visualizar abre sobre o construtor à largura do telemóvel.](forms-guide-phone-preview.png)
 
 **Resultado esperado:** o desenho continua disponível para consulta à largura do telemóvel.
 
@@ -676,9 +676,9 @@ Este percurso recolhe um pedido e uma escolha de amostra. Não demonstra a intro
 
 As listas de acesso nomeiam funções. Uma pessoa passa quando uma das suas funções está listada. Para submeter, a pessoa também tem de poder abrir o formulário. Quem gere funções abre sempre todos os formulários, e só os editores de formulários veem **Acesso**.
 
-Save do editor de campo aplica uma edição local do construtor. Save draft do construtor guarda a definição. Publish guarda o desenho e cria uma versão. As ações de Preview não fazem nenhuma destas escritas.
+Guardar do editor de campo aplica uma edição local do construtor. Guardar rascunho do construtor guarda a definição. Publicar guarda o desenho e cria uma versão. As ações de Pré-visualização não fazem nenhuma destas escritas.
 
-Guardar ou restaurar conteúdo diferente pode devolver um formulário Published a Draft. Conteúdo idêntico não força essa alteração. View/Run continua disponível, mas o envio exige Published.
+Guardar ou restaurar conteúdo diferente pode devolver um formulário Publicado a Rascunho. Conteúdo idêntico não força essa alteração. View/Run continua disponível, mas o envio exige Publicado.
 
 O painel de um registo mostra cada resposta com o rótulo atual do campo. Se mudar o nome de um campo, os registos mais antigos também mostram o novo rótulo.
 
@@ -686,23 +686,23 @@ Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Un
 
 ## Resolução de problemas
 
-**Não há paciente correspondente.** Confira a pesquisa e se o fluxo habitual forneceu esse paciente. Use Patients para consultar o registo recebido.
+**Não há paciente correspondente.** Confira a pesquisa e se o fluxo habitual forneceu esse paciente. Use Pacientes para consultar o registo recebido.
 
-**Falta um teste.** Confira se existe em Test catalog e está ativo neste laboratório.
+**Falta um teste.** Confira se existe em Catálogo de exames e está ativo neste laboratório.
 
-**Submit está desativado.** Confira o estado e a mensagem de preparação para envio. Publique um Draft revisto e confira a configuração de recolha.
+**Submeter está desativado.** Confira o estado e a mensagem de preparação para envio. Publique um Rascunho revisto e confira a configuração de recolha.
 
-**Submit indica respostas inválidas.** Leia os erros dos campos e corrija valores obrigatórios ou inválidos antes de repetir. Uma mensagem Response captured com sucesso não precisa de um segundo envio.
+**Submeter indica respostas inválidas.** Leia os erros dos campos e corrija valores obrigatórios ou inválidos antes de repetir. Uma mensagem Response captured com sucesso não precisa de um segundo envio.
 
-**Restore deixa Draft.** Reveja o conteúdo restaurado e use Publish quando o envio voltar a ser necessário.
+**Repor deixa Rascunho.** Reveja o conteúdo restaurado e use Publicar quando o envio voltar a ser necessário.
 
 **Um registo mostra Não totalmente guardado.** A gravação parou depois de guardar parte do registo. Pode existir um pedido, por isso o registo mantém o número de requisição. Abra o registo para ver o que contém. Depois peça a quem tem **Marcar registos como introduzidos por erro** que o marque, e introduza o pedido de novo.
 
-**Submit mostra `this entry names a facility outside your limit`.** A unidade escolhida está fora do seu limite, ou ficou vazia. Escolha uma das suas unidades.
+**Submeter mostra `this entry names a facility outside your limit`.** A unidade escolhida está fora do seu limite, ou ficou vazia. Escolha uma das suas unidades.
 
-**Submit mostra `this form's facility field is free text, so it cannot be used by a user limited to a site`.** Um utilizador limitado só pode usar um campo de unidade que escolhe do registo de unidades. Peça a um editor de formulários que altere o campo.
+**Submeter mostra `this form's facility field is free text, so it cannot be used by a user limited to a site`.** Um utilizador limitado só pode usar um campo de unidade que escolhe do registo de unidades. Peça a um editor de formulários que altere o campo.
 
-**Submit mostra `your data limit names no facility, so you cannot enter this form`.** O seu limite não indica nenhuma unidade. O campo da unidade mostra então **A sua conta não está ligada a nenhuma unidade. Peça a um administrador.** Peça a um administrador que adicione a sua unidade em Utilizadores.
+**Submeter mostra `your data limit names no facility, so you cannot enter this form`.** O seu limite não indica nenhuma unidade. O campo da unidade mostra então **A sua conta não está ligada a nenhuma unidade. Peça a um administrador.** Peça a um administrador que adicione a sua unidade em Utilizadores.
 
 **Depois de marcar, uma mensagem diz `The entry is marked in error, but its saved records were not updated.`** O registo está marcado e o número está livre, mas o pedido, as amostras e os resultados não foram marcados. Peça a um administrador que verifique a execução indicada na mensagem, ou o fluxo de ingestão.
 
@@ -712,7 +712,7 @@ Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Un
 
 ## Guias relacionados
 
-Leia [Pacientes](/docs/patients) para registos recebidos e [Catálogo de testes](/docs/test-catalog) para testes ativos. Leia [Workflows](/docs/workflows) para o workflow de recolha e [Começar aqui](/docs/start-here) para instalação e CLI. Leia [Utilizadores](/docs/users) para limitar uma pessoa a um local, e [Funções](/docs/roles) para dar a uma função **Marcar registos como introduzidos por erro**.
+Leia [Pacientes](/docs/patients) para registos recebidos e [Catálogo de testes](/docs/test-catalog) para testes ativos. Leia [Fluxos de trabalho](/docs/workflows) para o workflow de recolha e [Começar aqui](/docs/start-here) para instalação e CLI. Leia [Utilizadores](/docs/users) para limitar uma pessoa a um local, e [Funções](/docs/roles) para dar a uma função **Marcar registos como introduzidos por erro**.
 
 A página CLI do site descreve `openldr forms submit`, que guarda uma entrada a partir de um ficheiro JSON de respostas, com as mesmas verificações e mensagens desta página. Descreve também `forms import`, `publish`, `set-status`, `copy`, `delete`, `export` e `export-bundle`, que fazem as ações da página Formulários.
 
@@ -720,6 +720,6 @@ A página CLI do site descreve `openldr forms submit`, que guarda uma entrada a 
 
 Use uma instalação de teste com pacientes fictícios e testes ativos no laboratório. As tarefas de recolha usam os seus registos recebidos. Não precisa de ficheiros de exemplo.
 
-Para praticar o desenho, use um nome separado e o exemplo ServiceRequest de cinco campos. Experimente Preview, Save draft, Publish, Compare e Versions. Duplique a definição antes de praticar Archive ou Delete.
+Para praticar o desenho, use um nome separado e o exemplo ServiceRequest de cinco campos. Experimente Pré-visualizar, Guardar rascunho, Publicar, Comparar e Versões. Duplique a definição antes de praticar Arquivar ou Eliminar.
 
 Envie um Lab order de teste apenas quando pretender escrever esse pedido. O exemplo documentado enviou uma resposta. As capturas seguintes não enviaram outra resposta.
