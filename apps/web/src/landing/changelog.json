@@ -6,6 +6,24 @@
       "version": null,
       "entries": [
         {
+          "hash": "e2911b2e3",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Keep the designer's list and design load errors apart"
+        },
+        {
+          "hash": "0477303cd",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Drop the map sheet's unused success notice, and let only loads change the designer banner"
+        },
+        {
+          "hash": "98030b98a",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Show save and action results in toasts, not in the form"
+        },
+        {
           "hash": "f7a26359c",
           "type": "fix",
           "scope": "reports",
