@@ -1,5 +1,5 @@
 import { stampEarlierRecords } from '@openldr/db';
-import { createAppContext, dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, recordAuditEvent, setUpdateCheckEnabled, CE_VERSION } from '@openldr/bootstrap';
+import { announceSyncConfigChange, createAppContext, dangerResetDashboards, dangerFactoryReset, dangerClearAudit, getSyncConfig, setSyncConfig, recordAuditEvent, setUpdateCheckEnabled, CE_VERSION } from '@openldr/bootstrap';
 import { loadConfig, LAB_COUNTRY_VALUE_SET, LAB_LOGO_MIME, type SyncConfigView, type SyncConfigInput } from '@openldr/config';
 import { callerName, cliActor } from './cli-actor';
 
@@ -148,6 +148,9 @@ export async function runSettingsSyncSet(field: string, value: string, opts: Jso
       return 1;
     }
     await recordAuditEvent(ctx, cliActor(), { action: 'settings.sync.update', entityType: 'app_setting', entityId: 'sync.*', metadata: { before: current, after: saved } });
+    // The server runs in another process: tell it, so it rebuilds its sync workers as a Studio save
+    // does (R11). With no server to hear it, the saved settings apply at its next start.
+    try { await announceSyncConfigChange(ctx); } catch { /* it never throws; belt and braces */ }
     const shown = f === 'clientSecret'
       ? (saved.clientSecretSet ? '<set>' : '<unset>')
       : f === 'signingPrivateKey'

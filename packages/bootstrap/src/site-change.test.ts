@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { DummyDriver, Kysely, PostgresAdapter, PostgresIntrospector, PostgresQueryCompiler } from 'kysely';
 import { makeMigratedDb } from '@openldr/db/testing';
-import { announceSiteChange, announceSiteDecision, listenForSiteChanges, listenForSiteDecisions, readSiteChangePayload, siteChangePayload, SITE_CHANGE_CHANNEL, SITE_DECISION_CHANNEL } from './site-change';
+import { announceSiteChange, announceSiteDecision, announceSyncConfigChange, listenForSiteChanges, listenForSiteDecisions, listenForSyncConfigChanges, readSiteChangePayload, siteChangePayload, SITE_CHANGE_CHANNEL, SITE_DECISION_CHANNEL, SYNC_CONFIG_CHANNEL } from './site-change';
 import { createSiteSignal } from './site-signal';
 
 const quiet = { warn() {}, error() {}, info() {}, debug() {} } as never;
@@ -153,5 +154,70 @@ describe('site decisions', () => {
     const f = fakeClient();
     listenForSiteDecisions(f.client, 'me', () => { throw new Error('not ready'); }, quiet);
     expect(() => f.send({ channel: SITE_DECISION_CHANNEL, payload: 'cli-process' })).not.toThrow();
+  });
+});
+
+// R11 of the Dec 8 CLI run: `openldr settings sync set` saves in its own process, so the running
+// server must hear of it to rebuild its sync workers, as a save from Studio does.
+describe('sync config change', () => {
+  function fakeClient() {
+    const queries: string[] = [];
+    let cb: ((m: { channel: string; payload?: string }) => void) | undefined;
+    return {
+      queries,
+      send: (m: { channel: string; payload?: string }) => cb?.(m),
+      client: {
+        query: async (sql: string) => { queries.push(sql); return undefined; },
+        on: (_e: 'notification', f: (m: { channel: string; payload?: string }) => void) => { cb = f; },
+      },
+    };
+  }
+
+  it('uses the openldr_sync_config channel', () => {
+    expect(SYNC_CONFIG_CHANNEL).toBe('openldr_sync_config');
+  });
+
+  it('announcing sends pg_notify on the channel with this process as the payload', async () => {
+    const sent: string[] = [];
+    // A database that runs nothing and logs each query it is given.
+    const spy = new Kysely<never>({
+      dialect: {
+        createAdapter: () => new PostgresAdapter(),
+        createDriver: () => new DummyDriver(),
+        createIntrospector: (db) => new PostgresIntrospector(db),
+        createQueryCompiler: () => new PostgresQueryCompiler(),
+      },
+      log: (e) => { sent.push(`${e.query.sql}|${e.query.parameters.join(',')}`); },
+    });
+    const siteSignal = createSiteSignal();
+    await expect(announceSyncConfigChange({ siteSignal, internalDb: spy as never, logger: quiet })).resolves.toBeUndefined();
+    expect(sent).toEqual([`select pg_notify($1, $2)|openldr_sync_config,${siteSignal.origin}`]);
+  });
+
+  it('a pg_notify that fails is swallowed and logged at debug', async () => {
+    const db = await makeMigratedDb(); // pg-mem has no pg_notify
+    const seen: string[] = [];
+    const logger = { warn() {}, error() {}, info() {}, debug: (_o: unknown, msg: string) => { seen.push(msg); } } as never;
+    await expect(announceSyncConfigChange({ siteSignal: createSiteSignal(), internalDb: db as never, logger })).resolves.toBeUndefined();
+    expect(seen).toHaveLength(1);
+  });
+
+  it("the server reconciles for another process's change, not its own or another channel's", () => {
+    const f = fakeClient();
+    let n = 0;
+    listenForSyncConfigChanges(f.client, 'me', () => { n++; }, quiet);
+    expect(f.queries).toEqual(['listen openldr_sync_config']);
+    f.send({ channel: SYNC_CONFIG_CHANNEL, payload: 'cli-process' });
+    expect(n).toBe(1);
+    f.send({ channel: SYNC_CONFIG_CHANNEL, payload: 'me' });
+    f.send({ channel: SITE_DECISION_CHANNEL, payload: 'cli-process' });
+    f.send({ channel: SYNC_CONFIG_CHANNEL, payload: '' });
+    expect(n).toBe(1);
+  });
+
+  it('a reconcile that throws stays inside the listener', () => {
+    const f = fakeClient();
+    listenForSyncConfigChanges(f.client, 'me', () => { throw new Error('not ready'); }, quiet);
+    expect(() => f.send({ channel: SYNC_CONFIG_CHANNEL, payload: 'cli-process' })).not.toThrow();
   });
 });
