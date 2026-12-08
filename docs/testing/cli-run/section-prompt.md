@@ -11,8 +11,7 @@ or BUG, stop there and write the reason in "Stopped at".
 
 {{SECTION_NOTE}}
 
-The rows of your section, copied from the checklist (the Claude and Codex columns are the Dec 4
-scores, for reference only):
+The rows of your section, copied from the checklist:
 
 {{ROWS}}
 
