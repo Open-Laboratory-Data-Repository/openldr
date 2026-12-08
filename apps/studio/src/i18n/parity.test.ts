@@ -92,4 +92,16 @@ describe('system role names', () => {
     }
     expect(missing).toEqual([]);
   });
+
+  it('the English names are the seeded names, so an English page reads the same', () => {
+    const names = (en.users as { roleNames: Record<string, string> }).roleNames;
+    expect(SYSTEM_ROLES.filter((r) => names[r.slug] !== r.name).map((r) => r.slug)).toEqual([]);
+  });
+});
+
+// Forms row action: French and Portuguese readers saw the English View/Run.
+describe('forms row action', () => {
+  it('View/Run is translated in fr and pt', () => {
+    expect([fr.forms.viewRun, pt.forms.viewRun].filter((v) => v === en.forms.viewRun)).toEqual([]);
+  });
 });

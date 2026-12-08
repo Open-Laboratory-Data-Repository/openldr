@@ -91,7 +91,7 @@ Uma instalação nova não tem contas. Enquanto ninguém criar o primeiro admini
 5. Em **Palavra-passe** e **Repetir a palavra-passe**, escreva a palavra-passe.
 6. Selecione **Criar o administrador**.
 
-**Resultado esperado:** fica com a sessão do novo administrador iniciada, com a função **Administrator**, e abre-se o [Primeiro arranque](/docs/first-run). A página não volta a aparecer nesta instalação.
+**Resultado esperado:** fica com a sessão do novo administrador iniciada, com a função **Administrador**, e abre-se o [Primeiro arranque](/docs/first-run). A página não volta a aparecer nesta instalação.
 
 Executar o comando de novo substitui o código anterior. Enquanto o primeiro administrador não existir, o `openldr doctor` mostra um aviso na sua linha Sign-in. Veja [Verificações de instalação](/docs/setup-checks).
 
@@ -99,7 +99,7 @@ Na aplicação OpenLDR, salta os passos 1 e 3. A aplicação introduz o código 
 
 ## Juntar uma pessoa com uma palavra-passe temporária
 
-Precisa da permissão **Gerir utilizadores**. A função Administrator tem-na.
+Precisa da permissão **Gerir utilizadores**. A função Administrador tem-na.
 
 1. Abra **Utilizadores** no menu principal.
 2. Abra o menu de três pontos no canto superior direito e selecione **Novo utilizador**.

@@ -8,7 +8,7 @@ describe('i18n', () => {
     expect(i18n.isInitialized).toBe(true);
     expect(i18n.t('table.filter')).toBe('Filter');
     expect(i18n.t('table.operators.like')).toBe('Contains');
-    expect(i18n.t('users.roleNames.lab_admin')).toBe('Lab Admin');
+    expect(i18n.t('users.roleNames.lab_admin')).toBe('Administrator');
     expect(i18n.t('users.count', { count: 3 })).toBe('3 users');
   });
   it('falls back to the raw role for an unknown role key', () => {

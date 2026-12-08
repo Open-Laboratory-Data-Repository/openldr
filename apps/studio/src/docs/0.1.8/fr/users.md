@@ -50,7 +50,7 @@ Si vous avez saisi un mot de passe, répétez-le dans **Confirmer le mot de pass
 
 Sélectionnez le rôle autorisant les actions nécessaires à cette personne. Les nouveaux comptes ont **Technicien de laboratoire** par défaut.
 
-![Choisissez le rôle adapté. L'exemple utilise Lab Technician.](users-guide-choose-role.png)
+![Choisissez le rôle adapté. L'exemple utilise Technicien de laboratoire.](users-guide-choose-role.png)
 
 ### 7. Compléter le profil
 

@@ -572,7 +572,7 @@ Para um conjunto de dados de prática, siga o workflow opcional de contagem em [
 
 **É indicado um parâmetro não associado.** Faça corresponder cada parâmetro SQL a uma definição configurada. Os períodos usam from e to.
 
-**Uma lista Select está vazia.** Execute o SQL das opções num separador separado. Pode legitimamente não devolver linhas.
+**Uma lista `select` está vazia.** Execute o SQL das opções num separador separado. Pode legitimamente não devolver linhas.
 
 **Um nome já existe.** Escolha outro nome. O painel mantém o rascunho após recusar um nome duplicado.
 

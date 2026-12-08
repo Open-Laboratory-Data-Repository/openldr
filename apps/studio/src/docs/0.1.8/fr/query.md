@@ -572,7 +572,7 @@ Pour un jeu de données d'exercice, suivez le workflow facultatif de comptage da
 
 **Un paramètre non lié est signalé.** Faites correspondre chaque paramètre SQL à une définition configurée. Les périodes utilisent from et to.
 
-**Une liste Select est vide.** Exécutez son SQL des options dans un onglet séparé. Il peut légitimement ne renvoyer aucune ligne.
+**Une liste `select` est vide.** Exécutez son SQL des options dans un onglet séparé. Il peut légitimement ne renvoyer aucune ligne.
 
 **Un nom existe déjà.** Choisissez un autre nom. Le panneau conserve le brouillon après le refus d'un doublon.
 

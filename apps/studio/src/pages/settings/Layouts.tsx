@@ -16,6 +16,7 @@ import { deleteLayout, listLayouts, listPluginUis, listRoles, saveLayout, type L
 import { pluginPagePath } from '@/plugins/pluginAccess';
 import { SettingsHeader } from './SettingsHeader';
 import { LayoutSheet } from './LayoutSheet';
+import { roleLabel } from '@/roles/roleLabel';
 
 /** Settings, Layouts: the admin's named sidebars, each with an optional first page and the roles
  *  that use it by default. Users pick their own from the user menu. */
@@ -46,7 +47,7 @@ export function Layouts() {
   const [plugins, setPlugins] = useState<PluginUiEntry[]>([]);
   useEffect(() => { void listPluginUis().then((l) => setPlugins(Array.isArray(l) ? l : []), () => setPlugins([])); }, []);
 
-  const roleName = useCallback((slug: string) => roles?.find((r) => r.slug === slug)?.name ?? slug, [roles]);
+  const roleName = useCallback((slug: string) => { const r = roles?.find((x) => x.slug === slug); return r ? roleLabel(r, t) : slug; }, [roles, t]);
   const pageName = useCallback((to: string | null) => {
     const n = NAV.find((x) => x.to === to);
     if (n) return t(n.labelKey);

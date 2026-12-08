@@ -6,7 +6,7 @@ Utilisez vos patients, les tests activés du catalogue et un formulaire approuv�
 
 Utiliser les formulaires permet de lire les définitions. Soumettre des formulaires permet la saisie. Modifier les formulaires permet de modifier le modèle et Publier des formulaires de le publier. Pour écrire des données, le formulaire doit aussi avoir une configuration d'envoi valide et un workflow activé pour les données entrantes.
 
-Les formulaires Brouillon et Archivé s'ouvrent encore avec View/Run. Envoyer reste désactivé jusqu'à l'état Publié. Aperçu dans le créateur permet d'essayer le modèle sans enregistrer de réponse.
+Les formulaires Brouillon et Archivé s'ouvrent encore avec Voir/Exécuter. Envoyer reste désactivé jusqu'à l'état Publié. Aperçu dans le créateur permet d'essayer le modèle sans enregistrer de réponse.
 
 Les numéros de version des images sont des exemples. Chaque publication enregistre un instantané et prend le numéro suivant. Vos numéros dépendent de votre historique. Lisez [Commencer ici](/docs/start-here) pour l'installation et la CLI.
 
@@ -22,11 +22,11 @@ Sélectionnez **Formulaires** dans le menu principal.
 
 ### 2. Ouvrir Lab order
 
-Ouvrez les points de la ligne **Lab order** et sélectionnez **View/Run**.
+Ouvrez les points de la ligne **Lab order** et sélectionnez **Voir/Exécuter**.
 
 ![Utilisez les points de la ligne Lab order pour ouvrir sa page de saisie.](forms-guide-order-row-actions.png)
 
-![View/Run ouvre le formulaire publié pour la saisie.](forms-guide-order-run.png)
+![Voir/Exécuter ouvre le formulaire publié pour la saisie.](forms-guide-order-run.png)
 
 ### 3. Rechercher le patient
 
@@ -103,7 +103,7 @@ Sélectionnez **Envoyer** une seule fois. Attendez le résultat. Ne renvoyez pas
 Faites-le quand votre compte est limité à un site ou à quelques sites. Un administrateur fixe cette limite dans [Utilisateurs](/docs/users).
 
 1. Sélectionnez **Formulaires** dans le menu principal.
-2. Ouvrez les points de la ligne du formulaire et sélectionnez **View/Run**.
+2. Ouvrez les points de la ligne du formulaire et sélectionnez **Voir/Exécuter**.
 3. Vérifiez le champ de l'établissement. Si votre limite couvre un seul établissement, il est déjà rempli et vous ne pouvez pas le changer.
 4. Si votre limite couvre plusieurs établissements, ouvrez le champ de l'établissement et choisissez-en un.
 5. Remplissez les autres champs.
@@ -118,7 +118,7 @@ Le serveur vérifie de nouveau l'établissement à l'envoi. Un formulaire n'est 
 Chaque envoi d'un formulaire crée une saisie. L'onglet **Saisies** les liste, de la plus récente à la plus ancienne. Il vous faut **Utiliser les formulaires**, et vous devez avoir le droit d'ouvrir le formulaire.
 
 1. Sélectionnez **Formulaires** dans le menu principal.
-2. Ouvrez les points de la ligne du formulaire et sélectionnez **View/Run**.
+2. Ouvrez les points de la ligne du formulaire et sélectionnez **Voir/Exécuter**.
 3. Sélectionnez l'onglet **Saisies**, à côté de **Nouvelle saisie**.
 4. Tapez le début d'un numéro de demande dans **Rechercher un numéro de demande**.
 5. Ouvrez la liste qui affiche **Tous les statuts** et choisissez **Active**, **Pas entièrement enregistrée** ou **Saisie par erreur**.
@@ -151,7 +151,7 @@ Deux formulaires peuvent utiliser le même numéro, deux établissements aussi. 
 
 ## Marquer une saisie comme saisie par erreur
 
-Faites-le quand une saisie n'aurait pas dû être enregistrée, par exemple un mauvais patient ou une demande saisie deux fois. Il vous faut **Marquer des saisies comme erronées**. Les rôles Administrator et Lab Manager l'ont.
+Faites-le quand une saisie n'aurait pas dû être enregistrée, par exemple un mauvais patient ou une demande saisie deux fois. Il vous faut **Marquer des saisies comme erronées**. Les rôles Administrateur et Responsable laboratoire l'ont.
 
 1. Ouvrez l'onglet **Saisies** du formulaire.
 2. Trouvez la saisie avec **Rechercher un numéro de demande**.
@@ -438,7 +438,7 @@ Ouvrez les points du créateur et sélectionnez **Enregistrer le brouillon**.
 
 ### 2. Vérifier l'état Brouillon
 
-Si le contenu enregistré diffère du contenu publié, le formulaire devient **Brouillon**. View/Run l'ouvre encore, mais Envoyer reste désactivé jusqu'à publication.
+Si le contenu enregistré diffère du contenu publié, le formulaire devient **Brouillon**. Voir/Exécuter l'ouvre encore, mais Envoyer reste désactivé jusqu'à publication.
 
 ![Modifier le contenu publié enregistré remet le formulaire en Brouillon.](forms-guide-changed-draft-status.png)
 
@@ -490,7 +490,7 @@ La restauration illustrée modifie le contenu publié. Le formulaire devient don
 
 ![Le formulaire restauré est Brouillon. Ne le republiez qu'après vérification.](forms-guide-restore-result.png)
 
-**Résultat attendu :** le créateur contient le contenu restauré. Un Brouillon restauré reste visible avec View/Run, avec Envoyer désactivé jusqu'à publication.
+**Résultat attendu :** le créateur contient le contenu restauré. Un Brouillon restauré reste visible avec Voir/Exécuter, avec Envoyer désactivé jusqu'à publication.
 
 ## Publier le contenu restauré vérifié
 
@@ -590,9 +590,9 @@ Trouvez la nouvelle copie dans Formulaires. Elle commence en **Brouillon**. L'or
 
 ![Dupliquer crée un Brouillon distinct en conservant l'original.](forms-guide-duplicate-result.png)
 
-### 3. Ouvrir View/Run sur le Brouillon
+### 3. Ouvrir Voir/Exécuter sur le Brouillon
 
-Ouvrez les points de la copie et sélectionnez **View/Run**. La page avertit que l'envoi est désactivé jusqu'à publication.
+Ouvrez les points de la copie et sélectionnez **Voir/Exécuter**. La page avertit que l'envoi est désactivé jusqu'à publication.
 
 ![Un Brouillon peut être ouvert pour consultation, mais l'envoi reste désactivé jusqu'à publication.](forms-guide-draft-run-warning.png)
 
@@ -602,7 +602,7 @@ Ouvrez les points de la page. **Envoyer** est désactivé sur ce formulaire non 
 
 ![Envoyer est désactivé sur ce formulaire non publié.](forms-guide-draft-submit-disabled.png)
 
-**Résultat attendu :** la copie reste un Brouillon distinct. Ouvrir View/Run ne publie rien et n'envoie aucune réponse.
+**Résultat attendu :** la copie reste un Brouillon distinct. Ouvrir Voir/Exécuter ne publie rien et n'envoie aucune réponse.
 
 ## Archiver ou supprimer une copie inutilisée
 
@@ -678,11 +678,11 @@ Les listes d’accès nomment des rôles. Une personne passe quand l’un de ses
 
 Enregistrer de l'éditeur de champ applique une modification locale du créateur. Enregistrer le brouillon du créateur enregistre la définition. Publier enregistre le modèle et crée une version. Les actions Aperçu ne font aucune de ces écritures.
 
-Enregistrer ou restaurer un contenu différent peut remettre un formulaire Publié en Brouillon. Un contenu identique ne force pas ce changement. View/Run reste disponible, mais l'envoi exige l'état Publié.
+Enregistrer ou restaurer un contenu différent peut remettre un formulaire Publié en Brouillon. Un contenu identique ne force pas ce changement. Voir/Exécuter reste disponible, mais l'envoi exige l'état Publié.
 
 Le panneau d'une saisie affiche chaque réponse sous le libellé actuel du champ. Si vous renommez un champ, les saisies plus anciennes affichent aussi le nouveau libellé.
 
-Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et Établissements. La liste des formulaires ne les montre qu'aux personnes qui ont **Modifier les formulaires**. Sur une nouvelle installation, le formulaire **Lab order** ne s'ouvre que pour les rôles Lab Technician et Lab Manager. Une personne qui gère les rôles ou modifie les formulaires l'ouvre toujours. Une installation qui avait déjà ce formulaire garde sa liste d'accès.
+Les formulaires **Users** et **Facility** remplissent les pages Utilisateurs et Établissements. La liste des formulaires ne les montre qu'aux personnes qui ont **Modifier les formulaires**. Sur une nouvelle installation, le formulaire **Lab order** ne s'ouvre que pour les rôles Technicien de laboratoire et Responsable laboratoire. Une personne qui gère les rôles ou modifie les formulaires l'ouvre toujours. Une installation qui avait déjà ce formulaire garde sa liste d'accès.
 
 ## Dépannage
 

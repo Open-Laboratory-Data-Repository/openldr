@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { NAV } from '@/shell/AppShell';
 import { listPluginUis, type LayoutInput, type LayoutPreset, type PluginUiEntry, type RoleRecord } from '@/api';
+import { roleLabel } from '@/roles/roleLabel';
 
 // Docs always shows, so it is not offered as a page to pick.
 const PAGES = NAV.filter((n) => n.to !== '/docs');
@@ -147,7 +148,7 @@ export function LayoutSheet({ open, layout, roles, onOpenChange, onSave }: {
               {roles.map((r) => (
                 <label key={r.slug} className="flex items-center gap-2">
                   <Checkbox data-testid={`layout-role-${r.slug}`} checked={draft.roles.includes(r.slug)} onCheckedChange={(v) => toggleRole(r.slug, v === true)} />
-                  <span>{r.name}</span>
+                  <span>{roleLabel(r, t)}</span>
                 </label>
               ))}
             </div>

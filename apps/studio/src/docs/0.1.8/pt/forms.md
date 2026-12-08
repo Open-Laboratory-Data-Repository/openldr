@@ -6,7 +6,7 @@ Use os seus pacientes, testes ativos do catálogo e um formulário aprovado. As 
 
 Usar formulários permite ler definições. Submeter formulários permite recolher dados. Editar formulários permite alterar o desenho e Publicar formulários publicá-lo. Para escrever dados, o formulário também precisa de uma configuração de envio válida e de um workflow ativo para os dados recebidos.
 
-Os formulários Rascunho e Arquivado continuam a abrir com View/Run. Submeter está desativado até ao estado Publicado. Pré-visualizar no construtor permite experimentar o desenho sem guardar uma resposta.
+Os formulários Rascunho e Arquivado continuam a abrir com Ver/Executar. Submeter está desativado até ao estado Publicado. Pré-visualizar no construtor permite experimentar o desenho sem guardar uma resposta.
 
 Os números de versão nas imagens são exemplos. Cada publicação guarda um instantâneo e recebe o número seguinte. Os seus números dependem do histórico de publicação. Leia [Começar aqui](/docs/start-here) para a instalação e a CLI.
 
@@ -22,11 +22,11 @@ Selecione **Formulários** no menu principal.
 
 ### 2. Abrir Lab order
 
-Abra os pontos da linha **Lab order** e selecione **View/Run**.
+Abra os pontos da linha **Lab order** e selecione **Ver/Executar**.
 
 ![Use os pontos da linha Lab order para abrir a página de recolha.](forms-guide-order-row-actions.png)
 
-![View/Run abre o formulário publicado para introduzir dados.](forms-guide-order-run.png)
+![Ver/Executar abre o formulário publicado para introduzir dados.](forms-guide-order-run.png)
 
 ### 3. Pesquisar o paciente
 
@@ -103,7 +103,7 @@ Selecione **Submeter** uma vez. Aguarde o resultado. Não envie novamente apenas
 Faça isto quando a sua conta estiver limitada a um local ou a alguns locais. Um administrador define esse limite em [Utilizadores](/docs/users).
 
 1. Selecione **Formulários** no menu principal.
-2. Abra os pontos da linha do formulário e selecione **View/Run**.
+2. Abra os pontos da linha do formulário e selecione **Ver/Executar**.
 3. Verifique o campo da unidade. Se o seu limite abrange uma só unidade, ela já está preenchida e não a pode alterar.
 4. Se o seu limite abrange várias unidades, abra o campo da unidade e escolha uma delas.
 5. Preencha os outros campos.
@@ -118,7 +118,7 @@ O servidor volta a verificar a unidade quando submete. Um formulário nunca é g
 Cada submissão de um formulário cria um registo. O separador **Registos** lista-os, do mais recente para o mais antigo. Precisa de **Usar formulários** e de poder abrir o formulário.
 
 1. Selecione **Formulários** no menu principal.
-2. Abra os pontos da linha do formulário e selecione **View/Run**.
+2. Abra os pontos da linha do formulário e selecione **Ver/Executar**.
 3. Selecione o separador **Registos**, ao lado de **Novo registo**.
 4. Escreva o início de um número de requisição em **Pesquisar requisição**.
 5. Abra a lista que mostra **Qualquer estado** e escolha **Ativo**, **Não totalmente guardado** ou **Introduzido por erro**.
@@ -151,7 +151,7 @@ Dois formulários podem usar o mesmo número, e duas unidades também. Um formul
 
 ## Marcar um registo como introduzido por erro
 
-Faça isto quando um registo não devia ter sido guardado, por exemplo um paciente errado ou um pedido introduzido duas vezes. Precisa de **Marcar registos como introduzidos por erro**. As funções Administrator e Lab Manager têm esta permissão.
+Faça isto quando um registo não devia ter sido guardado, por exemplo um paciente errado ou um pedido introduzido duas vezes. Precisa de **Marcar registos como introduzidos por erro**. As funções Administrador e Gestor do laboratório têm esta permissão.
 
 1. Abra o separador **Registos** do formulário.
 2. Encontre o registo com **Pesquisar requisição**.
@@ -438,7 +438,7 @@ Abra os pontos do construtor e selecione **Guardar rascunho**.
 
 ### 2. Verificar o estado Rascunho
 
-Se o conteúdo guardado diferir do publicado, o formulário passa a **Rascunho**. View/Run continua a abri-lo, mas Submeter fica desativado até publicar.
+Se o conteúdo guardado diferir do publicado, o formulário passa a **Rascunho**. Ver/Executar continua a abri-lo, mas Submeter fica desativado até publicar.
 
 ![Alterar o conteúdo publicado guardado devolve o formulário a Rascunho.](forms-guide-changed-draft-status.png)
 
@@ -490,7 +490,7 @@ A restauração ilustrada altera o conteúdo publicado e o formulário passa a *
 
 ![O formulário restaurado é Rascunho. Publique-o novamente apenas após revisão.](forms-guide-restore-result.png)
 
-**Resultado esperado:** o construtor contém o conteúdo restaurado. Um Rascunho restaurado continua visível com View/Run, com Submeter desativado até publicar.
+**Resultado esperado:** o construtor contém o conteúdo restaurado. Um Rascunho restaurado continua visível com Ver/Executar, com Submeter desativado até publicar.
 
 ## Publicar conteúdo restaurado revisto
 
@@ -590,9 +590,9 @@ Encontre a nova cópia em Formulários. Começa como **Rascunho**. O original ma
 
 ![Duplicar cria um Rascunho separado mantendo o original.](forms-guide-duplicate-result.png)
 
-### 3. Abrir View/Run no Rascunho
+### 3. Abrir Ver/Executar no Rascunho
 
-Abra os pontos da cópia e selecione **View/Run**. A página avisa que o envio está desativado até publicar.
+Abra os pontos da cópia e selecione **Ver/Executar**. A página avisa que o envio está desativado até publicar.
 
 ![Pode abrir um Rascunho para consulta, mas o envio fica desativado até publicar.](forms-guide-draft-run-warning.png)
 
@@ -602,7 +602,7 @@ Abra os pontos da página. **Submeter** está desativado neste formulário não 
 
 ![Submeter está desativado neste formulário não publicado.](forms-guide-draft-submit-disabled.png)
 
-**Resultado esperado:** a cópia continua um Rascunho separado. Abrir View/Run não publica nem envia respostas.
+**Resultado esperado:** a cópia continua um Rascunho separado. Abrir Ver/Executar não publica nem envia respostas.
 
 ## Arquivar ou eliminar uma cópia sem uso
 
@@ -678,11 +678,11 @@ As listas de acesso nomeiam funções. Uma pessoa passa quando uma das suas fun�
 
 Guardar do editor de campo aplica uma edição local do construtor. Guardar rascunho do construtor guarda a definição. Publicar guarda o desenho e cria uma versão. As ações de Pré-visualização não fazem nenhuma destas escritas.
 
-Guardar ou restaurar conteúdo diferente pode devolver um formulário Publicado a Rascunho. Conteúdo idêntico não força essa alteração. View/Run continua disponível, mas o envio exige Publicado.
+Guardar ou restaurar conteúdo diferente pode devolver um formulário Publicado a Rascunho. Conteúdo idêntico não força essa alteração. Ver/Executar continua disponível, mas o envio exige Publicado.
 
 O painel de um registo mostra cada resposta com o rótulo atual do campo. Se mudar o nome de um campo, os registos mais antigos também mostram o novo rótulo.
 
-Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Unidades. A lista de formulários só os mostra a quem tem **Editar formulários**. Numa instalação nova, o formulário **Lab order** só abre para as funções Lab Technician e Lab Manager. Quem gere funções ou edita formulários abre-o sempre. Uma instalação que já tinha o formulário mantém a sua lista de acesso.
+Os formulários **Users** e **Facility** preenchem as páginas Utilizadores e Unidades. A lista de formulários só os mostra a quem tem **Editar formulários**. Numa instalação nova, o formulário **Lab order** só abre para as funções Técnico de laboratório e Gestor do laboratório. Quem gere funções ou edita formulários abre-o sempre. Uma instalação que já tinha o formulário mantém a sua lista de acesso.
 
 ## Resolução de problemas
 
