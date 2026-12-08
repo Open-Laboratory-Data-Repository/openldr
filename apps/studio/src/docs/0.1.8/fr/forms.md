@@ -556,7 +556,7 @@ Sélectionnez **Export**. Le navigateur télécharge le fichier JSON Questionnai
 
 ## Importer un formulaire depuis un fichier
 
-Utilisez cette tâche pour ajouter un formulaire depuis un fichier `.form.json`. L'import ajoute un nouveau formulaire. Il n'en remplace jamais un.
+Utilisez cette tâche pour ajouter un formulaire depuis un fichier `.form.json`, ou depuis le fichier que **Export** enregistre. L'import ajoute un nouveau formulaire. Il n'en remplace jamais un.
 
 ### 1. Ouvrir le menu de la page
 

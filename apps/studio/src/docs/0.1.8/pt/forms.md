@@ -556,7 +556,7 @@ Selecione **Export**. O navegador descarrega o ficheiro JSON Questionnaire.
 
 ## Importar um formulário de um ficheiro
 
-Use esta tarefa para juntar um formulário a partir de um ficheiro `.form.json`. A importação junta um formulário novo. Nunca substitui um formulário.
+Use esta tarefa para juntar um formulário a partir de um ficheiro `.form.json`, ou do ficheiro que **Export** guarda. A importação junta um formulário novo. Nunca substitui um formulário.
 
 ### 1. Abrir o menu da página
 
