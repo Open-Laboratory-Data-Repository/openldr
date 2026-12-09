@@ -524,7 +524,7 @@ Servez-vous-en pour :
 
 Des exemples à importer se trouvent dans [examples/dashboards](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/dashboards).
 
-Importer un tableau de bord qui contient des widgets SQL échoue tant que **SQL brut pour les tableaux de bord** est désactivé, avec le message `raw SQL widgets are disabled`. Cela vaut aussi pour une copie du tableau de bord d'exemple. Activez d'abord le paramètre.
+Importer un tableau de bord qui contient des widgets SQL échoue tant que **SQL brut pour les tableaux de bord** est désactivé, avec le message `raw SQL widgets are disabled`. Cela vaut aussi pour une copie du tableau de bord d'exemple. Activez d'abord le paramètre. Après l'import, vous pouvez le désactiver à nouveau. Les widgets SQL enregistrés continuent de s'exécuter. Seul un SQL nouveau ou modifié demande le paramètre activé.
 
 ## Partager un tableau de bord avec certains rôles
 
@@ -575,7 +575,7 @@ Ces réglages sont réservés aux administrateurs. Ils se trouvent dans **Param�
 
 | Paramètre | Par défaut | Effet |
 | --- | --- | --- |
-| SQL brut pour les tableaux de bord | Désactivé | Permet d'écrire et d'exécuter des widgets SQL. Le SQL de l'exemple s'exécute même désactivé. |
+| SQL brut pour les tableaux de bord | Désactivé | Permet d'écrire et d'exécuter des widgets SQL. Le SQL enregistré, y compris celui de l'exemple, s'exécute même désactivé. |
 | Délai SQL des tableaux de bord (ms) | 5000 | Arrête toute requête de widget, Générateur ou SQL, qui dure plus longtemps. |
 | Plafond de lignes SQL des tableaux de bord | 10000 | Les widgets SQL renvoient au plus ce nombre de lignes. Les widgets du Générateur échouent si la requête produit plus de groupes. |
 

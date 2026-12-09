@@ -176,7 +176,7 @@ Open the sheet's dots and select **Remove**.
 
 ## Add a registry
 
-Use the registry URL or server folder supplied by your organisation. A local registry folder contains package directories. It must be accessible to the OpenLDR server.
+Use the registry URL or server folder supplied by your organisation. A local registry folder contains package directories. It must be accessible to the OpenLDR server. A remote registry is read with no sign-in or token, so its URL must be open to anyone. A private GitHub repository cannot be a registry.
 
 ### 1. Open Registries
 
@@ -204,7 +204,7 @@ Choose **Local directory** for a folder on the API server or **Remote (HTTP)** f
 
 ### 5. Enter its location
 
-Fill **Location** with the server folder or registry base URL. The picture uses an isolated practice folder.
+Fill **Location** with the server folder or registry base URL. The picture uses an isolated practice folder. On a Docker install, the API server is a container. Put the registry folder inside the `data` folder of the install folder (the one with `docker-compose.yml`). The container sees that folder as `/data`, so `data/registry` on the computer is `/data/registry` in **Location**.
 
 ![Enter the folder visible to the API server, not your laptop.](marketplace-guide-registry-location.png)
 
