@@ -524,7 +524,7 @@ Use-os para:
 
 Há exemplos para importar em [examples/dashboards](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/dashboards).
 
-Importar um painel com widgets SQL falha enquanto **SQL bruto no painel** estiver desativada, com a mensagem `raw SQL widgets are disabled`. Isto inclui uma cópia do painel de exemplo. Ative primeiro a definição.
+Importar um painel com widgets SQL falha enquanto **SQL bruto no painel** estiver desativada, com a mensagem `raw SQL widgets are disabled`. Isto inclui uma cópia do painel de exemplo. Ative primeiro a definição. Depois da importação, pode desativá-la de novo. Os widgets SQL guardados continuam a executar. Só SQL novo ou alterado precisa dela ativada.
 
 ## Partilhar um painel com algumas funções
 
@@ -575,7 +575,7 @@ Estas definições são para administradores. Ficam em **Definições**, **Geral
 
 | Definição | Predefinição | O que faz |
 | --- | --- | --- |
-| SQL bruto no painel | Desativada | Permite escrever e executar widgets SQL. O SQL do exemplo executa mesmo com ela desativada. |
+| SQL bruto no painel | Desativada | Permite escrever e executar widgets SQL. O SQL guardado, incluindo o do exemplo, executa mesmo com ela desativada. |
 | Tempo limite de SQL do painel (ms) | 5000 | Para qualquer consulta de widget, Construtor ou SQL, que demore mais. |
 | Limite de linhas de SQL do painel | 10000 | Os widgets SQL devolvem no máximo este número de linhas. Os widgets do Construtor falham se a consulta criar mais grupos. |
 

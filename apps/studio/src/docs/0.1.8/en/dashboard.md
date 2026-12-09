@@ -524,7 +524,7 @@ Use them to:
 
 Examples you can import are in [examples/dashboards](https://github.com/Open-Laboratory-Data-Repository/openldr/tree/v{{version}}/examples/dashboards).
 
-Importing a dashboard that holds SQL widgets fails while **Dashboard raw SQL** is off, with the message `raw SQL widgets are disabled`. That includes a copy of the sample dashboard. Turn the setting on first.
+Importing a dashboard that holds SQL widgets fails while **Dashboard raw SQL** is off, with the message `raw SQL widgets are disabled`. That includes a copy of the sample dashboard. Turn the setting on first. After the import you can turn it off again. Saved SQL widgets keep running while it is off. Only new or changed SQL needs it on.
 
 ## Share a dashboard with some roles
 
@@ -575,7 +575,7 @@ These are for administrators. They live in **Settings**, **General**.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Dashboard raw SQL | Off | Allows writing and running SQL widgets. The sample's SQL still runs when it is off. |
+| Dashboard raw SQL | Off | Allows writing and running SQL widgets. Saved SQL, the sample's included, still runs when it is off. |
 | Dashboard SQL timeout (ms) | 5000 | Stops any Builder or SQL widget query that runs longer. |
 | Dashboard SQL row cap | 10000 | SQL widgets return at most this many rows. Builder widgets fail if the query makes more groups than this. |
 
