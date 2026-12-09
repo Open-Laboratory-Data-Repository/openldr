@@ -44,8 +44,13 @@ Chacune charge une ressource FHIR dans le service de terminologie. `resource` es
 { "kind": "value-set", "resource": {
   "resourceType": "ValueSet", "url": "urn:my-lab:vs:sample-quality", "name": "SampleQuality",
   "title": "Sample quality", "status": "active",
-  "compose": { "include": [ { "system": "urn:my-lab:cs:sample-quality" } ] } } }
+  "compose": { "include": [ { "system": "urn:my-lab:cs:sample-quality" } ] },
+  "expansion": { "timestamp": "2026-12-01T00:00:00Z", "contains": [
+    { "system": "urn:my-lab:cs:sample-quality", "code": "OK", "display": "Good" },
+    { "system": "urn:my-lab:cs:sample-quality", "code": "HEM", "display": "Haemolysed" } ] } } }
 ```
+
+Indiquez les codes dans `expansion.contains` en plus de `compose`. La table `terminology_codes` de l'entrepôt reçoit ses lignes uniquement depuis `expansion.contains`. Un ValueSet avec seulement `compose` n'y ajoute aucune ligne : une requête SQL ou un tableau de bord sur l'entrepôt ne trouve aucun de ses codes.
 
 ### facility-register
 
