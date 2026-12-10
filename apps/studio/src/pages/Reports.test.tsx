@@ -260,7 +260,8 @@ function fakeMatchMedia(): void {
 const resizeTo = (w: number) => act(() => { viewportWidth = w; viewportListeners.forEach((fn) => fn()); });
 
 describe('Reports page — narrow viewport', () => {
-  beforeEach(fakeMatchMedia);
+  // Earlier tests replace the report list with mockResolvedValue, so this block sets its own.
+  beforeEach(() => { fakeMatchMedia(); fetchReportsMock.mockResolvedValue([designReport]); });
   afterEach(() => { delete (window as { matchMedia?: unknown }).matchMedia; });
 
   it('collapses the library when the viewport narrows after a wide load', async () => {
@@ -268,5 +269,53 @@ describe('Reports page — narrow viewport', () => {
     expect(await screen.findByRole('button', { name: 'Collapse library' })).toBeInTheDocument();
     resizeTo(375);
     expect(screen.getByRole('button', { name: 'Expand library' })).toBeInTheDocument();
+  });
+
+  it('opens the library over the page on a phone, and closes it when a report is picked', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    await screen.findByText('Custom Report');
+    resizeTo(375);
+    expect(screen.queryByText('Custom Report')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand library' }));
+    const sheet = await screen.findByRole('dialog');
+    fireEvent.click(within(sheet).getByText('Custom Report'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Expand library' })).toBeInTheDocument();
+    expect(screen.queryByText('Select a report from the library.')).not.toBeInTheDocument();
+  });
+
+  it('lets report names wrap in the phone library instead of cutting them', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    await screen.findByText('Custom Report');
+    resizeTo(375);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand library' }));
+    const name = within(await screen.findByRole('dialog')).getByText('Custom Report');
+    expect(name.className).not.toMatch(/\btruncate\b/);
+    expect(name.className).toMatch(/break-words/);
+  });
+
+  it('puts focus back on Expand library when the phone library closes with Escape', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    await screen.findByText('Custom Report');
+    resizeTo(375);
+    const expand = screen.getByRole('button', { name: 'Expand library' });
+    expand.focus();
+    fireEvent.click(expand);
+    const sheet = await screen.findByRole('dialog');
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Expand library' }));
+  });
+
+  it('keeps report names on one line in the library on a wide screen', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    expect((await screen.findByText('Custom Report')).className).toMatch(/\btruncate\b/);
+  });
+
+  it('keeps the opened library beside the report on a wide screen', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    expect(await screen.findByText('Custom Report')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse library' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -388,7 +388,7 @@ Select Expand library on the narrow rail.
 
 ### 2. Find and choose the report
 
-Search its name and select it. Collapse the library afterward.
+Search its name and select it. The library closes and the report opens.
 
 ![Search for and open the report.](reports-guide-phone-select.png)
 

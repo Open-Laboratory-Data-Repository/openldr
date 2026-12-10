@@ -21,11 +21,13 @@ interface Props {
   onSearchChange: (v: string) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  /** Fill the container's width, as in the phone sheet, instead of the fixed desktop rail width. */
+  fill?: boolean;
 }
 
 export function ReportLibrary({
   reports, categories, selectedId, onSelect, pinnedIds, onTogglePin,
-  search, onSearchChange, collapsed, onToggleCollapse,
+  search, onSearchChange, collapsed, onToggleCollapse, fill = false,
 }: Props) {
   const { t } = useTranslation();
 
@@ -69,7 +71,12 @@ export function ReportLibrary({
       )}
       onClick={() => onSelect(r.id)}
     >
-      <TruncatedText text={r.name} side="right" className="min-w-0 flex-1" />
+      {fill ? (
+        // The phone sheet is wide enough to show whole names, so they wrap instead of being cut.
+        <span className="min-w-0 flex-1 break-words">{r.name}</span>
+      ) : (
+        <TruncatedText text={r.name} side="right" className="min-w-0 flex-1" />
+      )}
       {r.source === 'design' && (
         <Badge variant="outline" className="shrink-0 px-1 py-0 text-[9px] font-medium uppercase tracking-wide">
           {t('reports.templateBadge')}
@@ -88,7 +95,7 @@ export function ReportLibrary({
   );
 
   return (
-    <aside className="flex min-h-0 w-[230px] flex-1 shrink-0 flex-col">
+    <aside className={cn('flex min-h-0 flex-1 shrink-0 flex-col', fill ? 'w-full' : 'w-[230px]')}>
       <div className="flex items-center gap-2 border-b border-border p-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
