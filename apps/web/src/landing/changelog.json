@@ -1,6 +1,24 @@
 {
-  "generatedAt": "2026-12-09",
+  "generatedAt": "2026-12-11",
   "days": [
+    {
+      "date": "2026-12-11",
+      "version": null,
+      "entries": [
+        {
+          "hash": "95fba9a55",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Wrap names in the phone report library and return focus on close"
+        },
+        {
+          "hash": "ecb97b9a1",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Open the report library over the page on a phone"
+        }
+      ]
+    },
     {
       "date": "2026-12-09",
       "version": null,
