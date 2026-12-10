@@ -115,7 +115,8 @@ About, since there is no Environment page. G7 expects no Patients page for a lim
 Users guide says. N3 diagnoses the SQL Server from the evaluation install's own Studio, since the
 guide says another install cannot reach it. O8 uses `dhis2-sink` and a plugin destination
 connection, since a database connection lists import plugins only and lab-bench is not one. The
-Dec 4 scores above were given under the old wording.
+Dec 4 scores above were given under the old wording. N2 no longer keeps its connection for O8, and
+O9 names lab-bench, since O8 now installs a second plugin.
 
 Run order is the order of this file. "Needs" lists the rows a row depends on; A rows are needed by
 everything.
@@ -317,8 +318,8 @@ E9 and E10 come first. E1 and E2 browse the ontology, and only these imports loa
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
 | N1 | Add a PostgreSQL connection to the site install's own analytics database (details as the in-app guide "Connectors" says where to find them); test it. | The test passes. | A5 | PASS | PASS |
-| N2 | Change its settings; disable it; enable it again. | Each works. The connection stays for O8. | N1 | PASS | PASS |
-| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--version 0.1.19 --dir ~/cu-test/mssql`, ports 8083/8446. In that install's own Studio, add a SQL Server connection to its SQL Server (host `mssql`, port 1433, and the password as the guide shows) and diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: diagnosis stops at Server name, ENOTFOUND mssql, as the web guide Install now says it will; the row cannot pass from another install (N3-sql-diagnose.png) | FAIL: The evaluation install started. Site connector Diagnose stopped at Server name with "getaddrinfo ENOTFOUND mssql", as the Install guide says it will across installs. Removed the evaluation install and its volumes. N3-server-name.png. |
+| N2 | Change its settings; disable it; enable it again. | Each works. | N1 | PASS | PASS |
+| N3 | Make the SQL Server evaluation install from the web guide "Install" (Try SQL Server for evaluation) as its own install: `--version 0.1.19 --dir ~/cu-test/mssql`, ports 8083/8446. In that install's own Studio, add a SQL Server connection to its SQL Server with the settings the installer gave it: host `mssql`, port 1433, database `openldr_target`, user `sa`, the password the installer printed, Encrypt off and Trust server certificate on (these two apply to this evaluation SQL Server only). Diagnose it. Then stop and remove the evaluation install. | The diagnosis shows each check passing; the evaluation install is gone afterwards. | N1 | FAIL: evaluation install made (8083/8446) and removed, but the site cannot reach its SQL Server: diagnosis stops at Server name, ENOTFOUND mssql, as the web guide Install now says it will; the row cannot pass from another install (N3-sql-diagnose.png) | FAIL: The evaluation install started. Site connector Diagnose stopped at Server name with "getaddrinfo ENOTFOUND mssql", as the Install guide says it will across installs. Removed the evaluation install and its volumes. N3-server-name.png. |
 | N4 | Add a second, throwaway connection and remove it. | It is gone; the first one is untouched. | N1 | PASS | PASS |
 
 ## O. Marketplace, plugins and profile packs
@@ -333,7 +334,7 @@ E9 and E10 come first. E1 and E2 browse the ontology, and only these imports loa
 | O6 | Plugin cards and panels: install `ui-reference` from Default registry (fixtures README), then read its card, open its panel, switch them off and on. | Each works. | O3 | PASS | PASS |
 | O7 | Give a role a plugin's permissions. | The plugin's pages appear for users of that role. | C12, O3 | PASS | PASS |
 | O8 | Install `dhis2-sink` from Default registry. Add a plugin destination connection for it, as the in-app guide "Connectors" says (Category Plugin, with a test Base URL, user and password). Then let the plugin use that connection, as "Let a plugin use a connection" says. | The plugin shows Uses it as a connector and stays switched on. | O1 | FAIL: lab-bench cannot be allowed on the N1 PostgreSQL connection. Plugin access says No installed plugin can use this connector; the Connectors guide says a database connection lists import plugins only, and lab-bench is not one (O8-access.png) | FAIL: Plugin access for Codex Analytics Connector said "No installed plugin can use this connector." The guide limits database connector access to import plugins. O8-plugin-access.png. |
-| O9 | Remove the plugin. | It is gone. | O3 | PASS | PASS |
+| O9 | Remove lab-bench. | It is gone. | O3 | PASS | PASS |
 | O10 | Install a profile pack; read its summary; remove it. | Its roles and layouts appear, then go. | O1 | FAIL: no profile pack to install. The default registry has only two report content packs (no role or layout steps), the fixtures list none, and the guide gives no file | FAIL: The Default registry listed only report content packs, with no role or layout steps. The fixtures supplied no profile pack. |
 
 ## P. Network
