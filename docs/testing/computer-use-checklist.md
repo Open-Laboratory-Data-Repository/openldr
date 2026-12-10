@@ -44,9 +44,9 @@ screen, and how to keep your place.
   desktop app and launcher 0.1.23), the installer flags below, the same plugin and content-pack
   versions, and the input files listed in `docs/testing/fixtures/README.md`. Record them in "Where a
   run is".
-- Install flags (Claude's call): the site is `install.sh --auth local --seedless --dir ~/cu-test/site
+- Install flags (Claude's call): the site is `install.sh --version 0.1.23 --auth local --seedless --dir ~/cu-test/site
   --http-port 8081 --https-port 8444`, so A7 tests loading sample data. Section R adds central:
-  `install.sh --auth keycloak --dir ~/cu-test/central --http-port 8082 --https-port 8445`, because
+  `install.sh --version 0.1.23 --auth keycloak --dir ~/cu-test/central --http-port 8082 --https-port 8445`, because
   enrolling a site needs Keycloak. Change a port only if it is taken, and record the change.
 - Each row gets at most 15 minutes, except the LOINC and SNOMED CT imports (E9, E10), which get
   90 minutes each. Past that, score it FAIL ("ran out of time") unless OpenLDR is at fault.
@@ -425,7 +425,7 @@ active, because the revoke and the danger-zone rows come after this section.
 
 | ID | Step | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
-| X1 | Add the Docker self-update helper to the site install: `install.sh --self-update --dir ~/cu-test/site` (with the site's ports). | The helper runs beside the site's services. | A2 | PASS | PASS (Compose showed updater 0.1.19 running alongside the healthy site API on 0.1.19) |
+| X1 | Add the Docker self-update helper to the site install: `install.sh --version 0.1.23 --self-update --dir ~/cu-test/site` (with the site's ports and install settings). | The helper runs beside the site's services. | A2 | PASS | PASS (Compose showed updater 0.1.19 running alongside the healthy site API on 0.1.19) |
 | X2 | At central, put OpenLDR 0.1.24 in the site's plan; approve it at the site. | The site updates to 0.1.24 and comes back; central shows 0.1.24 for the site. | X1, R4 | PASS (Claude rerun, Dec 7. About 35 seconds after approval the Docker site was back on 0.1.20 and healthy. Central Sites showed Healthy on 0.1.20 at about 40 seconds. X2-rerun-1207-central-sites.png.) | PASS (Codex rerun on Dec 7. After approval, the Docker site came back on 0.1.20 and central Sites listed 0.1.20 and Healthy within 68 seconds.) |
 | X3 | At central, put OpenLDR 0.1.24 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS (enrolled the source build at central; it refused with: This copy runs from source code. Update it with git.) | PASS (enrolled the standalone source build and approved the version plan; Studio said This copy runs from source code. Update it with git.) |
 
