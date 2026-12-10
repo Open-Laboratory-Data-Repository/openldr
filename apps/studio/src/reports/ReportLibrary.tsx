@@ -21,11 +21,13 @@ interface Props {
   onSearchChange: (v: string) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  /** Fill the container's width, as in the phone sheet, instead of the fixed desktop rail width. */
+  fill?: boolean;
 }
 
 export function ReportLibrary({
   reports, categories, selectedId, onSelect, pinnedIds, onTogglePin,
-  search, onSearchChange, collapsed, onToggleCollapse,
+  search, onSearchChange, collapsed, onToggleCollapse, fill = false,
 }: Props) {
   const { t } = useTranslation();
 
@@ -88,7 +90,7 @@ export function ReportLibrary({
   );
 
   return (
-    <aside className="flex min-h-0 w-[230px] flex-1 shrink-0 flex-col">
+    <aside className={cn('flex min-h-0 flex-1 shrink-0 flex-col', fill ? 'w-full' : 'w-[230px]')}>
       <div className="flex items-center gap-2 border-b border-border p-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />

@@ -201,22 +201,37 @@ export function Reports() {
       .catch(() => toast.error(t('reports.actionFailed')));
   }, [selected, t, refreshReports]);
 
+  const libraryProps = {
+    reports, categories, selectedId, onSelect: handleSelect, pinnedIds, onTogglePin: handleTogglePin,
+    search, onSearchChange: setSearch,
+  };
+
   return (
     <AppShell title={t('nav.reports')} fullBleed>
       <div className="flex h-full min-h-0">
         <div className="flex min-h-0 min-w-0 shrink-0 flex-col border-r border-border">
-          <ReportLibrary
-            reports={reports}
-            categories={categories}
-            selectedId={selectedId}
-            onSelect={handleSelect}
-            pinnedIds={pinnedIds}
-            onTogglePin={handleTogglePin}
-            search={search}
-            onSearchChange={setSearch}
-            collapsed={collapsed}
-            onToggleCollapse={() => setCollapsed((c) => !c)}
-          />
+          {narrow ? (
+            // On a phone the opened library covers the page, as Docs does, so report names have room.
+            <Sheet open={!collapsed} onOpenChange={(open) => setCollapsed(!open)}>
+              <ReportLibrary {...libraryProps} collapsed onToggleCollapse={() => setCollapsed(false)} />
+              <SheetContent
+                hideClose
+                aria-describedby={undefined}
+                className="left-0 right-auto h-dvh w-[calc(100vw-3rem)] max-w-none gap-0 overflow-hidden border-l-0 border-r p-0"
+              >
+                <SheetTitle className="sr-only">{t('nav.reports')}</SheetTitle>
+                <ReportLibrary
+                  {...libraryProps}
+                  fill
+                  collapsed={false}
+                  onSelect={(id) => { handleSelect(id); setCollapsed(true); }}
+                  onToggleCollapse={() => setCollapsed(true)}
+                />
+              </SheetContent>
+            </Sheet>
+          ) : (
+            <ReportLibrary {...libraryProps} collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} />
+          )}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
