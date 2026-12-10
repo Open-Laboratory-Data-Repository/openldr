@@ -388,7 +388,7 @@ Selecione Expandir a biblioteca na barra estreita.
 
 ### 2. Encontrar e escolher o relatório
 
-Pesquise pelo nome e selecione-o. Recolha a biblioteca depois.
+Pesquise pelo nome e selecione-o. A biblioteca fecha-se e o relatório abre.
 
 ![Pesquise e abra o relatório.](reports-guide-phone-select.png)
 

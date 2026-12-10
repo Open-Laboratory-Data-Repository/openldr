@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { AppShell } from '../shell/AppShell';
 import { isNarrowViewport, useIsNarrowViewport } from '@/lib/viewport';
-import { FileText } from 'lucide-react';
+import { FileText, PanelLeftOpen } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   fetchReports, fetchReport, fetchReportOptions, logReportRun, fetchLabIdentity,
   type ReportSummary, type ReportResult, type ReportParamOption,
@@ -18,7 +19,7 @@ import { ReportHistoryDrawer } from '../reports/ReportHistoryDrawer';
 import { ReportSchedulesDrawer } from '../reports/ReportSchedulesDrawer';
 import { useAuth } from '@/auth/AuthProvider';
 import { ReportParametersBar } from '../reports/ReportParametersBar';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ReportSummaryStrip } from '../reports/ReportSummaryStrip';
 import { ReportActionsMenu } from '../reports/ReportActionsMenu';
 import { ReportDocumentTab } from '../reports/ReportDocumentTab';
@@ -213,7 +214,14 @@ export function Reports() {
           {narrow ? (
             // On a phone the opened library covers the page, as Docs does, so report names have room.
             <Sheet open={!collapsed} onOpenChange={(open) => setCollapsed(!open)}>
-              <ReportLibrary {...libraryProps} collapsed onToggleCollapse={() => setCollapsed(false)} />
+              {/* A SheetTrigger, as in Docs, so closing the sheet puts focus back on this button. */}
+              <aside className="flex min-h-0 w-10 flex-1 shrink-0 flex-col items-center py-2">
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={t('reports.expandLibrary')}>
+                    <PanelLeftOpen className="h-4 w-4" />
+                  </Button>
+                </SheetTrigger>
+              </aside>
               <SheetContent
                 hideClose
                 aria-describedby={undefined}

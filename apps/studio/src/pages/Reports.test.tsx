@@ -284,6 +284,34 @@ describe('Reports page — narrow viewport', () => {
     expect(screen.queryByText('Select a report from the library.')).not.toBeInTheDocument();
   });
 
+  it('lets report names wrap in the phone library instead of cutting them', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    await screen.findByText('Custom Report');
+    resizeTo(375);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand library' }));
+    const name = within(await screen.findByRole('dialog')).getByText('Custom Report');
+    expect(name.className).not.toMatch(/\btruncate\b/);
+    expect(name.className).toMatch(/break-words/);
+  });
+
+  it('puts focus back on Expand library when the phone library closes with Escape', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    await screen.findByText('Custom Report');
+    resizeTo(375);
+    const expand = screen.getByRole('button', { name: 'Expand library' });
+    expand.focus();
+    fireEvent.click(expand);
+    const sheet = await screen.findByRole('dialog');
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Expand library' }));
+  });
+
+  it('keeps report names on one line in the library on a wide screen', async () => {
+    render(<MemoryRouter><Reports /></MemoryRouter>);
+    expect((await screen.findByText('Custom Report')).className).toMatch(/\btruncate\b/);
+  });
+
   it('keeps the opened library beside the report on a wide screen', async () => {
     render(<MemoryRouter><Reports /></MemoryRouter>);
     expect(await screen.findByText('Custom Report')).toBeInTheDocument();

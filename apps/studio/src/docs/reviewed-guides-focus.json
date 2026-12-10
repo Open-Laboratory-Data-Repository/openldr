@@ -13474,16 +13474,16 @@
   "reports-guide-phone-select.png": {
     "crop": {
       "x": 0,
-      "y": 25.8125,
+      "y": 0,
       "width": 375,
       "height": 234.375
     },
     "targets": [
       {
         "x": 14,
-        "y": 133,
-        "width": 103.34375,
-        "height": 20
+        "y": 84,
+        "width": 201,
+        "height": 40
       }
     ],
     "source": {

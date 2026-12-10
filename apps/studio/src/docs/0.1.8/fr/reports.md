@@ -388,7 +388,7 @@ Sélectionnez Déplier la bibliothèque sur la barre étroite.
 
 ### 2. Trouver et choisir le rapport
 
-Recherchez son nom et sélectionnez-le. Repliez ensuite la bibliothèque.
+Recherchez son nom et sélectionnez-le. La bibliothèque se ferme et le rapport s'ouvre.
 
 ![Recherchez et ouvrez le rapport.](reports-guide-phone-select.png)
 

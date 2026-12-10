@@ -71,7 +71,12 @@ export function ReportLibrary({
       )}
       onClick={() => onSelect(r.id)}
     >
-      <TruncatedText text={r.name} side="right" className="min-w-0 flex-1" />
+      {fill ? (
+        // The phone sheet is wide enough to show whole names, so they wrap instead of being cut.
+        <span className="min-w-0 flex-1 break-words">{r.name}</span>
+      ) : (
+        <TruncatedText text={r.name} side="right" className="min-w-0 flex-1" />
+      )}
       {r.source === 'design' && (
         <Badge variant="outline" className="shrink-0 px-1 py-0 text-[9px] font-medium uppercase tracking-wide">
           {t('reports.templateBadge')}
