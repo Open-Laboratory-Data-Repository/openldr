@@ -121,6 +121,9 @@ export function UserDialog({ open, onOpenChange, user, onSaved, identityAdmin = 
   const [roles, setRoles] = useState<RoleRecord[]>([]);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [selectedRoleId, setSelectedRoleId] = useState('');
+  // Roles after the first, added outside the sheet (the CLI's `user assign-role`). The sheet shows
+  // one role, but a save must not remove the others, so they are sent back unchanged.
+  const [otherRoleIds, setOtherRoleIds] = useState<string[]>([]);
 
   // The user's data limit (roles part 3), saved after the role. `savedScope` is what the server
   // holds, so an unchanged limit is not saved again.
@@ -205,6 +208,7 @@ export function UserDialog({ open, onOpenChange, user, onSaved, identityAdmin = 
     setRolesLoading(true);
     setRoles([]);
     setSelectedRoleId('');
+    setOtherRoleIds([]);
 
     const load = async () => {
       const allRoles = await listRoles();
@@ -213,7 +217,10 @@ export function UserDialog({ open, onOpenChange, user, onSaved, identityAdmin = 
       const defaultRoleId = allRoles.find((r) => r.slug === DEFAULT_ROLE_SLUG)?.id ?? allRoles[0]?.id ?? '';
       if (user) {
         const current = await getUserRoles(user.subject ?? user.id);
-        if (!cancelled) setSelectedRoleId(current[0]?.id ?? defaultRoleId);
+        if (!cancelled) {
+          setSelectedRoleId(current[0]?.id ?? defaultRoleId);
+          setOtherRoleIds(current.slice(1).map((r) => r.id));
+        }
       } else if (!cancelled) {
         setSelectedRoleId(defaultRoleId);
       }
@@ -295,8 +302,9 @@ export function UserDialog({ open, onOpenChange, user, onSaved, identityAdmin = 
 
       try {
         // selectedRoleId is always populated once the role catalog has loaded (see the roles
-        // effect above) — a user always has exactly one role, so this never sends [].
-        await setUserRoles(saved.subject ?? saved.id, selectedRoleId ? [selectedRoleId] : []);
+        // effect above), so this never sends []. Roles added with the CLI are kept.
+        const roleIds = selectedRoleId ? [selectedRoleId, ...otherRoleIds.filter((id) => id !== selectedRoleId)] : [];
+        await setUserRoles(saved.subject ?? saved.id, roleIds);
       } catch (roleErr) {
         // The identity write succeeded but the role change was rejected (e.g. the last-admin
         // guard). Do NOT signal success. Show the error in a toast and keep the dialog open so

@@ -134,6 +134,10 @@ On 2026-12-11 the release under test moved again, from 0.1.23 to 0.1.25, and the
 from 0.1.24 to 0.1.26, so the next run tests the dataset widget (Y2), backups and restore, and the
 sync lock fixes.
 
+On 2026-12-11 C4 was reworded. Studio keeps one role per person, so the old step could not
+be done there. The row now checks that saving in Studio keeps a second role added with the CLI.
+The scores above were given under the old wording.
+
 Run order is the order of this file. "Needs" lists the rows a row depends on; A rows are needed by
 everything.
 
@@ -171,7 +175,7 @@ everything.
 | C1 | Create a user `tech1` with role Lab technician and a temporary password. | The user is listed with that role. | A5 | PASS | PASS |
 | C2 | Sign in as `tech1` with the temporary password. | Studio asks for a new password before anything else. | C1 | PASS | PASS |
 | C3 | Set the new password as `tech1`. | Sign-in works; only lab-technician pages show. | C2 | PASS | PASS |
-| C4 | As admin, edit `tech1`'s profile and add a second role. | The change saves and shows on the user. | C1 | FAIL: Studio keeps one role per person (the Users guide says so), so the step cannot be done in Studio. A second role came from the CLI and Edit user shows only the first. Not a bug; the checklist step is wrong (code review 2026-12-06) | FAIL: Studio keeps one role per person (the Users guide says so), so the step cannot be done in Studio. A second role came from the CLI and Edit user shows only the first. Not a bug; the checklist step is wrong (code review 2026-12-06) |
+| C4 | As admin, give `tech1` a second role with `openldr user assign-role`, then change `tech1`'s role in Studio's Users sheet. | The role change saves and shows on the user, and `openldr users list` still shows the role the CLI added. | C1 | FAIL: Studio keeps one role per person (the Users guide says so), so the step cannot be done in Studio. A second role came from the CLI and Edit user shows only the first. Not a bug; the checklist step is wrong (code review 2026-12-06) | FAIL: Studio keeps one role per person (the Users guide says so), so the step cannot be done in Studio. A second role came from the CLI and Edit user shows only the first. Not a bug; the checklist step is wrong (code review 2026-12-06) |
 | C5 | Disable `tech1`; try to sign in as `tech1`. | Sign-in is refused. | C1 | PASS | PASS |
 | C6 | Restore `tech1`; sign in again. | Sign-in works. | C5 | PASS | PASS |
 | C7 | Reset `tech1`'s password. | A new temporary password is shown once; it works and forces a change. | C1 | PASS | PASS |
