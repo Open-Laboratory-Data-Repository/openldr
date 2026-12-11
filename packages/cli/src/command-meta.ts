@@ -271,6 +271,11 @@ export const COMMAND_META: Readonly<Record<string, CommandMeta>> = freezeTable({
   // dashboards-routes.ts GET /api/dashboards (dashboards.view), listing only those the caller may see.
   'dashboards list': { kind: 'app', capability: 'dashboards.view' },
   // GET /api/dashboards/:id (dashboards.view); the file is written as the page's Export writes it.
+  // Backups (design 2026-12-11-openldr-backup). The tar holds the install's keys, so --out is private.
+  'backup now': { kind: 'app', capability: 'backups.manage' },
+  'backup list': { kind: 'app', capability: 'backups.manage' },
+  'backup schedule': { kind: 'app', capability: 'backups.manage' },
+  'backup export': { kind: 'app', capability: 'backups.manage', paths: [outFile('--out', { private: true })] },
   'dashboards export': { kind: 'app', capability: 'dashboards.view', paths: [outFile('--out')] },
   // POST /api/dashboards (dashboards.create), through the same createDashboard. Adds; never replaces.
   'dashboards import': { kind: 'app', capability: 'dashboards.create', paths: [inFile('file')] },

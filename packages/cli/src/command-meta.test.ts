@@ -227,6 +227,8 @@ const PERSON = 'a name written into a record as is; refusing it through the app 
 const REASON: Record<string, string> = {
   // Report schedules at a chosen hour and timezone.
   'report-id': ID, 'schedule-id': 'a report schedule id (a UUID), looked up in report_schedules', '--report': ID,
+  // Backups.
+  '--time': 'a time of day, HH:MM', '--keep-days': NUM,
   '--frequency': CHOICE, '--day-of-week': NUM, '--day-of-month': NUM, '--hour': 'a whole hour, 0 to 23',
   // Save a query as a dataset.
   'query-name': 'the name of a saved query, looked up in custom_queries',
@@ -470,6 +472,8 @@ const NOT_A_PATH: Record<string, string[]> = {
   'plugin remove': ['id', '--version', '--keep'],
   'report run': ['id', '--param', '--format', '--lang'],
   'report schedules list': ['--report'],
+  'backup schedule': ['--time', '--keep-days'],
+  'backup export': ['name'],
   'report schedules add': ['report-id', '--frequency', '--format', '--day-of-week', '--day-of-month', '--hour', '--timezone', '--param'],
   'report schedules change': ['schedule-id', '--frequency', '--format', '--day-of-week', '--day-of-month', '--hour', '--timezone', '--param'],
   'report schedules remove': ['schedule-id'],
@@ -622,6 +626,8 @@ const READ_NAMES = new Set(['list', 'show', 'status', 'inspect', 'export']);
 // Commands named for reading that take a key which also allows writing. Each is the key the matching
 // route reads with; the area has no read-only key, or the route chose the stronger one.
 const READ_NAME_WRITE_KEY: Record<string, string> = {
+  'backup list': 'lists backups; GET /api/backups needs backups.manage and the area has no view key (backups-routes.ts)',
+  'backup export': "copies a backup holding the install's keys out; GET /api/backups/:name/download needs backups.manage (backups-routes.ts)",
   'connectors inspect': 'prints a connector\'s settings and which secrets are set; GET /api/connectors/:id/config needs connectors.manage (connectors-routes.ts:85)',
   'connectors list': 'lists connectors; GET /api/connectors needs connectors.manage and the area has no view key (connectors-routes.ts:83)',
   'sync plan show': "shows a site's plan; GET /api/settings/sync/sites/:siteId/plan needs central.manage and the area has no view key (settings-routes.ts)",

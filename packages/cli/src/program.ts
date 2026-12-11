@@ -11,6 +11,7 @@ import { runFhirValidate, formatFhirValidate } from './fhir';
 import { runDbMigrate, runDbReset, runDbSeed, runDbReproject, runDbWarehouseStatus, runDbDatasetsList, runDbDatasetsRebuild, runDbDatasetsDelete } from './db';
 import { runAuthRebindIssuer, runAuthSetupCode } from './auth';
 import { runDashboardsShare } from './dashboards';
+import { runBackupExport, runBackupList, runBackupNow, runBackupSchedule, type BackupScheduleOpts } from './backup';
 import { runDashboardsExport, runDashboardsImport, runDashboardsList } from './dashboards-transfer';
 import { runUsersScope, type UsersScopeOpts } from './users-scope';
 import { runFormsExtract, runFormsList, runFormsLint, runFormsVersions, runFormsRestore, runFormsAccess } from './forms';
@@ -1667,6 +1668,45 @@ export function buildProgram(): Command {
       try { process.exitCode = await runOntologyUnlink(systemId, opts); } catch (err) { process.stderr.write(`terminology ontology unlink failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
 
+  // Backups (design 2026-12-11-openldr-backup). Each runs inside the api, which owns the backups volume.
+  const backup = program.command('backup').description('Back up this install: take one now, list them, set the nightly schedule, copy one out');
+  backup
+    .command('now')
+    .description('Take a backup now: every database, the stored files, the install keys and settings')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runBackupNow(opts); }
+      catch (err) { process.stderr.write(`backup failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  backup
+    .command('list')
+    .description('List the backups this install keeps, newest first, with any failure')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: { json: boolean }) => {
+      try { process.exitCode = await runBackupList(opts); }
+      catch (err) { process.stderr.write(`backup list failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  backup
+    .command('schedule')
+    .description('Show or change the nightly backup: on or off, the time in the lab time zone, and how many days to keep')
+    .option('--on', 'turn the nightly backup on')
+    .option('--off', 'turn the nightly backup off')
+    .option('--time <HH:MM>', 'the local time to start, 00:00 to 23:59')
+    .option('--keep-days <n>', 'how many days of backups to keep, 1 to 365')
+    .option('--json', 'emit JSON', false)
+    .action(async (opts: BackupScheduleOpts) => {
+      try { process.exitCode = await runBackupSchedule(opts); }
+      catch (err) { process.stderr.write(`backup schedule failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
+  backup
+    .command('export <name>')
+    .description("Copy one complete backup out as a .tar file. It holds the install's keys: keep it private")
+    .requiredOption('--out <file>', 'the .tar file to write')
+    .option('--json', 'emit JSON', false)
+    .action(async (name: string, opts: { out: string; json: boolean }) => {
+      try { process.exitCode = await runBackupExport(name, opts); }
+      catch (err) { process.stderr.write(`backup export failed: ${redactError(err)}\n`); process.exitCode = 1; }
+    });
   const dashboards = program.command('dashboards').description('Dashboards: list, export, import, and who may see each one');
   dashboards
     .command('list')
