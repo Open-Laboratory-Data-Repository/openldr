@@ -19,7 +19,7 @@ function setup(o: { capabilities?: string[]; busy?: boolean; cfg?: Record<string
     dumpGlobals: async (to) => writeFileSync(to, 'g'),
     dumpDatabase: async (_n, to) => writeFileSync(to, 'd'),
     copyBucket: async function* (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'a'), 'a'); yield { key: 'a', size: 1, sha256: 'x' }; },
-    readMountedEnv: async () => `SECRETS_ENCRYPTION_KEY=${KEY}\n`,
+    readMountedEnv: async () => `SECRETS_ENCRYPTION_KEY=${KEY}\nAUTH_ADAPTER=local\n`,
     copyTrust: async (dir) => { mkdirSync(dir, { recursive: true }); },
     version: () => '0.1.25',
   };
