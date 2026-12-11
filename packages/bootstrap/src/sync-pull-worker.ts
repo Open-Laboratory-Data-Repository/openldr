@@ -1,6 +1,6 @@
 import type { Logger } from '@openldr/core';
 import type { CycleResult } from '@openldr/sync';
-import { createDrainWorker, type DrainWorker } from './drain-worker';
+import { createDrainWorker, type DrainWorker, type DrainWorkerDeps } from './drain-worker';
 
 // Host loop for the downward sync streams (sync S2 reference config + S6a amendments). A thin wrapper
 // over the shared createDrainWorker (S7). No LISTEN wakeup: the lab polls central over HTTPS and
@@ -15,6 +15,8 @@ export interface SyncPullWorker extends DrainWorker {}
 export interface SyncPullWorkerDeps {
   runner: { runCycle(): Promise<CycleResult> };
   intervalMs: number;
+  /** Shared with every other process that drains this direction (see DrainWorkerDeps.lock). */
+  lock?: DrainWorkerDeps['lock'];
   logger: Logger;
 }
 
@@ -22,6 +24,7 @@ export function createSyncPullWorker(opts: SyncPullWorkerDeps): SyncPullWorker {
   return createDrainWorker({
     runner: opts.runner,
     intervalMs: opts.intervalMs,
+    lock: opts.lock,
     label: 'sync pull',
     logger: opts.logger,
   });

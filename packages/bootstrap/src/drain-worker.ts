@@ -55,8 +55,16 @@ export interface DrainWorkerDeps {
   listen?: { client: DrainListenClient; channel: string };
   /** 'sync push' | 'sync pull' — disambiguates log lines now that both share this loop. */
   label: string;
+  /** A lock every process that drains this direction takes: the server's workers and the ones an
+   *  `openldr sync now` process starts. Returns 'busy' without calling fn when another holds it.
+   *  Absent = no cross-process lock (one process only, and tests). */
+  lock?: <T>(fn: () => Promise<T>) => Promise<T | 'busy'>;
   logger: Logger;
 }
+
+/** Advisory lock keys for the two sync directions, beside BACKUP_LOCK and RESET_LOCK. */
+export const SYNC_PUSH_LOCK = 7_302_118_443;
+export const SYNC_PULL_LOCK = 7_302_118_444;
 
 export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
   // Half the interval: a drain can never eat the whole gap to the next tick, and the operator's one
@@ -70,6 +78,20 @@ export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
     // never overlap cycles — a tick firing mid-drain is skipped (pre-S7 behaviour)
     if (running) return { outcome: 'busy', applied: 0 };
     running = true;
+    try {
+      if (!opts.lock) return await drain();
+      const r = await opts.lock(drain);
+      return r === 'busy' ? { outcome: 'busy', applied: 0 } : r;
+    } catch (err) {
+      // The lock itself failed (the database is down, say). Same handling as a failed cycle.
+      opts.logger.error({ err, label: opts.label }, 'sync cycle failed');
+      return { outcome: 'failed', applied: 0, error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      running = false;
+    }
+  }
+
+  async function drain(): Promise<TickResult> {
     const deadline = Date.now() + budgetMs;
     let applied = 0;
     let last: CycleOutcome = 'drained';
@@ -94,8 +116,6 @@ export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
       // A transient failure (peer down, token outage, transport error) must not kill the loop.
       opts.logger.error({ err, label: opts.label }, 'sync cycle failed');
       return { outcome: 'failed', applied, error: err instanceof Error ? err.message : String(err) };
-    } finally {
-      running = false;
     }
   }
 

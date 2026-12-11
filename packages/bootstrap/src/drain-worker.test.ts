@@ -108,6 +108,32 @@ describe('createDrainWorker', () => {
     w.stop();
   });
 
+  // Codex review S2 (2026-12-11): `openldr sync now` runs its own workers in a CLI process beside
+  // the server's. A lock both processes take keeps two drains of one direction from running at once.
+  it('runs the drain inside the shared lock', async () => {
+    const order: string[] = [];
+    const w = createDrainWorker({
+      runner: { runCycle: async () => { order.push('cycle'); return res('drained'); } },
+      lock: async (fn) => { order.push('lock'); const r = await fn(); order.push('unlock'); return r; },
+      intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: silentLogger,
+    });
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'drained', applied: 0 });
+    expect(order).toEqual(['lock', 'cycle', 'unlock']);
+    w.stop();
+  });
+
+  it('reports busy and runs nothing when another process holds the lock', async () => {
+    const runCycle = vi.fn(async () => res('drained'));
+    const w = createDrainWorker({
+      runner: { runCycle },
+      lock: async () => 'busy',
+      intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: silentLogger,
+    });
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'busy', applied: 0 });
+    expect(runCycle).not.toHaveBeenCalled();
+    w.stop();
+  });
+
   it('tickOnce during an in-flight drain reports busy, not success', async () => {
     let release!: () => void;
     const w = createDrainWorker({

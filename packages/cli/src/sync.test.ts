@@ -500,6 +500,16 @@ describe('sync CLI audit', () => {
     expect(stdout()).toContain('pull = not run on this node');
   });
 
+  // Codex review S3: a drain that stopped at its time limit has more to send; it is not "done".
+  it('sync now says when a drain stopped at its time limit with more waiting', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
+    mockCtx.sync.runNow.mockResolvedValueOnce({ push: { outcome: 'progressed', applied: 500 }, pull: { outcome: 'drained', applied: 0 } });
+
+    await expect(runSyncNow({ json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('push = stopped at the time limit, 500 applied, more waiting');
+    expect(stdout()).not.toContain('push = done');
+  });
+
   it('sync now exits 1 when a sync was already running, rather than claiming success', async () => {
     mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
     mockCtx.sync.runNow.mockResolvedValueOnce({ push: { outcome: 'busy', applied: 0 }, pull: { outcome: 'drained', applied: 0 } });

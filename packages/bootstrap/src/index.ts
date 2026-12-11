@@ -66,7 +66,7 @@ import { createSyncPushWorker } from './sync-push-worker';
 import { createSyncPullWorker } from './sync-pull-worker';
 import { createSyncHandle, type SyncHandle } from './sync-handle';
 import { createSyncRuntime, type SyncRuntime, type BuiltPush, type BuiltPull, type RuntimeWorker } from './sync-runtime';
-import { createDrainWorker } from './drain-worker';
+import { createDrainWorker, SYNC_PUSH_LOCK, SYNC_PULL_LOCK, type DrainWorkerDeps } from './drain-worker';
 import { buildSiteReport, createSiteReportRunner, siteReportSourcesFrom, siteReportBuilderFor } from './site-report-sender';
 import { createSitePlanRunner } from './site-plan-runner';
 import { createSiteJobRunner, readJobResultAnswer } from './site-job-runner';
@@ -1881,6 +1881,16 @@ const reporting: ReportingApi = {
   const syncActivityTracker = createSyncActivityTracker(syncActivity, logger);
 
   // PUSH direction (lab -> central). Runs for mode 'push' and 'bidirectional'.
+  // One drain of a direction at a time across processes: the server's workers and the ones an
+  // `openldr sync now` process starts take the same advisory lock (Codex review S2, 2026-12-11).
+  // A session lock on one held connection, as the backup lock; Postgres drops it if the process dies.
+  const syncLock = (key: number): NonNullable<DrainWorkerDeps['lock']> => (fn) =>
+    internal.db.connection().execute(async (conn) => {
+      const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${key}) as ok`.execute(conn);
+      if (!got.rows[0]?.ok) return 'busy' as const;
+      try { return await fn(); } finally { await sql`select pg_advisory_unlock(${key})`.execute(conn); }
+    });
+
   const buildPush = async (syncCfg: SyncConfig): Promise<BuiltPush> => {
     // Cadence is operator-configured (sync.interval_minutes); both directions share it.
     const intervalMs = syncCfg.intervalMinutes * 60_000;
@@ -1944,6 +1954,7 @@ const reporting: ReportingApi = {
       }
       const listenClient = pushListenConnected ? pushListenClient : undefined;
       const worker = createSyncPushWorker({
+        lock: syncLock(SYNC_PUSH_LOCK),
         // A cycle that finishes without failing marks the direction completed (central management).
         runner: { runCycle: withCompletion(() => syncPushRunner.runCycle(), syncActivityTracker.forDirection('push')) },
         intervalMs,
@@ -2041,6 +2052,7 @@ const reporting: ReportingApi = {
       // A pull cycle that finishes without failing marks pull completed (central management).
       const pullCycle = withCompletion(() => syncPullRunner.runCycle(), syncActivityTracker.forDirection('pull'));
       const worker = createSyncPullWorker({
+        lock: syncLock(SYNC_PULL_LOCK),
         runner: {
           // One host loop drains BOTH downward streams per cycle: reference config first, then
           // amendments. Each runner owns its cursor + failure model. combineCycleResults (S7) folds

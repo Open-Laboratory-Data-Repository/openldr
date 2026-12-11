@@ -85,6 +85,8 @@ export async function runSyncNow(opts: JsonOpt): Promise<number> {
       if (!d) return 'not run on this node';
       if (d.outcome === 'failed') return `failed: ${d.error ?? 'see the server log'}`;
       if (d.outcome === 'busy') return 'already running; try again when it ends';
+      // A drain stops at its time limit with work left; the next run or the schedule sends the rest.
+      if (d.outcome === 'progressed') return `stopped at the time limit, ${d.applied} applied, more waiting`;
       return `done, ${d.applied} applied`;
     };
     const ok = [r.push, r.pull].every((d) => !d || d.outcome === 'drained' || d.outcome === 'progressed');

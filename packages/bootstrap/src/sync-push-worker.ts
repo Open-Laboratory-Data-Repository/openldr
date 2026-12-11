@@ -1,6 +1,6 @@
 import type { Logger } from '@openldr/core';
 import type { CycleResult } from '@openldr/sync';
-import { createDrainWorker, type DrainListenClient, type DrainWorker } from './drain-worker';
+import { createDrainWorker, type DrainListenClient, type DrainWorker, type DrainWorkerDeps } from './drain-worker';
 
 // Host loop for the directional sync push runner (sync S1). A thin wrapper over the shared
 // createDrainWorker (S7), which owns the cadence, the bounded catch-up drain, and the optional
@@ -19,6 +19,8 @@ export interface SyncPushWorkerDeps {
   /** S7: dedicated pg client for `LISTEN fhir_changes`. Absent → interval-only, exactly as pre-S7.
    *  The channel is not the caller's business — this worker always listens on fhir_changes. */
   listenClient?: DrainListenClient;
+  /** Shared with every other process that drains this direction (see DrainWorkerDeps.lock). */
+  lock?: DrainWorkerDeps['lock'];
   logger: Logger;
 }
 
@@ -28,6 +30,7 @@ export function createSyncPushWorker(opts: SyncPushWorkerDeps): SyncPushWorker {
     intervalMs: opts.intervalMs,
     listen: opts.listenClient ? { client: opts.listenClient, channel: 'fhir_changes' } : undefined,
     label: 'sync push',
+    lock: opts.lock,
     logger: opts.logger,
   });
 }
