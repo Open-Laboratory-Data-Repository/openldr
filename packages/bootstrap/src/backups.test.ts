@@ -150,6 +150,33 @@ describe('backup run', () => {
     expect(existsSync(join(root, e.name, 'COMPLETE'))).toBe(false);
   });
 
+  // Codex review B3: the first dump is checked too.
+  it('a lock lost before the first dump stops the run before the globals dump', async () => {
+    let held = true;
+    let globals = 0;
+    const e = await service({
+      lock: async (fn) => fn(() => held),
+      io: { listDatabases: async () => { held = false; return ['openldr', 'openldr_target']; }, dumpGlobals: async (to) => { globals++; writeFileSync(to, 'x'); } },
+    }).run(ACTOR);
+    expect(globals).toBe(0);
+    expect(e.error).toBe('lost the backup lock; another backup may have started');
+  });
+
+  // Codex review B4: a run that lost its lock keeps its own complete backup but removes nothing, as
+  // another run may now own the folder.
+  it('a lock lost during the storage copy keeps the backup and removes no old ones', async () => {
+    clock = new Date('2026-11-01T02:00:00Z'); await service().run(ACTOR);
+    clock = new Date('2026-11-02T02:00:00Z'); const older = await service().run(ACTOR);
+    let held = true;
+    clock = new Date('2026-12-11T02:00:00Z');
+    const e = await service({
+      lock: async (fn) => fn(() => held),
+      io: { copyBucket: async function* () { held = false; yield { key: 'a', size: 1, sha256: 'x' }; } },
+    }).run(ACTOR);
+    expect(e.complete).toBe(true);
+    expect(existsSync(join(root, older.name))).toBe(true);
+  });
+
   it('a bucket read error mid-copy leaves no COMPLETE', async () => {
     const e = await service({ io: { copyBucket: async function* () { yield { key: 'a', size: 1, sha256: 'x' }; throw new Error('bucket read failed'); } } }).run(ACTOR);
     expect(e.complete).toBe(false);
