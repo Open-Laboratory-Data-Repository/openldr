@@ -172,6 +172,17 @@ describe('ExplorerTree', () => {
     await waitFor(() => expect(queryApi.remove).toHaveBeenCalledWith('cq1'));
   });
 
+  // A desktop user found no New group or Save as dataset: the dots showed only while the mouse was
+  // over the row. Row actions sit in a visible dots menu, as on Users (AGENTS.md §5).
+  it('shows the dots menus without a hover', async () => {
+    await openQueries();
+    const dots = [
+      screen.getByRole('button', { name: 'Custom query actions' }),
+      screen.getByRole('button', { name: 'Actions for “Q1”' }),
+    ];
+    for (const b of dots) expect(b.className).not.toMatch(/(^|\s)opacity-0(\s|$)/);
+  });
+
   it('creates a group from the Custom Queries menu', async () => {
     await openQueries();
     openMenu(screen.getByRole('button', { name: 'Custom query actions' }));
