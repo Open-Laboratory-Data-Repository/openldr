@@ -114,11 +114,24 @@ describe('createDrainWorker', () => {
     const order: string[] = [];
     const w = createDrainWorker({
       runner: { runCycle: async () => { order.push('cycle'); return res('drained'); } },
-      lock: async (fn) => { order.push('lock'); const r = await fn(); order.push('unlock'); return r; },
+      lock: async (fn) => { order.push('lock'); const r = await fn(() => true); order.push('unlock'); return r; },
       intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: silentLogger,
     });
     await expect(w.tickOnce()).resolves.toEqual({ outcome: 'drained', applied: 0 });
     expect(order).toEqual(['lock', 'cycle', 'unlock']);
+    w.stop();
+  });
+
+  it('stops before its next cycle and fails when the lock is lost mid-drain', async () => {
+    let held = true;
+    const runCycle = vi.fn(async () => { held = false; return res('progressed', 7); });
+    const w = createDrainWorker({
+      runner: { runCycle },
+      lock: async (fn) => fn(() => held),
+      intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: silentLogger,
+    });
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'failed', applied: 7, error: 'lost the sync lock' });
+    expect(runCycle).toHaveBeenCalledTimes(1);
     w.stop();
   });
 

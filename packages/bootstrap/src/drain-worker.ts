@@ -57,8 +57,9 @@ export interface DrainWorkerDeps {
   label: string;
   /** A lock every process that drains this direction takes: the server's workers and the ones an
    *  `openldr sync now` process starts. Returns 'busy' without calling fn when another holds it.
-   *  Absent = no cross-process lock (one process only, and tests). */
-  lock?: <T>(fn: () => Promise<T>) => Promise<T | 'busy'>;
+   *  Absent = no cross-process lock (one process only, and tests). `stillHeld` turns false when the
+   *  lock's connection drops; Postgres has then freed the lock and another process may start. */
+  lock?: <T>(fn: (stillHeld: () => boolean) => Promise<T>) => Promise<T | 'busy'>;
   logger: Logger;
 }
 
@@ -91,12 +92,18 @@ export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
     }
   }
 
-  async function drain(): Promise<TickResult> {
+  async function drain(stillHeld: () => boolean = () => true): Promise<TickResult> {
     const deadline = Date.now() + budgetMs;
     let applied = 0;
     let last: CycleOutcome = 'drained';
     try {
       for (;;) {
+        // Codex review S2b: once the lock is lost another process may be draining. Stop before the
+        // next cycle writes anything. A cycle already running when it dropped still finishes.
+        if (!stillHeld()) {
+          opts.logger.error({ label: opts.label }, 'sync: lost the sync lock; stopping this drain');
+          return { outcome: 'failed', applied, error: 'lost the sync lock' };
+        }
         const r = await opts.runner.runCycle();
         const { outcome } = r;
         applied += r.applied;

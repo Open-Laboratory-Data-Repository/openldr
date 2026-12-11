@@ -34,7 +34,7 @@ export async function withAdvisoryLocks<T>(connectionString: string, keys: strin
 
 /** The few pg.Client members the lock uses, so a test can stand one in. */
 export interface LockClient {
-  on(event: 'error', listener: (err: Error) => void): unknown;
+  on(event: 'error' | 'end', listener: (err?: Error) => void): unknown;
   connect(): Promise<unknown>;
   query(text: string, values?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
   end(): Promise<unknown>;
@@ -50,17 +50,20 @@ export interface LockClient {
 export async function tryWithAdvisoryLock<T>(
   connectionString: string,
   key: string,
-  fn: () => Promise<T>,
+  fn: (stillHeld: () => boolean) => Promise<T>,
   newClient: (connectionString: string) => LockClient = (cs) => new pg.Client({ connectionString: cs }),
 ): Promise<T | 'busy'> {
   const client = newClient(connectionString);
-  client.on('error', () => {});
+  // A dropped connection frees the lock on the server. Note it, so `fn` can stop (Codex review S2b).
+  let held = true;
+  client.on('error', () => { held = false; });
+  client.on('end', () => { held = false; });
   try {
     await client.connect();
     const got = await client.query('select pg_try_advisory_lock(hashtext($1)) as ok', [key]);
     if (got.rows[0]?.ok !== true) return 'busy';
     try {
-      return await fn();
+      return await fn(() => held);
     } finally {
       await client.query('select pg_advisory_unlock(hashtext($1))', [key]).catch(() => undefined);
     }
