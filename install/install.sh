@@ -187,21 +187,30 @@ if [ -n "$RESTORE" ]; then
     echo "✗ $RESTORE is not a complete OpenLDR backup: it has no COMPLETE file. Use one that Settings > Backups or 'openldr backup list' shows as complete." >&2
     exit 2
   fi
+  RESTORE_MADE_DIR=0; [ -e "$DIR" ] || RESTORE_MADE_DIR=1
   mkdir -p "$DIR"
   RESTORE_TMP="$(cd "$DIR" && pwd)/.restore"
+  # A refusal before anything starts: the unpacked backup holds the install's keys, so it goes,
+  # and so does the folder when this run made it. A re-run can then use the same folder.
+  restore_refuse() {
+    echo "✗ $1" >&2
+    rm -rf "$RESTORE_TMP"
+    [ "$RESTORE_MADE_DIR" -eq 0 ] || rmdir "$DIR" 2>/dev/null || true
+    exit 1
+  }
   ( umask 077; mkdir "$RESTORE_TMP" ) || { echo "✗ Could not make $RESTORE_TMP." >&2; exit 1; }
-  tar -xf "$RESTORE" -C "$RESTORE_TMP" "$RESTORE_TOP" || { echo "✗ Could not unpack $RESTORE." >&2; exit 1; }
+  tar -xf "$RESTORE" -C "$RESTORE_TMP" "$RESTORE_TOP" || restore_refuse "Could not unpack $RESTORE."
   RESTORE_SRC="$RESTORE_TMP/$RESTORE_TOP"
   for f in COMPLETE install/.env globals.sql databases.txt storage.txt; do
-    [ -f "$RESTORE_SRC/$f" ] || { echo "✗ The backup has no $f." >&2; exit 1; }
+    [ -f "$RESTORE_SRC/$f" ] || restore_refuse "The backup has no $f."
   done
   # Every database it names, with its dump, before anything starts: a backup that names none would
   # otherwise start a blank install as if it were restored.
   RESTORE_DBS="$(tr -d '\r' < "$RESTORE_SRC/databases.txt" | grep -v '^$' || true)"
-  [ -n "$RESTORE_DBS" ] || { echo "✗ The backup's databases.txt names no database." >&2; exit 1; }
+  [ -n "$RESTORE_DBS" ] || restore_refuse "The backup's databases.txt names no database."
   for db in $RESTORE_DBS; do
-    case "$db" in *[!0-9A-Za-z_]*) echo "✗ The backup's databases.txt names a database that is not allowed: $db" >&2; exit 1 ;; esac
-    [ -f "$RESTORE_SRC/$db.dump" ] || { echo "✗ The backup has no $db.dump." >&2; exit 1; }
+    case "$db" in *[!0-9A-Za-z_]*) restore_refuse "The backup's databases.txt names a database that is not allowed: $db" ;; esac
+    [ -f "$RESTORE_SRC/$db.dump" ] || restore_refuse "The backup has no $db.dump."
   done
   # The backup's .env, with this folder's own Compose project name: a restore drill on the same
   # host must never share database or storage volumes with the install the backup came from.
@@ -216,7 +225,7 @@ if [ -n "$RESTORE" ]; then
   # start a newer release on the restored data.
   RESTORE_VERSION="$(tr -d '\r\n' < "$RESTORE_SRC/version.txt" 2>/dev/null || true)"
   case "$RESTORE_VERSION" in
-    ''|*[!0-9A-Za-z._-]*) echo "✗ The backup's version.txt does not name a release." >&2; exit 1 ;;
+    ''|*[!0-9A-Za-z._-]*) restore_refuse "The backup's version.txt does not name a release." ;;
   esac
   RESTORE_HTTP=""; [ "$HTTP_PORT_GIVEN" -eq 0 ] || RESTORE_HTTP="$HTTP_PORT"
   RESTORE_HTTPS=""; [ "$HTTPS_PORT_GIVEN" -eq 0 ] || RESTORE_HTTPS="$HTTPS_PORT"
@@ -1360,7 +1369,7 @@ restore_data() {
   rd_vols="$(docker volume ls -q --filter "name=^${rd_project}_pgdata\$" 2>/dev/null)" \
     || err "could not list the Docker volumes, so the restore cannot check for an existing database. Nothing was changed."
   if [ -n "$rd_vols" ]; then
-    err "Docker already has a database volume ${rd_project}_pgdata. Remove it, or restore into another folder."
+    err "Docker already has a database volume ${rd_project}_pgdata. Remove it, then empty this folder and run the restore again. Or restore into another folder."
   fi
   echo "→ Restoring the databases"
   docker compose $COMPOSE_FILES up -d postgres || rfail "could not start Postgres"

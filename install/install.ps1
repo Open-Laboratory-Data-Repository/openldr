@@ -228,22 +228,31 @@ if ($Restore) {
     Write-Host "X $Restore is not a complete OpenLDR backup: it has no COMPLETE file. Use one that Settings > Backups or 'openldr backup list' shows as complete." -ForegroundColor Red
     exit 2
   }
+  $restoreMadeDir = -not (Test-Path -LiteralPath $Dir)
   New-Item -ItemType Directory -Force -Path $Dir | Out-Null
   $restoreTmp = Join-Path (Resolve-Path -LiteralPath $Dir).Path '.restore'
+  # A refusal before anything starts: the unpacked backup holds the install's keys, so it goes,
+  # and so does the folder when this run made it. A re-run can then use the same folder.
+  function Stop-Restore([string]$Message) {
+    Write-Host "X $Message" -ForegroundColor Red
+    Remove-Item -LiteralPath $restoreTmp -Recurse -Force -ErrorAction SilentlyContinue
+    if ($restoreMadeDir -and -not (Get-ChildItem -LiteralPath $Dir -Force | Select-Object -First 1)) { Remove-Item -LiteralPath $Dir -Force -ErrorAction SilentlyContinue }
+    exit 1
+  }
   New-Item -ItemType Directory -Path $restoreTmp | Out-Null
   & tar -xf $Restore -C $restoreTmp $restoreTop
-  if ($LASTEXITCODE -ne 0) { Write-Host "X Could not unpack $Restore." -ForegroundColor Red; exit 1 }
+  if ($LASTEXITCODE -ne 0) { Stop-Restore "Could not unpack $Restore." }
   $restoreSrc = Join-Path $restoreTmp $restoreTop
   foreach ($f in @('COMPLETE', 'install/.env', 'globals.sql', 'databases.txt', 'storage.txt')) {
-    if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc $f) -PathType Leaf)) { Write-Host "X The backup has no $f." -ForegroundColor Red; exit 1 }
+    if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc $f) -PathType Leaf)) { Stop-Restore "The backup has no $f." }
   }
   # Every database it names, with its dump, before anything starts: a backup that names none would
   # otherwise start a blank install as if it were restored.
   $restoreDbs = @([System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'databases.txt')) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-  if ($restoreDbs.Count -eq 0) { Write-Host "X The backup's databases.txt names no database." -ForegroundColor Red; exit 1 }
+  if ($restoreDbs.Count -eq 0) { Stop-Restore "The backup's databases.txt names no database." }
   foreach ($db in $restoreDbs) {
-    if ($db -cnotmatch '^[0-9A-Za-z_]+$') { Write-Host "X The backup's databases.txt names a database that is not allowed: $db" -ForegroundColor Red; exit 1 }
-    if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc "$db.dump") -PathType Leaf)) { Write-Host "X The backup has no $db.dump." -ForegroundColor Red; exit 1 }
+    if ($db -cnotmatch '^[0-9A-Za-z_]+$') { Stop-Restore "The backup's databases.txt names a database that is not allowed: $db" }
+    if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc "$db.dump") -PathType Leaf)) { Stop-Restore "The backup has no $db.dump." }
   }
   $restoreEnv = [System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env'))
   # The self-update helper runs on Linux hosts only, so it is left out here.
@@ -262,7 +271,7 @@ if ($Restore) {
   # The release the backup was made with, from version.txt. The .env may say `latest`, which would
   # start a newer release on the restored data.
   $restoreVersion = ([System.IO.File]::ReadAllText((Join-Path $restoreSrc 'version.txt'))).Trim()
-  if ($restoreVersion -cnotmatch '^[0-9A-Za-z._-]+$') { Write-Host "X The backup's version.txt does not name a release." -ForegroundColor Red; exit 1 }
+  if ($restoreVersion -cnotmatch '^[0-9A-Za-z._-]+$') { Stop-Restore "The backup's version.txt does not name a release." }
   if ($restoreEnv -cmatch '(?m)^OPENLDR_VERSION=') {
     $restoreEnv = $restoreEnv -creplace '(?m)^OPENLDR_VERSION=[^\r\n]*', "OPENLDR_VERSION=$restoreVersion"
   } else {
@@ -868,7 +877,7 @@ function Restore-Data([string[]]$cf) {
   $project = $rdProject
   $vols = & docker volume ls -q --filter "name=^${project}_pgdata$" 2>$null
   if ($LASTEXITCODE -ne 0) { Die "could not list the Docker volumes, so the restore cannot check for an existing database. Nothing was changed." }
-  if ($vols) { Die "Docker already has a database volume ${project}_pgdata. Remove it, or restore into another folder." }
+  if ($vols) { Die "Docker already has a database volume ${project}_pgdata. Remove it, then empty this folder and run the restore again. Or restore into another folder." }
   $restoreAgain = "The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"
   Write-Host "-> Restoring the databases"
   Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "postgres")) "could not start Postgres. The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"

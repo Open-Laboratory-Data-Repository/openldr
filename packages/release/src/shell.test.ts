@@ -465,6 +465,8 @@ describe('install.sh --restore', () => {
     expect(r.code).not.toBe(0);
     expect(r.out).toContain('Docker already has a database volume');
     expect(r.out).not.toContain('pg_restore');
+    // The folder now holds the restore's files, so "restore again" into it needs it emptied first.
+    expect(r.out).toContain('then empty this folder and run the restore again');
   }, 60_000);
 
   it("writes the backup's .env with this folder's project name and puts the trust folder back", () => {
@@ -547,6 +549,26 @@ describe('install.sh --restore', () => {
     }
   }, 60_000);
 
+  // Live proof 2026-12-11: an early refusal left <dir>/.restore, the unpacked backup with the
+  // install's keys, and the folder it made, so a re-run said "not empty" and nobody was told.
+  it('an early refusal removes the unpacked backup and the folder it made, so a re-run can go ahead', () => {
+    for (const tar of [backupTar({ dumps: ['openldr'] }), backupTar({ databases: '' })]) {
+      const r = installSh(['--restore', tar, '--ready-timeout', '0']);
+      expect(r.code).not.toBe(0);
+      expect(existsSync(r.dir), r.out).toBe(false);
+    }
+  }, 60_000);
+
+  it('an early refusal into a folder that already existed leaves the folder, empty', () => {
+    const dir = join(tempDir('openldr-install-'), 'given');
+    mkdirSync(dir);
+    const r = installSh(['--restore', backupTar({ dumps: ['openldr'] }), '--ready-timeout', '0'], undefined, {}, dir);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('has no openldr_target.dump');
+    expect(existsSync(dir)).toBe(true);
+    expect(readdirSync(dir)).toEqual([]);
+  }, 60_000);
+
   it('a restore that fails part way says how to clean up, and keeps .restore', () => {
     const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
     expect(r.code).not.toBe(0);
@@ -590,6 +612,10 @@ describe('install.sh --restore', () => {
     expect(ps1).toContain('$env:COMPOSE_PROJECT_NAME = $rdProject');
     expect(ps1).toContain('could not list the Docker volumes');
     expect(ps1).toContain('names no database');
+    // An early refusal removes the unpacked backup and a folder it made; the volume clash says to empty it.
+    expect(ps1).toContain('function Stop-Restore');
+    expect(ps1).not.toMatch(/The backup has no \$f\."[^\n]*exit 1/);
+    expect(ps1).toContain('then empty this folder and run the restore again');
   });
 });
 
