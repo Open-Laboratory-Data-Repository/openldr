@@ -20,6 +20,8 @@ La personne qui prépare une installation neuve crée le premier administrateur.
 
 Vous pouvez utiliser vos propres données. Les données d'exemple sont facultatives.
 
+Une requête enregistrée comme jeu de données sur la page Requêtes peut aller sur un tableau de bord sans écrire de SQL. Le guide Tableau de bord dans Studio explique comment.
+
 La liste des guides n'affiche que les guides des pages que vous pouvez utiliser. S'il vous manque un guide, demandez la permission à votre administrateur. Un lien vers un guide l'ouvre quand même.
 
 ## Terminer la première configuration

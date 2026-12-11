@@ -20,6 +20,8 @@ A pessoa que prepara uma instalação nova cria o primeiro administrador. Para e
 
 Pode usar os seus próprios dados. Os dados de exemplo são opcionais.
 
+Uma consulta guardada como conjunto de dados na página Consultas pode ir para um painel sem escrever SQL. O guia Painel no Studio mostra como.
+
 A lista de guias mostra apenas os guias das páginas que pode usar. Se faltar um guia, peça a permissão ao seu administrador. Uma ligação para um guia abre-o na mesma.
 
 ## Terminar a primeira configuração

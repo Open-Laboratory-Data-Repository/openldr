@@ -20,6 +20,8 @@ The person setting up a fresh installation creates the first administrator. If y
 
 You can use your own data throughout. Sample data is optional.
 
+A query saved as a dataset on the Query page can go on a dashboard without writing SQL. The Dashboard guide in Studio shows how.
+
 The guide list shows only the guides for pages you can use. If a guide you expect is missing, ask your administrator for the permission. A link to any guide still opens it.
 
 ## Finish the first setup

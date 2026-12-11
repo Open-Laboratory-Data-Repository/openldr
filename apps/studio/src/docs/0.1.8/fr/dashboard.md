@@ -511,6 +511,22 @@ Sélectionnez **Période** et choisissez du 1er au 31 octobre 2026.
 
 Une pastille de variable rouge au-dessus du SQL veut dire que la variable ne peut pas être résolue. Soit son type ne correspond plus au filtre relié, soit une plage de dates est écrite `{{period}}` au lieu de `{{period_from}}` et `{{period_to}}`. Ouvrez **Filtres** dans l'**Menu de l'éditeur** pour lire le message.
 
+## Afficher un jeu de données enregistré
+
+Placez sur un tableau de bord un jeu de données enregistré depuis la page Requêtes, sans écrire de SQL. Cela fonctionne même si **Dashboard raw SQL** est désactivé. Il vous faut le droit d'exécuter des requêtes.
+
+1. Ouvrez le menu à trois points et sélectionnez **Modifier**, puis **Ajouter un widget**.
+2. Tapez un titre.
+3. Sélectionnez **Jeu de données**, à côté de **Générateur** et **SQL** sous l'éditeur.
+4. Choisissez le jeu de données dans **Jeu de données**.
+5. Choisissez dans **Colonne des libellés** la colonne qui nomme chaque barre.
+6. Choisissez dans **Colonne numérique 1** la colonne à tracer. Pour en tracer plus, sélectionnez **Ajouter une colonne numérique**.
+7. Ouvrez le **Menu de l'éditeur**, sélectionnez **Graphiques** et choisissez un graphique. Puis sélectionnez **Enregistrer**.
+
+**Résultat attendu :** le widget montre les lignes du jeu de données telles quelles, une barre ou un point par ligne.
+
+Le widget ne recompte pas et n'additionne pas les lignes, car la plupart des jeux de données sont déjà des totaux. Les filtres du tableau de bord, comme **Période**, ne le changent pas : le jeu de données a été construit à l'avance. Pour changer son contenu, reconstruisez ou modifiez le jeu de données sur la page Requêtes. **Jeu de données** n'apparaît pas si aucun jeu de données construit n'a de colonne numérique, si vous ne pouvez pas exécuter de requêtes, ou si l'entrepôt n'est pas PostgreSQL.
+
 ## Exporter, importer et copier
 
 Le menu à trois points propose **Exporter** et **Importer**, en consultation comme en modification.
@@ -544,6 +560,7 @@ Seuls le propriétaire du tableau de bord ou un administrateur voient **Partager
 Un administrateur peut limiter une personne à certains établissements, districts ou régions dans **Utilisateurs**. Pour cette personne, chaque widget ne compte que les demandes envoyées depuis ces lieux, ou analysées dans ces lieux. Les résultats et les rapports comptent par leur demande.
 
 - Un widget écrit en SQL affiche **Non disponible avec votre limite de données**. Le SQL ne peut pas être limité sans risque, donc il ne s'exécute pas.
+- Un widget issu d'un jeu de données enregistré affiche la même note, et **Jeu de données** n'est pas proposé. Un jeu de données ne peut pas être réduit à vos établissements.
 - Sur **Lab Overview (Sample)**, seuls **Order → Report Pipeline** et **Recent Orders** sont en SQL, donc seuls ces deux affichent la note.
 - Un filtre dont les choix viennent du SQL n'offre aucun choix. Tapez la valeur.
 - Les patients, les échantillons et les établissements ne sont pas proposés comme données, car leurs lignes ne nomment aucun établissement.

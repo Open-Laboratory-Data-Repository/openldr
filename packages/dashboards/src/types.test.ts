@@ -243,3 +243,15 @@ describe('user joins schema', () => {
     expect(ok.success).toBe(true);
   });
 });
+
+// Y2 (2026-12-11): a widget that charts a saved dataset as it is, with no SQL.
+describe('WidgetQuerySchema dataset mode', () => {
+  it('parses a dataset widget query', () => {
+    const q = { mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: ['count'] };
+    expect(WidgetQuerySchema.parse(q)).toEqual(q);
+  });
+
+  it('refuses a dataset widget with no number column', () => {
+    expect(() => WidgetQuerySchema.parse({ mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: [] })).toThrow();
+  });
+});

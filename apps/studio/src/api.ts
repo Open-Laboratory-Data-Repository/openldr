@@ -379,7 +379,8 @@ export type WidgetQuery =
       userJoins?: UserJoin[];
       variableBindings?: Record<string, string> }
   | { mode: 'sql'; sql: string; variableBindings?: Record<string, string>; variables?: Record<string, WidgetVariableDef>;
-      values?: Record<string, string | number | null | { from: string; to: string }> };
+      values?: Record<string, string | number | null | { from: string; to: string }> }
+  | { mode: 'dataset'; dataset: string; label: string; values: string[] };
 
 export interface WidgetConfig {
   id: string; type: string; title: string; query: WidgetQuery; refreshIntervalSec: number; visual: Record<string, unknown>;
@@ -399,6 +400,13 @@ const json = (body: unknown) => ({ method: 'POST', headers: { 'content-type': 'a
 
 export async function listModels(): Promise<QueryModel[]> {
   return authFetch('/api/dashboards/models').then((r) => okJson<QueryModel[]>(r, 'load models'));
+}
+/** A built dataset and its columns, for a widget from a dataset (Y2). */
+export interface DashboardDataset { name: string; columns: { name: string; type: string }[] }
+/** Datasets the widget editor may chart. Empty when the server refuses (no query.run), so the editor
+ *  simply does not offer the Dataset source. */
+export async function fetchDashboardDatasets(): Promise<DashboardDataset[]> {
+  return authFetch('/api/dashboards/datasets').then((r) => okJson<DashboardDataset[]>(r, 'load datasets')).catch(() => []);
 }
 export async function fetchJoinableTables(): Promise<ClientJoinableTable[]> {
   return authFetch('/api/dashboards/joinable-tables').then((r) => okJson<ClientJoinableTable[]>(r, 'load joinable tables'));

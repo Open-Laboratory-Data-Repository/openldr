@@ -511,6 +511,22 @@ Select **Period** and choose 1 to 31 October 2026.
 
 A red variable chip above the SQL means that variable cannot resolve. Either its type no longer matches the bound filter, or a date range is written as `{{period}}` instead of `{{period_from}}` and `{{period_to}}`. Open **Filters** in the **Editor menu** to read the message.
 
+## Chart a saved dataset
+
+Put a dataset saved from the Query page on a dashboard, without writing SQL. This works with **Dashboard raw SQL** off. You need the right to run queries.
+
+1. Open the **Dashboard menu** and select **Edit**, then **Add widget**.
+2. Type a title.
+3. Select **Dataset**, next to **Builder** and **SQL** under the editor.
+4. Choose the dataset in **Dataset**.
+5. Choose the column that names each bar in **Label column**.
+6. Choose the column to draw in **Number column 1**. To draw more, select **Add a number column**.
+7. Open the **Editor menu**, select **Charts**, and choose a chart. Then select **Save**.
+
+**Expected result:** the widget shows the dataset's rows as they are, one bar or point per row.
+
+The widget does not count or add up the rows again, because most datasets are already totals. Dashboard filters, such as **Period**, do not change it: the dataset was built ahead of time. To change what it holds, rebuild or edit the dataset on the Query page. **Dataset** is missing when no built dataset has a number column, when you cannot run queries, or when the warehouse is not PostgreSQL.
+
 ## Export, import and copy
 
 The **Dashboard menu** has **Export** and **Import** in view mode and in edit mode.
@@ -544,6 +560,7 @@ Only the dashboard's owner or an admin sees **Share**. A dashboard made before s
 An administrator can limit a person to some facilities, districts or regions in **Users**. For that person, every widget counts only requests sent from those places, or tested at them. Results and reports count through their request.
 
 - A widget written in SQL shows **Not available with your data limit**. SQL cannot be limited safely, so it does not run.
+- A widget from a saved dataset shows the same note, and **Dataset** is not offered. A dataset cannot be cut to your facilities.
 - On **Lab Overview (Sample)**, only **Order → Report Pipeline** and **Recent Orders** are SQL, so only those two show the note.
 - A filter whose choices come from SQL offers no choices. Type the value instead.
 - Patients, specimens and facilities are not offered as data, because their rows name no facility.

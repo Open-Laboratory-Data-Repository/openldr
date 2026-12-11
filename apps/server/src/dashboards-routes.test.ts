@@ -27,6 +27,7 @@ function fakeCtx(cfg: { DASHBOARD_SQL_ENABLED?: boolean } = {}) {
       },
       models: () => modelsForClient(),
       joinableTables: () => joinableTablesForClient(),
+      datasets: async (scope?: any) => (scope?.limited ? [] : DATASETS),
       query: async (q: any) => {
         if (q.mode === 'sql') { const e: any = new Error('raw SQL widgets are disabled'); e.name = 'DashboardQueryError'; throw e; }
         return { columns: [], rows: [], chart: { type: 'stat', value: '0', label: 'x' }, meta: { generatedAt: 'now', rowCount: 0 } };
@@ -46,6 +47,10 @@ function fakeCtx(cfg: { DASHBOARD_SQL_ENABLED?: boolean } = {}) {
   } as any;
 }
 
+const DATASETS = [{ name: 'q_by_priority', columns: [{ name: 'priority', type: 'text' }, { name: 'count', type: 'bigint' }] }];
+const datasetQuery = { mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: ['count'] };
+const datasetWidget = { id: 'w2', type: 'bar-chart', title: 'By priority', refreshIntervalSec: 0, visual: {}, query: datasetQuery };
+
 const sqlWidget = { id: 'w1', type: 'kpi', title: 'K', refreshIntervalSec: 0, visual: {}, query: { mode: 'sql', sql: 'select 1 as value' } };
 const dashWithSql = { id: 'd1', name: 'M', layout: [], widgets: [sqlWidget], filters: [], refreshIntervalSec: 0, isDefault: false, ownerId: null };
 
@@ -53,6 +58,7 @@ const dashWithSql = { id: 'd1', name: 'M', layout: [], widgets: [sqlWidget], fil
 // actor so tests exercise the handlers, not the role guard. `id:'admin1'` matches the audit assertion.
 const ADMIN_CAPS = ['dashboards.view', 'dashboards.create', 'dashboards.edit', 'dashboards.delete'];
 const ADMIN_CAPS_WITH_EXPOSURE = [...ADMIN_CAPS, 'data_exposure.manage'];
+const WITH_QUERY_RUN = [...ADMIN_CAPS, 'query.run'];
 
 function appWith(ctx: any = fakeCtx(), roles: string[] = ['lab_admin'], capabilities: string[] = ADMIN_CAPS) {
   const app = Fastify();
@@ -311,5 +317,54 @@ describe('dashboard routes', () => {
     expect(getRes.statusCode).toBe(403);
     const putRes = await app.inject({ method: 'PUT', url: '/api/dashboards/column-policy', payload: { patients: [] } });
     expect(putRes.statusCode).toBe(403);
+  });
+
+  // Y2 (2026-12-11): a widget from a saved dataset. Picking one needs query.run as well, the
+  // capability the Query page already asks to list datasets.
+  it('GET /api/dashboards/datasets answers 403 without query.run', async () => {
+    const res = await appWith(fakeCtx()).inject({ method: 'GET', url: '/api/dashboards/datasets' });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('GET /api/dashboards/datasets lists names and columns', async () => {
+    const res = await appWith(fakeCtx(), ['lab_admin'], [...ADMIN_CAPS, 'query.run']).inject({ method: 'GET', url: '/api/dashboards/datasets' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual(DATASETS);
+  });
+
+  it('POST /api/dashboards/query runs a dataset widget with raw SQL off', async () => {
+    const res = await appWith(fakeCtx({ DASHBOARD_SQL_ENABLED: false }), ['lab_admin'], WITH_QUERY_RUN).inject({ method: 'POST', url: '/api/dashboards/query', payload: datasetQuery });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('saving a dashboard with a dataset widget is allowed with raw SQL off', async () => {
+    const dash = { id: 'd2', name: 'D', layout: [], widgets: [datasetWidget], filters: [], refreshIntervalSec: 0, isDefault: false, ownerId: null };
+    const res = await appWith(fakeCtx({ DASHBOARD_SQL_ENABLED: false }), ['lab_admin'], WITH_QUERY_RUN).inject({ method: 'POST', url: '/api/dashboards', payload: dash });
+    expect(res.statusCode).toBeLessThan(300);
+  });
+
+  // Without query.run an editor cannot read a dataset another way: not by a live query, and not by
+  // saving a new or changed dataset widget and then running it (spec 2026-12-11, anti-goal).
+  it('POST /api/dashboards/query refuses a dataset widget without query.run', async () => {
+    const res = await appWith(fakeCtx()).inject({ method: 'POST', url: '/api/dashboards/query', payload: datasetQuery });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('creating a dashboard with a dataset widget needs query.run', async () => {
+    const dash = { id: 'd3', name: 'D', layout: [], widgets: [datasetWidget], filters: [], refreshIntervalSec: 0, isDefault: false, ownerId: null };
+    const res = await appWith(fakeCtx()).inject({ method: 'POST', url: '/api/dashboards', payload: dash });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('an editor without query.run keeps an unchanged dataset widget but cannot change it', async () => {
+    const ctx = fakeCtx();
+    const dash = { id: 'd4', name: 'D', layout: [], widgets: [datasetWidget], filters: [], refreshIntervalSec: 0, isDefault: false, ownerId: null };
+    await ctx.dashboards.store.create(dash);
+    const app = appWith(ctx);
+    const same = await app.inject({ method: 'PUT', url: '/api/dashboards/d4', payload: { ...dash, name: 'Renamed' } });
+    expect(same.statusCode).toBeLessThan(300);
+    const changed = { ...dash, widgets: [{ ...datasetWidget, query: { ...datasetQuery, dataset: 'q_other' } }] };
+    const res = await app.inject({ method: 'PUT', url: '/api/dashboards/d4', payload: changed });
+    expect(res.statusCode).toBe(403);
   });
 });
