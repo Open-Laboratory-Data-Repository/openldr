@@ -1,5 +1,14 @@
 import type { Logger } from '@openldr/core';
-import type { CycleResult } from '@openldr/sync';
+import type { CycleOutcome, CycleResult } from '@openldr/sync';
+
+/** What one awaited drain did. `busy` means a drain was already running, so this call ran none.
+ *  `applied` is the sum over the drain's cycles, for reporting only. A thrown cycle is `failed`
+ *  with its message. */
+export interface TickResult {
+  outcome: CycleOutcome | 'busy';
+  applied: number;
+  error?: string;
+}
 
 // Distributed sync S7: the shared host loop for every sync direction.
 //
@@ -22,8 +31,9 @@ export interface DrainWorker {
   trigger(): void;
   /** True once start() has scheduled the loop and stop() has not been called. Read by the sync status surface. */
   isRunning(): boolean;
-  /** One full drain, awaitable. The awaitable form of trigger() — start()/trigger() fire it without awaiting. */
-  tickOnce(): Promise<void>;
+  /** One full drain, awaitable, and what it did. The awaitable form of trigger() — start()/trigger()
+   *  fire it without awaiting. `openldr sync now` waits on it, so it can say whether the sync worked. */
+  tickOnce(): Promise<TickResult>;
   /** The resolved drain budget, for status/diagnostics — it is derived from intervalMs, so it is otherwise invisible to an operator. */
   readonly budgetMs: number;
 }
@@ -45,8 +55,17 @@ export interface DrainWorkerDeps {
   listen?: { client: DrainListenClient; channel: string };
   /** 'sync push' | 'sync pull' — disambiguates log lines now that both share this loop. */
   label: string;
+  /** A lock every process that drains this direction takes: the server's workers and the ones an
+   *  `openldr sync now` process starts. Returns 'busy' without calling fn when another holds it.
+   *  Absent = no cross-process lock (one process only, and tests). `stillHeld` turns false when the
+   *  lock's connection drops; Postgres has then freed the lock and another process may start. */
+  lock?: <T>(fn: (stillHeld: () => boolean) => Promise<T>) => Promise<T | 'busy'>;
   logger: Logger;
 }
+
+/** Advisory lock keys for the two sync directions (tryWithAdvisoryLock in @openldr/db). */
+export const SYNC_PUSH_LOCK = 'openldr.sync.push';
+export const SYNC_PULL_LOCK = 'openldr.sync.pull';
 
 export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
   // Half the interval: a drain can never eat the whole gap to the next tick, and the operator's one
@@ -56,13 +75,39 @@ export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
   let running = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  async function tickOnce(): Promise<void> {
-    if (running) return; // never overlap cycles — a tick firing mid-drain is skipped (pre-S7 behaviour)
+  async function tickOnce(): Promise<TickResult> {
+    // never overlap cycles — a tick firing mid-drain is skipped (pre-S7 behaviour)
+    if (running) return { outcome: 'busy', applied: 0 };
     running = true;
+    try {
+      if (!opts.lock) return await drain();
+      const r = await opts.lock(drain);
+      return r === 'busy' ? { outcome: 'busy', applied: 0 } : r;
+    } catch (err) {
+      // The lock itself failed (the database is down, say). Same handling as a failed cycle.
+      opts.logger.error({ err, label: opts.label }, 'sync cycle failed');
+      return { outcome: 'failed', applied: 0, error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      running = false;
+    }
+  }
+
+  async function drain(stillHeld: () => boolean = () => true): Promise<TickResult> {
     const deadline = Date.now() + budgetMs;
+    let applied = 0;
+    let last: CycleOutcome = 'drained';
     try {
       for (;;) {
-        const { outcome } = await opts.runner.runCycle();
+        // Codex review S2b: once the lock is lost another process may be draining. Stop before the
+        // next cycle writes anything. A cycle already running when it dropped still finishes.
+        if (!stillHeld()) {
+          opts.logger.error({ label: opts.label }, 'sync: lost the sync lock; stopping this drain');
+          return { outcome: 'failed', applied, error: 'lost the sync lock' };
+        }
+        const r = await opts.runner.runCycle();
+        const { outcome } = r;
+        applied += r.applied;
+        last = outcome;
         // 'drained' → caught up. 'failed' → transport down, or a bulk hold that would re-fail
         // immediately; either way going again would only hammer. ONLY 'progressed' continues, and
         // runners report it because the WINDOW was processed — never because a count was non-zero.
@@ -73,11 +118,16 @@ export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
           break;
         }
       }
+      // Codex review S5: a lock lost during the last cycle must not report a clean result.
+      if (!stillHeld()) {
+        opts.logger.error({ label: opts.label }, 'sync: lost the sync lock during the last cycle');
+        return { outcome: 'failed', applied, error: 'lost the sync lock' };
+      }
+      return { outcome: last, applied };
     } catch (err) {
       // A transient failure (peer down, token outage, transport error) must not kill the loop.
       opts.logger.error({ err, label: opts.label }, 'sync cycle failed');
-    } finally {
-      running = false;
+      return { outcome: 'failed', applied, error: err instanceof Error ? err.message : String(err) };
     }
   }
 

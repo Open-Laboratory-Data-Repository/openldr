@@ -5,12 +5,13 @@
 // out what to start/stop. Worker construction is injected (buildPush/buildPull) so this file has no
 // DB dependency and is unit-testable with fakes.
 
+import type { TickResult } from './drain-worker';
 import type { Logger } from '@openldr/core';
 import type { SyncConfig } from '@openldr/sync';
 import type { SyncMode } from './sync-handle';
 
 /** A started worker the runtime can stop/trigger/inspect (DrainWorker-shaped). */
-export interface RuntimeWorker { start(): void; stop(): void; trigger(): void; isRunning(): boolean; }
+export interface RuntimeWorker { start(): void; stop(): void; trigger(): void; isRunning(): boolean; tickOnce?(): Promise<TickResult>; }
 
 export interface BuiltPush { worker: RuntimeWorker; listenClient?: { end(): Promise<unknown> }; }
 // retryQuarantine is derived in the PULL block (createRetryQuarantine), so it rides with the pull result.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockCtx = vi.hoisted(() => ({
   close: vi.fn(),
-  sync: { status: vi.fn(), triggerNow: vi.fn() },
+  sync: { status: vi.fn(), triggerNow: vi.fn(), runNow: vi.fn() },
   fhirStore: { amend: vi.fn() },
 }));
 const enrollSite = vi.hoisted(() => vi.fn());
@@ -324,6 +324,7 @@ describe('sync CLI audit', () => {
     out.mockRestore();
     err.mockRestore();
   });
+  const stdout = (): string => out.mock.calls.map((c) => c[0]).join('');
 
   it('sync enroll records settings.sync.enroll at cli parity', async () => {
     enrollSite.mockResolvedValueOnce({
@@ -446,10 +447,11 @@ describe('sync CLI audit', () => {
 
   it('sync now records settings.sync.now at cli parity when triggered', async () => {
     mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
+    mockCtx.sync.runNow.mockResolvedValueOnce({ push: { outcome: 'drained', applied: 0 }, pull: { outcome: 'drained', applied: 0 } });
 
     await expect(runSyncNow({ json: true })).resolves.toBe(0);
 
-    expect(mockCtx.sync.triggerNow).toHaveBeenCalledTimes(1);
+    expect(mockCtx.sync.runNow).toHaveBeenCalledTimes(1);
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       mockCtx,
       expect.objectContaining({ actorType: 'cli' }),
@@ -467,8 +469,53 @@ describe('sync CLI audit', () => {
 
     await expect(runSyncNow({ json: true })).resolves.toBe(1);
 
-    expect(mockCtx.sync.triggerNow).not.toHaveBeenCalled();
+    expect(mockCtx.sync.runNow).not.toHaveBeenCalled();
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  // R2 (computer-use run 2026-12-11): `sync now` printed "sync triggered" and exited 0 while both
+  // cycles failed with "driver has already been destroyed". It now waits for the cycles.
+  it('sync now waits for the cycles and exits 1 naming a failed direction', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
+    mockCtx.sync.runNow.mockResolvedValueOnce({
+      push: { outcome: 'failed', applied: 0, error: 'central refused the token' },
+      pull: { outcome: 'drained', applied: 44 },
+    });
+
+    await expect(runSyncNow({ json: false })).resolves.toBe(1);
+
+    const text = stdout();
+    expect(text).toContain('push = failed: central refused the token');
+    expect(text).toContain('pull = done, 44 applied');
+    expect(text).not.toContain('sync triggered');
+  });
+
+  it('sync now exits 0 and prints each direction when both finish', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
+    mockCtx.sync.runNow.mockResolvedValueOnce({ push: { outcome: 'drained', applied: 261 }, pull: null });
+
+    await expect(runSyncNow({ json: false })).resolves.toBe(0);
+
+    expect(stdout()).toContain('push = done, 261 applied');
+    expect(stdout()).toContain('pull = not run on this node');
+  });
+
+  // Codex review S3: a drain that stopped at its time limit has more to send; it is not "done".
+  it('sync now says when a drain stopped at its time limit with more waiting', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
+    mockCtx.sync.runNow.mockResolvedValueOnce({ push: { outcome: 'progressed', applied: 500 }, pull: { outcome: 'drained', applied: 0 } });
+
+    await expect(runSyncNow({ json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('push = stopped at the time limit, 500 applied, more waiting');
+    expect(stdout()).not.toContain('push = done');
+  });
+
+  it('sync now exits 1 when a sync was already running, rather than claiming success', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce({ enabled: true });
+    mockCtx.sync.runNow.mockResolvedValueOnce({ push: { outcome: 'busy', applied: 0 }, pull: { outcome: 'drained', applied: 0 } });
+
+    await expect(runSyncNow({ json: false })).resolves.toBe(1);
+    expect(stdout()).toContain('push = already running; try again when it ends');
   });
 });
 

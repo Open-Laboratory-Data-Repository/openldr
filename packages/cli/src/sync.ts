@@ -18,11 +18,12 @@ import {
   recordAuditEvent,
 } from '@openldr/bootstrap';
 import { unpackBundle } from '@openldr/sync';
+import type { TickResult } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { redactError } from './redact-error';
 import { cliActor, servedCaller } from './cli-actor';
 
-// `openldr sync status|now` — surfaces the live SyncHandle (status + triggerNow) that the server
+// `openldr sync status|now` — surfaces the live SyncHandle (status + runNow) that the server
 // exposes under /api/settings/sync/*. Distinct from `openldr settings sync …`, which edits the stored
 // config. Both build a full AppContext so the handle sees the same workers/cursors the server would.
 //
@@ -71,15 +72,26 @@ export async function runSyncNow(opts: JsonOpt): Promise<number> {
       emit(opts.json, { triggered: false, reason: 'disabled' }, 'sync is disabled — nothing to trigger');
       return 1;
     }
-    ctx.sync.triggerNow();
     await recordAuditEvent(ctx, cliActor(), {
       action: 'settings.sync.now',
       entityType: 'app_settings',
       entityId: 'sync',
       metadata: {},
     });
-    emit(opts.json, { triggered: true }, 'sync triggered');
-    return 0;
+    // Wait for the cycles. This command runs in its own process and closes its database when it ends,
+    // so a cycle it only triggered failed afterwards, while the command had already said it worked.
+    const r = await ctx.sync.runNow();
+    const line = (d: TickResult | null): string => {
+      if (!d) return 'not run on this node';
+      if (d.outcome === 'failed') return `failed: ${d.error ?? 'see the server log'}`;
+      if (d.outcome === 'busy') return 'already running; try again when it ends';
+      // A drain stops at its time limit with work left; the next run or the schedule sends the rest.
+      if (d.outcome === 'progressed') return `stopped at the time limit, ${d.applied} applied, more waiting`;
+      return `done, ${d.applied} applied`;
+    };
+    const ok = [r.push, r.pull].every((d) => !d || d.outcome === 'drained' || d.outcome === 'progressed');
+    emit(opts.json, { ok, push: r.push, pull: r.pull }, [`push = ${line(r.push)}`, `pull = ${line(r.pull)}`].join('\n'));
+    return ok ? 0 : 1;
   } finally {
     await ctx.close();
   }
