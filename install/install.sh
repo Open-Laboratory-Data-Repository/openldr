@@ -195,12 +195,23 @@ if [ -n "$RESTORE" ]; then
   for f in COMPLETE install/.env globals.sql databases.txt storage.txt; do
     [ -f "$RESTORE_SRC/$f" ] || { echo "✗ The backup has no $f." >&2; exit 1; }
   done
+  # Every database it names, with its dump, before anything starts: a backup that names none would
+  # otherwise start a blank install as if it were restored.
+  RESTORE_DBS="$(tr -d '\r' < "$RESTORE_SRC/databases.txt" | grep -v '^$' || true)"
+  [ -n "$RESTORE_DBS" ] || { echo "✗ The backup's databases.txt names no database." >&2; exit 1; }
+  for db in $RESTORE_DBS; do
+    case "$db" in *[!0-9A-Za-z_]*) echo "✗ The backup's databases.txt names a database that is not allowed: $db" >&2; exit 1 ;; esac
+    [ -f "$RESTORE_SRC/$db.dump" ] || { echo "✗ The backup has no $db.dump." >&2; exit 1; }
+  done
   # The backup's .env, with this folder's own Compose project name: a restore drill on the same
   # host must never share database or storage volumes with the install the backup came from.
   # --http-port and --https-port, when given, replace the backup's ports, so a drill can run beside
   # the live install. The self-update helper stays off unless --self-update is given: a drill must
   # never apply updates.
   RESTORE_PROJECT="$(project_name_for "$DIR")"
+  # Compose takes COMPOSE_PROJECT_NAME from the shell before .env. Fix it here, so the volume check
+  # and every container and DROP below name the same project, never one the shell happened to hold.
+  export COMPOSE_PROJECT_NAME="$RESTORE_PROJECT"
   # The release the backup was made with, from version.txt. The .env may say `latest`, which would
   # start a newer release on the restored data.
   RESTORE_VERSION="$(tr -d '\r\n' < "$RESTORE_SRC/version.txt" 2>/dev/null || true)"
@@ -1345,7 +1356,10 @@ rfail() {
 }
 restore_data() {
   rd_project="$(tr -d '\r' < .env | grep -E '^COMPOSE_PROJECT_NAME=' | head -1 | cut -d= -f2-)"
-  if [ -n "$(docker volume ls -q --filter "name=^${rd_project}_pgdata\$" 2>/dev/null)" ]; then
+  [ -n "$rd_project" ] && [ "$rd_project" = "${COMPOSE_PROJECT_NAME:-}" ] || err "the restore's Compose project name is not set. Nothing was changed."
+  rd_vols="$(docker volume ls -q --filter "name=^${rd_project}_pgdata\$" 2>/dev/null)" \
+    || err "could not list the Docker volumes, so the restore cannot check for an existing database. Nothing was changed."
+  if [ -n "$rd_vols" ]; then
     err "Docker already has a database volume ${rd_project}_pgdata. Remove it, or restore into another folder."
   fi
   echo "→ Restoring the databases"

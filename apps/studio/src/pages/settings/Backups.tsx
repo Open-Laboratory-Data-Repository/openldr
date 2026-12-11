@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MoreHorizontal } from 'lucide-react';
@@ -38,17 +38,24 @@ export function Backups({ pollMs = 3000 }: { pollMs?: number } = {}) {
     try { setSchedule(await getBackupSchedule()); } catch { setSchedule(null); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // The watch after Back up now stops when the page closes.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const runNow = useCallback(async () => {
     if (running) return;
     setRunning(true);
     try {
       const { name } = await runBackup();
-      // Watch the list until the run is no longer running. A list that cannot be read is tried again.
-      for (;;) {
+      // Watch the list until the run is no longer running. A list that cannot be read is tried again;
+      // a list without the run (removed by hand) ends the watch.
+      while (mounted.current) {
         let list: BackupEntry[] | null = null;
-        try { list = await listBackups(); setBackups(list); } catch { /* try again */ }
+        try { list = await listBackups(); } catch { /* try again */ }
+        if (!mounted.current) return;
+        if (list) setBackups(list);
         const e = list?.find((b) => b.name === name);
+        if (list && !e) { toast.error(t('settings.backups.runLost', { name })); break; }
         if (e && !e.running) {
           if (e.complete) toast.success(t('settings.backups.runDone', { name: e.name, size: formatSize(e.sizeBytes) }));
           else toast.error(t('settings.backups.runFailed', { error: e.error ?? '' }));
@@ -59,8 +66,10 @@ export function Backups({ pollMs = 3000 }: { pollMs?: number } = {}) {
     } catch (e) {
       toast.error(t('settings.backups.runFailed', { error: message(e) }));
     } finally {
-      setRunning(false);
-      await load();
+      if (mounted.current) {
+        setRunning(false);
+        await load();
+      }
     }
   }, [running, load, t, pollMs]);
 

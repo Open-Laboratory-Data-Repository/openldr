@@ -1556,6 +1556,7 @@ export const fr: EnShape = {
       colStartedBy: "Lancée par",
       statusComplete: "Terminée",
       statusRunning: "En cours",
+      runLost: "La sauvegarde {{name}} n'apparaît plus dans la liste. Rechargez la page pour voir les sauvegardes.",
       statusFailed: "Échec : {{error}}",
       count_one: "{{count}} sauvegarde",
       count_other: "{{count}} sauvegardes",

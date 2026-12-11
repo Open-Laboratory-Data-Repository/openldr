@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, statSync, readdirSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { extract } from 'tar-stream';
@@ -49,13 +49,14 @@ let audits: { actor: AuditActor; d: AuditDetails }[];
 let clock: Date;
 let settings: ReturnType<typeof memSettings>;
 
-function service(over: { io?: Partial<BackupIo>; lock?: <T>(fn: () => Promise<T>) => Promise<T>; cfg?: Record<string, unknown>; runningKey?: string } = {}) {
+function service(over: { io?: Partial<BackupIo>; lock?: <T>(fn: () => Promise<T>) => Promise<T>; lockHeld?: () => Promise<boolean>; cfg?: Record<string, unknown>; runningKey?: string } = {}) {
   return createBackupService({
     root,
     io: fakeIo(over.io),
     settings: settings as never,
     audit: async (actor, d) => { audits.push({ actor, d }); },
     lock: over.lock ?? (async (fn) => fn()),
+    lockHeld: over.lockHeld,
     runningKey: over.runningKey ?? KEY,
     cfg: { ...CFG, ...over.cfg } as never,
     now: () => clock,
@@ -249,6 +250,28 @@ describe('final review fixes', () => {
     expect((await s.list())[0]).toMatchObject({ running: true, complete: false, error: null });
     release();
     expect(await done).toMatchObject({ running: false, complete: true });
+  });
+
+  it('a run another process holds the lock for lists as running, not stopped (the CLI runs in its own process)', async () => {
+    mkdirSync(join(root, '2026-12-10-020000'));
+    writeFileSync(join(root, '2026-12-10-020000', 'run.json'), JSON.stringify({ startedAt: '2026-12-10T02:00:00.000Z', startedBy: 'System', error: null }));
+    expect((await service({ lockHeld: async () => true }).list())[0]).toMatchObject({ running: true, complete: false, error: null });
+    expect((await service({ lockHeld: async () => false }).list())[0]).toMatchObject({ running: false, error: 'stopped before it finished' });
+  });
+
+  it('a cleanup error after COMPLETE keeps the new backup complete', async () => {
+    const old = join(root, '2026-11-01-000000', 'stuck');
+    mkdirSync(old, { recursive: true });
+    writeFileSync(join(old, 'f'), 'x');
+    chmodSync(old, 0o500);
+    try {
+      const e = await service().run(ACTOR);
+      expect(e).toMatchObject({ complete: true, error: null });
+      expect(existsSync(join(root, e.name, 'COMPLETE'))).toBe(true);
+      expect(existsSync(join(root, e.name, 'globals.sql'))).toBe(true);
+    } finally {
+      chmodSync(old, 0o700);
+    }
   });
 
   it('a folder a stopped run left behind reads "stopped before it finished"', async () => {

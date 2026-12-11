@@ -96,6 +96,9 @@ export interface BackupServiceDeps {
   audit: (actor: AuditActor, d: AuditDetails) => Promise<void>;
   /** Runs fn holding the backup lock; throws BackupBusyError when another run holds it. */
   lock: <T>(fn: () => Promise<T>) => Promise<T>;
+  /** Whether any process holds the backup lock now. The CLI runs in its own process, so it cannot see
+   *  this process's run in memory; without this its list would call a running backup stopped. */
+  lockHeld?: () => Promise<boolean>;
   /** SECRETS_ENCRYPTION_KEY of the running process. */
   runningKey: string | undefined;
   cfg: Pick<Config, 'TARGET_STORE_ADAPTER' | 'TARGET_DATABASE_URL' | 'INTERNAL_DATABASE_URL'>;
@@ -174,14 +177,14 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
   /** The run this process is writing now, if any. */
   let current: string | null = null;
 
-  async function entryOf(name: string): Promise<BackupEntry> {
+  async function entryOf(name: string, heldElsewhere = false): Promise<BackupEntry> {
     const dir = join(root, name);
     let rec: Partial<BackupEntry>;
     try { rec = JSON.parse(await readFile(join(dir, 'run.json'), 'utf8')) as Partial<BackupEntry>; } catch { rec = { error: 'no run record' }; }
     let size = 0;
     for (const p of await walk(dir)) { const st = await stat(p); if (st.isFile()) size += st.size; }
     const complete = await exists(join(dir, 'COMPLETE'));
-    const running = name === current;
+    const running = name === current || (heldElsewhere && !complete && rec.error == null);
     return {
       name,
       startedAt: rec.startedAt ?? new Date(nameTime(name)).toISOString(),
@@ -284,7 +287,6 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         for (const p of await walk(dir)) await chmod(p, (await stat(p)).isDirectory() ? 0o700 : 0o600);
         await chmod(dir, 0o700);
         await writeFile(join(dir, 'COMPLETE'), '', { mode: 0o600 });
-        await prune((await getSchedule()).keepDays);
       } catch (err) {
         rec.error = err instanceof Error ? err.message : String(err);
         // A failed run keeps only run.json, with its error. Its dumps and files are of no use, and on a
@@ -294,6 +296,12 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         }
         await writeRec().catch(() => {});
         deps.logger.error({ backup: name, err: rec.error }, 'backup failed');
+      }
+      // Outside the try: the backup is complete, and an error removing old ones must not undo it.
+      if (rec.error === null) {
+        await prune((await getSchedule()).keepDays).catch((err: unknown) => {
+          deps.logger.warn({ err }, 'backup: could not remove old backups after the run');
+        });
       }
       current = null;
       const entry = await entryOf(name);
@@ -351,7 +359,10 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
     },
     async list() {
       const out: BackupEntry[] = [];
-      for (const n of (await names()).reverse()) out.push(await entryOf(n));
+      const all = (await names()).reverse();
+      // Only the newest folder can be a run going on in another process.
+      const elsewhere = current === null && all.length > 0 && (await deps.lockHeld?.().catch(() => false) ?? false);
+      for (const [i, n] of all.entries()) out.push(await entryOf(n, i === 0 && elsewhere));
       return out;
     },
     getSchedule,

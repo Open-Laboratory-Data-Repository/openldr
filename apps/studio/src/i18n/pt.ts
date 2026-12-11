@@ -1556,6 +1556,7 @@ export const pt: EnShape = {
       colStartedBy: "Iniciada por",
       statusComplete: "Concluída",
       statusRunning: "Em curso",
+      runLost: "A cópia {{name}} já não aparece na lista. Recarregue a página para ver as cópias.",
       statusFailed: "Falhou: {{error}}",
       count_one: "{{count}} cópia",
       count_other: "{{count}} cópias",

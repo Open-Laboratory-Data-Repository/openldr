@@ -237,6 +237,14 @@ if ($Restore) {
   foreach ($f in @('COMPLETE', 'install/.env', 'globals.sql', 'databases.txt', 'storage.txt')) {
     if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc $f) -PathType Leaf)) { Write-Host "X The backup has no $f." -ForegroundColor Red; exit 1 }
   }
+  # Every database it names, with its dump, before anything starts: a backup that names none would
+  # otherwise start a blank install as if it were restored.
+  $restoreDbs = @([System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'databases.txt')) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+  if ($restoreDbs.Count -eq 0) { Write-Host "X The backup's databases.txt names no database." -ForegroundColor Red; exit 1 }
+  foreach ($db in $restoreDbs) {
+    if ($db -cnotmatch '^[0-9A-Za-z_]+$') { Write-Host "X The backup's databases.txt names a database that is not allowed: $db" -ForegroundColor Red; exit 1 }
+    if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc "$db.dump") -PathType Leaf)) { Write-Host "X The backup has no $db.dump." -ForegroundColor Red; exit 1 }
+  }
   $restoreEnv = [System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env'))
   # The self-update helper runs on Linux hosts only, so it is left out here.
   if ($restoreEnv -match '(?m)^COMPOSE_FILE=.*docker-compose\.updater\.yml') {
@@ -264,6 +272,9 @@ if ($Restore) {
   # This folder's own Compose project name: a restore drill on the same host must never share
   # database or storage volumes with the install the backup came from.
   $restoreProject = Get-ProjectName $Dir
+  # Compose takes COMPOSE_PROJECT_NAME from the environment before .env. Fix it here, so the volume
+  # check and every container and DROP below name the same project.
+  $env:COMPOSE_PROJECT_NAME = $restoreProject
   if ($restoreEnv -cmatch '(?m)^COMPOSE_PROJECT_NAME=') {
     $restoreEnv = $restoreEnv -creplace '(?m)^COMPOSE_PROJECT_NAME=[^\r\n]*', "COMPOSE_PROJECT_NAME=$restoreProject"
   } else {
@@ -851,8 +862,12 @@ function Fail-Restore([string]$m) {
 }
 
 function Restore-Data([string[]]$cf) {
-  $project = [regex]::Match([System.IO.File]::ReadAllText((Join-Path (Get-Location).Path '.env')), '(?m)^COMPOSE_PROJECT_NAME=([^\r\n]*)').Groups[1].Value
+  $rdProject = [regex]::Match([System.IO.File]::ReadAllText((Join-Path (Get-Location).Path '.env')), '(?m)^COMPOSE_PROJECT_NAME=([^\r\n]*)').Groups[1].Value
+  if (-not $rdProject -or $rdProject -cne $env:COMPOSE_PROJECT_NAME) { Die "the restore's Compose project name is not set. Nothing was changed." }
+  $env:COMPOSE_PROJECT_NAME = $rdProject
+  $project = $rdProject
   $vols = & docker volume ls -q --filter "name=^${project}_pgdata$" 2>$null
+  if ($LASTEXITCODE -ne 0) { Die "could not list the Docker volumes, so the restore cannot check for an existing database. Nothing was changed." }
   if ($vols) { Die "Docker already has a database volume ${project}_pgdata. Remove it, or restore into another folder." }
   $restoreAgain = "The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"
   Write-Host "-> Restoring the databases"

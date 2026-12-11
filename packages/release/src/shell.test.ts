@@ -300,7 +300,9 @@ function installSh(
       // FAKE_DOCKER_FAIL makes any call whose arguments contain it fail.
       'if [ -n "${FAKE_DOCKER_FAIL:-}" ]; then case "$*" in *"$FAKE_DOCKER_FAIL"*) echo "FAKE-DOCKER failed: $*" >&2; exit 1 ;; esac; fi',
       // A restore asks which volumes exist. FAKE_VOLUMES is the answer; none by default.
-      'if [ "${1:-}" = "volume" ] && [ "${2:-}" = "ls" ]; then echo "FAKE-DOCKER: $*" >&2; [ -z "${FAKE_VOLUMES:-}" ] || echo "$FAKE_VOLUMES"; exit 0; fi',
+      // FAKE_PROJECT_LOG keeps each call with the COMPOSE_PROJECT_NAME it ran under.
+      '[ -z "${FAKE_PROJECT_LOG:-}" ] || echo "[${COMPOSE_PROJECT_NAME:-}] $*" >> "$FAKE_PROJECT_LOG"',
+      'if [ "${1:-}" = "volume" ] && [ "${2:-}" = "ls" ]; then echo "FAKE-DOCKER: $*" >&2; [ -z "${FAKE_VOLUME_LS_FAILS:-}" ] || exit 1; [ -z "${FAKE_VOLUMES:-}" ] || echo "$FAKE_VOLUMES"; exit 0; fi',
       'echo "FAKE-DOCKER: $*"',
       // The local-install summary asks the api container for a setup code. FAKE_SETUP_CODE_ERROR
       // makes that call fail: a log line on stdout, then the given reason on stderr, exit 1.
@@ -417,7 +419,7 @@ describe('install.sh readiness gate', () => {
 // `depends_on` with `required: false` needs Compose 2.20 or later. An older Compose refuses the
 // file the installer writes, for Keycloak installs too.
 /** A backup tar as `openldr backup export` writes it: one top folder named for the backup. */
-function backupTar(o: { complete?: boolean; env?: string } = {}): string {
+function backupTar(o: { complete?: boolean; env?: string; databases?: string; dumps?: string[] } = {}): string {
   const root = tempDir('openldr-backup-');
   const top = join(root, '2026-12-11-020005');
   mkdirSync(join(top, 'install', 'config', 'trust'), { recursive: true });
@@ -428,9 +430,8 @@ function backupTar(o: { complete?: boolean; env?: string } = {}): string {
   ].join('\n'));
   writeFileSync(join(top, 'install', 'config', 'trust', 'ca.pem'), 'PEM');
   writeFileSync(join(top, 'globals.sql'), 'CREATE ROLE openldr;\nALTER ROLE openldr WITH SUPERUSER;\n');
-  writeFileSync(join(top, 'databases.txt'), 'openldr\nopenldr_target\n');
-  writeFileSync(join(top, 'openldr.dump'), 'd1');
-  writeFileSync(join(top, 'openldr_target.dump'), 'd2');
+  writeFileSync(join(top, 'databases.txt'), o.databases ?? 'openldr\nopenldr_target\n');
+  for (const d of o.dumps ?? ['openldr', 'openldr_target']) writeFileSync(join(top, `${d}.dump`), d);
   writeFileSync(join(top, 'storage.txt'), '');
   writeFileSync(join(top, 'version.txt'), '0.1.25\n');
   if (o.complete !== false) writeFileSync(join(top, 'COMPLETE'), '');
@@ -520,6 +521,32 @@ describe('install.sh --restore', () => {
     expect(readFileSync(join(r.dir, '.env'), 'utf8')).toMatch(/^OPENLDR_VERSION=0\.1\.25$/m);
   }, 60_000);
 
+  it('every compose call runs under the checked project, whatever COMPOSE_PROJECT_NAME the shell holds', () => {
+    const log = join(tempDir('openldr-plog-'), 'log');
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_PROJECT_LOG: log, COMPOSE_PROJECT_NAME: 'livesite' });
+    expect(r.code, r.out).toBe(0);
+    const project = /^COMPOSE_PROJECT_NAME=(.*)$/m.exec(readFileSync(join(r.dir, '.env'), 'utf8'))![1];
+    const compose = readFileSync(log, 'utf8').split('\n').filter((l) => l.includes('] compose '));
+    expect(compose.length).toBeGreaterThan(3);
+    for (const l of compose) expect(l.startsWith(`[${project}] `), l).toBe(true);
+  }, 60_000);
+
+  it('refuses when Docker cannot say which volumes exist, before starting anything', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_VOLUME_LS_FAILS: '1' });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('could not list the Docker volumes');
+    expect(r.out).not.toMatch(/FAKE-DOCKER: compose .* up /);
+  }, 60_000);
+
+  it('refuses a backup whose databases.txt is empty or names a database with no dump, before writing anything', () => {
+    for (const tar of [backupTar({ databases: '' }), backupTar({ dumps: ['openldr'] })]) {
+      const r = installSh(['--restore', tar, '--ready-timeout', '0']);
+      expect(r.code).not.toBe(0);
+      expect(r.out).toMatch(/names no database|has no openldr_target\.dump/);
+      expect(existsSync(join(r.dir, '.env'))).toBe(false);
+    }
+  }, 60_000);
+
   it('a restore that fails part way says how to clean up, and keeps .restore', () => {
     const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
     expect(r.code).not.toBe(0);
@@ -559,6 +586,10 @@ describe('install.sh --restore', () => {
     expect(ps1).toContain("Join-Path $restoreSrc 'version.txt'");
     expect(ps1).toContain('docker compose down -v');
     expect(ps1).toContain('a restore that did not finish');
+    // The project is fixed for every compose call; the volume check fails closed; the database list is checked first.
+    expect(ps1).toContain('$env:COMPOSE_PROJECT_NAME = $rdProject');
+    expect(ps1).toContain('could not list the Docker volumes');
+    expect(ps1).toContain('names no database');
   });
 });
 
@@ -799,22 +830,40 @@ describe('install.sh trusted certificates', () => {
       const log = join(bin, 'chown.log');
       writeFileSync(join(bin, 'chown'), `#!/bin/sh\necho "$@" >> '${toPosix(log)}'\n`);
       chmodSync(join(bin, 'chown'), 0o755);
+      writeFileSync(join(bin, 'chgrp'), `#!/bin/sh\necho "chgrp $@" >> '${toPosix(log)}'\n`);
+      chmodSync(join(bin, 'chgrp'), 0o755);
       prepare(folder);
-      const command = m[1]!.replace(/\\"/g, '"').replace(/\$\{OPENLDR_TRUST_GID:-10001\}/g, '4321').replaceAll('/trust', toPosix(folder));
-      try {
-        const out = execFileSync('/bin/sh', ['-c', command], { encoding: 'utf8', env: { ...process.env, PATH: `${toPosix(bin)}:${process.env.PATH ?? ''}` }, stdio: ['ignore', 'pipe', 'pipe'] });
-        return { code: 0, out, folder, chowned: existsSync(log) ? readFileSync(log, 'utf8') : '' };
-      } catch (err) {
-        const e = err as { status?: number; stdout?: string; stderr?: string };
-        return { code: e.status ?? 1, out: `${e.stdout ?? ''}${e.stderr ?? ''}`, folder, chowned: existsSync(log) ? readFileSync(log, 'utf8') : '' };
-      }
+      const command = m[1]!.replace(/\\"/g, '"').replace(/\$\{OPENLDR_TRUST_GID:-10001\}/g, '4321').replaceAll('/install.env', `${toPosix(folder)}/install.env`).replaceAll('/trust', toPosix(folder));
+      const r = spawnSync('/bin/sh', ['-c', command], { encoding: 'utf8', env: { ...process.env, PATH: `${toPosix(bin)}:${process.env.PATH ?? ''}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+      return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, folder, chowned: existsSync(log) ? readFileSync(log, 'utf8') : '' };
     }
 
+    it('mounts the install .env in trust-init, so it can open it to the api for backups', () => {
+      expect(service('trust-init')).toMatch(/^      - \.\/\.env:\/install\.env$/m);
+    });
+
+    it.skipIf(process.platform === 'win32')('the init command gives .env to the api group at 0640, keeping its owner and its text', () => {
+      const r = runInit((folder) => { writeFileSync(join(folder, 'install.env'), 'A=1\n'); chmodSync(join(folder, 'install.env'), 0o600); });
+      expect(r.code, r.out).toBe(0);
+      expect(r.chowned).toContain(`chgrp 10001 ${toPosix(r.folder)}/install.env`);
+      expect(r.chowned).not.toMatch(/^10001:\S* .*install\.env/m);
+      expect(statSync(join(r.folder, 'install.env')).mode & 0o777).toBe(0o640);
+      expect(readFileSync(join(r.folder, 'install.env'), 'utf8')).toBe('A=1\n');
+    });
+
+    it.skipIf(process.platform === 'win32')('the init command leaves a linked .env alone, warns, and still lets the api start', () => {
+      const r = runInit((folder) => { writeFileSync(join(folder, 'real.env'), 'A=1\n'); chmodSync(join(folder, 'real.env'), 0o600); symlinkSync(join(folder, 'real.env'), join(folder, 'install.env')); });
+      expect(r.code, r.out).toBe(0);
+      expect(r.out).toContain('backups cannot read it');
+      expect(r.chowned).not.toContain('chgrp');
+      expect(statSync(join(r.folder, 'real.env')).mode & 0o777).toBe(0o600);
+    });
+
     it.skipIf(process.platform === 'win32')('the init command makes the file, and gives the folder and the file to both users', () => {
-      const r = runInit(() => {});
+      const r = runInit((folder) => writeFileSync(join(folder, 'install.env'), ''));
       expect(r.code).toBe(0);
       expect(readFileSync(join(r.folder, 'ca.pem'), 'utf8')).toBe('');
-      expect(r.chowned.trim()).toBe(`10001:4321 ${toPosix(r.folder)} ${toPosix(r.folder)}/ca.pem`);
+      expect(r.chowned.split('\n')[0]).toBe(`10001:4321 ${toPosix(r.folder)} ${toPosix(r.folder)}/ca.pem`);
       expect(statSync(join(r.folder, 'ca.pem')).mode & 0o777).toBe(0o664);
       expect(statSync(r.folder).mode & 0o7777).toBe(0o2775);
     });

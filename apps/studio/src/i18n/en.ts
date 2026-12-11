@@ -1560,6 +1560,7 @@ export const en = {
       colStartedBy: "Started by",
       statusComplete: "Complete",
       statusRunning: "Running",
+      runLost: "Backup {{name}} is no longer listed. Reload the page to see the backups.",
       statusFailed: "Failed: {{error}}",
       count_one: "{{count}} backup",
       count_other: "{{count}} backups",

@@ -100,6 +100,31 @@ describe('Settings, Backups', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Backup failed: the openldr_target database is missing'));
   });
 
+  it('stops watching when the page closes', async () => {
+    const running = { ...good, complete: false, running: true };
+    vi.mocked(api.listBackups).mockResolvedValueOnce([]).mockResolvedValue([running]);
+    vi.mocked(api.runBackup).mockResolvedValue({ name: good.name });
+    const { unmount } = page();
+    await screen.findByTestId('backups-empty');
+    openMenu(screen.getByTestId('backups-menu'));
+    fireEvent.click(await screen.findByTestId('backups-run'));
+    await screen.findByText('Running');
+    unmount();
+    const calls = vi.mocked(api.listBackups).mock.calls.length;
+    await new Promise((r) => setTimeout(r, 60));
+    expect(vi.mocked(api.listBackups).mock.calls.length).toBe(calls);
+  });
+
+  it('a run that is no longer listed stops the watch and says so', async () => {
+    vi.mocked(api.listBackups).mockResolvedValue([]);
+    vi.mocked(api.runBackup).mockResolvedValue({ name: good.name });
+    page();
+    await screen.findByTestId('backups-empty');
+    openMenu(screen.getByTestId('backups-menu'));
+    fireEvent.click(await screen.findByTestId('backups-run'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Backup 2026-12-11-020005 is no longer listed. Reload the page to see the backups.'));
+  });
+
   it('a busy server toasts the refusal at once', async () => {
     vi.mocked(api.listBackups).mockResolvedValue([]);
     vi.mocked(api.runBackup).mockRejectedValue(new Error('a backup is already running'));

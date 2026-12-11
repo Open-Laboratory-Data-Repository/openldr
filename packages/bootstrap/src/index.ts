@@ -1562,6 +1562,11 @@ const reporting: ReportingApi = {
         if (!got.rows[0]?.ok) throw new BackupBusyError();
         try { return await fn(); } finally { await sql`select pg_advisory_unlock(${BACKUP_LOCK})`.execute(conn); }
       }),
+      // A bigint advisory key is stored as classid (high 32 bits) and objid (low 32), objsubid 1.
+      lockHeld: async () => {
+        const r = await sql<{ held: boolean }>`select exists (select 1 from pg_locks where locktype = 'advisory' and granted and objsubid = 1 and (classid::bigint << 32) + objid::bigint = ${BACKUP_LOCK}) as held`.execute(internal.db);
+        return Boolean(r.rows[0]?.held);
+      },
       runningKey: cfg.SECRETS_ENCRYPTION_KEY,
       cfg,
       logger,
