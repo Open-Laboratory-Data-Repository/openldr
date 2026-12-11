@@ -6,6 +6,66 @@
       "version": "v0.1.23",
       "entries": [
         {
+          "hash": "0a8d087dc",
+          "type": "fix",
+          "scope": "dashboards",
+          "title": "A series named like the category no longer overwrites it"
+        },
+        {
+          "hash": "2fb568dd6",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Save a dataset widget with its axes even before the preview returns"
+        },
+        {
+          "hash": "b7cca0d44",
+          "type": "fix",
+          "scope": "studio",
+          "title": "A dataset widget charts label against value"
+        },
+        {
+          "hash": "bf8a76e29",
+          "type": "fix",
+          "scope": "dashboards",
+          "title": "The CLI import checks query.run for dataset widgets too"
+        },
+        {
+          "hash": "c04273879",
+          "type": "fix",
+          "scope": "dashboards",
+          "title": "Charting a dataset needs query.run on every path"
+        },
+        {
+          "hash": "7825d04ec",
+          "type": "fix",
+          "scope": "dashboards",
+          "title": "Offer only datasets with a number column"
+        },
+        {
+          "hash": "ff047ac65",
+          "type": "feat",
+          "scope": "studio",
+          "title": "A Dataset source in the widget editor"
+        },
+        {
+          "hash": "b1dcb0f8e",
+          "type": "feat",
+          "scope": "dashboards",
+          "title": "List datasets for the widget editor"
+        },
+        {
+          "hash": "db793ca50",
+          "type": "feat",
+          "scope": "dashboards",
+          "title": "Run a dataset widget from checked names"
+        },
+        {
+          "hash": "e64ed981f",
+          "type": "feat",
+          "scope": "dashboards",
+          "title": "A dataset widget query mode"
+        },
+        {
           "hash": "7b49c7493",
           "type": "fix",
           "scope": "backup",
