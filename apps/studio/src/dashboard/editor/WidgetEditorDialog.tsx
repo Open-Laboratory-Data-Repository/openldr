@@ -27,6 +27,8 @@ import {
   runWidgetQuery,
   compileBuilderToSql,
   fetchJoinableTables,
+  fetchDashboardDatasets,
+  type DashboardDataset,
   type QueryModel,
   type DashboardFilterDef,
   type WidgetConfig,
@@ -39,6 +41,8 @@ import { renderWidget } from '../widgets';
 import { filterTokens } from '../template';
 import { extractVariables, extractLogicalVariables, compatibleFilters, hasBareDateRangeToken, setVariableType } from './variables.model';
 import { BuilderForm } from './BuilderForm';
+import { DatasetForm } from './DatasetForm';
+import { pickDataset, type DatasetQuery } from './datasetForm.model';
 import { buildSaveQuery, shouldRestoreEjected, measuresOf, type BuilderQuery } from './builderForm.model';
 import { randomId } from '@/lib/random-id';
 
@@ -199,7 +203,11 @@ export function WidgetEditorDialog({
   const [title, setTitle] = useState(initial?.title ?? 'New widget');
   const [type, setType] = useState(initial?.type ?? 'kpi');
   const [sqlText, setSqlText] = useState(initialSql);
-  const [mode, setMode] = useState<'builder' | 'sql'>(initial?.query.mode === 'sql' ? 'sql' : 'builder');
+  const [mode, setMode] = useState<'builder' | 'sql' | 'dataset'>(initial?.query.mode ?? 'builder');
+  // Y2: a saved dataset charted as it is. Offered only when the server lists datasets for this
+  // person (it needs query.run, and a limited user gets none).
+  const [datasets, setDatasets] = useState<DashboardDataset[]>([]);
+  const [datasetQuery, setDatasetQuery] = useState<DatasetQuery | null>(initial?.query.mode === 'dataset' ? initial.query : null);
   // On phones the four editor panes don't fit side-by-side, so they become tabs (Build / Preview /
   // Data / Style). Ignored at md+, where all four render in the 2×2 grid.
   const [mobileTab, setMobileTab] = useState<'build' | 'preview' | 'data' | 'style'>('build');
@@ -260,6 +268,7 @@ export function WidgetEditorDialog({
       })
       .catch(() => {});
     fetchJoinableTables().then(setJoinableTables).catch(() => {});
+    fetchDashboardDatasets().then(setDatasets).catch(() => {});
   }, []);
 
   // Load dynamic options for variables that define an optionsSql query.
@@ -350,6 +359,10 @@ export function WidgetEditorDialog({
       runQuery(builderQuery);
       return;
     }
+    if (mode === 'dataset') {
+      if (datasetQuery && datasetQuery.values.length) runQuery(datasetQuery);
+      return;
+    }
     // The server fills the template once, for its own engine, the way it fills a live widget. So
     // the preview sends a template with its tokens plus the test `values`, never filled SQL.
     const values: Record<string, string | number | null | { from: string; to: string }> = {};
@@ -367,6 +380,13 @@ export function WidgetEditorDialog({
     if (initial?.query.mode === 'sql') run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Dataset-mode preview: run it whenever the picks change.
+  useEffect(() => {
+    if (mode !== 'dataset' || !datasetQuery || !datasetQuery.values.length) return;
+    runQuery(datasetQuery);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, JSON.stringify(datasetQuery)]);
 
   // Builder-mode preview: run the builder query live whenever it (or the mode) changes.
   useEffect(() => {
@@ -397,6 +417,8 @@ export function WidgetEditorDialog({
   // skip re-parsing. Otherwise (never ejected, or the SQL was hand-edited since) re-recognize so
   // an edit is never silently discarded.
   const toBuilder = () => {
+    // From Dataset the builder query is untouched, so there is no SQL to re-read.
+    if (mode === 'dataset') { setBuilderBlockedReason(undefined); setMode('builder'); return; }
     if (shouldRestoreEjected(mode, sqlText, lastEjectedSql)) {
       setBuilderBlockedReason(undefined);
       setMode('builder');
@@ -431,7 +453,7 @@ export function WidgetEditorDialog({
 
   const save = () => {
     const id = initial?.id ?? randomId();
-    const query = buildSaveQuery(mode, builderQuery, sqlText, bindings, varDefs);
+    const query = mode === 'dataset' && datasetQuery ? datasetQuery : buildSaveQuery(mode === 'dataset' ? 'builder' : mode, builderQuery, sqlText, bindings, varDefs);
     onSave({ id, type, title, query, refreshIntervalSec: refreshSec, visual });
   };
 
@@ -556,7 +578,9 @@ export function WidgetEditorDialog({
                 </div>
               )}
               <div className="min-h-0 flex-1 overflow-auto">
-                {mode === 'builder' ? (
+                {mode === 'dataset' && datasetQuery ? (
+                  <DatasetForm datasets={datasets} value={datasetQuery} onChange={setDatasetQuery} />
+                ) : mode === 'builder' ? (
                   <BuilderForm key={builderQuery.model} models={models} value={builderQuery} dashboardFilters={dashboardFilters} joinableTables={joinableTables} onChange={setBuilderQuery} />
                 ) : (
                   <>
@@ -588,6 +612,20 @@ export function WidgetEditorDialog({
                   >
                     {t('widgetEditor.modeSql')}
                   </button>
+                  {(datasets.length > 0 || mode === 'dataset') && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-pressed={mode === 'dataset'}
+                      onClick={() => {
+                        if (!datasetQuery && datasets[0]) setDatasetQuery(pickDataset(datasets, datasets[0].name));
+                        setMode('dataset');
+                      }}
+                      className={cn('h-auto rounded-none text-[11px] font-normal', mode === 'dataset' ? 'bg-primary px-2 py-0.5 text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'px-2 py-0.5 text-muted-foreground')}
+                    >
+                      {t('widgetEditor.modeDataset')}
+                    </Button>
+                  )}
                 </div>
                 {builderBlockedReason && (
                   <span role="alert" className="mr-2 max-w-[28ch] truncate text-[11px] text-destructive" title={builderBlockedReason}>

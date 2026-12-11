@@ -401,6 +401,13 @@ const json = (body: unknown) => ({ method: 'POST', headers: { 'content-type': 'a
 export async function listModels(): Promise<QueryModel[]> {
   return authFetch('/api/dashboards/models').then((r) => okJson<QueryModel[]>(r, 'load models'));
 }
+/** A built dataset and its columns, for a widget from a dataset (Y2). */
+export interface DashboardDataset { name: string; columns: { name: string; type: string }[] }
+/** Datasets the widget editor may chart. Empty when the server refuses (no query.run), so the editor
+ *  simply does not offer the Dataset source. */
+export async function fetchDashboardDatasets(): Promise<DashboardDataset[]> {
+  return authFetch('/api/dashboards/datasets').then((r) => okJson<DashboardDataset[]>(r, 'load datasets')).catch(() => []);
+}
 export async function fetchJoinableTables(): Promise<ClientJoinableTable[]> {
   return authFetch('/api/dashboards/joinable-tables').then((r) => okJson<ClientJoinableTable[]>(r, 'load joinable tables'));
 }

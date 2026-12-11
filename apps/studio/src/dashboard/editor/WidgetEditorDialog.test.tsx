@@ -392,4 +392,39 @@ describe('refresh interval', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Save' }));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ refreshIntervalSec: 300 }));
   });
+
+  // Y2 (2026-12-11): the Dataset source shows only when the server lists datasets for this person.
+  describe('Dataset source', () => {
+    const DS = [{ name: 'q_by_priority', columns: [{ name: 'priority', type: 'text' }, { name: 'count', type: 'bigint' }] }];
+    const respond = (datasets: unknown[]) => vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/dashboards/datasets')) return new Response(JSON.stringify(datasets), { status: 200 });
+      if (url.includes('/api/dashboards/query')) return new Response(JSON.stringify({ columns: [], rows: [], chart: { type: 'bar', x: 'label', y: 'value' }, meta: { generatedAt: 'now', rowCount: 0 } }), { status: 200 });
+      return new Response('[]', { status: 200 });
+    });
+
+    it('does not offer Dataset when the server lists none', async () => {
+      const f = respond([]);
+      render(<WidgetEditorDialog open initial={undefined} dashboardFilters={[]} onClose={() => {}} onSave={() => {}} />);
+      await waitFor(() => expect(f.mock.calls.some(([u]) => String(u).includes('/api/dashboards/datasets'))).toBe(true));
+      expect(screen.queryByRole('button', { name: 'Dataset' })).toBeNull();
+    });
+
+    it('offers Dataset when the server lists datasets', async () => {
+      respond(DS);
+      render(<WidgetEditorDialog open initial={undefined} dashboardFilters={[]} onClose={() => {}} onSave={() => {}} />);
+      expect(await screen.findByRole('button', { name: 'Dataset' })).toBeTruthy();
+    });
+
+    it('previews a dataset widget through the widget query with mode dataset', async () => {
+      const f = respond(DS);
+      const initial: WidgetConfig = { id: 'w9', type: 'bar-chart', title: 'P', refreshIntervalSec: 0, visual: {},
+        query: { mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: ['count'] } };
+      render(<WidgetEditorDialog open initial={initial} dashboardFilters={[]} onClose={() => {}} onSave={() => {}} />);
+      await waitFor(() => {
+        const call = f.mock.calls.find(([u]) => String(u).includes('/api/dashboards/query'));
+        expect(call && JSON.parse(String((call[1] as RequestInit).body))).toEqual(initial.query);
+      });
+    });
+  });
 });
