@@ -98,6 +98,18 @@ describe('Users page', () => {
     expect(screen.queryByText('old')).toBeNull(); // default active-only filter hides disabled
   });
 
+  // T2 (computer-use run 2026-12-11): at 390 px the table showed only "ST" of STATUS. Full name and
+  // email give way below the sm breakpoint, as Connectors does, so Status and the dots fit.
+  it('hides Full name and Email below the sm breakpoint', async () => {
+    render(<MemoryRouter><Users /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('bob')).toBeTruthy());
+    for (const name of ['Full name', 'Email']) {
+      expect(screen.getByRole('columnheader', { name }).className).toMatch(/(^|\s)hidden(\s|$).*sm:table-cell|sm:table-cell.*(^|\s)hidden(\s|$)/);
+    }
+    expect(screen.getByText('Bob Smith').closest('td')!.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(screen.getByRole('columnheader', { name: 'Status' }).className).not.toMatch(/(^|\s)hidden(\s|$)/);
+  });
+
   it('renders full name from firstName + lastName', async () => {
     render(<MemoryRouter><Users /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText('bob')).toBeTruthy());

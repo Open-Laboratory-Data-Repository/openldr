@@ -103,8 +103,11 @@ export function Users() {
     { id: 'fullName', labelKey: 'users.fullName', accessor: (u) => {
         const name = [u.firstName, u.lastName].filter(Boolean).join(' ');
         return name ? name : <span className="text-muted-foreground">-</span>;
-      }, type: 'text', defaultVisible: true, sortable: false, filterable: false },
-    { id: 'email', labelKey: 'users.email', accessor: (u) => u.email || <span className="text-muted-foreground">-</span>, type: 'text', defaultVisible: true, sortable: false, filterable: false },
+      }, type: 'text', defaultVisible: true, sortable: false, filterable: false,
+      // Below sm the phone keeps Username, Status and the dots; the edit sheet still shows the rest.
+      headClassName: 'hidden sm:table-cell', cellClassName: 'hidden sm:table-cell' },
+    { id: 'email', labelKey: 'users.email', accessor: (u) => u.email || <span className="text-muted-foreground">-</span>, type: 'text', defaultVisible: true, sortable: false, filterable: false,
+      headClassName: 'hidden sm:table-cell', cellClassName: 'hidden sm:table-cell' },
     { id: 'status', labelKey: 'users.status', accessor: (u) => u.enabled
         ? <Badge className="border-transparent bg-emerald-500/15 text-emerald-700">{t('users.statusActive')}</Badge>
         : <Badge variant="outline" className="text-muted-foreground">{t('users.statusDisabled')}</Badge>,

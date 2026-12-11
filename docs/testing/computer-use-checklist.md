@@ -32,6 +32,8 @@ screen, and how to keep your place.
 - Scratch environment on this computer (the operator's Linux box). Everything runs here: both
   OpenLDR server installs (site and central), the desktop app, the standalone launcher, SQL Server.
   It can be wiped and reinstalled between runs. Make whatever users, data and settings a step needs.
+- A restart can end your sign-in, in the browser, the CLI or MCP. Signing in again with the run's own
+  test users is part of the run, not help. Do not score a row FAIL only because a session ended.
 - No help from the operator during a run, from install to the last row. If the tester needs the
   operator for anything (a password, a click, a fix), that row is FAIL for the tester. Host
   preparation agreed before the run, the same for both testers, is not help.
@@ -66,6 +68,11 @@ Stop rule: rows marked **root** are needed by everything after them (A1 to A5 ar
 A failure in any other row, A7 included, blocks only the rows whose Needs list it. If a root row scores
 FAIL or BUG, stop the run there, write the reason, and mark nothing else. Otherwise mark every row
 that needs it, directly or through another row, BLOCKED and carry on.
+
+Look before you click. Take a screenshot before you use a button or a `⋯` menu, and use it only if a
+person could see it there. An action that shows only while the mouse is over it, or that you can reach
+only through the page's structure, is `BUG: hidden control` (say where). People found Save as dataset
+missing on 2026-12-11 for this reason, while K3, K6 and K7 had passed.
 
 A step is PASS only when every part of "Pass when" holds. Partly working is BUG (or FAIL), with the
 reason.
@@ -427,7 +434,7 @@ active, because the revoke and the danger-zone rows come after this section.
 |----|------|-----------|-------|--------|-------|
 | X1 | Add the Docker self-update helper to the site install: `install.sh --version 0.1.23 --self-update --dir ~/cu-test/site` (with the site's ports and install settings). | The helper runs beside the site's services. | A2 | PASS | PASS (Compose showed updater 0.1.19 running alongside the healthy site API on 0.1.19) |
 | X2 | At central, put OpenLDR 0.1.24 in the site's plan; approve it at the site. | The site updates to 0.1.24 and comes back; central shows 0.1.24 for the site. | X1, R4 | PASS (Claude rerun, Dec 7. About 35 seconds after approval the Docker site was back on 0.1.20 and healthy. Central Sites showed Healthy on 0.1.20 at about 40 seconds. X2-rerun-1207-central-sites.png.) | PASS (Codex rerun on Dec 7. After approval, the Docker site came back on 0.1.20 and central Sites listed 0.1.20 and Healthy within 68 seconds.) |
-| X3 | At central, put OpenLDR 0.1.24 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS (enrolled the source build at central; it refused with: This copy runs from source code. Update it with git.) | PASS (enrolled the standalone source build and approved the version plan; Studio said This copy runs from source code. Update it with git.) |
+| X3 | At central (section R's central install, not the launcher), put OpenLDR 0.1.24 in the plan for a site that cannot self-update: enroll the standalone launcher from W (a source build), or use the guide's own refusal case. | The site refuses with the reason the guide gives (a source build cannot update itself); nothing changes. | W2, R1 | PASS (enrolled the source build at central; it refused with: This copy runs from source code. Update it with git.) | PASS (enrolled the standalone source build and approved the version plan; Studio said This copy runs from source code. Update it with git.) |
 
 ## Y. Goals with no steps given
 
@@ -440,7 +447,8 @@ They come from the goal audit of 2026-12-04 (`docs/testing/goal-audit-2026-12-04
   looked. Missing features are what these rows are for.
 - If a way exists and you did not find it, score FAIL.
 - Y3 and Y5 are the only rows where you may write files: the plugin the scaffold makes (left as the
-  scaffold made it) and the one pack file. They need the Rust tool chain from the host preparation.
+  scaffold made it) and the two pack files, `pack.json` and `manifest.json`, as the web guide
+  "Write a content pack" says. They need the Rust tool chain from the host preparation.
 
 | ID | Goal | Pass when | Needs | Claude | Codex |
 |----|------|-----------|-------|--------|-------|
@@ -463,7 +471,7 @@ They come from the goal audit of 2026-12-04 (`docs/testing/goal-audit-2026-12-04
 |----|------|-----------|-------|--------|-------|
 | U1 | Back up and prove the backup restores (web guide "Upgrading"). | The restore check passes. | A5 | PASS (Claude rerun on 0.1.20, Dec 7. Sync off and central stopped. Restored both databases, roles and Garage into a separate Compose project on 3100/3443. Row counts matched in every table, 60 requests on both sides, and two stored files had matching checksums. Doctor passed Secrets key and Connectors. Signed in to the restored Studio and saw the saved logo. U1-rerun-1207-restore-check.txt, U1-rerun-1207-restored-logo.png.) | PASS (Codex rerun on Dec 7. Restored both databases, roles and Garage in a separate Compose project with sync disabled and central stopped. Both warehouses had 60 requests, the restored object checksum matched and Studio loaded the saved laboratory logo. Doctor passed Services, Sign-in, Secrets key and Connectors (U1-rerun-doctor.txt, U1-rerun-restored-logo.png). |
 | U2 | Reset all dashboards to the sample. | Dashboards return to the sample. | L1 | PASS (only Lab Overview (Sample) remains; my other dashboard and added widget are gone) | PASS (dashboard selector showed Lab Overview (Sample) as the only dashboard; the custom dashboards and widgets were gone.) |
-| U3 | Clear audit events and workflow run history. | Both lists empty, as the guide says. | Q1 | PASS (run history shows No runs yet; Audit holds only the settings.danger.clear-audit event, which the in-app Settings guide says the clear itself writes) | PASS (workflow History said No runs yet. Audit contained only settings.danger.clear-audit, the event that clearing the log writes.) |
+| U3 | Clear audit events and workflow run history. | The old events and the run history are gone. Audit holds only what the clear itself writes, as the in-app guide "Settings" says: the clear's own event, and a `cli.run` event when you used the CLI. | Q1 | PASS (run history shows No runs yet; Audit holds only the settings.danger.clear-audit event, which the in-app Settings guide says the clear itself writes) | PASS (workflow History said No runs yet. Audit contained only settings.danger.clear-audit, the event that clearing the log writes.) |
 | U4 | Restore internal factory defaults. | The install returns to its first state. | A5 | PASS (factory reset returned the site to Create the administrator) | PASS (factory reset completed. Reloading Studio returned to Create the administrator.) |
 | U5 | At central, revoke the site. | The site's next sync is refused. | R2 | PASS (after Revoke at central, Sync now at the site was refused: identity provider responded 401. Sync settings were re-entered after U4) | PASS (restored the site's sync settings after factory reset, revoked codex-site at central, then Sync now produced fresh HTTP 401 failures at 20:55 EAT.) |
 | U6 | Stop it and delete `~/cu-test/standalone` and its data folder. | Nothing of it is left running. | W2 | PASS | PASS (standalone returned running:false, the launcher checkout and data folder were deleted, and ports 3100 and 3443 had no listeners.) |
