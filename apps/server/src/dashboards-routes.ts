@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z, ZodError } from 'zod';
-import { createDashboard, DashboardQueryError, DashboardShareError, setDashboardShare, type AppContext } from '@openldr/bootstrap';
+import { createDashboard, DATASET_NEEDS_QUERY_RUN, DashboardQueryError, DashboardShareError, setDashboardShare, type AppContext } from '@openldr/bootstrap';
 import { DashboardSchema, WidgetQuerySchema, PII_COLUMNS, bindQuery, NO_SCOPE_LINK, sqlAuthoringRefusal, type Dashboard } from '@openldr/dashboards';
 import { EXTERNAL_TABLE_COLUMNS } from '@openldr/db/schema/external';
 import { EVERYTHING, type DataScope } from '@openldr/rbac';
@@ -70,7 +70,6 @@ function assertSqlAuthoringAllowed(sqlEnabled: boolean, d: Dashboard, prevTempla
 // Y2 (2026-12-11): picking a dataset needs query.run, so an editor without it cannot read a dataset
 // by saving a new or changed dataset widget and running it. An unchanged one (same dataset and
 // columns as stored) passes, so such an editor can still move or restyle it.
-const DATASET_NEEDS_QUERY_RUN = 'charting a dataset needs the query.run capability';
 const datasetKey = (q: { dataset: string; label: string; values: string[] }) => JSON.stringify([q.dataset, q.label, q.values]);
 function datasetAuthoringRefused(d: Dashboard, before: Dashboard | null, mayRunQueries: boolean): boolean {
   if (mayRunQueries) return false;
@@ -202,9 +201,12 @@ export function registerDashboardRoutes(app: FastifyInstance<any, any, any, any>
     try {
       // The owner is the caller, whatever the body says (roles part 2).
       const parsed = { ...DashboardSchema.parse(req.body), ownerId: req.user?.id ?? null };
-      if (datasetAuthoringRefused(parsed, null, holdsCapability(req.user ?? {}, 'query.run'))) { reply.code(403); return { error: DATASET_NEEDS_QUERY_RUN }; }
       // The same create `openldr dashboards import` runs: the raw SQL gate, then the id clash check.
-      const out = await createDashboard({ store: ctx.dashboards.store, rawSqlEnabled: () => ctx.featureFlags.get('dashboard.raw_sql') }, parsed);
+      const out = await createDashboard({
+        store: ctx.dashboards.store,
+        rawSqlEnabled: () => ctx.featureFlags.get('dashboard.raw_sql'),
+        mayChartDatasets: holdsCapability(req.user ?? {}, 'query.run'),
+      }, parsed);
       if (!out.ok) { reply.code(out.status); return { error: out.error }; }
       const created = out.dashboard;
       await recordAudit(ctx, req, { action: 'dashboard.create', entityType: 'dashboard', entityId: created.id, before: null, after: created });

@@ -87,7 +87,11 @@ export async function runDashboardsImport(file: string, opts: { json: boolean })
       const issue = parsed.error.issues[0];
       return refuse(`${file} is not a dashboard file: ${issue?.path.join('.') || 'file'}: ${issue?.message ?? 'invalid'}`);
     }
-    const out = await createDashboard({ store: ctx.dashboards.store, rawSqlEnabled: () => ctx.featureFlags.get('dashboard.raw_sql') }, parsed.data);
+    const out = await createDashboard({
+      store: ctx.dashboards.store,
+      rawSqlEnabled: () => ctx.featureFlags.get('dashboard.raw_sql'),
+      mayChartDatasets: caller === 'local' || caller.capabilities.includes('query.run'),
+    }, parsed.data);
     if (!out.ok) return refuse(out.error);
     await recordAuditEvent(ctx, cliActor(), { action: 'dashboard.create', entityType: 'dashboard', entityId: out.dashboard.id, before: null, after: out.dashboard });
     if (opts.json) process.stdout.write(JSON.stringify({ id: out.dashboard.id, name: out.dashboard.name }) + '\n');

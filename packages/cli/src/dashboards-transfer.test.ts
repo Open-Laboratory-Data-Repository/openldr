@@ -127,6 +127,29 @@ describe('dashboards list, export and import', () => {
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
+  // Y2 (2026-12-11): a widget from a dataset needs query.run, here as on the create route.
+  const datasetFile = () => {
+    const file = join(dir, 'ds.json');
+    writeFileSync(file, JSON.stringify({ name: 'DS', widgets: [{ id: 'd1', type: 'bar-chart', title: 'P', refreshIntervalSec: 0, visual: {},
+      query: { mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: ['count'] } }] }));
+    return file;
+  };
+
+  it('refuses a dataset widget from a signed-in caller without query.run, and saves nothing', async () => {
+    mocks.servedCaller.mockResolvedValue(ADA);
+    expect(await runDashboardsImport(datasetFile(), { json: false })).toBe(1);
+    expect(err).toBe('dashboards import refused: charting a dataset needs the query.run capability\n');
+    expect(rows.size).toBe(3);
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('imports a dataset widget for a caller with query.run, and for a local run', async () => {
+    mocks.servedCaller.mockResolvedValue({ ...ADA, capabilities: [...ADA.capabilities, 'query.run'] });
+    expect(await runDashboardsImport(datasetFile(), { json: true })).toBe(0);
+    mocks.servedCaller.mockResolvedValue('local');
+    expect(await runDashboardsImport(datasetFile(), { json: true })).toBe(0);
+  });
+
   it('refuses any other JSON object, and writes and audits nothing', async () => {
     const cases: [unknown, string][] = [
       [{ queries: [{ name: 'q' }] }, 'name: a dashboard export has a text name'],
