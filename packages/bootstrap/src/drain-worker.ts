@@ -118,6 +118,11 @@ export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
           break;
         }
       }
+      // Codex review S5: a lock lost during the last cycle must not report a clean result.
+      if (!stillHeld()) {
+        opts.logger.error({ label: opts.label }, 'sync: lost the sync lock during the last cycle');
+        return { outcome: 'failed', applied, error: 'lost the sync lock' };
+      }
       return { outcome: last, applied };
     } catch (err) {
       // A transient failure (peer down, token outage, transport error) must not kill the loop.

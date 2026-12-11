@@ -135,6 +135,18 @@ describe('createDrainWorker', () => {
     w.stop();
   });
 
+  // Codex review S5: a lock lost during the last cycle must not read as a clean drain.
+  it('fails, keeping the applied count, when the lock is lost during the last cycle', async () => {
+    let held = true;
+    const w = createDrainWorker({
+      runner: { runCycle: async () => { held = false; return res('drained', 1); } },
+      lock: async (fn) => fn(() => held),
+      intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: silentLogger,
+    });
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'failed', applied: 1, error: 'lost the sync lock' });
+    w.stop();
+  });
+
   it('reports busy and runs nothing when another process holds the lock', async () => {
     const runCycle = vi.fn(async () => res('drained'));
     const w = createDrainWorker({
