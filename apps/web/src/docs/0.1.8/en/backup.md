@@ -1,6 +1,128 @@
 # Nightly backups
 
-This page sets up a nightly backup of an OpenLDR server, and shows how to restore one and how to test a restore. It is for an install made with the installer. The last section covers Windows. [Planned upgrades](/docs/upgrading) covers the backup to take before an upgrade.
+OpenLDR 0.1.25 and later back up a server install by themselves. This page turns on the nightly backup, copies backups off the server, restores one, and tests a restore. For an install older than 0.1.25, use the scripts under [Installs older than 0.1.25](#installs-older-than-0-1-25). [Planned upgrades](/docs/upgrading) covers the backup to take before an upgrade.
+
+The commands below run from the install folder. Sign in first with `./openldr login`, as a user with the **Manage backups** permission. Studio has the same actions in **Settings**, then **Backups**.
+
+## Turn on the nightly backup
+
+```shell
+./openldr backup schedule --on --time 02:00 --keep-days 14
+./openldr backup schedule
+```
+
+The first line turns it on at 02:00 and keeps 14 days of backups. The second shows the schedule. The time is in the lab time zone, set in **Settings**, then **Laboratory**. With no lab time zone, it is UTC.
+
+After each complete backup, OpenLDR removes backups older than the days you keep. The newest complete backup always stays. A failed backup is kept, so you can read why it failed, and is removed with the rest when it is old enough.
+
+## What a backup holds
+
+Each backup is a folder named for the time it started, in UTC, such as `2026-12-11-020005`. It lives in the install's `backups` Docker volume.
+
+| File | What it holds |
+| --- | --- |
+| `openldr.dump` | The main database: records, settings, users, audit. |
+| `openldr_target.dump` | The warehouse that reports and queries read. |
+| `keycloak.dump` | The Keycloak database, when the install has one. |
+| `globals.sql` | The database roles and their passwords. |
+| `databases.txt` | The databases this backup holds. |
+| `storage/` and `storage.txt` | The stored files: uploads, report outputs, plugin files, with a size and checksum for each. |
+| `install/.env` | The install's settings, keys and passwords. |
+| `install/config/trust` | The certificates this install trusts. |
+| `version.txt` | The OpenLDR release, so a restore runs the same one. |
+| `COMPLETE` | Written last. A backup without it is not complete and cannot be restored. |
+
+`.env` holds `SECRETS_ENCRYPTION_KEY` and every password. Without it, a restored server cannot read its stored connector passwords. Keep every backup as private as the server.
+
+## What a backup can and cannot do
+
+The server keeps running during a backup. Each database copy is consistent in itself. The stored files are copied after the databases, so a file added or replaced in between can be out of step with the records after a restore. Check recent records and files after every restore. When you need a copy with no gap, such as before moving to a new server, stop the server's writers first, as [Planned upgrades](/docs/upgrading) shows.
+
+One backup runs at a time. A second one, by hand or by the schedule, is refused while the first runs.
+
+## Take a backup now
+
+```shell
+./openldr backup now
+./openldr backup list
+```
+
+`now` waits until the backup is complete and prints its name and size. `list` shows every backup, newest first, with the reason for any failure.
+
+## Copy backups off the server
+
+A backup in the `backups` volume is lost with the server. Copy one off at least once a week:
+
+```shell
+./openldr backup export 2026-12-11-020005 --out data/2026-12-11-020005.tar
+```
+
+The file goes in the install's `data` folder, readable by you only. Copy it to a disk or a machine away from the server, then delete it from `data`. In Studio, **Download** in a backup's row gives the same file.
+
+## Restore a backup
+
+A restore makes a new install from an exported `.tar`, in a new or empty folder. Copy the `.tar` to the new server, then run the installer with `--restore`:
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr/main/install/install.sh \
+  | bash -s -- --dir ~/openldr_ce --restore /path/to/2026-12-11-020005.tar
+```
+
+On Windows, with Docker Desktop:
+
+```powershell
+.\install.ps1 -Dir C:\openldr -Restore C:\path\to\2026-12-11-020005.tar
+```
+
+The installer stops with a message, before it changes anything, when:
+
+- the `.tar` has no `COMPLETE` file;
+- the folder is not empty;
+- Docker already has a database volume for this folder.
+
+It then writes the backup's `.env` with a Compose project name for this folder, puts the trusted certificates back, and starts the same release. It starts PostgreSQL alone, restores the roles and each database, starts the file store and puts back every stored file, checking each against its checksum. Any error stops it. Then it starts everything and prints the address.
+
+The release, keys, sign-in and warehouse come from the backup, so `--restore` refuses `--version`, `--auth` and `--target-db`. A backup of an install with the self-update service restores without it. On Linux, add `--self-update` to keep it.
+
+Then check it:
+
+```shell
+./openldr health
+./openldr doctor
+```
+
+`health` should show every part `up`. In `doctor`, **Secrets key** and **Connectors** should pass: the restored key reads the stored connector passwords. Then sign in to Studio and look at recent records, their files and a report.
+
+An install that uses a Let's Encrypt certificate keeps working with the restored certificate until it expires. To renew it on the new server, run the installer again in the restored folder, with the same `--server-name` and `--letsencrypt` as the first install.
+
+## Test a restore every month
+
+A backup you have never restored is not proven. Once a month, restore the newest backup as a drill.
+
+Run the drill on a machine that cannot reach your central server, your connectors' databases, DHIS2 or other systems your server sends data to. The restored server starts its sync and its connectors with your lab's own identity and passwords, so it must not reach them.
+
+Give the drill its own folder and ports:
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr/main/install/install.sh \
+  | bash -s -- --dir ~/openldr-drill --http-port 8080 --https-port 8443 --restore /path/to/2026-12-11-020005.tar
+```
+
+The folder gives the drill its own Compose project, so it never touches another install's volumes. The ports replace the backup's. A drill never gets the self-update service. Check `health`, `doctor` and a few records, as above. Do not set up Let's Encrypt renewal in a drill. Then remove it, from the drill folder only:
+
+```shell
+docker compose down -v
+```
+
+That removes the drill's containers and volumes, which belong to the drill's own project.
+
+## Other warehouses
+
+Backups cover the PostgreSQL that comes with OpenLDR. When the warehouse is SQL Server, MySQL or another PostgreSQL server, a backup is refused. Back that warehouse up with its own tools.
+
+## Installs older than 0.1.25
+
+These scripts back up and restore an install older than 0.1.25. To use the commands above instead, upgrade the install to 0.1.25 or later with that release's `docker-compose.yml`, which adds the `backups` volume.
 
 A backup holds everything needed to rebuild the server:
 
@@ -17,7 +139,7 @@ A backup holds everything needed to rebuild the server:
 
 `.env` holds `SECRETS_ENCRYPTION_KEY` and every password. Without it, a restored server cannot read its stored connector passwords. Keep the backup folder as private as the server.
 
-## What a nightly backup can and cannot do
+### What a nightly backup can and cannot do
 
 The databases are copied while the server runs. Each database copy is consistent in itself.
 
@@ -25,7 +147,7 @@ The file store is copied a few seconds after the databases, and it is stopped wh
 
 Because the two copies are taken a few seconds apart, a change in between can leave them out of step. For example, a file replaced in those seconds can be missing after a restore, while a record still points to it. Check recent records and files after every restore. When you need a copy with no gap, such as before moving to a new server, stop the server's writers first, as [Planned upgrades](/docs/upgrading) shows.
 
-## 1. Save the backup script
+### 1. Save the backup script
 
 Save this file as `openldr-backup.sh` in the installation folder, next to `.env`:
 
@@ -117,7 +239,7 @@ Then make it runnable:
 chmod +x openldr-backup.sh
 ```
 
-## 2. Run it once by hand
+### 2. Run it once by hand
 
 ```shell
 ./openldr-backup.sh
@@ -136,7 +258,7 @@ Two settings change where and how long:
 
 On Docker Desktop, the backup folder must be in a folder Docker can share, such as your home folder. The file store copy mounts it into a container.
 
-## 3. Run it every night
+### 3. Run it every night
 
 Open your crontab with `crontab -e`, and add this line. Use your own installation folder:
 
@@ -146,15 +268,15 @@ Open your crontab with `crontab -e`, and add this line. Use your own installatio
 
 It runs at 02:00 every night, and adds each run's output to `backup.log`. Check the log and the newest folder's `COMPLETE` file now and then.
 
-## 4. Copy backups off the server
+### 4. Copy backups off the server
 
 A backup on the same disk is lost with the disk. Copy the `backups` folder to another machine or to offsite storage every day, with the tool your lab already uses. Copy only folders that have a `COMPLETE` file. Keep the copy as private as the server.
 
-## Restore a backup
+### Restore a backup
 
 Restore onto a new server, or a rebuilt one, after the old server is gone. To test a restore while the server still runs, use a drill instead, below.
 
-### 1. Save the restore script
+#### 1. Save the restore script
 
 Save this file as `openldr-restore.sh` anywhere outside the folder you restore into:
 
@@ -242,7 +364,7 @@ docker compose up -d
 echo "openldr restore OK in $DIR (project $PROJECT). Now run ./openldr health and ./openldr doctor."
 ```
 
-### 2. Run it in an empty folder
+#### 2. Run it in an empty folder
 
 Make an empty folder for the install, and run the script there with the full path of the dated backup folder:
 
@@ -262,7 +384,7 @@ It then unpacks the settings and checks that Docker Compose sees the same projec
 
 It then restores the settings and the same release, the roles, each database and the file store, and starts the server. Any error stops it. It ends with `openldr restore OK`.
 
-### 3. Check it
+#### 3. Check it
 
 ```shell
 ./openldr health
@@ -271,11 +393,11 @@ It then restores the settings and the same release, the roles, each database and
 
 `health` should show every part `up`. In `doctor`, **Secrets key** and **Connectors** should pass: the restored key reads the stored connector passwords. Then sign in to Studio and look at recent records, their files and a report.
 
-### 4. Let's Encrypt
+#### 4. Let's Encrypt
 
 An install that uses a Let's Encrypt certificate keeps working with the restored certificate until it expires. To renew it on the new server, run the installer again in the restored folder, with the same `--server-name` and `--letsencrypt` as the first install. It issues the certificate and prints the renewal line to add to cron.
 
-## Test a restore every month
+### Test a restore every month
 
 A backup you have never restored is not proven. Once a month, restore the newest backup as a drill.
 
@@ -303,15 +425,15 @@ docker compose -p openldr-drill -f docker-compose.yml down -v
 
 That removes the drill's containers and volumes, which belong to the drill's own project.
 
-## Other warehouses
+### Other warehouses
 
 These scripts back up the PostgreSQL warehouse that the installer sets up. When the warehouse is SQL Server or MySQL, back it up with that database's own tools, at the same time as the backup script.
 
-## Windows
+### Windows
 
 On Windows Server, OpenLDR runs inside Linux, as [Windows Server](/docs/windows-server) shows. Use the Linux steps above inside that Linux. The steps below are for an install made with `install.ps1` on a Windows computer with Docker Desktop. A backup holds the same files as above, with the launcher `openldr.ps1` in place of `openldr`. A Windows install has no self-update service and no Let's Encrypt. Restore a backup with the script for the system it was made on: each script refuses a backup from the other.
 
-### 1. Save the backup script
+#### 1. Save the backup script
 
 Save this file as `openldr-backup.ps1` in the install folder, next to `.env`:
 
@@ -439,7 +561,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr-backup.ps1
 
 It prints `openldr backup OK:` with the new folder and its size. It works like the Linux script: one run at a time, a new dated folder for each run, `COMPLETE` written last, and the same two settings, set as environment variables. Only your Windows user can read the backup folder. A folder that already lets anyone else in is refused, because the backups hold the keys.
 
-### 2. Run it every night
+#### 2. Run it every night
 
 Run these lines once in PowerShell, as the Windows user that runs Docker Desktop. Use your own install folder:
 
@@ -451,7 +573,7 @@ Register-ScheduledTask -TaskName 'OpenLDR backup' -Action $action -Trigger $trig
 
 Run the script by hand first, as in step 1, so the `backups` folder exists for the log. Docker Desktop runs only while its Windows user is signed in, so the task runs only then. Keep that user signed in, with the screen locked. Copy the backups off the server, as in step 4 for Linux.
 
-### 3. Restore a backup
+#### 3. Restore a backup
 
 Save this file as `openldr-restore.ps1`, anywhere outside the folder you restore into:
 
@@ -594,7 +716,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 health
 powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 doctor
 ```
 
-### 4. Test a restore every month
+#### 4. Test a restore every month
 
 The rules for a drill are the same as above: a machine that cannot reach live systems, and the drill's own project and ports. In one PowerShell window:
 

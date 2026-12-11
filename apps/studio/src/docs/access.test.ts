@@ -42,5 +42,7 @@ describe('the guides\' permissions', () => {
     expect(caps('layouts')).toEqual(['settings.edit_general']);
     expect(caps('setup-checks')).toEqual(['settings.view']);
     expect(caps('laboratory')).toEqual(['settings.view']);
+    // Settings > Backups is gated on backups.manage (App.tsx).
+    expect(caps('backups')).toEqual(['backups.manage']);
   });
 });

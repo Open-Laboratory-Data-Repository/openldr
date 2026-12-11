@@ -1,6 +1,128 @@
 # Sauvegardes nocturnes
 
-Cette page met en place une sauvegarde nocturne d'un serveur OpenLDR, et montre comment la restaurer et comment tester une restauration. Elle concerne une installation faite avec l'installateur. La dernière section traite de Windows. [Mises à niveau planifiées](/docs/upgrading) traite de la sauvegarde à faire avant une mise à niveau.
+OpenLDR 0.1.25 et les versions suivantes sauvegardent une installation serveur par eux-mêmes. Cette page active la sauvegarde nocturne, copie les sauvegardes hors du serveur, en restaure une et teste une restauration. Pour une installation antérieure à 0.1.25, utilisez les scripts de [Installations antérieures à 0.1.25](#installations-anterieures-a-0-1-25). [Mises à niveau planifiées](/docs/upgrading) traite de la sauvegarde à faire avant une mise à niveau.
+
+Les commandes ci-dessous se lancent depuis le dossier d'installation. Connectez-vous d'abord avec `./openldr login`, avec un utilisateur qui a l'autorisation **Gérer les sauvegardes**. Studio offre les mêmes actions dans **Paramètres**, puis **Sauvegardes**.
+
+## Activer la sauvegarde nocturne
+
+```shell
+./openldr backup schedule --on --time 02:00 --keep-days 14
+./openldr backup schedule
+```
+
+La première ligne l'active à 02:00 et garde 14 jours de sauvegardes. La seconde affiche la planification. L'heure est celle du fuseau horaire du laboratoire, défini dans **Paramètres**, puis **Laboratoire**. Sans fuseau, c'est l'UTC.
+
+Après chaque sauvegarde terminée, OpenLDR supprime les sauvegardes plus anciennes que les jours conservés. La sauvegarde terminée la plus récente reste toujours. Une sauvegarde en échec est gardée, pour que vous puissiez lire pourquoi, et elle est supprimée avec les autres quand elle est assez ancienne.
+
+## Ce que contient une sauvegarde
+
+Chaque sauvegarde est un dossier au nom de son heure de début, en UTC, par exemple `2026-12-11-020005`. Elle se trouve dans le volume Docker `backups` de l'installation.
+
+| Fichier | Ce qu'il contient |
+| --- | --- |
+| `openldr.dump` | La base principale : dossiers, réglages, utilisateurs, audit. |
+| `openldr_target.dump` | L'entrepôt que lisent les rapports et les requêtes. |
+| `keycloak.dump` | La base Keycloak, quand l'installation en a une. |
+| `globals.sql` | Les rôles de la base et leurs mots de passe. |
+| `databases.txt` | Les bases que contient cette sauvegarde. |
+| `storage/` et `storage.txt` | Les fichiers stockés : envois, sorties de rapports, fichiers de plugins, avec une taille et une somme de contrôle pour chacun. |
+| `install/.env` | Les réglages, clés et mots de passe de l'installation. |
+| `install/config/trust` | Les certificats auxquels cette installation fait confiance. |
+| `version.txt` | La version d'OpenLDR, pour qu'une restauration lance la même. |
+| `COMPLETE` | Écrit en dernier. Une sauvegarde sans lui n'est pas terminée et ne peut pas être restaurée. |
+
+`.env` contient `SECRETS_ENCRYPTION_KEY` et tous les mots de passe. Sans lui, un serveur restauré ne peut pas lire les mots de passe de connecteurs stockés. Gardez chaque sauvegarde aussi privée que le serveur.
+
+## Ce qu'une sauvegarde peut et ne peut pas faire
+
+Le serveur continue de tourner pendant une sauvegarde. Chaque copie de base est cohérente en elle-même. Les fichiers stockés sont copiés après les bases, donc un fichier ajouté ou remplacé entre les deux peut être décalé par rapport aux dossiers après une restauration. Vérifiez les dossiers et fichiers récents après chaque restauration. Quand il vous faut une copie sans écart, par exemple avant de passer à un nouveau serveur, arrêtez d'abord les écritures du serveur, comme le montre [Mises à niveau planifiées](/docs/upgrading).
+
+Une seule sauvegarde tourne à la fois. Une seconde, à la main ou par la planification, est refusée pendant que la première tourne.
+
+## Faire une sauvegarde maintenant
+
+```shell
+./openldr backup now
+./openldr backup list
+```
+
+`now` attend que la sauvegarde soit terminée et affiche son nom et sa taille. `list` affiche chaque sauvegarde, la plus récente d'abord, avec la raison de tout échec.
+
+## Copier les sauvegardes hors du serveur
+
+Une sauvegarde dans le volume `backups` disparaît avec le serveur. Copiez-en une ailleurs au moins une fois par semaine :
+
+```shell
+./openldr backup export 2026-12-11-020005 --out data/2026-12-11-020005.tar
+```
+
+Le fichier va dans le dossier `data` de l'installation, lisible par vous seul. Copiez-le sur un disque ou une machine éloignée du serveur, puis supprimez-le de `data`. Dans Studio, **Télécharger** sur la ligne d'une sauvegarde donne le même fichier.
+
+## Restaurer une sauvegarde
+
+Une restauration crée une nouvelle installation à partir d'un `.tar` exporté, dans un dossier nouveau ou vide. Copiez le `.tar` sur le nouveau serveur, puis lancez l'installateur avec `--restore` :
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr/main/install/install.sh \
+  | bash -s -- --dir ~/openldr_ce --restore /path/to/2026-12-11-020005.tar
+```
+
+Sous Windows, avec Docker Desktop :
+
+```powershell
+.\install.ps1 -Dir C:\openldr -Restore C:\path\to\2026-12-11-020005.tar
+```
+
+L'installateur s'arrête avec un message, avant de rien changer, quand :
+
+- le `.tar` n'a pas de fichier `COMPLETE` ;
+- le dossier n'est pas vide ;
+- Docker a déjà un volume de base pour ce dossier.
+
+Il écrit ensuite le `.env` de la sauvegarde avec un nom de projet Compose propre à ce dossier, remet les certificats de confiance et démarre la même version. Il démarre PostgreSQL seul, restaure les rôles et chaque base, démarre le stockage de fichiers et remet chaque fichier stocké, en vérifiant chacun avec sa somme de contrôle. Toute erreur l'arrête. Puis il démarre tout et affiche l'adresse.
+
+La version, les clés, la connexion et l'entrepôt viennent de la sauvegarde, donc `--restore` refuse `--version`, `--auth` et `--target-db`. La sauvegarde d'une installation avec le service de mise à jour automatique se restaure sans lui. Sous Linux, ajoutez `--self-update` pour le garder.
+
+Vérifiez ensuite :
+
+```shell
+./openldr health
+./openldr doctor
+```
+
+`health` doit montrer chaque partie `up`. Dans `doctor`, **Secrets key** et **Connectors** doivent réussir : la clé restaurée lit les mots de passe de connecteurs stockés. Puis connectez-vous à Studio et regardez des dossiers récents, leurs fichiers et un rapport.
+
+Une installation qui utilise un certificat Let's Encrypt fonctionne avec le certificat restauré jusqu'à son expiration. Pour le renouveler sur le nouveau serveur, relancez l'installateur dans le dossier restauré, avec les mêmes `--server-name` et `--letsencrypt` que la première installation.
+
+## Tester une restauration chaque mois
+
+Une sauvegarde jamais restaurée n'est pas prouvée. Une fois par mois, restaurez la sauvegarde la plus récente comme exercice.
+
+Faites l'exercice sur une machine qui ne peut pas joindre votre serveur central, les bases de vos connecteurs, DHIS2 ou d'autres systèmes auxquels votre serveur envoie des données. Le serveur restauré démarre sa synchronisation et ses connecteurs avec l'identité et les mots de passe de votre laboratoire, il ne doit donc pas les joindre.
+
+Donnez à l'exercice son propre dossier et ses propres ports :
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr/main/install/install.sh \
+  | bash -s -- --dir ~/openldr-drill --http-port 8080 --https-port 8443 --restore /path/to/2026-12-11-020005.tar
+```
+
+Le dossier donne à l'exercice son propre projet Compose, il ne touche donc jamais aux volumes d'une autre installation. Les ports remplacent ceux de la sauvegarde. Un exercice n'a jamais le service de mise à jour automatique. Vérifiez `health`, `doctor` et quelques dossiers, comme ci-dessus. Ne mettez pas en place le renouvellement Let's Encrypt dans un exercice. Puis supprimez-le, depuis le dossier de l'exercice seulement :
+
+```shell
+docker compose down -v
+```
+
+Cela supprime les conteneurs et volumes de l'exercice, qui appartiennent à son propre projet.
+
+## Autres entrepôts
+
+Les sauvegardes couvrent le PostgreSQL fourni avec OpenLDR. Quand l'entrepôt est SQL Server, MySQL ou un autre serveur PostgreSQL, une sauvegarde est refusée. Sauvegardez cet entrepôt avec ses propres outils.
+
+## Installations antérieures à 0.1.25
+
+Ces scripts sauvegardent et restaurent une installation antérieure à 0.1.25. Pour utiliser les commandes ci-dessus, mettez l'installation à niveau vers 0.1.25 ou plus avec le `docker-compose.yml` de cette version, qui ajoute le volume `backups`.
 
 Une sauvegarde contient tout ce qu'il faut pour reconstruire le serveur :
 
@@ -17,7 +139,7 @@ Une sauvegarde contient tout ce qu'il faut pour reconstruire le serveur :
 
 `.env` contient `SECRETS_ENCRYPTION_KEY` et tous les mots de passe. Sans lui, un serveur restauré ne peut pas lire les mots de passe de connecteurs qu'il a enregistrés. Gardez le dossier de sauvegarde aussi privé que le serveur.
 
-## Ce qu'une sauvegarde nocturne peut et ne peut pas faire
+### Ce qu'une sauvegarde nocturne peut et ne peut pas faire
 
 Les bases sont copiées pendant que le serveur tourne. Chaque copie de base est cohérente en elle-même.
 
@@ -25,7 +147,7 @@ Le stockage de fichiers est copié quelques secondes après les bases, et il est
 
 Comme les deux copies sont faites à quelques secondes d'écart, un changement entre les deux peut les décaler. Par exemple, un fichier remplacé pendant ces secondes peut manquer après une restauration, alors qu'un dossier pointe encore vers lui. Vérifiez des dossiers et des fichiers récents après chaque restauration. Quand il vous faut une copie sans écart, par exemple avant de passer à un nouveau serveur, arrêtez d'abord les écritures du serveur, comme le montre [Mises à niveau planifiées](/docs/upgrading).
 
-## 1. Enregistrer le script de sauvegarde
+### 1. Enregistrer le script de sauvegarde
 
 Enregistrez ce fichier sous le nom `openldr-backup.sh` dans le dossier d'installation, à côté de `.env` :
 
@@ -117,7 +239,7 @@ Puis rendez-le exécutable :
 chmod +x openldr-backup.sh
 ```
 
-## 2. Le lancer une fois à la main
+### 2. Le lancer une fois à la main
 
 ```shell
 ./openldr-backup.sh
@@ -136,7 +258,7 @@ Deux réglages changent l'emplacement et la durée :
 
 Avec Docker Desktop, le dossier de sauvegarde doit se trouver dans un dossier que Docker peut partager, comme votre dossier personnel. La copie du stockage le monte dans un conteneur.
 
-## 3. Le lancer chaque nuit
+### 3. Le lancer chaque nuit
 
 Ouvrez votre crontab avec `crontab -e`, et ajoutez cette ligne. Utilisez votre propre dossier d'installation :
 
@@ -146,15 +268,15 @@ Ouvrez votre crontab avec `crontab -e`, et ajoutez cette ligne. Utilisez votre p
 
 Il s'exécute à 02:00 chaque nuit, et ajoute la sortie de chaque exécution à `backup.log`. Vérifiez de temps en temps le journal et le fichier `COMPLETE` du dossier le plus récent.
 
-## 4. Copier les sauvegardes hors du serveur
+### 4. Copier les sauvegardes hors du serveur
 
 Une sauvegarde sur le même disque disparaît avec le disque. Copiez chaque jour le dossier `backups` sur une autre machine ou un stockage externe, avec l'outil que votre laboratoire utilise déjà. Ne copiez que les dossiers qui ont un fichier `COMPLETE`. Gardez la copie aussi privée que le serveur.
 
-## Restaurer une sauvegarde
+### Restaurer une sauvegarde
 
 Restaurez sur un nouveau serveur, ou sur un serveur reconstruit, une fois l'ancien disparu. Pour tester une restauration pendant que le serveur tourne, faites plutôt un exercice, ci-dessous.
 
-### 1. Enregistrer le script de restauration
+#### 1. Enregistrer le script de restauration
 
 Enregistrez ce fichier sous le nom `openldr-restore.sh`, n'importe où hors du dossier dans lequel vous restaurez :
 
@@ -242,7 +364,7 @@ docker compose up -d
 echo "openldr restore OK in $DIR (project $PROJECT). Now run ./openldr health and ./openldr doctor."
 ```
 
-### 2. Le lancer dans un dossier vide
+#### 2. Le lancer dans un dossier vide
 
 Créez un dossier vide pour l'installation, et lancez-y le script avec le chemin complet du dossier de sauvegarde daté :
 
@@ -262,7 +384,7 @@ Il décompresse ensuite les réglages et vérifie que Docker Compose voit le mê
 
 Il restaure ensuite les réglages et la même version, les rôles, chaque base et le stockage de fichiers, puis démarre le serveur. Toute erreur l'arrête. Il se termine par `openldr restore OK`.
 
-### 3. Vérifier
+#### 3. Vérifier
 
 ```shell
 ./openldr health
@@ -271,11 +393,11 @@ Il restaure ensuite les réglages et la même version, les rôles, chaque base e
 
 `health` doit montrer chaque partie `up`. Dans `doctor`, **Secrets key** et **Connectors** doivent réussir : la clé restaurée lit les mots de passe de connecteurs enregistrés. Connectez-vous ensuite à Studio et regardez des dossiers récents, leurs fichiers et un rapport.
 
-### 4. Let's Encrypt
+#### 4. Let's Encrypt
 
 Une installation qui utilise un certificat Let's Encrypt fonctionne avec le certificat restauré jusqu'à son expiration. Pour le renouveler sur le nouveau serveur, relancez l'installateur dans le dossier restauré, avec les mêmes `--server-name` et `--letsencrypt` que la première installation. Il émet le certificat et affiche la ligne de renouvellement à ajouter à cron.
 
-## Tester une restauration chaque mois
+### Tester une restauration chaque mois
 
 Une sauvegarde jamais restaurée n'est pas prouvée. Une fois par mois, restaurez la sauvegarde la plus récente sous forme d'exercice.
 
@@ -303,15 +425,15 @@ docker compose -p openldr-drill -f docker-compose.yml down -v
 
 Cela supprime les conteneurs et les volumes de l'exercice, qui appartiennent à son propre projet.
 
-## Autres entrepôts
+### Autres entrepôts
 
 Ces scripts sauvegardent l'entrepôt PostgreSQL que l'installateur met en place. Quand l'entrepôt est SQL Server ou MySQL, sauvegardez-le avec les outils propres à cette base, au même moment que le script de sauvegarde.
 
-## Windows
+### Windows
 
 Sous Windows Server, OpenLDR tourne dans Linux, comme le montre [Windows Server](/docs/windows-server). Utilisez les étapes Linux ci-dessus dans ce Linux. Les étapes ci-dessous concernent une installation faite avec `install.ps1` sur un ordinateur Windows avec Docker Desktop. Une sauvegarde contient les mêmes fichiers que ci-dessus, avec le lanceur `openldr.ps1` à la place de `openldr`. Une installation Windows n'a ni service de mise à jour automatique ni Let's Encrypt. Restaurez une sauvegarde avec le script du système sur lequel elle a été faite : chaque script refuse une sauvegarde de l'autre.
 
-### 1. Enregistrer le script de sauvegarde
+#### 1. Enregistrer le script de sauvegarde
 
 Enregistrez ce fichier sous le nom `openldr-backup.ps1` dans le dossier d'installation, à côté de `.env` :
 
@@ -439,7 +561,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr-backup.ps1
 
 Il affiche `openldr backup OK:` avec le nouveau dossier et sa taille. Il fonctionne comme le script Linux : une seule exécution à la fois, un nouveau dossier daté à chaque exécution, `COMPLETE` écrit en dernier, et les deux mêmes réglages, définis comme variables d'environnement. Seul votre utilisateur Windows peut lire le dossier de sauvegarde. Un dossier qui donne déjà accès à quelqu'un d'autre est refusé, car les sauvegardes contiennent les clés.
 
-### 2. Le lancer chaque nuit
+#### 2. Le lancer chaque nuit
 
 Lancez ces lignes une fois dans PowerShell, avec l'utilisateur Windows qui fait tourner Docker Desktop. Utilisez votre propre dossier d'installation :
 
@@ -451,7 +573,7 @@ Register-ScheduledTask -TaskName 'OpenLDR backup' -Action $action -Trigger $trig
 
 Lancez d'abord le script à la main, comme à l'étape 1, pour que le dossier `backups` existe pour le journal. Docker Desktop ne tourne que lorsque son utilisateur Windows est connecté, donc la tâche ne s'exécute qu'à ce moment-là. Gardez cet utilisateur connecté, avec l'écran verrouillé. Copiez les sauvegardes hors du serveur, comme à l'étape 4 pour Linux.
 
-### 3. Restaurer une sauvegarde
+#### 3. Restaurer une sauvegarde
 
 Enregistrez ce fichier sous le nom `openldr-restore.ps1`, n'importe où hors du dossier dans lequel vous restaurez :
 
@@ -594,7 +716,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 health
 powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 doctor
 ```
 
-### 4. Tester une restauration chaque mois
+#### 4. Tester une restauration chaque mois
 
 Les règles d'un exercice sont les mêmes que ci-dessus : une machine qui ne peut pas joindre les systèmes réels, et le propre projet et les propres ports de l'exercice. Dans une seule fenêtre PowerShell :
 

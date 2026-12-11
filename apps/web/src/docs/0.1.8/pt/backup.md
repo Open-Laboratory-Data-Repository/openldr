@@ -1,6 +1,128 @@
 # Cópias de segurança noturnas
 
-Esta página configura uma cópia de segurança noturna de um servidor OpenLDR, e mostra como a restaurar e como testar uma restauração. Aplica-se a uma instalação feita com o instalador. A última secção trata do Windows. [Atualizações planeadas](/docs/upgrading) trata da cópia a fazer antes de uma atualização.
+O OpenLDR 0.1.25 e versões seguintes fazem a cópia de uma instalação de servidor por si mesmos. Esta página ativa a cópia noturna, copia as cópias para fora do servidor, restaura uma e testa uma restauração. Para uma instalação anterior à 0.1.25, use os scripts em [Instalações anteriores à 0.1.25](#instalacoes-anteriores-a-0-1-25). [Atualizações planeadas](/docs/upgrading) trata da cópia a fazer antes de uma atualização.
+
+Os comandos abaixo correm a partir da pasta da instalação. Inicie sessão primeiro com `./openldr login`, com um utilizador que tenha a permissão **Gerir cópias de segurança**. O Studio tem as mesmas ações em **Definições** e depois **Cópias de segurança**.
+
+## Ativar a cópia noturna
+
+```shell
+./openldr backup schedule --on --time 02:00 --keep-days 14
+./openldr backup schedule
+```
+
+A primeira linha ativa-a às 02:00 e guarda 14 dias de cópias. A segunda mostra o agendamento. A hora é a do fuso horário do laboratório, definido em **Definições** e depois **Laboratório**. Sem fuso, é UTC.
+
+Depois de cada cópia concluída, o OpenLDR remove as cópias mais antigas do que os dias guardados. A cópia concluída mais recente fica sempre. Uma cópia falhada é guardada, para que possa ler porque falhou, e é removida com as outras quando é antiga o suficiente.
+
+## O que uma cópia contém
+
+Cada cópia é uma pasta com o nome da hora em que começou, em UTC, como `2026-12-11-020005`. Fica no volume Docker `backups` da instalação.
+
+| Ficheiro | O que contém |
+| --- | --- |
+| `openldr.dump` | A base principal: registos, definições, utilizadores, auditoria. |
+| `openldr_target.dump` | O armazém que os relatórios e as consultas leem. |
+| `keycloak.dump` | A base do Keycloak, quando a instalação tem uma. |
+| `globals.sql` | As funções da base e as suas palavras-passe. |
+| `databases.txt` | As bases que esta cópia contém. |
+| `storage/` e `storage.txt` | Os ficheiros guardados: envios, saídas de relatórios, ficheiros de plugins, com um tamanho e uma soma de verificação para cada um. |
+| `install/.env` | As definições, chaves e palavras-passe da instalação. |
+| `install/config/trust` | Os certificados em que esta instalação confia. |
+| `version.txt` | A versão do OpenLDR, para que uma restauração corra a mesma. |
+| `COMPLETE` | Escrito por último. Uma cópia sem ele não está concluída e não pode ser restaurada. |
+
+O `.env` contém `SECRETS_ENCRYPTION_KEY` e todas as palavras-passe. Sem ele, um servidor restaurado não consegue ler as palavras-passe dos conectores guardadas. Mantenha cada cópia tão privada como o servidor.
+
+## O que uma cópia pode e não pode fazer
+
+O servidor continua a correr durante uma cópia. Cada cópia de base é coerente em si mesma. Os ficheiros guardados são copiados depois das bases, por isso um ficheiro adicionado ou substituído entre as duas pode ficar desfasado dos registos depois de uma restauração. Verifique registos e ficheiros recentes depois de cada restauração. Quando precisa de uma cópia sem intervalo, como antes de passar para um novo servidor, pare primeiro as escritas do servidor, como mostra [Atualizações planeadas](/docs/upgrading).
+
+Corre uma cópia de cada vez. Uma segunda, à mão ou pelo agendamento, é recusada enquanto a primeira corre.
+
+## Fazer uma cópia agora
+
+```shell
+./openldr backup now
+./openldr backup list
+```
+
+`now` espera até a cópia estar concluída e mostra o seu nome e tamanho. `list` mostra cada cópia, a mais recente primeiro, com a razão de qualquer falha.
+
+## Copiar cópias para fora do servidor
+
+Uma cópia no volume `backups` perde-se com o servidor. Copie uma para outro lado pelo menos uma vez por semana:
+
+```shell
+./openldr backup export 2026-12-11-020005 --out data/2026-12-11-020005.tar
+```
+
+O ficheiro vai para a pasta `data` da instalação, legível só por si. Copie-o para um disco ou uma máquina longe do servidor e depois apague-o de `data`. No Studio, **Transferir** na linha de uma cópia dá o mesmo ficheiro.
+
+## Restaurar uma cópia
+
+Uma restauração cria uma nova instalação a partir de um `.tar` exportado, numa pasta nova ou vazia. Copie o `.tar` para o novo servidor e depois corra o instalador com `--restore`:
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr/main/install/install.sh \
+  | bash -s -- --dir ~/openldr_ce --restore /path/to/2026-12-11-020005.tar
+```
+
+No Windows, com o Docker Desktop:
+
+```powershell
+.\install.ps1 -Dir C:\openldr -Restore C:\path\to\2026-12-11-020005.tar
+```
+
+O instalador para com uma mensagem, antes de mudar alguma coisa, quando:
+
+- o `.tar` não tem ficheiro `COMPLETE`;
+- a pasta não está vazia;
+- o Docker já tem um volume de base para esta pasta.
+
+Depois escreve o `.env` da cópia com um nome de projeto Compose próprio desta pasta, repõe os certificados de confiança e arranca a mesma versão. Arranca só o PostgreSQL, restaura as funções e cada base, arranca o armazenamento de ficheiros e repõe cada ficheiro guardado, verificando cada um com a sua soma de verificação. Qualquer erro para-o. Depois arranca tudo e mostra o endereço.
+
+A versão, as chaves, o início de sessão e o armazém vêm da cópia, por isso `--restore` recusa `--version`, `--auth` e `--target-db`. A cópia de uma instalação com o serviço de atualização automática restaura-se sem ele. No Linux, junte `--self-update` para o manter.
+
+Depois verifique:
+
+```shell
+./openldr health
+./openldr doctor
+```
+
+`health` deve mostrar cada parte `up`. Em `doctor`, **Secrets key** e **Connectors** devem passar: a chave restaurada lê as palavras-passe dos conectores guardadas. Depois inicie sessão no Studio e veja registos recentes, os seus ficheiros e um relatório.
+
+Uma instalação que usa um certificado Let's Encrypt continua a funcionar com o certificado restaurado até expirar. Para o renovar no novo servidor, volte a correr o instalador na pasta restaurada, com os mesmos `--server-name` e `--letsencrypt` da primeira instalação.
+
+## Testar uma restauração todos os meses
+
+Uma cópia que nunca foi restaurada não está provada. Uma vez por mês, restaure a cópia mais recente como exercício.
+
+Faça o exercício numa máquina que não consiga chegar ao seu servidor central, às bases dos seus conectores, ao DHIS2 ou a outros sistemas para onde o seu servidor envia dados. O servidor restaurado arranca a sincronização e os conectores com a identidade e as palavras-passe do seu laboratório, por isso não os deve alcançar.
+
+Dê ao exercício a sua própria pasta e as suas próprias portas:
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/openldr/main/install/install.sh \
+  | bash -s -- --dir ~/openldr-drill --http-port 8080 --https-port 8443 --restore /path/to/2026-12-11-020005.tar
+```
+
+A pasta dá ao exercício o seu próprio projeto Compose, por isso nunca toca nos volumes de outra instalação. As portas substituem as da cópia. Um exercício nunca tem o serviço de atualização automática. Verifique `health`, `doctor` e alguns registos, como acima. Não configure a renovação Let's Encrypt num exercício. Depois remova-o, só a partir da pasta do exercício:
+
+```shell
+docker compose down -v
+```
+
+Isso remove os contentores e os volumes do exercício, que pertencem ao seu próprio projeto.
+
+## Outros armazéns
+
+As cópias cobrem o PostgreSQL que vem com o OpenLDR. Quando o armazém é SQL Server, MySQL ou outro servidor PostgreSQL, uma cópia é recusada. Faça a cópia desse armazém com as suas próprias ferramentas.
+
+## Instalações anteriores à 0.1.25
+
+Estes scripts fazem a cópia e a restauração de uma instalação anterior à 0.1.25. Para usar os comandos acima, atualize a instalação para a 0.1.25 ou mais recente com o `docker-compose.yml` dessa versão, que acrescenta o volume `backups`.
 
 Uma cópia contém tudo o que é preciso para reconstruir o servidor:
 
@@ -17,7 +139,7 @@ Uma cópia contém tudo o que é preciso para reconstruir o servidor:
 
 `.env` contém `SECRETS_ENCRYPTION_KEY` e todas as palavras-passe. Sem ele, um servidor restaurado não consegue ler as palavras-passe de conectores que guardou. Mantenha a pasta de cópias tão privada como o servidor.
 
-## O que uma cópia noturna pode e não pode fazer
+### O que uma cópia noturna pode e não pode fazer
 
 As bases são copiadas enquanto o servidor funciona. Cada cópia de base é coerente em si mesma.
 
@@ -25,7 +147,7 @@ O armazenamento de ficheiros é copiado alguns segundos depois das bases, e fica
 
 Como as duas cópias são feitas com alguns segundos de diferença, uma alteração entre elas pode desalinhá-las. Por exemplo, um ficheiro substituído nesses segundos pode faltar depois de uma restauração, enquanto um registo ainda aponta para ele. Verifique registos e ficheiros recentes depois de cada restauração. Quando precisar de uma cópia sem diferença, por exemplo antes de mudar para um servidor novo, pare primeiro as escritas do servidor, como mostra [Atualizações planeadas](/docs/upgrading).
 
-## 1. Guardar o script de cópia
+### 1. Guardar o script de cópia
 
 Guarde este ficheiro com o nome `openldr-backup.sh` na pasta de instalação, ao lado de `.env`:
 
@@ -117,7 +239,7 @@ Depois torne-o executável:
 chmod +x openldr-backup.sh
 ```
 
-## 2. Executá-lo uma vez à mão
+### 2. Executá-lo uma vez à mão
 
 ```shell
 ./openldr-backup.sh
@@ -136,7 +258,7 @@ Duas definições mudam o local e a duração:
 
 Com o Docker Desktop, a pasta de cópias tem de estar numa pasta que o Docker possa partilhar, como a sua pasta pessoal. A cópia do armazenamento monta-a num contentor.
 
-## 3. Executá-lo todas as noites
+### 3. Executá-lo todas as noites
 
 Abra a sua crontab com `crontab -e`, e adicione esta linha. Use a sua própria pasta de instalação:
 
@@ -146,15 +268,15 @@ Abra a sua crontab com `crontab -e`, e adicione esta linha. Use a sua própria p
 
 Executa às 02:00 todas as noites, e acrescenta a saída de cada execução a `backup.log`. Verifique de vez em quando o registo e o ficheiro `COMPLETE` da pasta mais recente.
 
-## 4. Copiar as cópias para fora do servidor
+### 4. Copiar as cópias para fora do servidor
 
 Uma cópia no mesmo disco perde-se com o disco. Copie todos os dias a pasta `backups` para outra máquina ou armazenamento externo, com a ferramenta que o seu laboratório já usa. Copie só as pastas que têm um ficheiro `COMPLETE`. Mantenha essa cópia tão privada como o servidor.
 
-## Restaurar uma cópia
+### Restaurar uma cópia
 
 Restaure num servidor novo, ou num servidor reconstruído, depois de o antigo desaparecer. Para testar uma restauração enquanto o servidor funciona, faça antes um exercício, abaixo.
 
-### 1. Guardar o script de restauração
+#### 1. Guardar o script de restauração
 
 Guarde este ficheiro com o nome `openldr-restore.sh`, em qualquer lugar fora da pasta onde vai restaurar:
 
@@ -242,7 +364,7 @@ docker compose up -d
 echo "openldr restore OK in $DIR (project $PROJECT). Now run ./openldr health and ./openldr doctor."
 ```
 
-### 2. Executá-lo numa pasta vazia
+#### 2. Executá-lo numa pasta vazia
 
 Crie uma pasta vazia para a instalação, e execute lá o script com o caminho completo da pasta datada da cópia:
 
@@ -262,7 +384,7 @@ Depois descompacta as definições e verifica que o Docker Compose vê o mesmo p
 
 Depois restaura as definições e a mesma versão, as funções, cada base e o armazenamento de ficheiros, e inicia o servidor. Qualquer erro para-o. Termina com `openldr restore OK`.
 
-### 3. Verificar
+#### 3. Verificar
 
 ```shell
 ./openldr health
@@ -271,11 +393,11 @@ Depois restaura as definições e a mesma versão, as funções, cada base e o a
 
 `health` deve mostrar cada parte `up`. Em `doctor`, **Secrets key** e **Connectors** devem passar: a chave restaurada lê as palavras-passe de conectores guardadas. Depois inicie sessão no Studio e veja registos recentes, os seus ficheiros e um relatório.
 
-### 4. Let's Encrypt
+#### 4. Let's Encrypt
 
 Uma instalação que usa um certificado Let's Encrypt funciona com o certificado restaurado até ele expirar. Para o renovar no servidor novo, execute de novo o instalador na pasta restaurada, com os mesmos `--server-name` e `--letsencrypt` da primeira instalação. Ele emite o certificado e mostra a linha de renovação a adicionar ao cron.
 
-## Testar uma restauração todos os meses
+### Testar uma restauração todos os meses
 
 Uma cópia nunca restaurada não está provada. Uma vez por mês, restaure a cópia mais recente como exercício.
 
@@ -303,15 +425,15 @@ docker compose -p openldr-drill -f docker-compose.yml down -v
 
 Isto apaga os contentores e os volumes do exercício, que pertencem ao seu próprio projeto.
 
-## Outros armazéns
+### Outros armazéns
 
 Estes scripts copiam o armazém PostgreSQL que o instalador configura. Quando o armazém é SQL Server ou MySQL, copie-o com as ferramentas dessa base, à mesma hora que o script de cópia.
 
-## Windows
+### Windows
 
 No Windows Server, o OpenLDR funciona dentro do Linux, como mostra [Windows Server](/docs/windows-server). Use os passos Linux acima dentro desse Linux. Os passos abaixo aplicam-se a uma instalação feita com `install.ps1` num computador Windows com o Docker Desktop. Uma cópia contém os mesmos ficheiros que acima, com o lançador `openldr.ps1` em vez de `openldr`. Uma instalação Windows não tem serviço de atualização automática nem Let's Encrypt. Restaure uma cópia com o script do sistema onde foi feita: cada script recusa uma cópia do outro.
 
-### 1. Guardar o script de cópia
+#### 1. Guardar o script de cópia
 
 Guarde este ficheiro com o nome `openldr-backup.ps1` na pasta de instalação, ao lado de `.env`:
 
@@ -439,7 +561,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr-backup.ps1
 
 Mostra `openldr backup OK:` com a nova pasta e o seu tamanho. Funciona como o script Linux: só uma execução de cada vez, uma nova pasta datada em cada execução, `COMPLETE` escrito no fim, e as mesmas duas definições, como variáveis de ambiente. Só o seu utilizador Windows pode ler a pasta de cópias. Uma pasta que já dá acesso a outra pessoa é recusada, porque as cópias contêm as chaves.
 
-### 2. Executá-lo todas as noites
+#### 2. Executá-lo todas as noites
 
 Execute estas linhas uma vez no PowerShell, com o utilizador Windows que executa o Docker Desktop. Use a sua própria pasta de instalação:
 
@@ -451,7 +573,7 @@ Register-ScheduledTask -TaskName 'OpenLDR backup' -Action $action -Trigger $trig
 
 Execute primeiro o script à mão, como no passo 1, para que a pasta `backups` exista para o registo. O Docker Desktop só funciona enquanto o seu utilizador Windows tem sessão iniciada, por isso a tarefa só corre nesse tempo. Mantenha esse utilizador com sessão iniciada, com o ecrã bloqueado. Copie as cópias para fora do servidor, como no passo 4 para Linux.
 
-### 3. Restaurar uma cópia
+#### 3. Restaurar uma cópia
 
 Guarde este ficheiro com o nome `openldr-restore.ps1`, em qualquer lugar fora da pasta onde vai restaurar:
 
@@ -594,7 +716,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 health
 powershell -NoProfile -ExecutionPolicy Bypass -File .\openldr.ps1 doctor
 ```
 
-### 4. Testar uma restauração todos os meses
+#### 4. Testar uma restauração todos os meses
 
 As regras de um exercício são as mesmas que acima: uma máquina que não consiga contactar sistemas reais, e o projeto e as portas próprios do exercício. Numa só janela do PowerShell:
 
