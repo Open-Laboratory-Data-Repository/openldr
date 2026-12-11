@@ -3,8 +3,14 @@
   "days": [
     {
       "date": "2026-12-11",
-      "version": null,
+      "version": "v0.1.23",
       "entries": [
+        {
+          "hash": "9a96640a2",
+          "type": "fix",
+          "scope": "terminology",
+          "title": "A value set code with a blank display takes the term's name"
+        },
         {
           "hash": "95fba9a55",
           "type": "fix",
@@ -21,7 +27,7 @@
     },
     {
       "date": "2026-12-09",
-      "version": null,
+      "version": "v0.1.23",
       "entries": [
         {
           "hash": "e73d8696f",
