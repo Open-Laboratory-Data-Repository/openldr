@@ -58,6 +58,19 @@ describe('shapeChart', () => {
 
   it('keeps a plain result as one series named by the value column', () => {
     const shaped = shapeChart('bar-chart', [{ label: 'Sep', value: '5' }], 'label', 'value', false);
-    expect(shaped).toEqual({ data: [{ label: 'Sep', value: 5 }], series: ['value'] });
+    expect(shaped).toEqual({ data: [{ label: 'Sep', value: 5 }], series: ['value'], x: 'label' });
+  });
+
+  // Codex Y2-2: a dataset can have a number column named like the category key. Its numbers must not
+  // land on the category, or the category name and the bar's value both change.
+  it('keeps the category apart from a series named like the category key', () => {
+    const long = [
+      { label: 2026, series: 'label', value: 3 },
+      { label: 2026, series: 'count', value: 7 },
+    ];
+    const shaped = shapeChart('bar-chart', long, 'label', 'value', true);
+    expect(shaped.series).toEqual(['label', 'count']);
+    expect(shaped.x).not.toBe('label');
+    expect(shaped.data).toEqual([{ [shaped.x]: 2026, label: 3, count: 7 }]);
   });
 });
