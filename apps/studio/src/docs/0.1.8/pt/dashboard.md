@@ -511,6 +511,22 @@ Selecione **Período** e escolha de 1 a 31 de outubro de 2026.
 
 Uma etiqueta de variável vermelha por cima do SQL quer dizer que a variável não se resolve. Ou o seu tipo já não coincide com o filtro ligado, ou um intervalo de datas está escrito como `{{period}}` em vez de `{{period_from}}` e `{{period_to}}`. Abra **Filtros** no **Menu do editor** para ler a mensagem.
 
+## Mostrar um conjunto de dados guardado
+
+Coloque num painel um conjunto de dados guardado na página Consultas, sem escrever SQL. Funciona com **Dashboard raw SQL** desligado. Precisa do direito de executar consultas.
+
+1. Abra o menu de três pontos e selecione **Editar** e depois **Adicionar widget**.
+2. Escreva um título.
+3. Selecione **Conjunto de dados**, ao lado de **Construtor** e **SQL** por baixo do editor.
+4. Escolha o conjunto de dados em **Conjunto de dados**.
+5. Escolha em **Coluna de rótulos** a coluna que dá nome a cada barra.
+6. Escolha em **Coluna numérica 1** a coluna a desenhar. Para desenhar mais, selecione **Adicionar uma coluna numérica**.
+7. Abra o **Menu do editor**, selecione **Gráficos** e escolha um gráfico. Depois selecione **Guardar**.
+
+**Resultado esperado:** o widget mostra as linhas do conjunto de dados tal como estão, uma barra ou um ponto por linha.
+
+O widget não volta a contar nem a somar as linhas, porque a maioria dos conjuntos de dados já são totais. Os filtros do painel, como **Período**, não o alteram: o conjunto de dados foi construído antes. Para mudar o que contém, reconstrua ou edite o conjunto de dados na página Consultas. **Conjunto de dados** não aparece se ainda nenhum conjunto de dados foi construído, se não pode executar consultas, ou se o armazém não é PostgreSQL.
+
 ## Exportar, importar e copiar
 
 O menu de três pontos tem **Exportar** e **Importar**, no modo de visualização e no de edição.
@@ -544,6 +560,7 @@ Só o proprietário do painel ou um administrador vê **Partilhar**. Um painel c
 Um administrador pode limitar uma pessoa a algumas unidades, distritos ou regiões em **Utilizadores**. Para essa pessoa, cada widget conta apenas pedidos enviados desses locais, ou analisados neles. Resultados e relatórios contam pelo seu pedido.
 
 - Um widget escrito em SQL mostra **Não disponível com o seu limite de dados**. O SQL não pode ser limitado com segurança, por isso não é executado.
+- Um widget de um conjunto de dados guardado mostra a mesma nota, e **Conjunto de dados** não é oferecido. Um conjunto de dados não pode ser reduzido às suas unidades.
 - Em **Lab Overview (Sample)**, só **Order → Report Pipeline** e **Recent Orders** são SQL, por isso só esses dois mostram a nota.
 - Um filtro cujas opções vêm do SQL não oferece opções. Escreva o valor.
 - Pacientes, amostras e unidades não são oferecidos como dados, porque as suas linhas não indicam nenhuma unidade.
