@@ -116,6 +116,16 @@ function nameTime(name: string): number {
   return Date.UTC(+name.slice(0, 4), +name.slice(5, 7) - 1, +name.slice(8, 10), +name.slice(11, 13), +name.slice(13, 15), +name.slice(15, 17));
 }
 
+/**
+ * Whether the installer starts Keycloak for this .env: its first AUTH_ADAPTER value, as written, is
+ * not local. No line means keycloak, the server's default (install.sh env_auth, install.ps1 Get-EnvAuth).
+ */
+export function startsKeycloak(text: string): boolean {
+  const m = /^AUTH_ADAPTER=(.*)$/m.exec(text.replace(/\r/g, ''));
+  const auth = m ? m[1].trim() : '';
+  return (auth || 'keycloak') !== 'local';
+}
+
 /** KEY=VALUE lines of a .env file, with surrounding quotes removed. */
 export function parseEnvText(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -270,7 +280,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         const env = parseEnvText(envText);
         if (!deps.runningKey || env.SECRETS_ENCRYPTION_KEY !== deps.runningKey) throw new Error(STALE_ENV);
         const required = [...REQUIRED_DATABASES];
-        if ((env.COMPOSE_PROFILES ?? '').split(',').map((p) => p.trim()).includes('keycloak')) required.push('keycloak');
+        if (startsKeycloak(envText) || (env.COMPOSE_PROFILES ?? '').split(',').map((p) => p.trim()).includes('keycloak')) required.push('keycloak');
         const present = await io.listDatabases();
         for (const db of required) if (!present.includes(db)) throw new Error(`the ${db} database is missing`);
         const dbs = present.filter((d) => KNOWN_DATABASES.includes(d)).sort();

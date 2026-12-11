@@ -150,6 +150,14 @@ done
 # path. Compose's own default (the leaf name alone) collides whenever two installs share a leaf
 # name, such as two "./openldr" installs from different parent folders on one Docker host. The
 # folder must exist.
+# The sign-in mode an install's .env starts: its first AUTH_ADAPTER value, as written. No line means
+# keycloak, the server's default. A restore checks its Keycloak dump with this same rule.
+env_auth() {
+  ea="$(grep -E '^AUTH_ADAPTER=' "$1" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')"
+  [ -n "$ea" ] || ea="keycloak"
+  printf '%s' "$ea"
+}
+
 project_name_for() {
   pn_dir="$(cd "$1" 2>/dev/null && pwd)"
   [ -n "$pn_dir" ] || pn_dir="$(pwd)/$1"
@@ -218,13 +226,13 @@ if [ -n "$RESTORE" ]; then
     [ -f "$RESTORE_SRC/$db.dump" ] || restore_refuse "The backup has no $db.dump."
   done
   RESTORE_NEED="openldr openldr_target"
-  # Read as the backup writer reads it: quotes removed, profile entries trimmed. AUTH_ADAPTER=keycloak
-  # alone also starts Keycloak, so either one needs its dump.
+  # Keycloak runs when the install's sign-in is not local (env_auth, the rule the start uses below), or
+  # when COMPOSE_PROFILES names it, read as the backup writer reads it. Either one needs its dump.
   restore_env_value() {
     tr -d '\r' < "$RESTORE_SRC/install/.env" | sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" | tail -1 \
       | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'$/\\1/"
   }
-  if [ "$(restore_env_value AUTH_ADAPTER)" = keycloak ] \
+  if [ "$(env_auth "$RESTORE_SRC/install/.env")" != local ] \
     || restore_env_value COMPOSE_PROFILES | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | grep -qx keycloak; then
     RESTORE_NEED="$RESTORE_NEED keycloak"
   fi
@@ -858,8 +866,7 @@ if [ -f "$DIR/.env" ]; then
   # An existing install keeps its sign-in mode. The database records the mode it first started
   # with and refuses another, so a switch here would only break the stack. No AUTH_ADAPTER line
   # means keycloak: the server's default, and what every install made before this flag runs.
-  EXISTING_AUTH="$(grep -E '^AUTH_ADAPTER=' "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')"
-  [ -n "$EXISTING_AUTH" ] || EXISTING_AUTH="keycloak"
+  EXISTING_AUTH="$(env_auth "$DIR/.env")"
   if [ -n "$AUTH" ] && [ "$AUTH" != "$EXISTING_AUTH" ]; then
     echo "✗ This install uses $EXISTING_AUTH sign-in. Moving an install between sign-in modes is not supported." >&2
     echo "  To start again with $AUTH sign-in, install into a new directory." >&2

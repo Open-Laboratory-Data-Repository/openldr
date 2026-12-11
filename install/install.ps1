@@ -194,6 +194,13 @@ if ($WrapperOnly) {
 # path. Compose's own default (the leaf name alone) collides whenever two installs share a leaf
 # name, such as two "./openldr" installs from different parent paths on one Docker host. The folder
 # must exist: Resolve-Path works whether $d is relative or absolute.
+# The sign-in mode an install's .env starts: its first AUTH_ADAPTER value. No line means keycloak,
+# the server's default. A restore checks its Keycloak dump with this same rule.
+function Get-EnvAuth([string]$text) {
+  if ($text -match '(?m)^AUTH_ADAPTER=(.+?)\s*$') { return $Matches[1].Trim() }
+  return 'keycloak'
+}
+
 function Get-ProjectName([string]$d) {
   $resolvedDir = (Resolve-Path -LiteralPath $d).Path
   $leaf = (Split-Path -Leaf $resolvedDir).ToLower() -replace '[^a-z0-9_-]', '-'
@@ -257,8 +264,8 @@ if ($Restore) {
     if (@($restoreDbs | Where-Object { $_ -ceq $db }).Count -ne 1) { Stop-Restore "The backup's databases.txt names the $db database twice." }
     if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc "$db.dump") -PathType Leaf)) { Stop-Restore "The backup has no $db.dump." }
   }
-  # Read as the backup writer reads it: quotes removed, profile entries trimmed. AUTH_ADAPTER=keycloak
-  # alone also starts Keycloak, so either one needs its dump.
+  # Keycloak runs when the install's sign-in is not local (Get-EnvAuth, the rule the start uses), or
+  # when COMPOSE_PROFILES names it, read as the backup writer reads it. Either one needs its dump.
   $restoreEnvText = [System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env'))
   function Get-RestoreEnvValue([string]$Key) {
     $found = [regex]::Matches($restoreEnvText, "(?m)^\s*$([regex]::Escape($Key))\s*=([^\r\n]*)")
@@ -268,7 +275,7 @@ if ($Restore) {
     return $v
   }
   $restoreNeed = @('openldr', 'openldr_target')
-  if ((Get-RestoreEnvValue 'AUTH_ADAPTER') -ceq 'keycloak' -or (@((Get-RestoreEnvValue 'COMPOSE_PROFILES') -split ',' | ForEach-Object { $_.Trim() }) -ccontains 'keycloak')) { $restoreNeed += 'keycloak' }
+  if ((Get-EnvAuth $restoreEnvText) -cne 'local' -or (@((Get-RestoreEnvValue 'COMPOSE_PROFILES') -split ',' | ForEach-Object { $_.Trim() }) -ccontains 'keycloak')) { $restoreNeed += 'keycloak' }
   foreach ($db in $restoreNeed) {
     if ($restoreDbs -cnotcontains $db) { Stop-Restore "The backup's databases.txt does not name the $db database." }
   }
@@ -405,8 +412,7 @@ if ($envExists) {
   # An existing install keeps its sign-in mode. The database records the mode it first started
   # with and refuses another. No AUTH_ADAPTER line means keycloak: the server's default, and what
   # every install made before -Auth runs.
-  $existingAuth = 'keycloak'
-  if ($existingEnv -match '(?m)^AUTH_ADAPTER=(.+?)\s*$') { $existingAuth = $Matches[1].Trim() }
+  $existingAuth = Get-EnvAuth $existingEnv
   if ($Auth -and ($Auth -ne $existingAuth)) {
     Write-Error "X This install uses $existingAuth sign-in. Moving an install between sign-in modes is not supported. To start again with $Auth sign-in, install into a new directory."
     exit 2

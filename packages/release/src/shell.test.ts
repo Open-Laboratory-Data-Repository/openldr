@@ -563,6 +563,10 @@ describe('install.sh --restore', () => {
       [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak', 'COMPOSE_PROFILES="x, keycloak"') }), 'does not name the keycloak database'],
       [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '') }), 'does not name the keycloak database'],
       [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak', "AUTH_ADAPTER='keycloak'") }), 'does not name the keycloak database'],
+      // Codex review 4: the same rule as the start decides it. No AUTH_ADAPTER line means keycloak, and
+      // a quoted 'local' is not local to the start, so both need the keycloak dump.
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak\n', '') }), 'does not name the keycloak database'],
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak', 'AUTH_ADAPTER="local"') }), 'does not name the keycloak database'],
     ];
     for (const [tar, msg] of cases) {
       const r = installSh(['--restore', tar, '--ready-timeout', '0']);
@@ -642,7 +646,9 @@ describe('install.sh --restore', () => {
     const cleanup = ps1.slice(ps1.indexOf('function Fail-Restore'), ps1.indexOf('# Over TCP: while the image runs'));
     expect(cleanup).not.toContain('Get-ProjectName');
     expect(cleanup).not.toMatch(/down -v[.,]/);
-    expect(ps1).toContain("Get-RestoreEnvValue 'AUTH_ADAPTER'");
+    expect(ps1).toContain('function Get-EnvAuth');
+    expect(ps1).toContain('Get-EnvAuth $restoreEnvText');
+    expect(ps1).toContain('Get-EnvAuth $existingEnv');
     expect(ps1).toContain('twice');
     // The project is fixed for every compose call; the volume check fails closed; the database list is checked first.
     expect(ps1).toContain('$env:COMPOSE_PROJECT_NAME = $rdProject');

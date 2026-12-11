@@ -10,7 +10,7 @@ import {
 import type { AuditActor, AuditDetails } from './record-audit';
 
 const KEY = 'k'.repeat(64);
-const ENV = `POSTGRES_PASSWORD=p\nSECRETS_ENCRYPTION_KEY=${KEY}\n`;
+const ENV = `POSTGRES_PASSWORD=p\nSECRETS_ENCRYPTION_KEY=${KEY}\nAUTH_ADAPTER=local\n`;
 const ACTOR: AuditActor = { actorType: 'user', actorId: 'u1', actorName: 'cuadmin' };
 const CFG = {
   TARGET_STORE_ADAPTER: 'pg' as const,
@@ -98,6 +98,17 @@ describe('backup run', () => {
     expect(e.error).toBe('the openldr_target database is missing');
     expect(existsSync(join(root, e.name, 'COMPLETE'))).toBe(false);
     expect(JSON.parse(readFileSync(join(root, e.name, 'run.json'), 'utf8')).error).toBe('the openldr_target database is missing');
+  });
+
+  // Codex review 4: the installer starts Keycloak unless the first AUTH_ADAPTER line says local, and
+  // a missing line means keycloak. The backup needs the keycloak database in each of those cases.
+  it('keycloak is required when AUTH_ADAPTER is missing or not local', async () => {
+    const base = `POSTGRES_PASSWORD=p\nSECRETS_ENCRYPTION_KEY=${KEY}\n`;
+    for (const env of [base, `${base}AUTH_ADAPTER=keycloak\n`]) {
+      const e = await service({ io: { readMountedEnv: async () => env } }).run(ACTOR);
+      expect(e.error).toBe('the keycloak database is missing');
+      clock = new Date(clock.getTime() + 2000);
+    }
   });
 
   it('keycloak is required when COMPOSE_PROFILES names it', async () => {
