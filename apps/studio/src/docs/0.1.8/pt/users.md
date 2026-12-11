@@ -100,7 +100,7 @@ Edite os campos fornecidos pelo formulário Utilizadores. Não pode alterar o no
 
 ### 5. Escolher o papel
 
-Abra **Função** e selecione o papel necessário. O exemplo escolhe **Auditor do sistema**.
+Abra **Função** e selecione o papel necessário. O exemplo escolhe **Auditor do sistema**. A folha mostra um só papel. Se outros papéis foram adicionados com `openldr user assign-role`, guardar mantém-nos.
 
 ![Escolha outro papel. O exemplo muda para Sistema Auditor.](users-guide-change-role.png)
 

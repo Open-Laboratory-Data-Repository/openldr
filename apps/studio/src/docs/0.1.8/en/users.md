@@ -100,7 +100,7 @@ Edit the fields provided by your Users form. Username cannot be changed here.
 
 ### 5. Choose the role
 
-Open **Role** and select the required role. The example chooses **System Auditor**.
+Open **Role** and select the required role. The example chooses **System Auditor**. The sheet shows one role. If someone added more roles with `openldr user assign-role`, saving keeps them.
 
 ![Choose another role. The example changes to System Auditor.](users-guide-change-role.png)
 

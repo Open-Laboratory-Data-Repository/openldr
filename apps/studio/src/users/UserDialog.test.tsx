@@ -154,6 +154,44 @@ describe('UserDialog — role assignment (single-select)', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('edit: Save keeps a second role added with the CLI when the shown role is unchanged', async () => {
+    (api.getUserRoles as ReturnType<typeof vi.fn>).mockResolvedValue([allRoles[1], allRoles[2]]);
+    (api.updateUser as ReturnType<typeof vi.fn>).mockResolvedValue({ ...editUser });
+    render(<UserDialog open user={editUser} onOpenChange={vi.fn()} onSaved={vi.fn()} />);
+
+    const trigger = await screen.findByRole('combobox', { name: 'Role' });
+    await waitFor(() => expect(trigger).toHaveTextContent('Data Analyst'));
+    clickMenuItem(/^save$/i);
+
+    await waitFor(() => expect(api.setUserRoles).toHaveBeenCalledWith('u1', ['r2', 'r3']));
+  });
+
+  it('edit: changing the shown role replaces only that role and keeps the CLI one', async () => {
+    (api.getUserRoles as ReturnType<typeof vi.fn>).mockResolvedValue([allRoles[1], allRoles[2]]);
+    (api.updateUser as ReturnType<typeof vi.fn>).mockResolvedValue({ ...editUser });
+    render(<UserDialog open user={editUser} onOpenChange={vi.fn()} onSaved={vi.fn()} />);
+
+    const trigger = await screen.findByRole('combobox', { name: 'Role' });
+    await waitFor(() => expect(trigger).toHaveTextContent('Data Analyst'));
+    pickRole('Lab Admin');
+    clickMenuItem(/^save$/i);
+
+    await waitFor(() => expect(api.setUserRoles).toHaveBeenCalledWith('u1', ['r1', 'r3']));
+  });
+
+  it('edit: picking the CLI role as the shown role does not send it twice', async () => {
+    (api.getUserRoles as ReturnType<typeof vi.fn>).mockResolvedValue([allRoles[1], allRoles[2]]);
+    (api.updateUser as ReturnType<typeof vi.fn>).mockResolvedValue({ ...editUser });
+    render(<UserDialog open user={editUser} onOpenChange={vi.fn()} onSaved={vi.fn()} />);
+
+    const trigger = await screen.findByRole('combobox', { name: 'Role' });
+    await waitFor(() => expect(trigger).toHaveTextContent('Data Analyst'));
+    pickRole('Lab Technician');
+    clickMenuItem(/^save$/i);
+
+    await waitFor(() => expect(api.setUserRoles).toHaveBeenCalledWith('u1', ['r3']));
+  });
+
   it('edit: a user with no role assigned (legacy data) falls back to the Lab Technician default, never empty', async () => {
     (api.getUserRoles as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     (api.updateUser as ReturnType<typeof vi.fn>).mockResolvedValue({ ...editUser });

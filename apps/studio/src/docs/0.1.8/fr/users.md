@@ -100,7 +100,7 @@ Modifiez les champs fournis par votre formulaire Utilisateurs. Le nom d'utilisat
 
 ### 5. Choisir le rôle
 
-Ouvrez **Rôle** et sélectionnez le rôle requis. L'exemple choisit **Auditeur système**.
+Ouvrez **Rôle** et sélectionnez le rôle requis. L'exemple choisit **Auditeur système**. La feuille affiche un seul rôle. Si d'autres rôles ont été ajoutés avec `openldr user assign-role`, l'enregistrement les conserve.
 
 ![Choisissez un autre rôle. L'exemple passe à Système Auditor.](users-guide-change-role.png)
 
