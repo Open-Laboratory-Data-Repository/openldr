@@ -61,7 +61,7 @@ Le fichier contient chaque dossier et les clés de l'installation. Gardez-le aus
 
 ## Dépannage
 
-- **La page indique que les sauvegardes n'ont pas pu être lues.** Les sauvegardes tournent sur une installation serveur Docker. L'application de bureau et le lanceur autonome n'en ont pas.
+- **La page indique que les sauvegardes n'ont pas pu être lues.** Les sauvegardes tournent sur une installation serveur Docker avec le `docker-compose.yml` de cette version. L'application de bureau et le lanceur autonome n'en ont pas. Une installation mise à niveau à la main avec son ancien fichier compose a besoin du nouveau : téléchargez-le dans le dossier d'installation, puis lancez `docker compose up -d`.
 - **Échec de la sauvegarde : a backup is already running.** Attendez quelques minutes, puis sélectionnez **Actualiser** dans le menu à points.
 - **Une ligne affiche Échec.** Le texte qui suit donne la raison. Une sauvegarde en échec n'a pas de **Télécharger**. Corrigez la raison, puis sélectionnez **Sauvegarder maintenant**.
 - **Échec de la sauvegarde : the mounted .env does not match the running install.** Le fichier `.env` a changé après le démarrage d'OpenLDR. Dans le dossier d'installation, lancez `docker compose up -d`, puis sauvegardez à nouveau.

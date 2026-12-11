@@ -80,7 +80,7 @@ The installer stops with a message, before it changes anything, when:
 - the folder is not empty;
 - Docker already has a database volume for this folder.
 
-It then writes the backup's `.env` with a Compose project name for this folder, puts the trusted certificates back, and starts the same release. It starts PostgreSQL alone, restores the roles and each database, starts the file store and puts back every stored file, checking each against its checksum. Any error stops it. Then it starts everything and prints the address.
+It then writes the backup's `.env` with a Compose project name for this folder, puts the trusted certificates back, and starts the release named in the backup's `version.txt`. It starts PostgreSQL alone, restores the roles and each database, starts the file store and puts back every stored file, checking each against its checksum. Any error stops it, with the steps to clean up: in the folder, run `docker compose down -v`, empty the folder, and restore again. Until then, a plain re-run of the installer refuses the folder. When the restore ends, it starts everything and prints the address.
 
 The release, keys, sign-in and warehouse come from the backup, so `--restore` refuses `--version`, `--auth` and `--target-db`. A backup of an install with the self-update service restores without it. On Linux, add `--self-update` to keep it.
 

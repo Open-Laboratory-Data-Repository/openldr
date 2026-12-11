@@ -80,7 +80,7 @@ O instalador para com uma mensagem, antes de mudar alguma coisa, quando:
 - a pasta não está vazia;
 - o Docker já tem um volume de base para esta pasta.
 
-Depois escreve o `.env` da cópia com um nome de projeto Compose próprio desta pasta, repõe os certificados de confiança e arranca a mesma versão. Arranca só o PostgreSQL, restaura as funções e cada base, arranca o armazenamento de ficheiros e repõe cada ficheiro guardado, verificando cada um com a sua soma de verificação. Qualquer erro para-o. Depois arranca tudo e mostra o endereço.
+Depois escreve o `.env` da cópia com um nome de projeto Compose próprio desta pasta, repõe os certificados de confiança e arranca a versão indicada no `version.txt` da cópia. Arranca só o PostgreSQL, restaura as funções e cada base, arranca o armazenamento de ficheiros e repõe cada ficheiro guardado, verificando cada um com a sua soma de verificação. Qualquer erro para-o, com os passos de limpeza: na pasta, corra `docker compose down -v`, esvazie a pasta e restaure de novo. Até lá, correr o instalador sem mais recusa a pasta. Quando a restauração termina, arranca tudo e mostra o endereço.
 
 A versão, as chaves, o início de sessão e o armazém vêm da cópia, por isso `--restore` recusa `--version`, `--auth` e `--target-db`. A cópia de uma instalação com o serviço de atualização automática restaura-se sem ele. No Linux, junte `--self-update` para o manter.
 

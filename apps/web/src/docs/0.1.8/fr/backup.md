@@ -80,7 +80,7 @@ L'installateur s'arrête avec un message, avant de rien changer, quand :
 - le dossier n'est pas vide ;
 - Docker a déjà un volume de base pour ce dossier.
 
-Il écrit ensuite le `.env` de la sauvegarde avec un nom de projet Compose propre à ce dossier, remet les certificats de confiance et démarre la même version. Il démarre PostgreSQL seul, restaure les rôles et chaque base, démarre le stockage de fichiers et remet chaque fichier stocké, en vérifiant chacun avec sa somme de contrôle. Toute erreur l'arrête. Puis il démarre tout et affiche l'adresse.
+Il écrit ensuite le `.env` de la sauvegarde avec un nom de projet Compose propre à ce dossier, remet les certificats de confiance et démarre la version nommée dans le `version.txt` de la sauvegarde. Il démarre PostgreSQL seul, restaure les rôles et chaque base, démarre le stockage de fichiers et remet chaque fichier stocké, en vérifiant chacun avec sa somme de contrôle. Toute erreur l'arrête, avec les étapes de nettoyage : dans le dossier, lancez `docker compose down -v`, videz le dossier et restaurez à nouveau. D'ici là, une simple relance de l'installateur refuse le dossier. Quand la restauration se termine, il démarre tout et affiche l'adresse.
 
 La version, les clés, la connexion et l'entrepôt viennent de la sauvegarde, donc `--restore` refuse `--version`, `--auth` et `--target-db`. La sauvegarde d'une installation avec le service de mise à jour automatique se restaure sans lui. Sous Linux, ajoutez `--self-update` pour le garder.
 

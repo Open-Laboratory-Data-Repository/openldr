@@ -61,7 +61,7 @@ O ficheiro contém cada registo e as chaves da instalação. Mantenha-o tão pri
 
 ## Resolução de problemas
 
-- **A página diz que as cópias não puderam ser lidas.** As cópias correm numa instalação de servidor Docker. A aplicação de ambiente de trabalho e o lançador autónomo não as têm.
+- **A página diz que as cópias não puderam ser lidas.** As cópias correm numa instalação de servidor Docker com o `docker-compose.yml` desta versão. A aplicação de ambiente de trabalho e o lançador autónomo não as têm. Uma instalação atualizada à mão com o seu ficheiro compose antigo precisa do novo: transfira-o para a pasta da instalação e depois corra `docker compose up -d`.
 - **A cópia falhou: a backup is already running.** Espere alguns minutos e depois selecione **Atualizar** no menu de pontos.
 - **Uma linha mostra Falhou.** O texto a seguir dá a razão. Uma cópia falhada não tem **Transferir**. Corrija a razão e depois selecione **Fazer cópia agora**.
 - **A cópia falhou: the mounted .env does not match the running install.** O ficheiro `.env` mudou depois de o OpenLDR arrancar. Na pasta da instalação, corra `docker compose up -d` e depois faça a cópia de novo.

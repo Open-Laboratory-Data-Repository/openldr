@@ -78,7 +78,7 @@ export async function runBackupList(opts: { json: boolean }): Promise<number> {
     const entries = await ctx.backups.list();
     if (opts.json) { process.stdout.write(JSON.stringify(entries, null, 2) + '\n'); return 0; }
     if (entries.length === 0) { process.stdout.write('no backups yet\n'); return 0; }
-    const rows = [['NAME', 'SIZE', 'STATUS', 'STARTED BY'], ...entries.map((e) => [e.name, humanSize(e.sizeBytes), e.complete ? 'complete' : `failed: ${e.error ?? 'unknown'}`, e.startedBy])];
+    const rows = [['NAME', 'SIZE', 'STATUS', 'STARTED BY'], ...entries.map((e) => [e.name, humanSize(e.sizeBytes), e.complete ? 'complete' : e.running ? 'running' : `failed: ${e.error ?? 'unknown'}`, e.startedBy])];
     const widths = [0, 1, 2].map((c) => Math.max(...rows.map((r) => r[c]!.length)));
     for (const r of rows) process.stdout.write(`${r.slice(0, 3).map((v, c) => v.padEnd(widths[c]!)).join('  ')}  ${r[3]}\n`);
     return 0;

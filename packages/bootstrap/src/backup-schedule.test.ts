@@ -42,17 +42,19 @@ describe('isBackupDue', () => {
 describe('watchBackups', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  function fakeService(o: { schedule?: BackupSchedule; runMs?: number; unavailable?: boolean } = {}) {
+  function fakeService(o: { schedule?: BackupSchedule; runMs?: number; unavailable?: boolean; listThrows?: boolean } = {}) {
     const entries: BackupEntry[] = [];
     const actors: string[] = [];
     const service: BackupService = {
       run: async (actor) => {
         actors.push(`${actor.actorType}:${actor.actorName}`);
-        entries.unshift({ name: 'n', startedAt: new Date().toISOString(), sizeBytes: 1, complete: true, startedBy: 'system', error: null, databases: [], objects: 0 });
+        entries.unshift({ name: 'n', startedAt: new Date().toISOString(), sizeBytes: 1, complete: true, running: false, startedBy: 'system', error: null, databases: [], objects: 0 });
         await new Promise((r) => setTimeout(r, o.runMs ?? 0));
         return entries[0]!;
       },
-      list: async () => { if (o.unavailable) throw new BackupUnavailableError(); return entries; },
+      list: async () => { if (o.unavailable) throw new BackupUnavailableError(); if (o.listThrows) throw new Error('list walked every file'); return entries; },
+      lastStartedAt: async () => { if (o.unavailable) throw new BackupUnavailableError(); return entries[0] ? new Date(entries[0].startedAt) : null; },
+      start: async () => ({ name: 'n' }),
       getSchedule: async () => { if (o.unavailable) throw new BackupUnavailableError(); return o.schedule ?? ON; },
       setSchedule: async (s) => s,
       open: async () => { throw new Error('no'); },
@@ -69,6 +71,29 @@ describe('watchBackups', () => {
     await stop();
     expect(actors).toEqual(['system:System']);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('the due check reads only the newest start time, never the full list', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T02:00:00Z') });
+    const { service, actors } = fakeService({ listThrows: true });
+    const warn = vi.fn();
+    const stop = watchBackups({ service, timezone: async () => undefined, intervalMs: 10, logger: { info() {}, warn, error() {} } as never });
+    await vi.advanceTimersByTimeAsync(15);
+    await stop();
+    expect(actors).toEqual(['system:System']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('stop does not wait for a backup in progress', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T02:00:00Z') });
+    const { service, actors } = fakeService({ runMs: 60 * 60_000 });
+    const stop = watchBackups({ service, timezone: async () => undefined, intervalMs: 10, logger: { info() {}, warn() {}, error() {} } as never });
+    await vi.advanceTimersByTimeAsync(5);
+    expect(actors).toEqual(['system:System']);
+    let stopped = false;
+    void stop().then(() => { stopped = true; });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(stopped).toBe(true);
   });
 
   it('a process with no backups volume never runs and never warns', async () => {

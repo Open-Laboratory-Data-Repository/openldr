@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { extract } from 'tar-stream';
 import {
-  createBackupService, unavailableBackups, BackupBusyError, BackupRefusedError, BackupRuleError, BackupNotFoundError,
+  createBackupService, unavailableBackups, backupsAvailable, BackupBusyError, BackupRefusedError, BackupRuleError, BackupNotFoundError,
   type BackupIo, type BackupSchedule,
 } from './backups';
 import type { AuditActor, AuditDetails } from './record-audit';
@@ -220,5 +220,74 @@ describe('no server install', () => {
     for (const call of [() => s.run(ACTOR), () => s.list(), () => s.getSchedule(), () => s.setSchedule({ enabled: true, time: '02:00', keepDays: 3 }, ACTOR), () => s.open('2026-12-11-020005', ACTOR)]) {
       await expect(call()).rejects.toThrow('backups need a server install');
     }
+  });
+});
+
+describe('final review fixes', () => {
+  it('a failed run keeps only run.json, so a run that filled the disk frees its own space', async () => {
+    const e = await service({ io: { copyBucket: async function* () { throw new Error('ENOSPC: no space left on device'); } } }).run(ACTOR);
+    expect(e.error).toBe('ENOSPC: no space left on device');
+    expect(readdirSync(join(root, e.name))).toEqual(['run.json']);
+  });
+
+  it('before a run, backups older than keepDays go, and the newest complete one stays', async () => {
+    const s = service();
+    await s.setSchedule({ enabled: false, time: '02:00', keepDays: 1 }, ACTOR);
+    clock = new Date('2026-12-01T02:00:00Z'); const good = await s.run(ACTOR);
+    clock = new Date('2026-12-02T02:00:00Z'); const old = await service({ io: { listDatabases: async () => [] } }).run(ACTOR);
+    clock = new Date('2026-12-10T02:00:00Z'); const now = await service({ io: { listDatabases: async () => [] } }).run(ACTOR);
+    expect(readdirSync(root).sort()).toEqual([good.name, now.name]);
+    expect(old.complete).toBe(false);
+  });
+
+  it('a run in progress lists as running, with no error', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const s = service({ io: { dumpGlobals: async (to) => { writeFileSync(to, 'x'); await gate; } } });
+    const done = s.run(ACTOR);
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await s.list())[0]).toMatchObject({ running: true, complete: false, error: null });
+    release();
+    expect(await done).toMatchObject({ running: false, complete: true });
+  });
+
+  it('a folder a stopped run left behind reads "stopped before it finished"', async () => {
+    mkdirSync(join(root, '2026-12-10-020000'));
+    writeFileSync(join(root, '2026-12-10-020000', 'run.json'), JSON.stringify({ startedAt: '2026-12-10T02:00:00.000Z', startedBy: 'System', error: null }));
+    expect((await service().list())[0]).toMatchObject({ running: false, complete: false, error: 'stopped before it finished' });
+  });
+
+  it('start answers with the name once the run has begun, and the run goes on to finish', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const s = service({ io: { dumpGlobals: async (to) => { writeFileSync(to, 'x'); await gate; } } });
+    const started = await s.start(ACTOR);
+    expect(started).toEqual({ name: '2026-12-11-020005' });
+    expect((await s.list())[0]!.running).toBe(true);
+    release();
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await s.list())[0]).toMatchObject({ complete: true, running: false });
+  });
+
+  it('start is refused with the busy error while another run holds the lock', async () => {
+    await expect(service({ lock: async () => { throw new BackupBusyError(); } }).start(ACTOR)).rejects.toThrow(BackupBusyError);
+  });
+
+  it('lastStartedAt reads the newest backup name and stats no file', async () => {
+    const s = service();
+    expect(await s.lastStartedAt()).toBeNull();
+    mkdirSync(join(root, '2026-12-09-020000'));
+    mkdirSync(join(root, '2026-12-10-020007'));
+    expect((await s.lastStartedAt())?.toISOString()).toBe('2026-12-10T02:00:07.000Z');
+  });
+
+  it('backups are available only with the backups folder and the mounted .env both present', () => {
+    expect(backupsAvailable(() => true)).toBe(true);
+    expect(backupsAvailable((p) => p === '/var/lib/openldr-backups')).toBe(false);
+    expect(backupsAvailable(() => false)).toBe(false);
+  });
+
+  it('without them, every call says this install needs the release\'s compose file', async () => {
+    await expect(unavailableBackups().list()).rejects.toThrow("backups need a server install with this release's docker-compose.yml");
   });
 });

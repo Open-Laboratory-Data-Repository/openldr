@@ -201,13 +201,20 @@ if [ -n "$RESTORE" ]; then
   # the live install. The self-update helper stays off unless --self-update is given: a drill must
   # never apply updates.
   RESTORE_PROJECT="$(project_name_for "$DIR")"
+  # The release the backup was made with, from version.txt. The .env may say `latest`, which would
+  # start a newer release on the restored data.
+  RESTORE_VERSION="$(tr -d '\r\n' < "$RESTORE_SRC/version.txt" 2>/dev/null || true)"
+  case "$RESTORE_VERSION" in
+    ''|*[!0-9A-Za-z._-]*) echo "✗ The backup's version.txt does not name a release." >&2; exit 1 ;;
+  esac
   RESTORE_HTTP=""; [ "$HTTP_PORT_GIVEN" -eq 0 ] || RESTORE_HTTP="$HTTP_PORT"
   RESTORE_HTTPS=""; [ "$HTTPS_PORT_GIVEN" -eq 0 ] || RESTORE_HTTPS="$HTTPS_PORT"
   RESTORE_HAD_UPDATER=0
   if tr -d '\r' < "$RESTORE_SRC/install/.env" | grep -qE '^COMPOSE_FILE=.*docker-compose\.updater\.yml'; then RESTORE_HAD_UPDATER=1; fi
-  ( umask 077; awk -v p="$RESTORE_PROJECT" -v h="$RESTORE_HTTP" -v hs="$RESTORE_HTTPS" -v keep="$SELF_UPDATE" '
+  ( umask 077; awk -v p="$RESTORE_PROJECT" -v h="$RESTORE_HTTP" -v hs="$RESTORE_HTTPS" -v keep="$SELF_UPDATE" -v ver="$RESTORE_VERSION" '
       { cr = ""; line = $0; if (sub(/\r$/, "", line)) cr = "\r" }
       line ~ /^COMPOSE_PROJECT_NAME=/ { print "COMPOSE_PROJECT_NAME=" p cr; done = 1; next }
+      line ~ /^OPENLDR_VERSION=/ { print "OPENLDR_VERSION=" ver cr; vdone = 1; next }
       h != "" && line ~ /^GATEWAY_HTTP_PORT=/ { print "GATEWAY_HTTP_PORT=" h cr; next }
       hs != "" && line ~ /^GATEWAY_HTTPS_PORT=/ { print "GATEWAY_HTTPS_PORT=" hs cr; next }
       keep != 1 && line ~ /^COMPOSE_FILE=/ {
@@ -217,7 +224,7 @@ if [ -n "$RESTORE" ]; then
         next
       }
       { print line cr }
-      END { if (!done) print "COMPOSE_PROJECT_NAME=" p }
+      END { if (!done) print "COMPOSE_PROJECT_NAME=" p; if (!vdone) print "OPENLDR_VERSION=" ver }
     ' "$RESTORE_SRC/install/.env" > "$DIR/.env" ) || { echo "✗ Could not write $DIR/.env." >&2; exit 1; }
   if [ -d "$RESTORE_SRC/install/config/trust" ]; then
     mkdir -p "$DIR/config"
@@ -229,6 +236,12 @@ if [ -n "$RESTORE" ]; then
     echo "→ The backed-up install had the self-update helper. It is off here. For a real restore, not a drill, re-run with --self-update to add it."
   fi
   echo "→ Restoring backup $RESTORE_TOP into $DIR"
+elif [ -d "$DIR/.restore" ]; then
+  # A restore stopped part way. Its .env is in place, but the data is not all back: starting it would
+  # run the api on half a database.
+  echo "✗ $DIR holds a restore that did not finish. In that folder run: docker compose down -v" >&2
+  echo "  Then empty the folder and run the restore again." >&2
+  exit 2
 fi
 
 # Central management slice 5: the self-update helper. Refused before anything is written where it
@@ -1322,43 +1335,51 @@ COMPOSE_FILES="-f docker-compose.yml"
 
 # --restore: the databases and stored files go back before the api first starts, so it migrates
 # and runs on the restored data instead of seeding a new install.
+# A restore that stops after Postgres has started leaves containers, volumes and the unpacked backup.
+# Say how to clear them; .restore stays, so a plain re-run refuses this folder.
+rfail() {
+  echo "✗ $1" >&2
+  echo "  The restore did not finish. In $DIR run: docker compose down -v" >&2
+  echo "  Then empty the folder and run the restore again." >&2
+  exit 1
+}
 restore_data() {
   rd_project="$(tr -d '\r' < .env | grep -E '^COMPOSE_PROJECT_NAME=' | head -1 | cut -d= -f2-)"
   if [ -n "$(docker volume ls -q --filter "name=^${rd_project}_pgdata\$" 2>/dev/null)" ]; then
     err "Docker already has a database volume ${rd_project}_pgdata. Remove it, or restore into another folder."
   fi
   echo "→ Restoring the databases"
-  docker compose $COMPOSE_FILES up -d postgres || err "could not start Postgres"
+  docker compose $COMPOSE_FILES up -d postgres || rfail "could not start Postgres"
   # Over TCP: while the image runs its first-start scripts its server listens on the socket only,
   # so a TCP answer means those scripts are done.
   rd_i=0
   until docker compose $COMPOSE_FILES exec -T postgres pg_isready -q -h 127.0.0.1 -U openldr </dev/null >/dev/null 2>&1; do
     rd_i=$((rd_i + 1))
-    [ "$rd_i" -lt 90 ] || err "Postgres did not start within 3 minutes"
+    [ "$rd_i" -lt 90 ] || rfail "Postgres did not start within 3 minutes"
     sleep 2
   done
   # The openldr role is the server's own superuser and exists already; the ALTER ROLE after it
   # gives it the backup's password, which is the one in the restored .env.
   grep -v '^CREATE ROLE openldr;$' "$RESTORE_SRC/globals.sql" \
     | docker compose $COMPOSE_FILES exec -T postgres psql -q -v ON_ERROR_STOP=1 -U openldr -d postgres >/dev/null \
-    || err "could not restore the database roles"
+    || rfail "could not restore the database roles"
   while IFS= read -r rd_db || [ -n "$rd_db" ]; do
     rd_db="$(printf '%s' "$rd_db" | tr -d '\r')"
     [ -n "$rd_db" ] || continue
-    case "$rd_db" in *[!a-z0-9_]*) err "databases.txt names a database OpenLDR does not use: $rd_db" ;; esac
-    [ -f "$RESTORE_SRC/$rd_db.dump" ] || err "the backup has no $rd_db.dump"
+    case "$rd_db" in *[!a-z0-9_]*) rfail "databases.txt names a database OpenLDR does not use: $rd_db" ;; esac
+    [ -f "$RESTORE_SRC/$rd_db.dump" ] || rfail "the backup has no $rd_db.dump"
     # stdin from /dev/null: exec -T would otherwise read the rest of databases.txt.
     docker compose $COMPOSE_FILES exec -T postgres psql -q -v ON_ERROR_STOP=1 -U openldr -d postgres \
-      -c "DROP DATABASE IF EXISTS \"$rd_db\"" </dev/null >/dev/null || err "could not clear the $rd_db database"
+      -c "DROP DATABASE IF EXISTS \"$rd_db\"" </dev/null >/dev/null || rfail "could not clear the $rd_db database"
     docker compose $COMPOSE_FILES exec -T postgres pg_restore --exit-on-error --create -U openldr -d postgres \
-      < "$RESTORE_SRC/$rd_db.dump" || err "could not restore the $rd_db database"
+      < "$RESTORE_SRC/$rd_db.dump" || rfail "could not restore the $rd_db database"
     echo "  ✓ $rd_db"
   done < "$RESTORE_SRC/databases.txt"
   echo "→ Restoring the stored files"
-  docker compose $COMPOSE_FILES up -d storage || err "could not start storage"
+  docker compose $COMPOSE_FILES up -d storage || rfail "could not start storage"
   # As this user: the unpacked files are readable by their owner only.
   docker compose $COMPOSE_FILES run --rm --no-deps -T -u "$(id -u):$(id -g)" -v "$RESTORE_SRC:/restore:ro" \
-    api node /app/dist/restore-objects.js /restore </dev/null || err "could not restore the stored files"
+    api node /app/dist/restore-objects.js /restore </dev/null || rfail "could not restore the stored files"
   # The unpacked backup holds the install's keys. The .tar it came from stays where it was.
   rm -rf "$RESTORE_TMP"
   echo "✓ Restored backup $RESTORE_TOP"

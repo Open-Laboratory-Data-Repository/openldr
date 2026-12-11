@@ -4349,7 +4349,7 @@ export const downloadPatientDuplicatesCsv = (): Promise<void> =>
 
 // Settings > Backups (design 2026-12-11-openldr-backup).
 export interface BackupEntry {
-  name: string; startedAt: string; sizeBytes: number; complete: boolean;
+  name: string; startedAt: string; sizeBytes: number; complete: boolean; running: boolean;
   startedBy: string; error: string | null; databases: string[]; objects: number;
 }
 export interface BackupSchedule { enabled: boolean; time: string; keepDays: number }
@@ -4364,7 +4364,9 @@ async function backupCall<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 export const listBackups = (): Promise<BackupEntry[]> => backupCall('/api/backups');
-export const runBackup = (): Promise<BackupEntry> => backupCall('/api/backups', { method: 'POST' });
+/** Starts a backup and answers with its name once it has begun. A backup outlasts the gateway's
+ *  120 s read timeout, so the page watches the list for the result. */
+export const runBackup = (): Promise<{ name: string }> => backupCall('/api/backups?background=1', { method: 'POST' });
 export const getBackupSchedule = (): Promise<BackupScheduleView> => backupCall('/api/backups/schedule');
 export const saveBackupSchedule = (s: BackupSchedule): Promise<BackupSchedule> => backupCall('/api/backups/schedule', jbody(s, 'PUT'));
 /** Fetches the tar with the sign-in and saves it, as the other Studio downloads do. A very large

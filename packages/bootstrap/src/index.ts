@@ -152,7 +152,7 @@ import { buildOntologyDistribution, canonicalSystemUrl, createOperations, import
 import { createTerminologyIngestWorkerIfEnabled } from './terminology-ingest-worker';
 import { createRunIngest } from './terminology-ingest-shared';
 import { recordAuditEvent, type AuditDetails } from './record-audit';
-import { createBackupService, unavailableBackups, BackupBusyError, BACKUP_LOCK, BACKUP_ROOT, type BackupService } from './backups';
+import { createBackupService, unavailableBackups, backupsAvailable, BackupBusyError, BACKUP_LOCK, BACKUP_ROOT, type BackupService } from './backups';
 import { createBackupIo } from './backup-io';
 
 
@@ -1548,9 +1548,10 @@ const reporting: ReportingApi = {
   // state — but NOTHING polls from here; the API server process arms the timer (see
   // apps/server/src/index.ts), the way every other background runner is armed.
   const updateCheck = createUpdateCheck(appSettings);
-  // Backups write into the api's own `backups` volume. A process without it (dev, tests, the CLI's
-  // local mode) gets a service that says backups need a server install.
-  const backups: BackupService = existsSync(BACKUP_ROOT)
+  // Backups write into the api's own `backups` volume and read the mounted .env. A process without
+  // both (dev, tests, the CLI's local mode, an install on an older docker-compose.yml) gets a service
+  // that says backups need this release's compose file.
+  const backups: BackupService = backupsAvailable()
     ? createBackupService({
       root: BACKUP_ROOT,
       io: createBackupIo(cfg),

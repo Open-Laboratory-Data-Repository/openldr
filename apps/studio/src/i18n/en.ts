@@ -1559,6 +1559,7 @@ export const en = {
       colStatus: "Status",
       colStartedBy: "Started by",
       statusComplete: "Complete",
+      statusRunning: "Running",
       statusFailed: "Failed: {{error}}",
       count_one: "{{count}} backup",
       count_other: "{{count}} backups",

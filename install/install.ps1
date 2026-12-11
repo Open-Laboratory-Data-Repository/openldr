@@ -251,6 +251,16 @@ if ($Restore) {
   # live install.
   if ($PSBoundParameters.ContainsKey('HttpPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTP_PORT=[^\r\n]*', "GATEWAY_HTTP_PORT=$HttpPort" }
   if ($PSBoundParameters.ContainsKey('HttpsPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTPS_PORT=[^\r\n]*', "GATEWAY_HTTPS_PORT=$HttpsPort" }
+  # The release the backup was made with, from version.txt. The .env may say `latest`, which would
+  # start a newer release on the restored data.
+  $restoreVersion = ([System.IO.File]::ReadAllText((Join-Path $restoreSrc 'version.txt'))).Trim()
+  if ($restoreVersion -cnotmatch '^[0-9A-Za-z._-]+$') { Write-Host "X The backup's version.txt does not name a release." -ForegroundColor Red; exit 1 }
+  if ($restoreEnv -cmatch '(?m)^OPENLDR_VERSION=') {
+    $restoreEnv = $restoreEnv -creplace '(?m)^OPENLDR_VERSION=[^\r\n]*', "OPENLDR_VERSION=$restoreVersion"
+  } else {
+    if ($restoreEnv -and -not $restoreEnv.EndsWith("`n")) { $restoreEnv += "`n" }
+    $restoreEnv += "OPENLDR_VERSION=$restoreVersion`n"
+  }
   # This folder's own Compose project name: a restore drill on the same host must never share
   # database or storage volumes with the install the backup came from.
   $restoreProject = Get-ProjectName $Dir
@@ -269,6 +279,11 @@ if ($Restore) {
     New-Item -ItemType File -Force -Path "$Dir/config/trust/.migrated" | Out-Null
   }
   Write-Host "-> Restoring backup $restoreTop into $Dir"
+} elseif (Test-Path -LiteralPath (Join-Path $Dir '.restore') -PathType Container) {
+  # A restore stopped part way. Its .env is in place, but the data is not all back: starting it would
+  # run the api on half a database.
+  Write-Host "X $Dir holds a restore that did not finish. In that folder run: docker compose down -v. Then empty the folder and run the restore again." -ForegroundColor Red
+  exit 2
 }
 
 # Resolve `auto` to a concrete published version, so .env records exactly what this lab runs.
@@ -827,12 +842,21 @@ if (-not (Test-Path $cert)) {
 # runs on the restored data instead of seeding a new install. Runs in the install folder. Every
 # argument Start-Process gets is free of spaces, because Windows PowerShell 5.1 joins them unquoted;
 # SQL goes in through a file on stdin for that reason.
+# A restore that stops after Postgres has started leaves containers, volumes and the unpacked backup.
+# Say how to clear them; .restore stays, so a plain re-run refuses this folder.
+function Fail-Restore([string]$m) {
+  Write-Host "X $m" -ForegroundColor Red
+  Write-Host "  The restore did not finish. In $Dir run: docker compose down -v. Then empty the folder and run the restore again." -ForegroundColor Red
+  exit 1
+}
+
 function Restore-Data([string[]]$cf) {
   $project = [regex]::Match([System.IO.File]::ReadAllText((Join-Path (Get-Location).Path '.env')), '(?m)^COMPOSE_PROJECT_NAME=([^\r\n]*)').Groups[1].Value
   $vols = & docker volume ls -q --filter "name=^${project}_pgdata$" 2>$null
   if ($vols) { Die "Docker already has a database volume ${project}_pgdata. Remove it, or restore into another folder." }
+  $restoreAgain = "The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"
   Write-Host "-> Restoring the databases"
-  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "postgres")) "could not start Postgres"
+  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "postgres")) "could not start Postgres. The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"
   # Over TCP: while the image runs its first-start scripts its server listens on the socket only.
   $ready = $false
   for ($i = 0; $i -lt 90; $i++) {
@@ -840,7 +864,7 @@ function Restore-Data([string[]]$cf) {
     if ($LASTEXITCODE -eq 0) { $ready = $true; break }
     Start-Sleep -Seconds 2
   }
-  if (-not $ready) { Die "Postgres did not start within 3 minutes" }
+  if (-not $ready) { Fail-Restore "Postgres did not start within 3 minutes" }
   $utf8 = New-Object System.Text.UTF8Encoding $false
   $psql = @("compose") + $cf + @("exec", "-T", "postgres", "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "openldr", "-d", "postgres")
   # The openldr role is the server's own superuser and exists already; the ALTER ROLE after it gives
@@ -848,21 +872,21 @@ function Restore-Data([string[]]$cf) {
   $globals = Join-Path $restoreTmp 'globals-restore.sql'
   $lines = [System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'globals.sql')) | Where-Object { $_ -cne 'CREATE ROLE openldr;' }
   [System.IO.File]::WriteAllLines($globals, [string[]]$lines, $utf8)
-  Invoke-NativeProcessChecked "docker" $psql "could not restore the database roles" -InputFile $globals
+  Invoke-NativeProcessChecked "docker" $psql "could not restore the database roles. $restoreAgain" -InputFile $globals
   foreach ($db in [System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'databases.txt'))) {
     $db = $db.Trim()
     if (-not $db) { continue }
-    if ($db -cnotmatch '^[a-z0-9_]+$') { Die "databases.txt names a database OpenLDR does not use: $db" }
+    if ($db -cnotmatch '^[a-z0-9_]+$') { Fail-Restore "databases.txt names a database OpenLDR does not use: $db" }
     $dump = Join-Path $restoreSrc "$db.dump"
-    if (-not (Test-Path -LiteralPath $dump -PathType Leaf)) { Die "the backup has no $db.dump" }
+    if (-not (Test-Path -LiteralPath $dump -PathType Leaf)) { Fail-Restore "the backup has no $db.dump" }
     $drop = Join-Path $restoreTmp "drop-$db.sql"
     [System.IO.File]::WriteAllText($drop, "DROP DATABASE IF EXISTS `"$db`";`n", $utf8)
-    Invoke-NativeProcessChecked "docker" $psql "could not clear the $db database" -InputFile $drop
-    Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("exec", "-T", "postgres", "pg_restore", "--exit-on-error", "--create", "-U", "openldr", "-d", "postgres")) "could not restore the $db database" -InputFile $dump
+    Invoke-NativeProcessChecked "docker" $psql "could not clear the $db database. $restoreAgain" -InputFile $drop
+    Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("exec", "-T", "postgres", "pg_restore", "--exit-on-error", "--create", "-U", "openldr", "-d", "postgres")) "could not restore the $db database. $restoreAgain" -InputFile $dump
     Write-Host "  OK $db"
   }
   Write-Host "-> Restoring the stored files"
-  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "storage")) "could not start storage"
+  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "storage")) "could not start storage. $restoreAgain"
   # The call operator, not Start-Process: the backup's folder path may hold spaces. No -u: Windows
   # does not enforce bind-mount ownership (see the wrapper's note).
   $prevEAP = $ErrorActionPreference; $ErrorActionPreference = "Continue"
@@ -870,7 +894,7 @@ function Restore-Data([string[]]$cf) {
     & docker compose @cf run --rm --no-deps -T -v "${restoreSrc}:/restore:ro" api node /app/dist/restore-objects.js /restore
     $runExit = $LASTEXITCODE
   } finally { $ErrorActionPreference = $prevEAP }
-  if ($runExit -ne 0) { Die "could not restore the stored files (exit $runExit)" }
+  if ($runExit -ne 0) { Fail-Restore "could not restore the stored files (exit $runExit)" }
   # The unpacked backup holds the install's keys. The .tar it came from stays where it was.
   Remove-Item -LiteralPath $restoreTmp -Recurse -Force
   Write-Host "OK Restored backup $restoreTop"

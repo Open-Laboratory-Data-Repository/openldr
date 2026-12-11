@@ -61,7 +61,7 @@ The file holds every record and the install's keys. Keep it as private as the se
 
 ## Troubleshooting
 
-- **The page says backups could not be read.** Backups run on a Docker server install. The desktop app and the standalone launcher have none.
+- **The page says backups could not be read.** Backups run on a Docker server install with this release's `docker-compose.yml`. The desktop app and the standalone launcher have none. An install upgraded by hand with its old compose file needs the new one: download it into the install folder, then run `docker compose up -d`.
 - **Backup failed: a backup is already running.** Wait a few minutes, then select **Refresh** from the dots menu.
 - **A row shows Failed.** The text after **Failed** gives the reason. A failed backup has no **Download**. Fix the reason, then select **Back up now**.
 - **Backup failed: the mounted .env does not match the running install.** The `.env` file changed after OpenLDR started. In the install folder, run `docker compose up -d`, then back up again.

@@ -17,7 +17,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Settings > Backups (design 2026-12-11-openldr-backup): the backups this install keeps, a backup
  *  now, the nightly schedule, and a download. `openldr backup` does the same from the CLI. */
-export function Backups() {
+export function Backups({ pollMs = 3000 }: { pollMs?: number } = {}) {
   const { t } = useTranslation();
   const [backups, setBackups] = useState<BackupEntry[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -43,16 +43,26 @@ export function Backups() {
     if (running) return;
     setRunning(true);
     try {
-      const e = await runBackup();
-      if (e.complete) toast.success(t('settings.backups.runDone', { name: e.name, size: formatSize(e.sizeBytes) }));
-      else toast.error(t('settings.backups.runFailed', { error: e.error ?? '' }));
+      const { name } = await runBackup();
+      // Watch the list until the run is no longer running. A list that cannot be read is tried again.
+      for (;;) {
+        let list: BackupEntry[] | null = null;
+        try { list = await listBackups(); setBackups(list); } catch { /* try again */ }
+        const e = list?.find((b) => b.name === name);
+        if (e && !e.running) {
+          if (e.complete) toast.success(t('settings.backups.runDone', { name: e.name, size: formatSize(e.sizeBytes) }));
+          else toast.error(t('settings.backups.runFailed', { error: e.error ?? '' }));
+          break;
+        }
+        await new Promise((r) => setTimeout(r, pollMs));
+      }
     } catch (e) {
       toast.error(t('settings.backups.runFailed', { error: message(e) }));
     } finally {
       setRunning(false);
       await load();
     }
-  }, [running, load, t]);
+  }, [running, load, t, pollMs]);
 
   const onSave = useCallback(async (s: BackupSchedule): Promise<string | null> => {
     try {
@@ -128,8 +138,12 @@ export function Backups() {
                 <TableRow key={b.name}>
                   <TableCell className="whitespace-nowrap font-medium">{b.name}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatSize(b.sizeBytes)}</TableCell>
-                  <TableCell className={b.complete ? undefined : 'text-destructive'}>
-                    {b.complete ? t('settings.backups.statusComplete') : t('settings.backups.statusFailed', { error: b.error ?? '' })}
+                  <TableCell className={b.complete || b.running ? undefined : 'text-destructive'}>
+                    {b.complete
+                      ? t('settings.backups.statusComplete')
+                      : b.running
+                        ? t('settings.backups.statusRunning')
+                        : t('settings.backups.statusFailed', { error: b.error ?? '' })}
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{b.startedBy}</TableCell>
                   <TableCell>

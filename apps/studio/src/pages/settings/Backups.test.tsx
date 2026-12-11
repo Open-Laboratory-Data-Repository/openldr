@@ -13,7 +13,7 @@ import * as api from '@/api';
 import { toast } from 'sonner';
 import { Backups } from './Backups';
 
-const good = { name: '2026-12-11-020005', startedAt: '2026-12-11T02:00:05.000Z', sizeBytes: 5 * 1024 * 1024, complete: true, startedBy: 'cuadmin', error: null, databases: ['openldr', 'openldr_target'], objects: 3 };
+const good = { name: '2026-12-11-020005', startedAt: '2026-12-11T02:00:05.000Z', sizeBytes: 5 * 1024 * 1024, complete: true, running: false, startedBy: 'cuadmin', error: null, databases: ['openldr', 'openldr_target'], objects: 3 };
 const bad = { ...good, name: '2026-12-10-020000', complete: false, startedBy: 'System', error: 'the openldr_target database is missing' };
 
 beforeEach(() => {
@@ -21,7 +21,7 @@ beforeEach(() => {
   vi.mocked(api.getBackupSchedule).mockResolvedValue({ enabled: true, time: '02:00', keepDays: 14, timezone: 'Africa/Dar_es_Salaam' });
 });
 
-const page = () => render(<MemoryRouter><Backups /></MemoryRouter>);
+const page = () => render(<MemoryRouter><Backups pollMs={10} /></MemoryRouter>);
 const openMenu = (trigger: HTMLElement) => fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
 
 describe('Settings, Backups', () => {
@@ -76,25 +76,38 @@ describe('Settings, Backups', () => {
     expect(await screen.findByText('Nightly backup: on at 02:00 (UTC, no lab time zone set), keep 14 days')).toBeTruthy();
   });
 
-  it('page dots Back up now runs one and toasts its name', async () => {
-    vi.mocked(api.listBackups).mockResolvedValue([]);
-    vi.mocked(api.runBackup).mockResolvedValue(good);
+  it('page dots Back up now starts one in the background, shows it running, and toasts when it is complete', async () => {
+    const running = { ...good, complete: false, running: true, sizeBytes: 0 };
+    vi.mocked(api.listBackups).mockResolvedValueOnce([]).mockResolvedValueOnce([running]).mockResolvedValueOnce([running]).mockResolvedValue([good]);
+    vi.mocked(api.runBackup).mockResolvedValue({ name: good.name });
     page();
     await screen.findByTestId('backups-empty');
     openMenu(screen.getByTestId('backups-menu'));
     fireEvent.click(await screen.findByTestId('backups-run'));
     await waitFor(() => expect(api.runBackup).toHaveBeenCalled());
+    expect(await screen.findByText('Running')).toBeTruthy();
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Backup 2026-12-11-020005 complete (5 MB)'));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('a failed run toasts the error', async () => {
-    vi.mocked(api.listBackups).mockResolvedValue([]);
-    vi.mocked(api.runBackup).mockResolvedValue(bad);
+    vi.mocked(api.listBackups).mockResolvedValueOnce([]).mockResolvedValue([{ ...bad, name: good.name }]);
+    vi.mocked(api.runBackup).mockResolvedValue({ name: good.name });
     page();
     await screen.findByTestId('backups-empty');
     openMenu(screen.getByTestId('backups-menu'));
     fireEvent.click(await screen.findByTestId('backups-run'));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Backup failed: the openldr_target database is missing'));
+  });
+
+  it('a busy server toasts the refusal at once', async () => {
+    vi.mocked(api.listBackups).mockResolvedValue([]);
+    vi.mocked(api.runBackup).mockRejectedValue(new Error('a backup is already running'));
+    page();
+    await screen.findByTestId('backups-empty');
+    openMenu(screen.getByTestId('backups-menu'));
+    fireEvent.click(await screen.findByTestId('backups-run'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Backup failed: a backup is already running'));
   });
 
   it('row dots Download fetches that backup, and a failed one cannot be downloaded', async () => {

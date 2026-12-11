@@ -71,6 +71,20 @@ describe('backup routes', () => {
     expect(audits).toEqual(['backup.run']);
   });
 
+  it('POST /api/backups?background=1 answers 202 with the name at once, so the gateway never times out', async () => {
+    const { app } = setup();
+    const r = await app.inject({ method: 'POST', url: '/api/backups?background=1' });
+    expect(r.statusCode).toBe(202);
+    expect(r.json()).toEqual({ name: '2026-12-11-020005' });
+    await new Promise((res) => setTimeout(res, 50));
+    expect((await app.inject({ method: 'GET', url: '/api/backups' })).json()[0]).toMatchObject({ complete: true, running: false });
+  });
+
+  it('POST /api/backups?background=1 answers 409 while a run holds the lock', async () => {
+    const r = await setup({ busy: true }).app.inject({ method: 'POST', url: '/api/backups?background=1' });
+    expect(r.statusCode).toBe(409);
+  });
+
   it('POST /api/backups answers 409 with the message while a run holds the lock', async () => {
     const r = await setup({ busy: true }).app.inject({ method: 'POST', url: '/api/backups' });
     expect(r.statusCode).toBe(409);

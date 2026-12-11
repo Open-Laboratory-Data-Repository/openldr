@@ -4,7 +4,7 @@
 // user, and writes one dated folder per run into the api's own `backups` volume. COMPLETE is written
 // last: a folder without it is a failed run, never listed as good, never exported, never restored.
 import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { Readable } from 'node:stream';
 import { pack } from 'tar-stream';
@@ -20,6 +20,8 @@ export interface BackupEntry {
   startedAt: string;
   sizeBytes: number;
   complete: boolean;
+  /** True while this api process is still writing it. */
+  running: boolean;
   startedBy: string;
   error: string | null;
   databases: string[];
@@ -28,7 +30,13 @@ export interface BackupEntry {
 
 export interface BackupService {
   run(actor: AuditActor): Promise<BackupEntry>;
+  /** Starts a run and answers once its folder exists; the run goes on by itself. Studio uses it, so the
+   *  request never waits on the gateway's read timeout. */
+  start(actor: AuditActor): Promise<{ name: string }>;
   list(): Promise<BackupEntry[]>;
+  /** When the newest backup started, from its folder name alone. The nightly check runs every minute
+   *  and must not stat every stored file to learn it. */
+  lastStartedAt(): Promise<Date | null>;
   getSchedule(): Promise<BackupSchedule>;
   setSchedule(s: BackupSchedule, actor: AuditActor): Promise<BackupSchedule>;
   open(name: string, actor: AuditActor): Promise<Readable>;
@@ -58,11 +66,20 @@ export class BackupNotFoundError extends Error {
   constructor(name: string) { super(`no complete backup named ${name}`); this.name = 'BackupNotFoundError'; }
 }
 export class BackupUnavailableError extends Error {
-  constructor() { super('backups need a server install'); this.name = 'BackupUnavailableError'; }
+  constructor() { super("backups need a server install with this release's docker-compose.yml"); this.name = 'BackupUnavailableError'; }
 }
 
 /** Where the api image mounts the `backups` volume. */
 export const BACKUP_ROOT = '/var/lib/openldr-backups';
+/** Where the compose file mounts the install's .env, read-only. Same value as backup-io's MOUNTED_ENV. */
+const INSTALL_ENV = '/etc/openldr/install.env';
+
+/** Backups run only where the compose file gives the api both the volume and the .env. The image makes
+ *  the backups folder itself, so an install still on an older docker-compose.yml has the folder but no
+ *  .env: there, every run would fail and write into the container layer. */
+export function backupsAvailable(exists: (p: string) => boolean = existsSync): boolean {
+  return exists(BACKUP_ROOT) && exists(INSTALL_ENV);
+}
 export const BACKUP_SCHEDULE_KEY = 'backup.schedule';
 export const DEFAULT_BACKUP_SCHEDULE: BackupSchedule = { enabled: false, time: '02:00', keepDays: 14 };
 /** A backup folder's name: its start time in UTC. */
@@ -154,19 +171,26 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
     }
   }
 
+  /** The run this process is writing now, if any. */
+  let current: string | null = null;
+
   async function entryOf(name: string): Promise<BackupEntry> {
     const dir = join(root, name);
     let rec: Partial<BackupEntry>;
     try { rec = JSON.parse(await readFile(join(dir, 'run.json'), 'utf8')) as Partial<BackupEntry>; } catch { rec = { error: 'no run record' }; }
     let size = 0;
     for (const p of await walk(dir)) { const st = await stat(p); if (st.isFile()) size += st.size; }
+    const complete = await exists(join(dir, 'COMPLETE'));
+    const running = name === current;
     return {
       name,
       startedAt: rec.startedAt ?? new Date(nameTime(name)).toISOString(),
       sizeBytes: size,
-      complete: await exists(join(dir, 'COMPLETE')),
+      complete,
+      running,
       startedBy: rec.startedBy ?? '',
-      error: rec.error ?? null,
+      // No COMPLETE, no recorded error and nobody writing it: a restart or a kill stopped that run.
+      error: rec.error ?? (complete || running ? null : 'stopped before it finished'),
       databases: rec.databases ?? [],
       objects: rec.objects ?? 0,
     };
@@ -179,12 +203,16 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
     return out.sort();
   }
 
-  /** After a complete run only: removes dated folders older than keepDays. The run just made is the
-   *  newest complete backup and is kept, so a complete backup always stays. */
-  async function prune(keep: string, keepDays: number): Promise<void> {
+  /** Removes dated folders older than keepDays, except the newest complete backup, which always stays.
+   *  Runs before each run, so a disk the old backups filled is freed first, and again after a
+   *  complete one. */
+  async function prune(keepDays: number): Promise<void> {
     const cutoff = now().getTime() - keepDays * 86_400_000;
-    for (const n of await names()) {
-      if (n === keep || nameTime(n) >= cutoff) continue;
+    const all = await names();
+    let keep: string | null = null;
+    for (const n of [...all].reverse()) if (await exists(join(root, n, 'COMPLETE'))) { keep = n; break; }
+    for (const n of all) {
+      if (n === keep || n === current || nameTime(n) >= cutoff) continue;
       await rm(join(root, n), { recursive: true, force: true });
       deps.logger.info({ backup: n }, 'backup: removed, older than the keep days');
     }
@@ -196,20 +224,35 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
     if (t !== null && t !== hostPort(deps.cfg.INTERNAL_DATABASE_URL)) throw new BackupRefusedError(OTHER_WAREHOUSE);
   }
 
-  async function run(actor: AuditActor): Promise<BackupEntry> {
+  async function run(actor: AuditActor, onStarted?: (name: string) => void): Promise<BackupEntry> {
     refuseOtherWarehouse();
     return deps.lock(async () => {
       const started = now();
       const name = backupName(started);
       const dir = join(root, name);
       await mkdir(root, { recursive: true });
+      await prune((await getSchedule()).keepDays).catch((err: unknown) => {
+        deps.logger.warn({ err }, 'backup: could not remove old backups before the run');
+      });
       await mkdir(dir, { mode: 0o700 });
+      current = name;
+      try {
+        return await writeRun(actor, name, dir, started, onStarted);
+      } finally {
+        current = null;
+      }
+    });
+  }
+
+  async function writeRun(actor: AuditActor, name: string, dir: string, started: Date, onStarted?: (name: string) => void): Promise<BackupEntry> {
+    {
       const rec = {
         startedAt: started.toISOString(), startedBy: actor.actorName ?? actor.actorId ?? '',
         error: null as string | null, databases: [] as string[], objects: 0,
       };
       const writeRec = () => writeFile(join(dir, 'run.json'), JSON.stringify(rec, null, 2) + '\n', { mode: 0o600 });
       await writeRec();
+      onStarted?.(name);
       try {
         const envText = await io.readMountedEnv();
         const env = parseEnvText(envText);
@@ -241,18 +284,34 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         for (const p of await walk(dir)) await chmod(p, (await stat(p)).isDirectory() ? 0o700 : 0o600);
         await chmod(dir, 0o700);
         await writeFile(join(dir, 'COMPLETE'), '', { mode: 0o600 });
-        await prune(name, (await getSchedule()).keepDays);
+        await prune((await getSchedule()).keepDays);
       } catch (err) {
         rec.error = err instanceof Error ? err.message : String(err);
+        // A failed run keeps only run.json, with its error. Its dumps and files are of no use, and on a
+        // full disk they are what is in the way.
+        for (const e of await readdir(dir).catch(() => [] as string[])) {
+          if (e !== 'run.json') await rm(join(dir, e), { recursive: true, force: true }).catch(() => {});
+        }
         await writeRec().catch(() => {});
         deps.logger.error({ backup: name, err: rec.error }, 'backup failed');
       }
+      current = null;
       const entry = await entryOf(name);
       await deps.audit(actor, {
         action: 'backup.run', entityType: 'backup', entityId: name,
         metadata: { complete: entry.complete, error: entry.error, sizeBytes: entry.sizeBytes },
       });
       return entry;
+    }
+  }
+
+  function start(actor: AuditActor): Promise<{ name: string }> {
+    return new Promise((resolve, reject) => {
+      let begun = false;
+      run(actor, (name) => { begun = true; resolve({ name }); }).catch((err: unknown) => {
+        if (!begun) { reject(err); return; }
+        deps.logger.error({ err }, 'backup started in the background failed');
+      });
     });
   }
 
@@ -284,7 +343,12 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
   }
 
   return {
-    run,
+    run: (actor) => run(actor),
+    start,
+    async lastStartedAt() {
+      const all = await names();
+      return all.length ? new Date(nameTime(all[all.length - 1]!)) : null;
+    },
     async list() {
       const out: BackupEntry[] = [];
       for (const n of (await names()).reverse()) out.push(await entryOf(n));
@@ -307,7 +371,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
  *  says so instead of writing backups somewhere nobody looks. */
 export function unavailableBackups(): BackupService {
   const no = async (): Promise<never> => { throw new BackupUnavailableError(); };
-  return { run: no, list: no, getSchedule: no, setSchedule: no, open: no };
+  return { run: no, start: no, list: no, lastStartedAt: no, getSchedule: no, setSchedule: no, open: no };
 }
 
 /** Any fixed number: the Postgres advisory lock one backup run holds. */

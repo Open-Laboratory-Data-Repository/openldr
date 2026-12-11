@@ -297,6 +297,8 @@ function installSh(
       'if [ "$*" = "compose version --short" ]; then echo "${FAKE_COMPOSE_VERSION:-2.29.1}"; exit 0; fi',
       // FAKE_DOCKER_LOG keeps every call, even one whose output the installer sends to /dev/null.
       '[ -z "${FAKE_DOCKER_LOG:-}" ] || echo "$*" >> "$FAKE_DOCKER_LOG"',
+      // FAKE_DOCKER_FAIL makes any call whose arguments contain it fail.
+      'if [ -n "${FAKE_DOCKER_FAIL:-}" ]; then case "$*" in *"$FAKE_DOCKER_FAIL"*) echo "FAKE-DOCKER failed: $*" >&2; exit 1 ;; esac; fi',
       // A restore asks which volumes exist. FAKE_VOLUMES is the answer; none by default.
       'if [ "${1:-}" = "volume" ] && [ "${2:-}" = "ls" ]; then echo "FAKE-DOCKER: $*" >&2; [ -z "${FAKE_VOLUMES:-}" ] || echo "$FAKE_VOLUMES"; exit 0; fi',
       'echo "FAKE-DOCKER: $*"',
@@ -511,6 +513,30 @@ describe('install.sh --restore', () => {
     expect(lastUp).toBeGreaterThan(at('restore-objects.js'));
   }, 60_000);
 
+  it("the release comes from the backup's version.txt, even when its .env says latest", () => {
+    const env = ['OPENLDR_VERSION=latest', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=local', ''].join('\n');
+    const r = installSh(['--restore', backupTar({ env }), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    expect(readFileSync(join(r.dir, '.env'), 'utf8')).toMatch(/^OPENLDR_VERSION=0\.1\.25$/m);
+  }, 60_000);
+
+  it('a restore that fails part way says how to clean up, and keeps .restore', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('could not restore the openldr database');
+    expect(r.out).toContain('docker compose down -v');
+    expect(existsSync(join(r.dir, '.restore'))).toBe(true);
+  }, 60_000);
+
+  it('a plain re-run refuses a folder where a restore did not finish', () => {
+    const failed = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
+    expect(failed.code).not.toBe(0);
+    const r = installSh(['--ready-timeout', '0'], undefined, {}, failed.dir);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('a restore that did not finish');
+    expect(r.out).not.toContain('FAKE-DOCKER: compose up');
+  }, 60_000);
+
   it('install.ps1 has -Restore with the same order (unproven: nothing here runs PowerShell)', () => {
     const ps1 = readFileSync(join(REPO, 'install/install.ps1'), 'utf8');
     expect(ps1).toContain("[string]$Restore = ''");
@@ -529,6 +555,10 @@ describe('install.sh --restore', () => {
     // A drill: the ports given replace the backup's, and the self-update helper is left out.
     expect(ps1).toContain("$PSBoundParameters.ContainsKey('HttpPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTP_PORT=");
     expect(ps1).toContain("$_ -ne 'docker-compose.updater.yml'");
+    // The release from version.txt; a failed restore says how to clean up; a plain re-run refuses.
+    expect(ps1).toContain("Join-Path $restoreSrc 'version.txt'");
+    expect(ps1).toContain('docker compose down -v');
+    expect(ps1).toContain('a restore that did not finish');
   });
 });
 

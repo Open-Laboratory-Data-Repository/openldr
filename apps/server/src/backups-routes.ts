@@ -30,6 +30,13 @@ export function registerBackupRoutes(app: FastifyInstance<any, any, any, any>, c
 
   app.post('/api/backups', guard, async (req, reply) => {
     try {
+      // Studio asks for ?background=1: a backup takes longer than the gateway's 120 s read timeout, so
+      // the answer comes once the run has begun and the page watches the list. The CLI waits.
+      if ((req.query as { background?: string }).background === '1') {
+        const started = await ctx.backups.start(actorFromRequest(req));
+        reply.code(202);
+        return started;
+      }
       const entry = await ctx.backups.run(actorFromRequest(req));
       reply.code(201);
       return entry;

@@ -24,7 +24,7 @@ import { runBackupExport, runBackupList, runBackupNow, runBackupSchedule } from 
 
 let out: string[];
 let err: string[];
-const good: BackupEntry = { name: '2026-12-11-020005', startedAt: '2026-12-11T02:00:05.000Z', sizeBytes: 5 * 1024 * 1024, complete: true, startedBy: 'cuadmin', error: null, databases: ['openldr', 'openldr_target'], objects: 3 };
+const good: BackupEntry = { name: '2026-12-11-020005', startedAt: '2026-12-11T02:00:05.000Z', sizeBytes: 5 * 1024 * 1024, complete: true, running: false, startedBy: 'cuadmin', error: null, databases: ['openldr', 'openldr_target'], objects: 3 };
 const bad: BackupEntry = { ...good, name: '2026-12-10-020000', sizeBytes: 2048, complete: false, startedBy: 'System', error: 'the openldr_target database is missing' };
 
 beforeEach(() => {
@@ -79,6 +79,12 @@ describe('openldr backup', () => {
     expect(lines[0]).toMatch(/^NAME\s+SIZE\s+STATUS\s+STARTED BY$/);
     expect(lines[1]).toMatch(/^2026-12-11-020005\s+5\.0 MB\s+complete\s+cuadmin$/);
     expect(lines[2]).toMatch(/^2026-12-10-020000\s+2\.0 KB\s+failed: the openldr_target database is missing\s+System$/);
+  });
+
+  it('list shows a run in progress as running, not failed', async () => {
+    mocks.service.list.mockResolvedValue([{ ...good, complete: false, running: true }]);
+    expect(await runBackupList({ json: false })).toBe(0);
+    expect(out.join('').trimEnd().split('\n')[1]).toMatch(/^2026-12-11-020005\s+5\.0 MB\s+running\s+cuadmin$/);
   });
 
   it('list says when there are no backups', async () => {

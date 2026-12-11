@@ -29,8 +29,9 @@ export function isBackupDue(s: BackupSchedule, now: Date, timezone: string | und
   return !lastStartedAt || localParts(lastStartedAt, timezone).date !== here.date;
 }
 
-/** Checks at once and every minute, never two at a time. Returns the stop, which waits for a run
- *  already going. A process with no backups volume does nothing and says nothing. */
+/** Checks at once and every minute, never two at a time. Returns the stop, which does not wait for a
+ *  run already going: a backup can take most of an hour, and a folder without COMPLETE is already a
+ *  safe thing to leave behind. A process with no backups volume does nothing and says nothing. */
 export function watchBackups(o: {
   service: BackupService;
   timezone: () => Promise<string | undefined>;
@@ -44,8 +45,7 @@ export function watchBackups(o: {
   const check = async (): Promise<void> => {
     const schedule = await o.service.getSchedule();
     if (!schedule.enabled) return;
-    const [latest] = await o.service.list();
-    const last = latest ? new Date(latest.startedAt) : null;
+    const last = await o.service.lastStartedAt();
     if (!isBackupDue(schedule, now(), await o.timezone(), last)) return;
     const entry = await o.service.run({ actorType: 'system', actorId: null, actorName: 'System' });
     if (entry.complete) o.logger.info({ backup: entry.name }, 'nightly backup complete');
@@ -63,7 +63,6 @@ export function watchBackups(o: {
   return async () => {
     stopped = true;
     clearInterval(timer);
-    await running;
   };
 }
 
