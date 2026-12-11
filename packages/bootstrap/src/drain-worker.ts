@@ -62,9 +62,9 @@ export interface DrainWorkerDeps {
   logger: Logger;
 }
 
-/** Advisory lock keys for the two sync directions, beside BACKUP_LOCK and RESET_LOCK. */
-export const SYNC_PUSH_LOCK = 7_302_118_443;
-export const SYNC_PULL_LOCK = 7_302_118_444;
+/** Advisory lock keys for the two sync directions (tryWithAdvisoryLock in @openldr/db). */
+export const SYNC_PUSH_LOCK = 'openldr.sync.push';
+export const SYNC_PULL_LOCK = 'openldr.sync.pull';
 
 export function createDrainWorker(opts: DrainWorkerDeps): DrainWorker {
   // Half the interval: a drain can never eat the whole gap to the next tick, and the operator's one

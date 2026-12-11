@@ -119,7 +119,7 @@ import { createImportService, type ImportAuditEvent, type ImportRun, type Import
 import { createPluginConnectorAccess, type PluginConnectorAccess } from './plugin-connector-access';
 import { createWorkflowHosts, type WorkflowHosts } from './workflow-hosts';
 import { createTrustService, readLoadedTrust, readPeerCertificate, TrustRefused, type TrustService } from './network-trust';
-import { runExclusive, ExclusiveBusy } from '@openldr/db';
+import { runExclusive, ExclusiveBusy, tryWithAdvisoryLock } from '@openldr/db';
 import { createResultsRead, type ResultsQuery } from './results-read';
 import { createPluginRemoval, type PluginRemoval } from './plugin-removal';
 import { createImportCopyService, type ImportCopyService } from './import-copy';
@@ -1883,13 +1883,11 @@ const reporting: ReportingApi = {
   // PUSH direction (lab -> central). Runs for mode 'push' and 'bidirectional'.
   // One drain of a direction at a time across processes: the server's workers and the ones an
   // `openldr sync now` process starts take the same advisory lock (Codex review S2, 2026-12-11).
-  // A session lock on one held connection, as the backup lock; Postgres drops it if the process dies.
-  const syncLock = (key: number): NonNullable<DrainWorkerDeps['lock']> => (fn) =>
-    internal.db.connection().execute(async (conn) => {
-      const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${key}) as ok`.execute(conn);
-      if (!got.rows[0]?.ok) return 'busy' as const;
-      try { return await fn(); } finally { await sql`select pg_advisory_unlock(${key})`.execute(conn); }
-    });
+  // A session lock on a connection of its own, outside the pool and with an error listener: the drain
+  // waits on the network while it is idle, and a dropped pool client with no listener could end the
+  // process (Codex review S4). Postgres drops the lock if the process dies.
+  const syncLock = (key: string): NonNullable<DrainWorkerDeps['lock']> => (fn) =>
+    tryWithAdvisoryLock(cfg.INTERNAL_DATABASE_URL, key, fn);
 
   const buildPush = async (syncCfg: SyncConfig): Promise<BuiltPush> => {
     // Cadence is operator-configured (sync.interval_minutes); both directions share it.

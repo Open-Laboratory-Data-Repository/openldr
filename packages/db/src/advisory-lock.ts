@@ -31,3 +31,40 @@ export async function withAdvisoryLocks<T>(connectionString: string, keys: strin
     await client.end().catch(() => undefined);
   }
 }
+
+/** The few pg.Client members the lock uses, so a test can stand one in. */
+export interface LockClient {
+  on(event: 'error', listener: (err: Error) => void): unknown;
+  connect(): Promise<unknown>;
+  query(text: string, values?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
+  end(): Promise<unknown>;
+}
+
+/**
+ * As `withAdvisoryLock`, but it does not wait: when another session holds `key`, it returns 'busy'
+ * without running `fn`. The sync drains use it, so a server and an `openldr sync now` process never
+ * drain one direction at once. The connection is its own, outside the pool, with an error listener:
+ * a drain waits on the network with this connection idle, and a dropped connection with no listener
+ * ended the process (Codex review S4, 2026-12-11). Ending it frees the lock even if the unlock fails.
+ */
+export async function tryWithAdvisoryLock<T>(
+  connectionString: string,
+  key: string,
+  fn: () => Promise<T>,
+  newClient: (connectionString: string) => LockClient = (cs) => new pg.Client({ connectionString: cs }),
+): Promise<T | 'busy'> {
+  const client = newClient(connectionString);
+  client.on('error', () => {});
+  try {
+    await client.connect();
+    const got = await client.query('select pg_try_advisory_lock(hashtext($1)) as ok', [key]);
+    if (got.rows[0]?.ok !== true) return 'busy';
+    try {
+      return await fn();
+    } finally {
+      await client.query('select pg_advisory_unlock(hashtext($1))', [key]).catch(() => undefined);
+    }
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}

@@ -183,4 +183,4 @@ export {
 } from './plugin-table-shape';
 export * from './change-log-site';
 
-export { withAdvisoryLock, withAdvisoryLocks, queryLockKey } from './advisory-lock';
+export { withAdvisoryLock, withAdvisoryLocks, tryWithAdvisoryLock, queryLockKey, type LockClient } from './advisory-lock';
