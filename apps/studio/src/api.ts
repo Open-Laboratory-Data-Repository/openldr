@@ -4346,3 +4346,41 @@ export const restorePatientDuplicates = (refs: string[]): Promise<{ changed: num
   authFetch('/api/patients/duplicates/restore', jbody({ refs }, 'POST')).then((r) => okJson<{ changed: number }>(r, 'show duplicates again'));
 export const downloadPatientDuplicatesCsv = (): Promise<void> =>
   downloadCsv('/api/patients/duplicates/export', 'patient-duplicates.csv', 'export duplicate patients');
+
+// Settings > Backups (design 2026-12-11-openldr-backup).
+export interface BackupEntry {
+  name: string; startedAt: string; sizeBytes: number; complete: boolean;
+  startedBy: string; error: string | null; databases: string[]; objects: number;
+}
+export interface BackupSchedule { enabled: boolean; time: string; keepDays: number }
+export type BackupScheduleView = BackupSchedule & { timezone: string | null };
+
+async function backupCall<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await authFetch(url, init);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null) as { error?: unknown } | null;
+    throw new Error(typeof body?.error === 'string' && body.error ? body.error : String(res.status));
+  }
+  return (await res.json()) as T;
+}
+export const listBackups = (): Promise<BackupEntry[]> => backupCall('/api/backups');
+export const runBackup = (): Promise<BackupEntry> => backupCall('/api/backups', { method: 'POST' });
+export const getBackupSchedule = (): Promise<BackupScheduleView> => backupCall('/api/backups/schedule');
+export const saveBackupSchedule = (s: BackupSchedule): Promise<BackupSchedule> => backupCall('/api/backups/schedule', jbody(s, 'PUT'));
+/** Fetches the tar with the sign-in and saves it, as the other Studio downloads do. A very large
+ *  install is better copied with `openldr backup export`, which streams to disk. */
+export async function downloadBackup(name: string): Promise<void> {
+  const res = await authFetch(`/api/backups/${encodeURIComponent(name)}/download`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null) as { error?: unknown } | null;
+    throw new Error(typeof body?.error === 'string' && body.error ? body.error : String(res.status));
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `openldr-backup-${name}.tar`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
