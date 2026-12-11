@@ -37,6 +37,15 @@ services:
       # additionally runs with `-u "$(id -u):$(id -g)"` — otherwise the image's default uid
       # (10001) can't write into a ./data directory owned by the installing user.
       - ./data:/data
+      # Backups (design 2026-12-11-openldr-backup). `openldr backup` and the nightly schedule write
+      # here, as the api's own user, which owns this volume. `openldr backup export` copies one out.
+      - backups:/var/lib/openldr-backups
+      # .env alone, read-only, so a backup holds SECRETS_ENCRYPTION_KEY and the passwords. The api
+      # already has every value in it through env_file, so this gives it no new secret. The operator
+      # allowed this one exception to "the api never gets the install folder" on 2026-12-11. A
+      # single-file mount does not follow a file replaced by rename, so a backup fails when this
+      # file's SECRETS_ENCRYPTION_KEY differs from the running one, instead of saving the wrong key.
+      - ./.env:/etc/openldr/install.env:ro
     depends_on:
       trust-init: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
@@ -182,6 +191,7 @@ services:
 
 volumes:
   pgdata:
+  backups:
   storagedata:
   certbot-www:
   letsencrypt:

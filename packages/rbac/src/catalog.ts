@@ -76,6 +76,7 @@ const RAW: Omit<CapabilityMeta, never>[] = [
   { key: 'settings.edit_general', group: 'settings', label: 'Edit general settings', description: 'Change general, number, and validation settings.' },
   { key: 'settings.feature_flags', group: 'settings', label: 'Manage feature flags', description: 'Toggle feature flags.' },
   { key: 'settings.danger_zone', group: 'settings', label: 'Danger zone', description: 'Run destructive maintenance actions.' },
+  { key: 'backups.manage', group: 'settings', label: 'Manage backups', description: "Take, schedule and download backups. A backup holds every record and the install's keys." },
   // Data Exposure
   { key: 'data_exposure.manage', group: 'data_exposure', label: 'Manage data exposure', description: 'Hide additional table columns in the dashboard builder. Built-in dimensions, raw SQL, and connector-backed reports are outside this policy.' },
   // Observability
