@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickDataset, numberColumns, addNumber, removeNumber, datasetAxes } from './datasetForm.model';
+import { pickDataset, numberColumns, addNumber, removeNumber, datasetAxes, visualToSave } from './datasetForm.model';
 import type { DashboardDataset } from '../../api';
 
 const DS: DashboardDataset[] = [
@@ -35,5 +35,12 @@ describe('datasetForm.model', () => {
   it('points a dataset widget at label and value, whatever the axes held before', () => {
     expect(datasetAxes({ xAxisKey: 'site', yAxisKey: 'series', color: 'red' })).toEqual({ xAxisKey: 'label', yAxisKey: 'value', color: 'red' });
     expect(datasetAxes({})).toEqual({ xAxisKey: 'label', yAxisKey: 'value' });
+  });
+
+  // Codex Y2-1 round 2: Save can run before the preview returns, so the saved settings get the
+  // dataset axes too. Other modes save their settings untouched.
+  it('saves a dataset widget with the dataset axes, and other widgets as they are', () => {
+    expect(visualToSave('dataset', { yAxisKey: 'count', color: 'red' })).toEqual({ xAxisKey: 'label', yAxisKey: 'value', color: 'red' });
+    expect(visualToSave('sql', { yAxisKey: 'count' })).toEqual({ yAxisKey: 'count' });
   });
 });

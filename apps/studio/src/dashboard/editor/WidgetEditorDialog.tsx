@@ -42,7 +42,7 @@ import { filterTokens } from '../template';
 import { extractVariables, extractLogicalVariables, compatibleFilters, hasBareDateRangeToken, setVariableType } from './variables.model';
 import { BuilderForm } from './BuilderForm';
 import { DatasetForm } from './DatasetForm';
-import { pickDataset, datasetAxes, type DatasetQuery } from './datasetForm.model';
+import { pickDataset, datasetAxes, visualToSave, type DatasetQuery } from './datasetForm.model';
 import { buildSaveQuery, shouldRestoreEjected, measuresOf, type BuilderQuery } from './builderForm.model';
 import { randomId } from '@/lib/random-id';
 
@@ -455,7 +455,7 @@ export function WidgetEditorDialog({
   const save = () => {
     const id = initial?.id ?? randomId();
     const query = mode === 'dataset' && datasetQuery ? datasetQuery : buildSaveQuery(mode === 'dataset' ? 'builder' : mode, builderQuery, sqlText, bindings, varDefs);
-    onSave({ id, type, title, query, refreshIntervalSec: refreshSec, visual });
+    onSave({ id, type, title, query, refreshIntervalSec: refreshSec, visual: visualToSave(mode, visual) });
   };
 
   const columns = preview?.columns.map((c) => c.key) ?? [];

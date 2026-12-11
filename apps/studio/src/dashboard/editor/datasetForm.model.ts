@@ -36,3 +36,9 @@ export function removeNumber(q: DatasetQuery, name: string): DatasetQuery {
 export function datasetAxes<V extends Record<string, unknown>>(visual: V): V & { xAxisKey: string; yAxisKey: string } {
   return { ...visual, xAxisKey: 'label', yAxisKey: 'value' };
 }
+
+/** The settings Save stores. A dataset widget gets the dataset axes even when Save runs before its
+ *  preview has returned; any other widget is saved as it is. */
+export function visualToSave<V extends Record<string, unknown>>(mode: string, visual: V): V {
+  return mode === 'dataset' ? datasetAxes(visual) : visual;
+}
