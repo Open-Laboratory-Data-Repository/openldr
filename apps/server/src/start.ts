@@ -1,5 +1,5 @@
 import type { Config } from '@openldr/config';
-import { createAppContext, createIngestContext, createDbContext, seedDatabase, seedEssentials, drainCrashMarkersToAudit, finishUpdateAtStart, startUpdateCheck, startUpdateWatch, recordLoadedTrust, nodeExtraCertificates, type AppContext } from '@openldr/bootstrap';
+import { createAppContext, createIngestContext, createDbContext, seedDatabase, seedEssentials, drainCrashMarkersToAudit, finishUpdateAtStart, startUpdateCheck, startUpdateWatch, startBackupWatch, recordLoadedTrust, nodeExtraCertificates, type AppContext } from '@openldr/bootstrap';
 import type { Logger } from '@openldr/core';
 import { buildApp } from './app';
 import { createUpdateFetch } from './update-fetch';
@@ -189,12 +189,15 @@ export async function startServer(cfg: Config, logger: Logger): Promise<RunningS
     // Slice 5: a Docker server keeps running while its helper prepares an update, so it settles the
     // helper's refusal, or a helper gone quiet, every minute while it runs.
     const stopUpdateWatch = startUpdateWatch(ctx);
+    // The nightly backup (design 2026-12-11-openldr-backup), checked every minute while it runs.
+    const stopBackupWatch = startBackupWatch(ctx);
     // The same promise on every call, as shutdown's own (the close-twice test).
     let closing: Promise<void> | undefined;
     const close = (): Promise<void> => {
       closing ??= (async () => {
         // A check still running finishes before the context closes (Codex #769).
         await stopUpdateWatch();
+        await stopBackupWatch();
         await shutdown();
       })();
       return closing;

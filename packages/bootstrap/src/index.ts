@@ -95,6 +95,7 @@ export { createValidationStrictness, VALIDATION_STRICTNESS_KEY, type ValidationS
 import { createUpdateCheck, type UpdateCheck } from './update-check';
 export * from './update-check';
 export * from './backups';
+export { isBackupDue, watchBackups, startBackupWatch } from './backup-schedule';
 export { createBackupIo, type ExecFileFn } from './backup-io';
 export { createMapToFhirApi, MAP_TEST_MAX_ITEMS, MapConfigError, type MapToFhirApi, type MapTestResult } from './map-to-fhir-api';
 import { createReportCategoriesService, type ReportCategoriesService } from './report-categories';

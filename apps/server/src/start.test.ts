@@ -51,6 +51,7 @@ vi.mock('@openldr/bootstrap', () => ({
   drainCrashMarkersToAudit: vi.fn(async () => {}),
   finishUpdateAtStart: vi.fn(async (_ctx: unknown, phase: string) => { fakes.calls.push(`update ${phase}`); }),
   startUpdateCheck: vi.fn(() => () => { fakes.calls.push('update check stopped'); }),
+  startBackupWatch: vi.fn(() => { fakes.calls.push('backup watch started'); return async () => { fakes.calls.push('backup watch stopped'); }; }),
   startUpdateWatch: vi.fn(() => { fakes.calls.push('update watch started'); return async () => { if (fakes.state.holdWatch) await new Promise<void>((r) => { fakes.releaseWatch = r; }); fakes.calls.push('update watch stopped'); }; }),
   nodeExtraCertificates: vi.fn(() => fakes.extra),
   recordLoadedTrust: vi.fn(async () => {
@@ -144,6 +145,9 @@ describe('startServer', () => {
     await closing;
     fakes.state.holdWatch = false;
     expect(fakes.calls.indexOf('update watch stopped')).toBeLessThan(fakes.calls.indexOf('context closed'));
+    expect(fakes.calls.indexOf('update listening')).toBeLessThan(fakes.calls.indexOf('backup watch started'));
+    expect(fakes.calls.indexOf('backup watch stopped')).toBeGreaterThan(-1);
+    expect(fakes.calls.indexOf('backup watch stopped')).toBeLessThan(fakes.calls.indexOf('context closed'));
     listen.mockRestore();
   });
 
