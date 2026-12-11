@@ -135,6 +135,14 @@ describe('backup run', () => {
     await expect(service({ cfg: { TARGET_DATABASE_URL: 'postgres://u:p@warehouse.example:5432/w' } }).run(ACTOR)).rejects.toThrow(BackupRefusedError);
     expect(readdirSync(root)).toEqual([]);
   });
+
+  // Codex review 2, N7: only the host and port were compared, so a warehouse under another name on
+  // the bundled server was left out while the backup said complete.
+  it('a warehouse on the bundled server under another name is refused too', async () => {
+    await expect(service({ cfg: { TARGET_DATABASE_URL: 'postgres://openldr:p@postgres:5432/warehouse' } }).run(ACTOR))
+      .rejects.toThrow('backups cover the bundled PostgreSQL only; back up this warehouse with its own tools');
+    expect(readdirSync(root)).toEqual([]);
+  });
 });
 
 describe('keep days', () => {

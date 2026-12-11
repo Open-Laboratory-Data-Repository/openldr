@@ -250,9 +250,17 @@ if ($Restore) {
   # otherwise start a blank install as if it were restored.
   $restoreDbs = @([System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'databases.txt')) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
   if ($restoreDbs.Count -eq 0) { Stop-Restore "The backup's databases.txt names no database." }
+  # Only the databases a backup writes, each once. openldr and openldr_target are always there, and
+  # keycloak when the backed-up install used it: a list without one would restore half an install.
   foreach ($db in $restoreDbs) {
-    if ($db -cnotmatch '^[0-9A-Za-z_]+$') { Stop-Restore "The backup's databases.txt names a database that is not allowed: $db" }
+    if ($db -cnotin @('openldr', 'openldr_target', 'keycloak')) { Stop-Restore "The backup's databases.txt names a database that is not allowed: $db" }
+    if (@($restoreDbs | Where-Object { $_ -ceq $db }).Count -ne 1) { Stop-Restore "The backup's databases.txt names the $db database twice." }
     if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc "$db.dump") -PathType Leaf)) { Stop-Restore "The backup has no $db.dump." }
+  }
+  $restoreNeed = @('openldr', 'openldr_target')
+  if ([System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env')) -match '(?m)^COMPOSE_PROFILES=(.*,)?keycloak(,[^\r\n]*)?\r?$') { $restoreNeed += 'keycloak' }
+  foreach ($db in $restoreNeed) {
+    if ($restoreDbs -cnotcontains $db) { Stop-Restore "The backup's databases.txt does not name the $db database." }
   }
   $restoreEnv = [System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env'))
   # The self-update helper runs on Linux hosts only, so it is left out here.
@@ -302,7 +310,7 @@ if ($Restore) {
 } elseif (Test-Path -LiteralPath (Join-Path $Dir '.restore') -PathType Container) {
   # A restore stopped part way. Its .env is in place, but the data is not all back: starting it would
   # run the api on half a database.
-  Write-Host "X $Dir holds a restore that did not finish. In that folder run: docker compose down -v. Then empty the folder and run the restore again." -ForegroundColor Red
+  Write-Host "X $Dir holds a restore that did not finish. In that folder run: docker compose -p $(Get-ProjectName $Dir) down -v. Then empty the folder and run the restore again." -ForegroundColor Red
   exit 2
 }
 
@@ -866,7 +874,7 @@ if (-not (Test-Path $cert)) {
 # Say how to clear them; .restore stays, so a plain re-run refuses this folder.
 function Fail-Restore([string]$m) {
   Write-Host "X $m" -ForegroundColor Red
-  Write-Host "  The restore did not finish. In $Dir run: docker compose down -v. Then empty the folder and run the restore again." -ForegroundColor Red
+  Write-Host "  The restore did not finish. In $Dir run: docker compose -p $(Get-ProjectName $Dir) down -v. Then empty the folder and run the restore again." -ForegroundColor Red
   exit 1
 }
 
@@ -878,9 +886,9 @@ function Restore-Data([string[]]$cf) {
   $vols = & docker volume ls -q --filter "name=^${project}_pgdata$" 2>$null
   if ($LASTEXITCODE -ne 0) { Die "could not list the Docker volumes, so the restore cannot check for an existing database. Nothing was changed." }
   if ($vols) { Die "Docker already has a database volume ${project}_pgdata. Remove it, then empty this folder and run the restore again. Or restore into another folder." }
-  $restoreAgain = "The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"
+  $restoreAgain = "The restore did not finish. In $Dir run: docker compose -p $(Get-ProjectName $Dir) down -v, then empty the folder and run the restore again"
   Write-Host "-> Restoring the databases"
-  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "postgres")) "could not start Postgres. The restore did not finish. In $Dir run: docker compose down -v, then empty the folder and run the restore again"
+  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "postgres")) "could not start Postgres. The restore did not finish. In $Dir run: docker compose -p $(Get-ProjectName $Dir) down -v, then empty the folder and run the restore again"
   # Over TCP: while the image runs its first-start scripts its server listens on the socket only.
   $ready = $false
   for ($i = 0; $i -lt 90; $i++) {

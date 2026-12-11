@@ -80,7 +80,7 @@ L'installateur s'arrête avec un message, avant de rien changer, quand :
 - le dossier n'est pas vide ;
 - Docker a déjà un volume de base pour ce dossier.
 
-Il écrit ensuite le `.env` de la sauvegarde avec un nom de projet Compose propre à ce dossier, remet les certificats de confiance et démarre la version nommée dans le `version.txt` de la sauvegarde. Il démarre PostgreSQL seul, restaure les rôles et chaque base, démarre le stockage de fichiers et remet chaque fichier stocké, en vérifiant chacun avec sa somme de contrôle. Toute erreur l'arrête, avec les étapes de nettoyage : dans le dossier, lancez `docker compose down -v`, videz le dossier et restaurez à nouveau. D'ici là, une simple relance de l'installateur refuse le dossier. Quand la restauration se termine, il démarre tout et affiche l'adresse.
+Il écrit ensuite le `.env` de la sauvegarde avec un nom de projet Compose propre à ce dossier, remet les certificats de confiance et démarre la version nommée dans le `version.txt` de la sauvegarde. Il démarre PostgreSQL seul, restaure les rôles et chaque base, démarre le stockage de fichiers et remet chaque fichier stocké, en vérifiant chacun avec sa somme de contrôle. Toute erreur l'arrête, avec les étapes de nettoyage : dans le dossier, lancez le `docker compose -p <projet> down -v` qu'il affiche, videz le dossier et restaurez à nouveau. Le `-p` nomme le projet de ce dossier, donc un nom de projet défini dans votre shell ne peut pas diriger la commande vers une autre installation. D'ici là, une simple relance de l'installateur refuse le dossier. Quand la restauration se termine, il démarre tout et affiche l'adresse.
 
 La version, les clés, la connexion et l'entrepôt viennent de la sauvegarde, donc `--restore` refuse `--version`, `--auth` et `--target-db`. La sauvegarde d'une installation avec le service de mise à jour automatique se restaure sans lui. Sous Linux, ajoutez `--self-update` pour le garder.
 
@@ -111,7 +111,7 @@ curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/ope
 Le dossier donne à l'exercice son propre projet Compose, il ne touche donc jamais aux volumes d'une autre installation. Les ports remplacent ceux de la sauvegarde. Un exercice n'a jamais le service de mise à jour automatique. Vérifiez `health`, `doctor` et quelques dossiers, comme ci-dessus. Ne mettez pas en place le renouvellement Let's Encrypt dans un exercice. Puis supprimez-le, depuis le dossier de l'exercice seulement :
 
 ```shell
-docker compose down -v
+docker compose -p "$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env)" down -v
 ```
 
 Cela supprime les conteneurs et volumes de l'exercice, qui appartiennent à son propre projet.

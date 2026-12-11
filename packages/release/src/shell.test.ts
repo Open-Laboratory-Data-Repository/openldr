@@ -549,6 +549,24 @@ describe('install.sh --restore', () => {
     }
   }, 60_000);
 
+  // Codex review 2, N4: a list missing a required database passed, because only the names given
+  // were checked. The backup always writes openldr and openldr_target, and keycloak with that profile.
+  it('refuses a databases.txt that misses a required database, names an unknown one, or names one twice', () => {
+    const kc = ['OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=keycloak', 'COMPOSE_PROFILES=keycloak', ''].join('\n');
+    const cases: [string, string][] = [
+      [backupTar({ databases: 'openldr\n', dumps: ['openldr'] }), 'does not name the openldr_target database'],
+      [backupTar({ databases: 'openldr\nopenldr_target\nother\n', dumps: ['openldr', 'openldr_target', 'other'] }), 'names a database that is not allowed: other'],
+      [backupTar({ databases: 'openldr\nopenldr_target\nopenldr\n' }), 'names the openldr database twice'],
+      [backupTar({ env: kc }), 'does not name the keycloak database'],
+    ];
+    for (const [tar, msg] of cases) {
+      const r = installSh(['--restore', tar, '--ready-timeout', '0']);
+      expect(r.code, r.out).not.toBe(0);
+      expect(r.out).toContain(msg);
+      expect(existsSync(r.dir)).toBe(false);
+    }
+  }, 60_000);
+
   // Live proof 2026-12-11: an early refusal left <dir>/.restore, the unpacked backup with the
   // install's keys, and the folder it made, so a re-run said "not empty" and nobody was told.
   it('an early refusal removes the unpacked backup and the folder it made, so a re-run can go ahead', () => {
@@ -573,7 +591,10 @@ describe('install.sh --restore', () => {
     const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
     expect(r.code).not.toBe(0);
     expect(r.out).toContain('could not restore the openldr database');
-    expect(r.out).toContain('docker compose down -v');
+    // Codex review 2, N3b: the cleanup names the restore's project, so a COMPOSE_PROJECT_NAME in the
+    // user's shell cannot point `down -v` at another install.
+    expect(r.out).toMatch(/docker compose -p openldr-[0-9a-f]{8} down -v/);
+    expect(r.out).not.toContain('docker compose down -v');
     expect(existsSync(join(r.dir, '.restore'))).toBe(true);
   }, 60_000);
 
@@ -583,6 +604,7 @@ describe('install.sh --restore', () => {
     const r = installSh(['--ready-timeout', '0'], undefined, {}, failed.dir);
     expect(r.code).not.toBe(0);
     expect(r.out).toContain('a restore that did not finish');
+    expect(r.out).toMatch(/docker compose -p openldr-[0-9a-f]{8} down -v/);
     expect(r.out).not.toContain('FAKE-DOCKER: compose up');
   }, 60_000);
 
@@ -606,8 +628,11 @@ describe('install.sh --restore', () => {
     expect(ps1).toContain("$_ -ne 'docker-compose.updater.yml'");
     // The release from version.txt; a failed restore says how to clean up; a plain re-run refuses.
     expect(ps1).toContain("Join-Path $restoreSrc 'version.txt'");
-    expect(ps1).toContain('docker compose down -v');
+    expect(ps1).toContain('docker compose -p $');
+    expect(ps1).not.toContain('docker compose down -v');
     expect(ps1).toContain('a restore that did not finish');
+    expect(ps1).toContain('does not name the');
+    expect(ps1).toContain('twice');
     // The project is fixed for every compose call; the volume check fails closed; the database list is checked first.
     expect(ps1).toContain('$env:COMPOSE_PROJECT_NAME = $rdProject');
     expect(ps1).toContain('could not list the Docker volumes');

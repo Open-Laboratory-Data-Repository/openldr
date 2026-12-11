@@ -1561,6 +1561,7 @@ export const en = {
       statusComplete: "Complete",
       statusRunning: "Running",
       runLost: "Backup {{name}} is no longer listed. Reload the page to see the backups.",
+      watchLost: "Could not read the backup list, so Studio stopped watching backup {{name}}. Reload the page to see how it ended.",
       statusFailed: "Failed: {{error}}",
       count_one: "{{count}} backup",
       count_other: "{{count}} backups",

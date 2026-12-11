@@ -125,6 +125,22 @@ describe('Settings, Backups', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Backup 2026-12-11-020005 is no longer listed. Reload the page to see the backups.'));
   });
 
+  // Codex review 2, N5: a list that kept failing was tried forever, with Back up now disabled.
+  it('three failed list reads in a row stop the watch, say so, and enable Back up now again', async () => {
+    vi.mocked(api.listBackups).mockResolvedValueOnce([]).mockRejectedValue(new Error('forbidden'));
+    vi.mocked(api.runBackup).mockResolvedValue({ name: good.name });
+    page();
+    await screen.findByTestId('backups-empty');
+    openMenu(screen.getByTestId('backups-menu'));
+    fireEvent.click(await screen.findByTestId('backups-run'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not read the backup list, so Studio stopped watching backup 2026-12-11-020005. Reload the page to see how it ended.'));
+    const calls = vi.mocked(api.listBackups).mock.calls.length;
+    await new Promise((r) => setTimeout(r, 60));
+    expect(vi.mocked(api.listBackups).mock.calls.length).toBe(calls);
+    openMenu(screen.getByTestId('backups-menu'));
+    expect(await screen.findByTestId('backups-run')).not.toHaveAttribute('data-disabled');
+  });
+
   it('a busy server toasts the refusal at once', async () => {
     vi.mocked(api.listBackups).mockResolvedValue([]);
     vi.mocked(api.runBackup).mockRejectedValue(new Error('a backup is already running'));

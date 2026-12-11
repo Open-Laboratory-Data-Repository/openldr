@@ -47,12 +47,14 @@ export function Backups({ pollMs = 3000 }: { pollMs?: number } = {}) {
     setRunning(true);
     try {
       const { name } = await runBackup();
-      // Watch the list until the run is no longer running. A list that cannot be read is tried again;
-      // a list without the run (removed by hand) ends the watch.
+      // Watch the list until the run is no longer running. A list that cannot be read is tried again,
+      // up to three times in a row; a list without the run (removed by hand) ends the watch.
+      let failures = 0;
       while (mounted.current) {
         let list: BackupEntry[] | null = null;
-        try { list = await listBackups(); } catch { /* try again */ }
+        try { list = await listBackups(); failures = 0; } catch { failures += 1; }
         if (!mounted.current) return;
+        if (failures >= 3) { toast.error(t('settings.backups.watchLost', { name })); break; }
         if (list) setBackups(list);
         const e = list?.find((b) => b.name === name);
         if (list && !e) { toast.error(t('settings.backups.runLost', { name })); break; }

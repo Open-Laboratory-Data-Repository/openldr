@@ -208,9 +208,19 @@ if [ -n "$RESTORE" ]; then
   # otherwise start a blank install as if it were restored.
   RESTORE_DBS="$(tr -d '\r' < "$RESTORE_SRC/databases.txt" | grep -v '^$' || true)"
   [ -n "$RESTORE_DBS" ] || restore_refuse "The backup's databases.txt names no database."
+  # Only the databases a backup writes, each once. openldr and openldr_target are always there, and
+  # keycloak when the backed-up install used it: a list without one would restore half an install.
   for db in $RESTORE_DBS; do
-    case "$db" in *[!0-9A-Za-z_]*) restore_refuse "The backup's databases.txt names a database that is not allowed: $db" ;; esac
+    case "$db" in openldr|openldr_target|keycloak) ;; *) restore_refuse "The backup's databases.txt names a database that is not allowed: $db" ;; esac
+  done
+  for db in $RESTORE_DBS; do
+    [ "$(printf '%s\n' $RESTORE_DBS | grep -cx "$db")" -eq 1 ] || restore_refuse "The backup's databases.txt names the $db database twice."
     [ -f "$RESTORE_SRC/$db.dump" ] || restore_refuse "The backup has no $db.dump."
+  done
+  RESTORE_NEED="openldr openldr_target"
+  if tr -d '\r' < "$RESTORE_SRC/install/.env" | grep -qE '^COMPOSE_PROFILES=(.*,)?keycloak(,.*)?$'; then RESTORE_NEED="$RESTORE_NEED keycloak"; fi
+  for db in $RESTORE_NEED; do
+    printf '%s\n' $RESTORE_DBS | grep -qx "$db" || restore_refuse "The backup's databases.txt does not name the $db database."
   done
   # The backup's .env, with this folder's own Compose project name: a restore drill on the same
   # host must never share database or storage volumes with the install the backup came from.
@@ -259,7 +269,7 @@ if [ -n "$RESTORE" ]; then
 elif [ -d "$DIR/.restore" ]; then
   # A restore stopped part way. Its .env is in place, but the data is not all back: starting it would
   # run the api on half a database.
-  echo "✗ $DIR holds a restore that did not finish. In that folder run: docker compose down -v" >&2
+  echo "✗ $DIR holds a restore that did not finish. In that folder run: docker compose -p $(project_name_for "$DIR") down -v" >&2
   echo "  Then empty the folder and run the restore again." >&2
   exit 2
 fi
@@ -1359,7 +1369,7 @@ COMPOSE_FILES="-f docker-compose.yml"
 # Say how to clear them; .restore stays, so a plain re-run refuses this folder.
 rfail() {
   echo "✗ $1" >&2
-  echo "  The restore did not finish. In $DIR run: docker compose down -v" >&2
+  echo "  The restore did not finish. In $DIR run: docker compose -p $RESTORE_PROJECT down -v" >&2
   echo "  Then empty the folder and run the restore again." >&2
   exit 1
 }

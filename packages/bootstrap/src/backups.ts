@@ -136,6 +136,11 @@ function hostPort(url: string | undefined): string | null {
   try { const u = new URL(url); return `${u.hostname}:${u.port || '5432'}`; } catch { return null; }
 }
 
+function databaseName(url: string | undefined): string | null {
+  if (!url) return null;
+  try { return decodeURIComponent(new URL(url).pathname.replace(/^\//, '')) || null; } catch { return null; }
+}
+
 /** Every file and folder under dir, folders before what they hold. */
 async function walk(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -225,6 +230,10 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
     if (deps.cfg.TARGET_STORE_ADAPTER !== 'pg') throw new BackupRefusedError(OTHER_WAREHOUSE);
     const t = hostPort(deps.cfg.TARGET_DATABASE_URL);
     if (t !== null && t !== hostPort(deps.cfg.INTERNAL_DATABASE_URL)) throw new BackupRefusedError(OTHER_WAREHOUSE);
+    // On the bundled server only the installer's openldr_target is backed up, so another name would
+    // be left out of a backup that says complete.
+    const name = databaseName(deps.cfg.TARGET_DATABASE_URL);
+    if (name !== null && name !== 'openldr_target') throw new BackupRefusedError(OTHER_WAREHOUSE);
   }
 
   async function run(actor: AuditActor, onStarted?: (name: string) => void): Promise<BackupEntry> {

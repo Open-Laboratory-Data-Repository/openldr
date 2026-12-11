@@ -1557,6 +1557,7 @@ export const fr: EnShape = {
       statusComplete: "Terminée",
       statusRunning: "En cours",
       runLost: "La sauvegarde {{name}} n'apparaît plus dans la liste. Rechargez la page pour voir les sauvegardes.",
+      watchLost: "Impossible de lire la liste des sauvegardes, Studio a donc cessé de suivre la sauvegarde {{name}}. Rechargez la page pour voir comment elle s'est terminée.",
       statusFailed: "Échec : {{error}}",
       count_one: "{{count}} sauvegarde",
       count_other: "{{count}} sauvegardes",

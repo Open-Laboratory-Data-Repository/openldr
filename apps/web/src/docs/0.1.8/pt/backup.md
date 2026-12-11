@@ -80,7 +80,7 @@ O instalador para com uma mensagem, antes de mudar alguma coisa, quando:
 - a pasta não está vazia;
 - o Docker já tem um volume de base para esta pasta.
 
-Depois escreve o `.env` da cópia com um nome de projeto Compose próprio desta pasta, repõe os certificados de confiança e arranca a versão indicada no `version.txt` da cópia. Arranca só o PostgreSQL, restaura as funções e cada base, arranca o armazenamento de ficheiros e repõe cada ficheiro guardado, verificando cada um com a sua soma de verificação. Qualquer erro para-o, com os passos de limpeza: na pasta, corra `docker compose down -v`, esvazie a pasta e restaure de novo. Até lá, correr o instalador sem mais recusa a pasta. Quando a restauração termina, arranca tudo e mostra o endereço.
+Depois escreve o `.env` da cópia com um nome de projeto Compose próprio desta pasta, repõe os certificados de confiança e arranca a versão indicada no `version.txt` da cópia. Arranca só o PostgreSQL, restaura as funções e cada base, arranca o armazenamento de ficheiros e repõe cada ficheiro guardado, verificando cada um com a sua soma de verificação. Qualquer erro para-o, com os passos de limpeza: na pasta, corra o `docker compose -p <projeto> down -v` que ele mostra, esvazie a pasta e restaure de novo. O `-p` indica o projeto desta pasta, por isso um nome de projeto definido no seu shell não pode apontar o comando para outra instalação. Até lá, correr o instalador sem mais recusa a pasta. Quando a restauração termina, arranca tudo e mostra o endereço.
 
 A versão, as chaves, o início de sessão e o armazém vêm da cópia, por isso `--restore` recusa `--version`, `--auth` e `--target-db`. A cópia de uma instalação com o serviço de atualização automática restaura-se sem ele. No Linux, junte `--self-update` para o manter.
 
@@ -111,7 +111,7 @@ curl -fsSL https://raw.githubusercontent.com/Open-Laboratory-Data-Repository/ope
 A pasta dá ao exercício o seu próprio projeto Compose, por isso nunca toca nos volumes de outra instalação. As portas substituem as da cópia. Um exercício nunca tem o serviço de atualização automática. Verifique `health`, `doctor` e alguns registos, como acima. Não configure a renovação Let's Encrypt num exercício. Depois remova-o, só a partir da pasta do exercício:
 
 ```shell
-docker compose down -v
+docker compose -p "$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env)" down -v
 ```
 
 Isso remove os contentores e os volumes do exercício, que pertencem ao seu próprio projeto.

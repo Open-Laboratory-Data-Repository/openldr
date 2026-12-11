@@ -1557,6 +1557,7 @@ export const pt: EnShape = {
       statusComplete: "Concluída",
       statusRunning: "Em curso",
       runLost: "A cópia {{name}} já não aparece na lista. Recarregue a página para ver as cópias.",
+      watchLost: "Não foi possível ler a lista de cópias, por isso o Studio deixou de acompanhar a cópia {{name}}. Recarregue a página para ver como terminou.",
       statusFailed: "Falhou: {{error}}",
       count_one: "{{count}} cópia",
       count_other: "{{count}} cópias",
