@@ -525,7 +525,7 @@ Coloque num painel um conjunto de dados guardado na página Consultas, sem escre
 
 **Resultado esperado:** o widget mostra as linhas do conjunto de dados tal como estão, uma barra ou um ponto por linha.
 
-O widget não volta a contar nem a somar as linhas, porque a maioria dos conjuntos de dados já são totais. Os filtros do painel, como **Período**, não o alteram: o conjunto de dados foi construído antes. Para mudar o que contém, reconstrua ou edite o conjunto de dados na página Consultas. **Conjunto de dados** não aparece se ainda nenhum conjunto de dados foi construído, se não pode executar consultas, ou se o armazém não é PostgreSQL.
+O widget não volta a contar nem a somar as linhas, porque a maioria dos conjuntos de dados já são totais. Os filtros do painel, como **Período**, não o alteram: o conjunto de dados foi construído antes. Para mudar o que contém, reconstrua ou edite o conjunto de dados na página Consultas. **Conjunto de dados** não aparece se nenhum conjunto de dados construído tem uma coluna numérica, se não pode executar consultas, ou se o armazém não é PostgreSQL.
 
 ## Exportar, importar e copiar
 

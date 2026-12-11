@@ -525,7 +525,7 @@ Put a dataset saved from the Query page on a dashboard, without writing SQL. Thi
 
 **Expected result:** the widget shows the dataset's rows as they are, one bar or point per row.
 
-The widget does not count or add up the rows again, because most datasets are already totals. Dashboard filters, such as **Period**, do not change it: the dataset was built ahead of time. To change what it holds, rebuild or edit the dataset on the Query page. **Dataset** is missing when no dataset has been built yet, when you cannot run queries, or when the warehouse is not PostgreSQL.
+The widget does not count or add up the rows again, because most datasets are already totals. Dashboard filters, such as **Period**, do not change it: the dataset was built ahead of time. To change what it holds, rebuild or edit the dataset on the Query page. **Dataset** is missing when no built dataset has a number column, when you cannot run queries, or when the warehouse is not PostgreSQL.
 
 ## Export, import and copy
 

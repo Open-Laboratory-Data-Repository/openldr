@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runDatasetWidget, isNumberType, type DatasetColumn, type DatasetQueryDeps } from './dashboard-dataset-query';
+import { runDatasetWidget, isNumberType, chartableDatasets, type DatasetColumn, type DatasetQueryDeps } from './dashboard-dataset-query';
 
 const COLS: DatasetColumn[] = [
   { name: 'priority', type: 'text' },
@@ -61,5 +61,21 @@ describe('runDatasetWidget', () => {
   it('counts the integer and numeric families as numbers, and text as not', () => {
     for (const t of ['smallint', 'integer', 'bigint', 'numeric', 'real', 'double precision']) expect(isNumberType(t)).toBe(true);
     for (const t of ['text', 'character varying', 'date', 'boolean']) expect(isNumberType(t)).toBe(false);
+  });
+
+  // A dataset with no number column cannot be saved as a widget (values needs one), so it is not offered.
+  it('lists only built datasets that have a number column', async () => {
+    const cols: Record<string, DatasetColumn[] | null> = {
+      q_ok: COLS,
+      q_text: [{ name: 'priority', type: 'text' }],
+      q_gone: null,
+    };
+    const out = await chartableDatasets(
+      [{ name: 'q_ok', builtAt: 'x', deleting: false }, { name: 'q_text', builtAt: 'x', deleting: false },
+       { name: 'q_gone', builtAt: 'x', deleting: false }, { name: 'q_new', builtAt: null, deleting: false },
+       { name: 'q_del', builtAt: 'x', deleting: true }],
+      async (n) => cols[n] ?? null,
+    );
+    expect(out).toEqual([{ name: 'q_ok', columns: COLS }]);
   });
 });

@@ -525,7 +525,7 @@ Placez sur un tableau de bord un jeu de données enregistré depuis la page Requ
 
 **Résultat attendu :** le widget montre les lignes du jeu de données telles quelles, une barre ou un point par ligne.
 
-Le widget ne recompte pas et n'additionne pas les lignes, car la plupart des jeux de données sont déjà des totaux. Les filtres du tableau de bord, comme **Période**, ne le changent pas : le jeu de données a été construit à l'avance. Pour changer son contenu, reconstruisez ou modifiez le jeu de données sur la page Requêtes. **Jeu de données** n'apparaît pas si aucun jeu de données n'a encore été construit, si vous ne pouvez pas exécuter de requêtes, ou si l'entrepôt n'est pas PostgreSQL.
+Le widget ne recompte pas et n'additionne pas les lignes, car la plupart des jeux de données sont déjà des totaux. Les filtres du tableau de bord, comme **Période**, ne le changent pas : le jeu de données a été construit à l'avance. Pour changer son contenu, reconstruisez ou modifiez le jeu de données sur la page Requêtes. **Jeu de données** n'apparaît pas si aucun jeu de données construit n'a de colonne numérique, si vous ne pouvez pas exécuter de requêtes, ou si l'entrepôt n'est pas PostgreSQL.
 
 ## Exporter, importer et copier
 

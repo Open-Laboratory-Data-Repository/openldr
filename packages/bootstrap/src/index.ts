@@ -184,7 +184,7 @@ export class ReportNotFoundError extends Error {
 }
 
 import { DashboardQueryError } from './dashboard-query-error';
-import { runDatasetWidget, type DatasetColumn } from './dashboard-dataset-query';
+import { runDatasetWidget, chartableDatasets, type DatasetColumn } from './dashboard-dataset-query';
 export { DashboardQueryError };
 
 export interface DashboardsApi {
@@ -1200,13 +1200,7 @@ const reporting: ReportingApi = {
     joinableTables: () => joinableTablesForClient(policyCache),
     datasets: async (scope?: DataScope) => {
       if (scope?.limited || cfg.TARGET_STORE_ADAPTER !== 'pg') return [];
-      const out: { name: string; columns: DatasetColumn[] }[] = [];
-      for (const d of await warehouseDatasets.list()) {
-        if (d.deleting || d.builtAt === null) continue;
-        const columns = await readDatasetColumns(d.name);
-        if (columns) out.push({ name: d.name, columns });
-      }
-      return out;
+      return chartableDatasets(await warehouseDatasets.list(), readDatasetColumns);
     },
     query: runDashboardQuery,
     compileSql: compileDashboardSql,

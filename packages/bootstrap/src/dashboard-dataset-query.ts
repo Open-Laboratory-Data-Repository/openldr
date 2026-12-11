@@ -24,6 +24,21 @@ export function isNumberType(type: string): boolean {
   return NUMBER_TYPES.has(type);
 }
 
+/** The datasets the widget editor offers: built, not being deleted, still in the warehouse, and with at
+ *  least one number column, since a widget charts at least one number. */
+export async function chartableDatasets(
+  entries: { name: string; builtAt: unknown; deleting: boolean }[],
+  columns: (name: string) => Promise<DatasetColumn[] | null>,
+): Promise<{ name: string; columns: DatasetColumn[] }[]> {
+  const out: { name: string; columns: DatasetColumn[] }[] = [];
+  for (const d of entries) {
+    if (d.deleting || d.builtAt === null) continue;
+    const cols = await columns(d.name);
+    if (cols && cols.some((c) => isNumberType(c.type))) out.push({ name: d.name, columns: cols });
+  }
+  return out;
+}
+
 const quote = (id: string): string => `"${id.replace(/"/g, '""')}"`;
 
 export async function runDatasetWidget(
