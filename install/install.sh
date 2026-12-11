@@ -218,7 +218,16 @@ if [ -n "$RESTORE" ]; then
     [ -f "$RESTORE_SRC/$db.dump" ] || restore_refuse "The backup has no $db.dump."
   done
   RESTORE_NEED="openldr openldr_target"
-  if tr -d '\r' < "$RESTORE_SRC/install/.env" | grep -qE '^COMPOSE_PROFILES=(.*,)?keycloak(,.*)?$'; then RESTORE_NEED="$RESTORE_NEED keycloak"; fi
+  # Read as the backup writer reads it: quotes removed, profile entries trimmed. AUTH_ADAPTER=keycloak
+  # alone also starts Keycloak, so either one needs its dump.
+  restore_env_value() {
+    tr -d '\r' < "$RESTORE_SRC/install/.env" | sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" | tail -1 \
+      | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'$/\\1/"
+  }
+  if [ "$(restore_env_value AUTH_ADAPTER)" = keycloak ] \
+    || restore_env_value COMPOSE_PROFILES | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | grep -qx keycloak; then
+    RESTORE_NEED="$RESTORE_NEED keycloak"
+  fi
   for db in $RESTORE_NEED; do
     printf '%s\n' $RESTORE_DBS | grep -qx "$db" || restore_refuse "The backup's databases.txt does not name the $db database."
   done
@@ -269,7 +278,8 @@ if [ -n "$RESTORE" ]; then
 elif [ -d "$DIR/.restore" ]; then
   # A restore stopped part way. Its .env is in place, but the data is not all back: starting it would
   # run the api on half a database.
-  echo "✗ $DIR holds a restore that did not finish. In that folder run: docker compose -p $(project_name_for "$DIR") down -v" >&2
+  echo "✗ $DIR holds a restore that did not finish. In that folder run:" >&2
+  echo "    docker compose -p $(project_name_for "$DIR") down -v" >&2
   echo "  Then empty the folder and run the restore again." >&2
   exit 2
 fi
@@ -1369,7 +1379,8 @@ COMPOSE_FILES="-f docker-compose.yml"
 # Say how to clear them; .restore stays, so a plain re-run refuses this folder.
 rfail() {
   echo "✗ $1" >&2
-  echo "  The restore did not finish. In $DIR run: docker compose -p $RESTORE_PROJECT down -v" >&2
+  echo "  The restore did not finish. In $DIR run:" >&2
+  echo "    docker compose -p $RESTORE_PROJECT down -v" >&2
   echo "  Then empty the folder and run the restore again." >&2
   exit 1
 }

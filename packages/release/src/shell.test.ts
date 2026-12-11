@@ -558,6 +558,11 @@ describe('install.sh --restore', () => {
       [backupTar({ databases: 'openldr\nopenldr_target\nother\n', dumps: ['openldr', 'openldr_target', 'other'] }), 'names a database that is not allowed: other'],
       [backupTar({ databases: 'openldr\nopenldr_target\nopenldr\n' }), 'names the openldr database twice'],
       [backupTar({ env: kc }), 'does not name the keycloak database'],
+      // Codex review 3: the writer strips quotes and trims entries, and AUTH_ADAPTER=keycloak alone
+      // starts Keycloak too, so each of these still needs the keycloak dump.
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak', 'COMPOSE_PROFILES="x, keycloak"') }), 'does not name the keycloak database'],
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '') }), 'does not name the keycloak database'],
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak', "AUTH_ADAPTER='keycloak'") }), 'does not name the keycloak database'],
     ];
     for (const [tar, msg] of cases) {
       const r = installSh(['--restore', tar, '--ready-timeout', '0']);
@@ -632,6 +637,12 @@ describe('install.sh --restore', () => {
     expect(ps1).not.toContain('docker compose down -v');
     expect(ps1).toContain('a restore that did not finish');
     expect(ps1).toContain('does not name the');
+    // Codex review 3: after Push-Location a relative -Dir resolves wrongly, so the cleanup lines in
+    // Fail-Restore and Restore-Data use the project saved before it, not Get-ProjectName $Dir.
+    const cleanup = ps1.slice(ps1.indexOf('function Fail-Restore'), ps1.indexOf('# Over TCP: while the image runs'));
+    expect(cleanup).not.toContain('Get-ProjectName');
+    expect(cleanup).not.toMatch(/down -v[.,]/);
+    expect(ps1).toContain("Get-RestoreEnvValue 'AUTH_ADAPTER'");
     expect(ps1).toContain('twice');
     // The project is fixed for every compose call; the volume check fails closed; the database list is checked first.
     expect(ps1).toContain('$env:COMPOSE_PROJECT_NAME = $rdProject');
