@@ -1557,11 +1557,13 @@ const reporting: ReportingApi = {
       io: createBackupIo(cfg),
       settings: appSettings,
       audit: (actor, details) => recordAuditEvent({ audit, logger }, actor, details),
-      lock: (fn) => internal.db.connection().execute(async (conn) => {
-        const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${BACKUP_LOCK}) as ok`.execute(conn);
-        if (!got.rows[0]?.ok) throw new BackupBusyError();
-        try { return await fn(); } finally { await sql`select pg_advisory_unlock(${BACKUP_LOCK})`.execute(conn); }
-      }),
+      // A connection of its own with an error listener, as the sync lock: a pool client held through a
+      // long backup with no listener could end the process if Postgres dropped it (Codex review S4).
+      lock: async (fn) => {
+        const r = await tryWithAdvisoryLock(cfg.INTERNAL_DATABASE_URL, BACKUP_LOCK, fn);
+        if (r === 'busy') throw new BackupBusyError();
+        return r;
+      },
       // A bigint advisory key is stored as classid (high 32 bits) and objid (low 32), objsubid 1.
       lockHeld: async () => {
         const r = await sql<{ held: boolean }>`select exists (select 1 from pg_locks where locktype = 'advisory' and granted and objsubid = 1 and (classid::bigint << 32) + objid::bigint = ${BACKUP_LOCK}) as held`.execute(internal.db);

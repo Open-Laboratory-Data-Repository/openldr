@@ -5,8 +5,10 @@ import { tryWithAdvisoryLock, type LockClient } from './advisory-lock';
 function fakeClient(gotLock: boolean) {
   const calls: string[] = [];
   const listeners: Record<string, Array<() => void>> = {};
-  const client: LockClient & { calls: string[]; errorListeners: number; emit(e: string): void } = {
+  const texts: { text: string; values?: unknown[] }[] = [];
+  const client: LockClient & { calls: string[]; texts: typeof texts; errorListeners: number; emit(e: string): void } = {
     calls,
+    texts,
     errorListeners: 0,
     emit(e: string) { for (const l of listeners[e] ?? []) l(); },
     on(event: string, l: () => void) {
@@ -16,7 +18,8 @@ function fakeClient(gotLock: boolean) {
       return client;
     },
     async connect() { calls.push('connect'); },
-    async query(text: string) {
+    async query(text: string, values?: unknown[]) {
+      texts.push({ text, values });
       calls.push(text.includes('try_advisory_lock') ? 'try' : text.includes('unlock') ? 'unlock' : text);
       return { rows: [{ ok: gotLock }] };
     },
@@ -55,6 +58,17 @@ describe('tryWithAdvisoryLock', () => {
       seen.push(stillHeld());
     }, () => c);
     expect(seen).toEqual([true, false]);
+  });
+
+  // The backup lock is a fixed number that `openldr backup list` finds in pg_locks as a bigint key.
+  it('takes a number key as a bigint lock, not a hashed text one', async () => {
+    const c = fakeClient(true);
+    await tryWithAdvisoryLock('postgres://x', 7_302_118_442, async () => 'ran', () => c);
+    expect(c.texts.map((q) => q.text)).toEqual([
+      'select pg_try_advisory_lock($1::bigint) as ok',
+      'select pg_advisory_unlock($1::bigint)',
+    ]);
+    expect(c.texts[0]!.values).toEqual([7_302_118_442]);
   });
 
   it('ends the connection when fn throws', async () => {
