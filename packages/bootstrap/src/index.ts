@@ -193,6 +193,9 @@ export interface DashboardsApi {
   models(scope?: DataScope): ClientQueryModel[];
   /** The admin-governed universe of joinable tables (global; not per-model), browser-safe. */
   joinableTables(): ClientJoinableTable[];
+  /** Built datasets and their columns, for a widget from a dataset (Y2). None for a limited user, as a
+   *  dataset cannot be cut to one facility, and none on a warehouse other than PostgreSQL. */
+  datasets(scope?: DataScope): Promise<{ name: string; columns: DatasetColumn[] }[]>;
   /** Runs a widget query. With a limited data scope (roles part 3), a builder query counts only
    *  in-scope rows, and SQL and models with no facility link are refused with NO_SCOPE_LINK. */
   query(q: WidgetQuery, scope?: DataScope): Promise<ReportResult>;
@@ -1195,6 +1198,16 @@ const reporting: ReportingApi = {
       return scope?.limited ? all.filter((m) => getModel(m.id)?.scopeLink) : all;
     },
     joinableTables: () => joinableTablesForClient(policyCache),
+    datasets: async (scope?: DataScope) => {
+      if (scope?.limited || cfg.TARGET_STORE_ADAPTER !== 'pg') return [];
+      const out: { name: string; columns: DatasetColumn[] }[] = [];
+      for (const d of await warehouseDatasets.list()) {
+        if (d.deleting || d.builtAt === null) continue;
+        const columns = await readDatasetColumns(d.name);
+        if (columns) out.push({ name: d.name, columns });
+      }
+      return out;
+    },
     query: runDashboardQuery,
     compileSql: compileDashboardSql,
     columnPolicy,

@@ -19,9 +19,10 @@ function setup(dataScope: unknown, capabilities = ['dashboards.view', 'dashboard
     dashboards: {
       store: { list: async () => [dash], get: async (id: string) => (id === 'd1' ? dash : undefined) },
       models: (scope: any) => (scope?.limited ? [{ id: 'service_requests' }] : [{ id: 'service_requests' }, { id: 'patients' }]),
+      datasets: async (scope: any) => { seen.push({ q: 'datasets', scope }); return scope?.limited ? [] : [{ name: 'q_by_priority', columns: [] }]; },
       query: async (q: any, scope: any) => {
         seen.push({ q, scope });
-        if (scope?.limited && q.mode === 'sql') throw Object.assign(new Error(NO_SCOPE_LINK), { name: 'DashboardQueryError' });
+        if (scope?.limited && q.mode !== 'builder') throw Object.assign(new Error(NO_SCOPE_LINK), { name: 'DashboardQueryError' });
         return { columns: [], rows: [], meta: { rowCount: 0 } };
       },
     },
@@ -63,5 +64,21 @@ describe('dashboard routes under a data limit', () => {
     const { app, seen } = setup({ limited: false });
     expect((await app.inject({ method: 'POST', url: '/api/dashboards/d1/widgets/w-sql/query', payload: {} })).statusCode).toBe(200);
     expect(seen[0]!.scope).toEqual({ limited: false });
+  });
+
+  // Y2: a dataset cannot be cut to one facility, so a limited user gets none to pick, and a saved
+  // dataset widget refuses them.
+  it('gives a limited user no datasets, passing the limit on', async () => {
+    const { app, seen } = setup(limit, ['dashboards.view', 'dashboards.edit', 'query.run']);
+    const res = await app.inject({ url: '/api/dashboards/datasets' });
+    expect(res.json()).toEqual([]);
+    expect(seen).toEqual([{ q: 'datasets', scope: limit }]);
+  });
+
+  it('refuses a limited user\'s dataset widget with the no-facility-link error', async () => {
+    const { app } = setup(limit);
+    const res = await app.inject({ method: 'POST', url: '/api/dashboards/query', payload: { mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: ['count'] } });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({ error: NO_SCOPE_LINK, code: 'data_limit' });
   });
 });

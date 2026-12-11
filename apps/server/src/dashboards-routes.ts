@@ -89,6 +89,10 @@ export function registerDashboardRoutes(app: FastifyInstance<any, any, any, any>
   const scopeOf = (req: { user?: { dataScope?: DataScope } }): DataScope => req.user?.dataScope ?? EVERYTHING;
 
   app.get('/api/dashboards/models', VIEW, async (req) => ctx.dashboards.models(scopeOf(req)));
+  // Datasets for a widget from a dataset (Y2). query.run as well as dashboards.edit: the Query page
+  // asks the same to list datasets, so no editor reads a dataset they cannot read today.
+  app.get('/api/dashboards/datasets', { preHandler: [requireCapability('dashboards.edit'), requireCapability('query.run')] },
+    async (req) => ctx.dashboards.datasets(scopeOf(req)));
 
   // Global admin-governed universe of joinable tables (not per-model), for the join-picker UI.
   app.get('/api/dashboards/joinable-tables', VIEW, async () => ctx.dashboards.joinableTables());
