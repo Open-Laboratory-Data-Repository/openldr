@@ -5,7 +5,8 @@
 # The `updater` service gets the Docker socket, which is root on this host, and the install folder at
 # the same path it has on the host (Compose reads bind mounts like ./config on the host side). The
 # api gets only the `update` volume it shares with the updater: never the socket, never the install
-# folder, never `updater-state`, where the updater keeps its backups and the step it reached.
+# folder, never `updater-state`, where the updater keeps its backups and the step it reached. (The
+# base compose file gives the api the install's .env alone, read-only, for `openldr backup`.)
 services:
   api:
     environment:

@@ -36,6 +36,9 @@
 #          where it is written, in an existing install folder. Nothing else: no download, no .env
 #          change, no compose file, no start. For an install upgraded by the documented steps,
 #          which leave the old wrapper on disk.)
+#        --restore <backup.tar> (make a new install from a backup that `openldr backup export` or
+#          Settings > Backups wrote. --dir must be new or empty. The release, keys, sign-in and
+#          warehouse come from the backup, so --version, --auth and --target-db are refused.)
 set -eu
 
 # Overridable so the test suite can point at the local checkout with a file:// prefix. A real
@@ -85,6 +88,13 @@ MYSQL_PASSWORD=""
 MYSQL_SSL="false"
 # Empty until --auth, the existing .env, or the question below decides it.
 AUTH=""
+# --restore <tar> (design 2026-12-11-openldr-backup). Empty means a normal install.
+RESTORE=""
+# The first option --restore cannot be used with.
+RESTORE_REFUSED=""
+# Set when the flag was given, so a restore drill can replace the backup's gateway ports.
+HTTP_PORT_GIVEN=0
+HTTPS_PORT_GIVEN=0
 DIR_SET=0
 WRAPPER_ONLY=0
 # The first option other than --dir and --wrapper-only, which --wrapper-only refuses.
@@ -96,12 +106,16 @@ while [ $# -gt 0 ]; do
     *) [ -n "$OTHER_OPTION" ] || OTHER_OPTION="$1" ;;
   esac
   case "$1" in
+    --version|--auth|--target-db|--mssql-demo|--mysql-demo|--no-start|--seedless|--no-seed|--wrapper-only)
+      [ -n "$RESTORE_REFUSED" ] || RESTORE_REFUSED="$1" ;;
+  esac
+  case "$1" in
     --dir) DIR="$2"; DIR_SET=1; shift 2 ;;
     --wrapper-only) WRAPPER_ONLY=1; shift ;;
     --version) VERSION="$2"; shift 2 ;;
     --server-name) HOST="$2"; HOST_EXPLICIT=1; shift 2 ;;
-    --http-port) HTTP_PORT="$2"; shift 2 ;;
-    --https-port) HTTPS_PORT="$2"; shift 2 ;;
+    --http-port) HTTP_PORT="$2"; HTTP_PORT_GIVEN=1; shift 2 ;;
+    --https-port) HTTPS_PORT="$2"; HTTPS_PORT_GIVEN=1; shift 2 ;;
     --letsencrypt) LE_EMAIL="$2"; shift 2 ;;
     --staging) LE_STAGING=1; shift ;;
     --no-start) NO_START=1; shift ;;
@@ -127,9 +141,156 @@ while [ $# -gt 0 ]; do
     --mysql-ssl) MYSQL_SSL="$2"; shift 2 ;;
     --auth) AUTH="$2"; shift 2 ;;
     --self-update) SELF_UPDATE=1; shift ;;
+    --restore) RESTORE="$2"; shift 2 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
 done
+
+# The Compose project name for an install folder: its leaf name plus a short hash of its absolute
+# path. Compose's own default (the leaf name alone) collides whenever two installs share a leaf
+# name, such as two "./openldr" installs from different parent folders on one Docker host. The
+# folder must exist.
+# The sign-in mode an install's .env starts: its first AUTH_ADAPTER value, as written. No line means
+# keycloak, the server's default. A restore checks its Keycloak dump with this same rule.
+env_auth() {
+  ea="$(grep -E '^AUTH_ADAPTER=' "$1" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')"
+  [ -n "$ea" ] || ea="keycloak"
+  printf '%s' "$ea"
+}
+
+project_name_for() {
+  pn_dir="$(cd "$1" 2>/dev/null && pwd)"
+  [ -n "$pn_dir" ] || pn_dir="$(pwd)/$1"
+  pn_leaf="$(basename "$pn_dir" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g' -e 's/^-*//' -e 's/-*$//')"
+  [ -n "$pn_leaf" ] || pn_leaf="openldr"
+  pn_lower="$(printf '%s' "$pn_dir" | tr '[:upper:]' '[:lower:]')"
+  if command -v md5sum >/dev/null 2>&1; then
+    pn_hash="$(printf '%s' "$pn_lower" | md5sum | cut -c1-8)"
+  elif command -v md5 >/dev/null 2>&1; then
+    pn_hash="$(printf '%s' "$pn_lower" | md5 | cut -c1-8)"
+  else
+    pn_hash="$(printf '%s' "$pn_lower" | cksum | cut -d' ' -f1)"
+  fi
+  printf '%s-%s\n' "$pn_leaf" "$pn_hash"
+}
+
+# --restore: a new install from a backup (design 2026-12-11-openldr-backup). The backup's .env and
+# trusted certificates go in first, so the rest of this script runs as a re-run of that install:
+# its release, ports, sign-in and keys all come from the backup. The databases and stored files go
+# back in step 4, before the api first starts.
+RESTORE_SRC=""
+RESTORE_TMP=""
+if [ -n "$RESTORE" ]; then
+  if [ -n "$RESTORE_REFUSED" ]; then
+    echo "✗ --restore takes the release, keys, sign-in and warehouse from the backup, so it cannot be used with $RESTORE_REFUSED." >&2
+    exit 2
+  fi
+  [ -f "$RESTORE" ] || { echo "✗ There is no backup file at $RESTORE." >&2; exit 2; }
+  if [ -e "$DIR" ] && { [ ! -d "$DIR" ] || [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; }; then
+    echo "✗ $DIR is not empty. A restore makes a new install, so give --dir a new or empty folder." >&2
+    exit 2
+  fi
+  RESTORE_TOP="$(tar -tf "$RESTORE" 2>/dev/null | sed -n 's#^\([^/]*\)/COMPLETE$#\1#p' | head -1)"
+  if [ -z "$RESTORE_TOP" ]; then
+    echo "✗ $RESTORE is not a complete OpenLDR backup: it has no COMPLETE file. Use one that Settings > Backups or 'openldr backup list' shows as complete." >&2
+    exit 2
+  fi
+  RESTORE_MADE_DIR=0; [ -e "$DIR" ] || RESTORE_MADE_DIR=1
+  mkdir -p "$DIR"
+  RESTORE_TMP="$(cd "$DIR" && pwd)/.restore"
+  # A refusal before anything starts: the unpacked backup holds the install's keys, so it goes,
+  # and so does the folder when this run made it. A re-run can then use the same folder.
+  restore_refuse() {
+    echo "✗ $1" >&2
+    rm -rf "$RESTORE_TMP"
+    [ "$RESTORE_MADE_DIR" -eq 0 ] || rmdir "$DIR" 2>/dev/null || true
+    exit 1
+  }
+  ( umask 077; mkdir "$RESTORE_TMP" ) || { echo "✗ Could not make $RESTORE_TMP." >&2; exit 1; }
+  tar -xf "$RESTORE" -C "$RESTORE_TMP" "$RESTORE_TOP" || restore_refuse "Could not unpack $RESTORE."
+  RESTORE_SRC="$RESTORE_TMP/$RESTORE_TOP"
+  for f in COMPLETE install/.env globals.sql databases.txt storage.txt; do
+    [ -f "$RESTORE_SRC/$f" ] || restore_refuse "The backup has no $f."
+  done
+  # Every database it names, with its dump, before anything starts: a backup that names none would
+  # otherwise start a blank install as if it were restored.
+  RESTORE_DBS="$(tr -d '\r' < "$RESTORE_SRC/databases.txt" | grep -v '^$' || true)"
+  [ -n "$RESTORE_DBS" ] || restore_refuse "The backup's databases.txt names no database."
+  # Only the databases a backup writes, each once. openldr and openldr_target are always there, and
+  # keycloak when the backed-up install used it: a list without one would restore half an install.
+  for db in $RESTORE_DBS; do
+    case "$db" in openldr|openldr_target|keycloak) ;; *) restore_refuse "The backup's databases.txt names a database that is not allowed: $db" ;; esac
+  done
+  for db in $RESTORE_DBS; do
+    [ "$(printf '%s\n' $RESTORE_DBS | grep -cx "$db")" -eq 1 ] || restore_refuse "The backup's databases.txt names the $db database twice."
+    [ -f "$RESTORE_SRC/$db.dump" ] || restore_refuse "The backup has no $db.dump."
+  done
+  RESTORE_NEED="openldr openldr_target"
+  # Keycloak runs when the install's sign-in is not local (env_auth, the rule the start uses below), or
+  # when COMPOSE_PROFILES names it, read as the backup writer reads it. Either one needs its dump.
+  restore_env_value() {
+    tr -d '\r' < "$RESTORE_SRC/install/.env" | sed -n "s/^[[:space:]]*$1[[:space:]]*=//p" | tail -1 \
+      | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'$/\\1/"
+  }
+  if [ "$(env_auth "$RESTORE_SRC/install/.env")" != local ] \
+    || restore_env_value COMPOSE_PROFILES | tr ',' '\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | grep -qx keycloak; then
+    RESTORE_NEED="$RESTORE_NEED keycloak"
+  fi
+  for db in $RESTORE_NEED; do
+    printf '%s\n' $RESTORE_DBS | grep -qx "$db" || restore_refuse "The backup's databases.txt does not name the $db database."
+  done
+  # The backup's .env, with this folder's own Compose project name: a restore drill on the same
+  # host must never share database or storage volumes with the install the backup came from.
+  # --http-port and --https-port, when given, replace the backup's ports, so a drill can run beside
+  # the live install. The self-update helper stays off unless --self-update is given: a drill must
+  # never apply updates.
+  RESTORE_PROJECT="$(project_name_for "$DIR")"
+  # Compose takes COMPOSE_PROJECT_NAME from the shell before .env. Fix it here, so the volume check
+  # and every container and DROP below name the same project, never one the shell happened to hold.
+  export COMPOSE_PROJECT_NAME="$RESTORE_PROJECT"
+  # The release the backup was made with, from version.txt. The .env may say `latest`, which would
+  # start a newer release on the restored data.
+  RESTORE_VERSION="$(tr -d '\r\n' < "$RESTORE_SRC/version.txt" 2>/dev/null || true)"
+  case "$RESTORE_VERSION" in
+    ''|*[!0-9A-Za-z._-]*) restore_refuse "The backup's version.txt does not name a release." ;;
+  esac
+  RESTORE_HTTP=""; [ "$HTTP_PORT_GIVEN" -eq 0 ] || RESTORE_HTTP="$HTTP_PORT"
+  RESTORE_HTTPS=""; [ "$HTTPS_PORT_GIVEN" -eq 0 ] || RESTORE_HTTPS="$HTTPS_PORT"
+  RESTORE_HAD_UPDATER=0
+  if tr -d '\r' < "$RESTORE_SRC/install/.env" | grep -qE '^COMPOSE_FILE=.*docker-compose\.updater\.yml'; then RESTORE_HAD_UPDATER=1; fi
+  ( umask 077; awk -v p="$RESTORE_PROJECT" -v h="$RESTORE_HTTP" -v hs="$RESTORE_HTTPS" -v keep="$SELF_UPDATE" -v ver="$RESTORE_VERSION" '
+      { cr = ""; line = $0; if (sub(/\r$/, "", line)) cr = "\r" }
+      line ~ /^COMPOSE_PROJECT_NAME=/ { print "COMPOSE_PROJECT_NAME=" p cr; done = 1; next }
+      line ~ /^OPENLDR_VERSION=/ { print "OPENLDR_VERSION=" ver cr; vdone = 1; next }
+      h != "" && line ~ /^GATEWAY_HTTP_PORT=/ { print "GATEWAY_HTTP_PORT=" h cr; next }
+      hs != "" && line ~ /^GATEWAY_HTTPS_PORT=/ { print "GATEWAY_HTTPS_PORT=" hs cr; next }
+      keep != 1 && line ~ /^COMPOSE_FILE=/ {
+        n = split(substr(line, 14), f, ":"); out = ""
+        for (i = 1; i <= n; i++) if (f[i] != "docker-compose.updater.yml" && f[i] != "") out = out (out == "" ? "" : ":") f[i]
+        if (out != "") print "COMPOSE_FILE=" out cr
+        next
+      }
+      { print line cr }
+      END { if (!done) print "COMPOSE_PROJECT_NAME=" p; if (!vdone) print "OPENLDR_VERSION=" ver }
+    ' "$RESTORE_SRC/install/.env" > "$DIR/.env" ) || { echo "✗ Could not write $DIR/.env." >&2; exit 1; }
+  if [ -d "$RESTORE_SRC/install/config/trust" ]; then
+    mkdir -p "$DIR/config"
+    cp -R "$RESTORE_SRC/install/config/trust" "$DIR/config/trust"
+    # The certificates are already in their new place, so the old central file is never copied.
+    : > "$DIR/config/trust/.migrated"
+  fi
+  if [ "$RESTORE_HAD_UPDATER" -eq 1 ] && [ "$SELF_UPDATE" -eq 0 ]; then
+    echo "→ The backed-up install had the self-update helper. It is off here. For a real restore, not a drill, re-run with --self-update to add it."
+  fi
+  echo "→ Restoring backup $RESTORE_TOP into $DIR"
+elif [ -d "$DIR/.restore" ]; then
+  # A restore stopped part way. Its .env is in place, but the data is not all back: starting it would
+  # run the api on half a database.
+  echo "✗ $DIR holds a restore that did not finish. In that folder run:" >&2
+  echo "    docker compose -p $(project_name_for "$DIR") down -v" >&2
+  echo "  Then empty the folder and run the restore again." >&2
+  exit 2
+fi
 
 # Central management slice 5: the self-update helper. Refused before anything is written where it
 # cannot work: it mounts the install folder at its own host path (Linux hosts only in this release),
@@ -705,8 +866,7 @@ if [ -f "$DIR/.env" ]; then
   # An existing install keeps its sign-in mode. The database records the mode it first started
   # with and refuses another, so a switch here would only break the stack. No AUTH_ADAPTER line
   # means keycloak: the server's default, and what every install made before this flag runs.
-  EXISTING_AUTH="$(grep -E '^AUTH_ADAPTER=' "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '\r')"
-  [ -n "$EXISTING_AUTH" ] || EXISTING_AUTH="keycloak"
+  EXISTING_AUTH="$(env_auth "$DIR/.env")"
   if [ -n "$AUTH" ] && [ "$AUTH" != "$EXISTING_AUTH" ]; then
     echo "✗ This install uses $EXISTING_AUTH sign-in. Moving an install between sign-in modes is not supported." >&2
     echo "  To start again with $AUTH sign-in, install into a new directory." >&2
@@ -1006,19 +1166,7 @@ if [ ! -f "$DIR/.env" ]; then
   # different parent paths on the same Docker host). Derive a name that is stable for
   # THIS install dir but unique across install dirs: leaf name + a short hash of the
   # resolved absolute path.
-  RESOLVED_DIR="$(cd "$DIR" 2>/dev/null && pwd)"
-  [ -n "$RESOLVED_DIR" ] || RESOLVED_DIR="$(pwd)/$DIR"
-  LEAF="$(basename "$RESOLVED_DIR" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g' -e 's/^-*//' -e 's/-*$//')"
-  [ -n "$LEAF" ] || LEAF="openldr"
-  LOWER_PATH="$(printf '%s' "$RESOLVED_DIR" | tr '[:upper:]' '[:lower:]')"
-  if command -v md5sum >/dev/null 2>&1; then
-    HASH="$(printf '%s' "$LOWER_PATH" | md5sum | cut -c1-8)"
-  elif command -v md5 >/dev/null 2>&1; then
-    HASH="$(printf '%s' "$LOWER_PATH" | md5 | cut -c1-8)"
-  else
-    HASH="$(printf '%s' "$LOWER_PATH" | cksum | cut -d' ' -f1)"
-  fi
-  PROJECT_NAME="${LEAF}-${HASH}"
+  PROJECT_NAME="$(project_name_for "$DIR")"
 
   # Restrict before writing so the plaintext secrets are never briefly world-readable.
   ( umask 077; : > "$DIR/.env" )
@@ -1231,6 +1379,63 @@ COMPOSE_FILES="-f docker-compose.yml"
 # so this command does not depend on that line.
 [ "$AUTH" = "local" ] || COMPOSE_FILES="$COMPOSE_FILES --profile keycloak"
 [ "$NO_PULL" -eq 1 ] || docker compose $COMPOSE_FILES pull
+
+# --restore: the databases and stored files go back before the api first starts, so it migrates
+# and runs on the restored data instead of seeding a new install.
+# A restore that stops after Postgres has started leaves containers, volumes and the unpacked backup.
+# Say how to clear them; .restore stays, so a plain re-run refuses this folder.
+rfail() {
+  echo "✗ $1" >&2
+  echo "  The restore did not finish. In $DIR run:" >&2
+  echo "    docker compose -p $RESTORE_PROJECT down -v" >&2
+  echo "  Then empty the folder and run the restore again." >&2
+  exit 1
+}
+restore_data() {
+  rd_project="$(tr -d '\r' < .env | grep -E '^COMPOSE_PROJECT_NAME=' | head -1 | cut -d= -f2-)"
+  [ -n "$rd_project" ] && [ "$rd_project" = "${COMPOSE_PROJECT_NAME:-}" ] || err "the restore's Compose project name is not set. Nothing was changed."
+  rd_vols="$(docker volume ls -q --filter "name=^${rd_project}_pgdata\$" 2>/dev/null)" \
+    || err "could not list the Docker volumes, so the restore cannot check for an existing database. Nothing was changed."
+  if [ -n "$rd_vols" ]; then
+    err "Docker already has a database volume ${rd_project}_pgdata. Remove it, then empty this folder and run the restore again. Or restore into another folder."
+  fi
+  echo "→ Restoring the databases"
+  docker compose $COMPOSE_FILES up -d postgres || rfail "could not start Postgres"
+  # Over TCP: while the image runs its first-start scripts its server listens on the socket only,
+  # so a TCP answer means those scripts are done.
+  rd_i=0
+  until docker compose $COMPOSE_FILES exec -T postgres pg_isready -q -h 127.0.0.1 -U openldr </dev/null >/dev/null 2>&1; do
+    rd_i=$((rd_i + 1))
+    [ "$rd_i" -lt 90 ] || rfail "Postgres did not start within 3 minutes"
+    sleep 2
+  done
+  # The openldr role is the server's own superuser and exists already; the ALTER ROLE after it
+  # gives it the backup's password, which is the one in the restored .env.
+  grep -v '^CREATE ROLE openldr;$' "$RESTORE_SRC/globals.sql" \
+    | docker compose $COMPOSE_FILES exec -T postgres psql -q -v ON_ERROR_STOP=1 -U openldr -d postgres >/dev/null \
+    || rfail "could not restore the database roles"
+  while IFS= read -r rd_db || [ -n "$rd_db" ]; do
+    rd_db="$(printf '%s' "$rd_db" | tr -d '\r')"
+    [ -n "$rd_db" ] || continue
+    case "$rd_db" in *[!a-z0-9_]*) rfail "databases.txt names a database OpenLDR does not use: $rd_db" ;; esac
+    [ -f "$RESTORE_SRC/$rd_db.dump" ] || rfail "the backup has no $rd_db.dump"
+    # stdin from /dev/null: exec -T would otherwise read the rest of databases.txt.
+    docker compose $COMPOSE_FILES exec -T postgres psql -q -v ON_ERROR_STOP=1 -U openldr -d postgres \
+      -c "DROP DATABASE IF EXISTS \"$rd_db\"" </dev/null >/dev/null || rfail "could not clear the $rd_db database"
+    docker compose $COMPOSE_FILES exec -T postgres pg_restore --exit-on-error --create -U openldr -d postgres \
+      < "$RESTORE_SRC/$rd_db.dump" || rfail "could not restore the $rd_db database"
+    echo "  ✓ $rd_db"
+  done < "$RESTORE_SRC/databases.txt"
+  echo "→ Restoring the stored files"
+  docker compose $COMPOSE_FILES up -d storage || rfail "could not start storage"
+  # As this user: the unpacked files are readable by their owner only.
+  docker compose $COMPOSE_FILES run --rm --no-deps -T -u "$(id -u):$(id -g)" -v "$RESTORE_SRC:/restore:ro" \
+    api node /app/dist/restore-objects.js /restore </dev/null || rfail "could not restore the stored files"
+  # The unpacked backup holds the install's keys. The .tar it came from stays where it was.
+  rm -rf "$RESTORE_TMP"
+  echo "✓ Restored backup $RESTORE_TOP"
+}
+[ -z "$RESTORE_SRC" ] || restore_data
 docker compose $COMPOSE_FILES up -d
 
 # Readiness gate: poll the full user path over the local gateway until every service a first

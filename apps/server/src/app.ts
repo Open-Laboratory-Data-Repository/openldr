@@ -37,6 +37,7 @@ import { registerMarketplaceRoutes } from './marketplace-routes';
 import { registerWorkflowRoutes } from './workflows-routes';
 import { registerConnectorsRoutes } from './connectors-routes';
 import { registerNetworkRoutes } from './network-routes';
+import { registerBackupRoutes } from './backups-routes';
 import { registerSettingsRoutes } from './settings-routes';
 import { registerActivityRoutes } from './activity-routes';
 import { registerNotificationRoutes } from './notification-routes';
@@ -216,6 +217,7 @@ export async function buildApp(ctx: AppContext) {
   registerPluginUiRoutes(app, ctx);
   registerConnectorsRoutes(app, ctx, { connectors: createConnectorStore(ctx.internalDb) });
   registerNetworkRoutes(app, ctx);
+  registerBackupRoutes(app, ctx);
   registerWorkflowRoutes(app, ctx, { connectors: createConnectorStore(ctx.internalDb) });
   registerQueryRoutes(app, ctx, {
     // referenceCapture: an operator-authored query on CENTRAL is reference config that must

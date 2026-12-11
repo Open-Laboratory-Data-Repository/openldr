@@ -1,7 +1,8 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // restore-objects: run once by install.sh --restore to put a backup's stored files back.
+  entry: ['src/index.ts', 'src/restore-objects.ts'],
   format: ['esm'],
   target: 'node20',
   clean: true,

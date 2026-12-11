@@ -1,4 +1,4 @@
-import { createSiteSignal, type AppContext } from '@openldr/bootstrap';
+import { createSiteSignal, unavailableBackups, type AppContext } from '@openldr/bootstrap';
 import { HealthRegistry, createLogger } from '@openldr/core';
 import { CAPABILITY_GROUPS, CAPABILITY_KEYS } from '@openldr/rbac';
 
@@ -652,6 +652,8 @@ export function ctxWith(status: 'up' | 'down'): AppContext {
     reportDefs: {} as never,
     reportCategories: {} as never,
     workflows: {} as never,
+    // No backup volume in tests: every backup call answers that backups need a server install.
+    backups: unavailableBackups(),
     cfg: { AUTH_DEV_BYPASS: true, TARGET_STORE_ADAPTER: 'pg', OIDC_ISSUER_URL: 'https://kc.example/realms/openldr', OIDC_WEB_CLIENT_ID: 'openldr-web', OIDC_AUDIENCE: undefined } as never,
     async close() {},
   };

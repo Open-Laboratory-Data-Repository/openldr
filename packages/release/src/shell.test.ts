@@ -295,6 +295,14 @@ function installSh(
       '#!/usr/bin/env bash',
       // The preflight reads the Compose version. FAKE_COMPOSE_VERSION picks the answer.
       'if [ "$*" = "compose version --short" ]; then echo "${FAKE_COMPOSE_VERSION:-2.29.1}"; exit 0; fi',
+      // FAKE_DOCKER_LOG keeps every call, even one whose output the installer sends to /dev/null.
+      '[ -z "${FAKE_DOCKER_LOG:-}" ] || echo "$*" >> "$FAKE_DOCKER_LOG"',
+      // FAKE_DOCKER_FAIL makes any call whose arguments contain it fail.
+      'if [ -n "${FAKE_DOCKER_FAIL:-}" ]; then case "$*" in *"$FAKE_DOCKER_FAIL"*) echo "FAKE-DOCKER failed: $*" >&2; exit 1 ;; esac; fi',
+      // A restore asks which volumes exist. FAKE_VOLUMES is the answer; none by default.
+      // FAKE_PROJECT_LOG keeps each call with the COMPOSE_PROJECT_NAME it ran under.
+      '[ -z "${FAKE_PROJECT_LOG:-}" ] || echo "[${COMPOSE_PROJECT_NAME:-}] $*" >> "$FAKE_PROJECT_LOG"',
+      'if [ "${1:-}" = "volume" ] && [ "${2:-}" = "ls" ]; then echo "FAKE-DOCKER: $*" >&2; [ -z "${FAKE_VOLUME_LS_FAILS:-}" ] || exit 1; [ -z "${FAKE_VOLUMES:-}" ] || echo "$FAKE_VOLUMES"; exit 0; fi',
       'echo "FAKE-DOCKER: $*"',
       // The local-install summary asks the api container for a setup code. FAKE_SETUP_CODE_ERROR
       // makes that call fail: a log line on stdout, then the given reason on stderr, exit 1.
@@ -410,6 +418,258 @@ describe('install.sh readiness gate', () => {
 
 // `depends_on` with `required: false` needs Compose 2.20 or later. An older Compose refuses the
 // file the installer writes, for Keycloak installs too.
+/** A backup tar as `openldr backup export` writes it: one top folder named for the backup. */
+function backupTar(o: { complete?: boolean; env?: string; databases?: string; dumps?: string[] } = {}): string {
+  const root = tempDir('openldr-backup-');
+  const top = join(root, '2026-12-11-020005');
+  mkdirSync(join(top, 'install', 'config', 'trust'), { recursive: true });
+  mkdirSync(join(top, 'storage'), { recursive: true });
+  writeFileSync(join(top, 'install', '.env'), o.env ?? [
+    'OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'GATEWAY_HTTP_PORT=80', 'GATEWAY_HTTPS_PORT=443',
+    'SERVER_NAME=localhost', 'AUTH_ADAPTER=local', 'POSTGRES_PASSWORD=p', 'SECRETS_ENCRYPTION_KEY=k', 'TARGET_STORE_ADAPTER=pg', '',
+  ].join('\n'));
+  writeFileSync(join(top, 'install', 'config', 'trust', 'ca.pem'), 'PEM');
+  writeFileSync(join(top, 'globals.sql'), 'CREATE ROLE openldr;\nALTER ROLE openldr WITH SUPERUSER;\n');
+  writeFileSync(join(top, 'databases.txt'), o.databases ?? 'openldr\nopenldr_target\n');
+  for (const d of o.dumps ?? ['openldr', 'openldr_target']) writeFileSync(join(top, `${d}.dump`), d);
+  writeFileSync(join(top, 'storage.txt'), '');
+  writeFileSync(join(top, 'version.txt'), '0.1.25\n');
+  if (o.complete !== false) writeFileSync(join(top, 'COMPLETE'), '');
+  const tar = join(root, 'backup.tar');
+  execFileSync('tar', ['-cf', tar, '-C', root, '2026-12-11-020005']);
+  return tar.replace(/\\/g, '/');
+}
+
+describe('install.sh --restore', () => {
+  it('refuses a backup with no COMPLETE file, before writing anything', () => {
+    const r = installSh(['--restore', backupTar({ complete: false }), '--ready-timeout', '0']);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('is not a complete OpenLDR backup');
+    expect(existsSync(r.dir)).toBe(false);
+  }, 60_000);
+
+  it('refuses a folder that is not empty', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], 'X=1\n');
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('is not empty');
+  }, 60_000);
+
+  it('refuses --version, because the backup names its release', () => {
+    const r = installSh(['--restore', backupTar(), '--version', '0.1.24', '--ready-timeout', '0']);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('cannot be used with --version');
+  }, 60_000);
+
+  it('refuses when Docker already has a database volume for this folder', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_VOLUMES: 'x_pgdata' });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('Docker already has a database volume');
+    expect(r.out).not.toContain('pg_restore');
+    // The folder now holds the restore's files, so "restore again" into it needs it emptied first.
+    expect(r.out).toContain('then empty this folder and run the restore again');
+  }, 60_000);
+
+  it("writes the backup's .env with this folder's project name and puts the trust folder back", () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    const env = readFileSync(join(r.dir, '.env'), 'utf8');
+    expect(env).toContain('OPENLDR_VERSION=0.1.25\n');
+    expect(env).toContain('SECRETS_ENCRYPTION_KEY=k\n');
+    expect(env).not.toContain('COMPOSE_PROJECT_NAME=oldsite-abcdef12');
+    expect(env).toMatch(/^COMPOSE_PROJECT_NAME=openldr-[0-9a-f]{8}$/m);
+    expect(readFileSync(join(r.dir, 'config', 'trust', 'ca.pem'), 'utf8')).toBe('PEM');
+    expect(existsSync(join(r.dir, '.restore'))).toBe(false);
+  }, 60_000);
+
+  it('a drill: the ports given replace the backup\'s, so it can run beside the live install', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    const env = readFileSync(join(r.dir, '.env'), 'utf8');
+    expect(env).toContain('GATEWAY_HTTP_PORT=18080\n');
+    expect(env).toContain('GATEWAY_HTTPS_PORT=18443\n');
+    expect(env).not.toContain('GATEWAY_HTTP_PORT=80\n');
+  }, 60_000);
+
+  it('leaves the self-update helper off unless --self-update is given', () => {
+    const env = ['OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=local',
+      'COMPOSE_FILE=docker-compose.yml:docker-compose.updater.yml', 'OPENLDR_INSTALL_DIR=/srv/old', ''].join('\n');
+    const r = installSh(['--restore', backupTar({ env }), '--ready-timeout', '0'], undefined, { FAKE_UNAME: 'Linux' });
+    expect(r.code, r.out).toBe(0);
+    const out = readFileSync(join(r.dir, '.env'), 'utf8');
+    expect(out).not.toContain('docker-compose.updater.yml');
+    expect(r.out).toContain('re-run with --self-update');
+  }, 60_000);
+
+  it('restores the databases, then the stored files, then starts the rest', () => {
+    const log = join(tempDir('openldr-dockerlog-'), 'calls.txt');
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_LOG: log });
+    expect(r.code, r.out).toBe(0);
+    const calls = readFileSync(log, 'utf8').split('\n').filter((l) => l.startsWith('compose'));
+    const at = (needle: string) => calls.findIndex((l) => l.includes(needle));
+    expect(at('up -d postgres')).toBeGreaterThan(-1);
+    expect(at('psql')).toBeGreaterThan(at('up -d postgres'));
+    expect(calls.filter((l) => l.includes('pg_restore --exit-on-error --create -U openldr -d postgres'))).toHaveLength(2);
+    expect(at('DROP DATABASE IF EXISTS "openldr_target"')).toBeGreaterThan(-1);
+    expect(at('up -d storage')).toBeGreaterThan(at('pg_restore'));
+    expect(at('restore-objects.js')).toBeGreaterThan(at('up -d storage'));
+    const lastUp = calls.map((l, i) => (/ up -d$/.test(l) ? i : -1)).filter((i) => i >= 0).at(-1)!;
+    expect(lastUp).toBeGreaterThan(at('restore-objects.js'));
+  }, 60_000);
+
+  it("the release comes from the backup's version.txt, even when its .env says latest", () => {
+    const env = ['OPENLDR_VERSION=latest', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=local', ''].join('\n');
+    const r = installSh(['--restore', backupTar({ env }), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    expect(readFileSync(join(r.dir, '.env'), 'utf8')).toMatch(/^OPENLDR_VERSION=0\.1\.25$/m);
+  }, 60_000);
+
+  it('every compose call runs under the checked project, whatever COMPOSE_PROJECT_NAME the shell holds', () => {
+    const log = join(tempDir('openldr-plog-'), 'log');
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_PROJECT_LOG: log, COMPOSE_PROJECT_NAME: 'livesite' });
+    expect(r.code, r.out).toBe(0);
+    const project = /^COMPOSE_PROJECT_NAME=(.*)$/m.exec(readFileSync(join(r.dir, '.env'), 'utf8'))![1];
+    const compose = readFileSync(log, 'utf8').split('\n').filter((l) => l.includes('] compose '));
+    expect(compose.length).toBeGreaterThan(3);
+    for (const l of compose) expect(l.startsWith(`[${project}] `), l).toBe(true);
+  }, 60_000);
+
+  it('refuses when Docker cannot say which volumes exist, before starting anything', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_VOLUME_LS_FAILS: '1' });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('could not list the Docker volumes');
+    expect(r.out).not.toMatch(/FAKE-DOCKER: compose .* up /);
+  }, 60_000);
+
+  it('refuses a backup whose databases.txt is empty or names a database with no dump, before writing anything', () => {
+    for (const tar of [backupTar({ databases: '' }), backupTar({ dumps: ['openldr'] })]) {
+      const r = installSh(['--restore', tar, '--ready-timeout', '0']);
+      expect(r.code).not.toBe(0);
+      expect(r.out).toMatch(/names no database|has no openldr_target\.dump/);
+      expect(existsSync(join(r.dir, '.env'))).toBe(false);
+    }
+  }, 60_000);
+
+  // Codex review 2, N4: a list missing a required database passed, because only the names given
+  // were checked. The backup always writes openldr and openldr_target, and keycloak with that profile.
+  it('refuses a databases.txt that misses a required database, names an unknown one, or names one twice', () => {
+    const kc = ['OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=keycloak', 'COMPOSE_PROFILES=keycloak', ''].join('\n');
+    const cases: [string, string][] = [
+      [backupTar({ databases: 'openldr\n', dumps: ['openldr'] }), 'does not name the openldr_target database'],
+      [backupTar({ databases: 'openldr\nopenldr_target\nother\n', dumps: ['openldr', 'openldr_target', 'other'] }), 'names a database that is not allowed: other'],
+      [backupTar({ databases: 'openldr\nopenldr_target\nopenldr\n' }), 'names the openldr database twice'],
+      [backupTar({ env: kc }), 'does not name the keycloak database'],
+      // Codex review 3: the writer strips quotes and trims entries, and AUTH_ADAPTER=keycloak alone
+      // starts Keycloak too, so each of these still needs the keycloak dump.
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak', 'COMPOSE_PROFILES="x, keycloak"') }), 'does not name the keycloak database'],
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '') }), 'does not name the keycloak database'],
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak', "AUTH_ADAPTER='keycloak'") }), 'does not name the keycloak database'],
+      // Codex review 4: the same rule as the start decides it. No AUTH_ADAPTER line means keycloak, and
+      // a quoted 'local' is not local to the start, so both need the keycloak dump.
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak\n', '') }), 'does not name the keycloak database'],
+      [backupTar({ env: kc.replace('COMPOSE_PROFILES=keycloak\n', '').replace('AUTH_ADAPTER=keycloak', 'AUTH_ADAPTER="local"') }), 'does not name the keycloak database'],
+    ];
+    for (const [tar, msg] of cases) {
+      const r = installSh(['--restore', tar, '--ready-timeout', '0']);
+      expect(r.code, r.out).not.toBe(0);
+      expect(r.out).toContain(msg);
+      expect(existsSync(r.dir)).toBe(false);
+    }
+  }, 60_000);
+
+  // Codex review 5: install.sh keeps 'local ' as written, so it starts Keycloak for it. The backup
+  // writer reads it the same way and writes the keycloak dump, and that backup restores.
+  it("a backup whose AUTH_ADAPTER is 'local ' with a trailing space restores when it holds the keycloak dump", () => {
+    const env = ['OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=local ', 'POSTGRES_PASSWORD=p', 'SECRETS_ENCRYPTION_KEY=k', ''].join('\n');
+    const r = installSh(['--restore', backupTar({ env, databases: 'keycloak\nopenldr\nopenldr_target\n', dumps: ['keycloak', 'openldr', 'openldr_target'] }), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain('Restoring backup');
+  }, 60_000);
+
+  // Live proof 2026-12-11: an early refusal left <dir>/.restore, the unpacked backup with the
+  // install's keys, and the folder it made, so a re-run said "not empty" and nobody was told.
+  it('an early refusal removes the unpacked backup and the folder it made, so a re-run can go ahead', () => {
+    for (const tar of [backupTar({ dumps: ['openldr'] }), backupTar({ databases: '' })]) {
+      const r = installSh(['--restore', tar, '--ready-timeout', '0']);
+      expect(r.code).not.toBe(0);
+      expect(existsSync(r.dir), r.out).toBe(false);
+    }
+  }, 60_000);
+
+  it('an early refusal into a folder that already existed leaves the folder, empty', () => {
+    const dir = join(tempDir('openldr-install-'), 'given');
+    mkdirSync(dir);
+    const r = installSh(['--restore', backupTar({ dumps: ['openldr'] }), '--ready-timeout', '0'], undefined, {}, dir);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('has no openldr_target.dump');
+    expect(existsSync(dir)).toBe(true);
+    expect(readdirSync(dir)).toEqual([]);
+  }, 60_000);
+
+  it('a restore that fails part way says how to clean up, and keeps .restore', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('could not restore the openldr database');
+    // Codex review 2, N3b: the cleanup names the restore's project, so a COMPOSE_PROJECT_NAME in the
+    // user's shell cannot point `down -v` at another install.
+    expect(r.out).toMatch(/docker compose -p openldr-[0-9a-f]{8} down -v/);
+    expect(r.out).not.toContain('docker compose down -v');
+    expect(existsSync(join(r.dir, '.restore'))).toBe(true);
+  }, 60_000);
+
+  it('a plain re-run refuses a folder where a restore did not finish', () => {
+    const failed = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_FAIL: 'pg_restore' });
+    expect(failed.code).not.toBe(0);
+    const r = installSh(['--ready-timeout', '0'], undefined, {}, failed.dir);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('a restore that did not finish');
+    expect(r.out).toMatch(/docker compose -p openldr-[0-9a-f]{8} down -v/);
+    expect(r.out).not.toContain('FAKE-DOCKER: compose up');
+  }, 60_000);
+
+  it('install.ps1 has -Restore with the same order (unproven: nothing here runs PowerShell)', () => {
+    const ps1 = readFileSync(join(REPO, 'install/install.ps1'), 'utf8');
+    expect(ps1).toContain("[string]$Restore = ''");
+    expect(ps1).toContain("'^([^/]+)/COMPLETE$'");
+    expect(ps1).toContain("Get-ProjectName $Dir");
+    // The .env goes in before the installer reads an existing one, so the rest runs as a re-run.
+    expect(ps1.indexOf("if ($Restore) {")).toBeLessThan(ps1.indexOf('$envExists = Test-Path $envPath'));
+    const body = ps1.slice(ps1.indexOf('function Restore-Data'));
+    const at = (needle: string) => body.indexOf(needle);
+    expect(at('"up", "-d", "postgres"')).toBeGreaterThan(-1);
+    expect(at("'CREATE ROLE openldr;'")).toBeGreaterThan(at('"up", "-d", "postgres"'));
+    expect(at('"pg_restore", "--exit-on-error", "--create"')).toBeGreaterThan(at("'CREATE ROLE openldr;'"));
+    expect(at('"up", "-d", "storage"')).toBeGreaterThan(at('"pg_restore"'));
+    expect(at('restore-objects.js')).toBeGreaterThan(at('"up", "-d", "storage"'));
+    expect(ps1).toContain('if ($restoreSrc) { Restore-Data $ComposeFiles }');
+    // A drill: the ports given replace the backup's, and the self-update helper is left out.
+    expect(ps1).toContain("$PSBoundParameters.ContainsKey('HttpPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTP_PORT=");
+    expect(ps1).toContain("$_ -ne 'docker-compose.updater.yml'");
+    // The release from version.txt; a failed restore says how to clean up; a plain re-run refuses.
+    expect(ps1).toContain("Join-Path $restoreSrc 'version.txt'");
+    expect(ps1).toContain('docker compose -p $');
+    expect(ps1).not.toContain('docker compose down -v');
+    expect(ps1).toContain('a restore that did not finish');
+    expect(ps1).toContain('does not name the');
+    // Codex review 3: after Push-Location a relative -Dir resolves wrongly, so the cleanup lines in
+    // Fail-Restore and Restore-Data use the project saved before it, not Get-ProjectName $Dir.
+    const cleanup = ps1.slice(ps1.indexOf('function Fail-Restore'), ps1.indexOf('# Over TCP: while the image runs'));
+    expect(cleanup).not.toContain('Get-ProjectName');
+    expect(cleanup).not.toMatch(/down -v[.,]/);
+    expect(ps1).toContain('function Get-EnvAuth');
+    expect(ps1).toContain('Get-EnvAuth $restoreEnvText');
+    expect(ps1).toContain('Get-EnvAuth $existingEnv');
+    expect(ps1).toContain('twice');
+    // The project is fixed for every compose call; the volume check fails closed; the database list is checked first.
+    expect(ps1).toContain('$env:COMPOSE_PROJECT_NAME = $rdProject');
+    expect(ps1).toContain('could not list the Docker volumes');
+    expect(ps1).toContain('names no database');
+    // An early refusal removes the unpacked backup and a folder it made; the volume clash says to empty it.
+    expect(ps1).toContain('function Stop-Restore');
+    expect(ps1).not.toMatch(/The backup has no \$f\."[^\n]*exit 1/);
+    expect(ps1).toContain('then empty this folder and run the restore again');
+  });
+});
+
 describe('install.sh Docker Compose version', () => {
   it('refuses 2.19.0 before writing anything', () => {
     const r = installSh(['--no-start'], undefined, { FAKE_COMPOSE_VERSION: '2.19.0' });
@@ -647,22 +907,40 @@ describe('install.sh trusted certificates', () => {
       const log = join(bin, 'chown.log');
       writeFileSync(join(bin, 'chown'), `#!/bin/sh\necho "$@" >> '${toPosix(log)}'\n`);
       chmodSync(join(bin, 'chown'), 0o755);
+      writeFileSync(join(bin, 'chgrp'), `#!/bin/sh\necho "chgrp $@" >> '${toPosix(log)}'\n`);
+      chmodSync(join(bin, 'chgrp'), 0o755);
       prepare(folder);
-      const command = m[1]!.replace(/\\"/g, '"').replace(/\$\{OPENLDR_TRUST_GID:-10001\}/g, '4321').replaceAll('/trust', toPosix(folder));
-      try {
-        const out = execFileSync('/bin/sh', ['-c', command], { encoding: 'utf8', env: { ...process.env, PATH: `${toPosix(bin)}:${process.env.PATH ?? ''}` }, stdio: ['ignore', 'pipe', 'pipe'] });
-        return { code: 0, out, folder, chowned: existsSync(log) ? readFileSync(log, 'utf8') : '' };
-      } catch (err) {
-        const e = err as { status?: number; stdout?: string; stderr?: string };
-        return { code: e.status ?? 1, out: `${e.stdout ?? ''}${e.stderr ?? ''}`, folder, chowned: existsSync(log) ? readFileSync(log, 'utf8') : '' };
-      }
+      const command = m[1]!.replace(/\\"/g, '"').replace(/\$\{OPENLDR_TRUST_GID:-10001\}/g, '4321').replaceAll('/install.env', `${toPosix(folder)}/install.env`).replaceAll('/trust', toPosix(folder));
+      const r = spawnSync('/bin/sh', ['-c', command], { encoding: 'utf8', env: { ...process.env, PATH: `${toPosix(bin)}:${process.env.PATH ?? ''}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+      return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}`, folder, chowned: existsSync(log) ? readFileSync(log, 'utf8') : '' };
     }
 
+    it('mounts the install .env in trust-init, so it can open it to the api for backups', () => {
+      expect(service('trust-init')).toMatch(/^      - \.\/\.env:\/install\.env$/m);
+    });
+
+    it.skipIf(process.platform === 'win32')('the init command gives .env to the api group at 0640, keeping its owner and its text', () => {
+      const r = runInit((folder) => { writeFileSync(join(folder, 'install.env'), 'A=1\n'); chmodSync(join(folder, 'install.env'), 0o600); });
+      expect(r.code, r.out).toBe(0);
+      expect(r.chowned).toContain(`chgrp 10001 ${toPosix(r.folder)}/install.env`);
+      expect(r.chowned).not.toMatch(/^10001:\S* .*install\.env/m);
+      expect(statSync(join(r.folder, 'install.env')).mode & 0o777).toBe(0o640);
+      expect(readFileSync(join(r.folder, 'install.env'), 'utf8')).toBe('A=1\n');
+    });
+
+    it.skipIf(process.platform === 'win32')('the init command leaves a linked .env alone, warns, and still lets the api start', () => {
+      const r = runInit((folder) => { writeFileSync(join(folder, 'real.env'), 'A=1\n'); chmodSync(join(folder, 'real.env'), 0o600); symlinkSync(join(folder, 'real.env'), join(folder, 'install.env')); });
+      expect(r.code, r.out).toBe(0);
+      expect(r.out).toContain('backups cannot read it');
+      expect(r.chowned).not.toContain('chgrp');
+      expect(statSync(join(r.folder, 'real.env')).mode & 0o777).toBe(0o600);
+    });
+
     it.skipIf(process.platform === 'win32')('the init command makes the file, and gives the folder and the file to both users', () => {
-      const r = runInit(() => {});
+      const r = runInit((folder) => writeFileSync(join(folder, 'install.env'), ''));
       expect(r.code).toBe(0);
       expect(readFileSync(join(r.folder, 'ca.pem'), 'utf8')).toBe('');
-      expect(r.chowned.trim()).toBe(`10001:4321 ${toPosix(r.folder)} ${toPosix(r.folder)}/ca.pem`);
+      expect(r.chowned.split('\n')[0]).toBe(`10001:4321 ${toPosix(r.folder)} ${toPosix(r.folder)}/ca.pem`);
       expect(statSync(join(r.folder, 'ca.pem')).mode & 0o777).toBe(0o664);
       expect(statSync(r.folder).mode & 0o7777).toBe(0o2775);
     });
@@ -697,8 +975,12 @@ describe('install.sh trusted certificates', () => {
       expect(r.chowned).toBe('');
     });
 
-    it('names uid 10001, the user the api image runs as', () => {
-      expect(readFileSync(join(REPO, 'apps/server/Dockerfile'), 'utf8')).toMatch(/useradd --system --uid 10001 openldr/);
+    it('names uid 10001, the user the api image runs as, with group 10001, the group trust-init gives .env to', () => {
+      // useradd --system alone made a system group with the next free number (999 in the 0.1.25 build),
+      // so a .env given to group 10001 stayed unreadable to the api on native Linux Docker.
+      const df = readFileSync(join(REPO, 'apps/server/Dockerfile'), 'utf8');
+      expect(df).toMatch(/groupadd --system --gid 10001 openldr/);
+      expect(df).toMatch(/useradd --system --uid 10001 --gid 10001 openldr/);
     });
   });
 

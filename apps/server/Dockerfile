@@ -46,7 +46,24 @@ COPY --from=build /deploy /app
 COPY --from=build /deploy-cli /app/cli
 # No WEB_DIST_DIR / no /app/web: app.ts guards SPA serving on existsSync(webDist), so with the
 # default path absent the server runs API + /health only. The studio image owns the SPA.
-RUN useradd --system --uid 10001 openldr && chown -R openldr /app
+# Backups (design 2026-12-11-openldr-backup): pg_dump and psql for the bundled PostgreSQL 16.
+# Bookworm's own client is 15, and pg_dump 15 refuses to dump a 16 server, so the client comes from
+# the PostgreSQL project's apt repository. curl and gnupg are only for adding it, and go again.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && install -d /usr/share/postgresql-common/pgdg \
+ && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+ && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-client-16 \
+ && apt-get purge -y curl && apt-get autoremove -y \
+ && rm -rf /var/lib/apt/lists/*
+# Group 10001 by number: trust-init gives the install's .env to it so a backup can read it. A bare
+# `useradd --system` picks the next free system group (999 in one build), which nothing outside knows.
+RUN groupadd --system --gid 10001 openldr && useradd --system --uid 10001 --gid 10001 openldr && chown -R openldr /app
+# The backups volume's mount point. A new named volume takes the owner of the folder it is mounted
+# on, so the api's user can write its backups there (it cannot write the install's ./data on Linux).
+RUN mkdir -p /var/lib/openldr-backups && chown openldr:openldr /var/lib/openldr-backups && chmod 700 /var/lib/openldr-backups
 USER openldr
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=10 \

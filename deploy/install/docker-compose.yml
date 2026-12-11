@@ -37,6 +37,15 @@ services:
       # additionally runs with `-u "$(id -u):$(id -g)"` — otherwise the image's default uid
       # (10001) can't write into a ./data directory owned by the installing user.
       - ./data:/data
+      # Backups (design 2026-12-11-openldr-backup). `openldr backup` and the nightly schedule write
+      # here, as the api's own user, which owns this volume. `openldr backup export` copies one out.
+      - backups:/var/lib/openldr-backups
+      # .env alone, read-only, so a backup holds SECRETS_ENCRYPTION_KEY and the passwords. The api
+      # already has every value in it through env_file, so this gives it no new secret. The operator
+      # allowed this one exception to "the api never gets the install folder" on 2026-12-11. A
+      # single-file mount does not follow a file replaced by rename, so a backup fails when this
+      # file's SECRETS_ENCRYPTION_KEY differs from the running one, instead of saving the wrong key.
+      - ./.env:/etc/openldr/install.env:ro
     depends_on:
       trust-init: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
@@ -52,15 +61,20 @@ services:
   # bit keeps that group on files made later. The certificate file is opened to both too: one
   # copied from an older install may be readable by its owner only. It fails, and the api does
   # not start, when ca.pem is a folder or a link, or cannot be made. It reaches no network.
+  # It also gives .env to the api's group at 0640, keeping its owner, so a backup can read it
+  # (design 2026-12-11-openldr-backup). The installer makes .env 0600 for the person who installed,
+  # and the api runs as 10001. A link, or a folder that refuses the change, gets a warning only:
+  # backups then fail with their own message, and the api still starts.
   trust-init:
     image: ${OPENLDR_REGISTRY:-ghcr.io/open-laboratory-data-repository}/openldr-api:${OPENLDR_VERSION:-latest}
     user: "0:0"
     network_mode: none
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - "set -eu; if [ -L /trust/ca.pem ] || { [ -e /trust/ca.pem ] && [ ! -f /trust/ca.pem ]; }; then echo '/trust/ca.pem is not a plain file. Remove it, then start again.' >&2; exit 1; fi; [ -f /trust/ca.pem ] || : > /trust/ca.pem; chown 10001:${OPENLDR_TRUST_GID:-10001} /trust /trust/ca.pem; chmod 2775 /trust; chmod 0664 /trust/ca.pem"
+      - "set -eu; if [ -L /trust/ca.pem ] || { [ -e /trust/ca.pem ] && [ ! -f /trust/ca.pem ]; }; then echo '/trust/ca.pem is not a plain file. Remove it, then start again.' >&2; exit 1; fi; [ -f /trust/ca.pem ] || : > /trust/ca.pem; chown 10001:${OPENLDR_TRUST_GID:-10001} /trust /trust/ca.pem; chmod 2775 /trust; chmod 0664 /trust/ca.pem; if [ -f /install.env ] && [ ! -L /install.env ]; then { chgrp 10001 /install.env && chmod 0640 /install.env; } || echo 'Could not open .env to the api, so backups cannot read it.' >&2; else echo '.env is not a plain file, so backups cannot read it.' >&2; fi"
     volumes:
       - ./config/trust:/trust
+      - ./.env:/install.env
     restart: "no"
 
   studio:
@@ -182,6 +196,7 @@ services:
 
 volumes:
   pgdata:
+  backups:
   storagedata:
   certbot-www:
   letsencrypt:

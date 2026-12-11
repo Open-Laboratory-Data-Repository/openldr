@@ -22,9 +22,21 @@ describe('capability catalog', () => {
   // 51 -> 52: central.manage, for IT at central to see each site's report
   // (design 2026-11-30-central-management).
   // 52 -> 53: central.approve, for a site admin to approve central's changes (central management slice 2).
-  it('exposes 53 unique capability keys', () => {
-    expect(CAPABILITY_KEYS.length).toBe(53);
-    expect(new Set(CAPABILITY_KEYS).size).toBe(53);
+  // 53 -> 54: backups.manage, for openldr backup and Settings > Backups (design 2026-12-11-openldr-backup).
+  it('exposes 54 unique capability keys', () => {
+    expect(CAPABILITY_KEYS.length).toBe(54);
+    expect(new Set(CAPABILITY_KEYS).size).toBe(54);
+  });
+
+  it('has backups.manage in the Settings group, held by the Administrator preset only', () => {
+    expect(CAPABILITIES.find((c) => c.key === 'backups.manage')).toEqual({
+      key: 'backups.manage',
+      group: 'settings',
+      label: 'Manage backups',
+      description: "Take, schedule and download backups. A backup holds every record and the install's keys.",
+    });
+    expect(SYSTEM_ROLES.find((r) => r.slug === 'lab_admin')?.capabilities).toContain('backups.manage');
+    for (const role of SYSTEM_ROLES.filter((r) => r.slug !== 'lab_admin')) expect(role.capabilities).not.toContain('backups.manage');
   });
 
   it('has central.approve in the Central group, held by the Administrator preset only', () => {

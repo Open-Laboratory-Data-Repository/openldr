@@ -22,6 +22,7 @@ import { DistributedSync } from '@/pages/settings/DistributedSync';
 import { Marketplace } from '@/pages/settings/Marketplace';
 import { Connectors } from '@/pages/settings/Connectors';
 import { Network } from '@/pages/settings/Network';
+import { Backups } from '@/pages/settings/Backups';
 import { Forms } from './pages/Forms';
 import { FormCapture } from './pages/FormCapture';
 import { FormBuilderPage } from './forms-builder/FormBuilderPage';
@@ -88,6 +89,7 @@ export function App() {
         <Route path="marketplace" element={<RequireCapability cap="marketplace.view"><Marketplace /></RequireCapability>} />
         <Route path="connectors" element={<RequireCapability cap="connectors.manage"><Connectors /></RequireCapability>} />
         <Route path="network" element={<RequireCapability cap="network.manage"><Network /></RequireCapability>} />
+        <Route path="backups" element={<RequireCapability cap="backups.manage"><Backups /></RequireCapability>} />
         <Route path="roles" element={<RequireCapability cap="roles.view"><Roles /></RequireCapability>} />
         <Route path="setup" element={<RequireCapability cap="settings.view"><SetupChecks /></RequireCapability>} />
         <Route path="layouts" element={<RequireCapability cap="settings.edit_general"><Layouts /></RequireCapability>} />

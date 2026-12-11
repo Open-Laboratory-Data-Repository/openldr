@@ -77,6 +77,7 @@ import { listenForSiteChanges, listenForSiteDecisions, listenForSyncConfigChange
 import { createLiveLink, createPlanWorker, createWakeableRunner } from './live-link';
 import { jobRunLock, recoverInterruptedJobs } from './run-site-job';
 import { statfs } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { createRetryQuarantine } from './sync-retry-quarantine';
 import { createSyncActivityTracker, withCompletion } from './sync-activity-tracker';
 import { createWarehouseStatusReader, readWarehouseReading, type WarehouseStatusReader } from './warehouse-status';
@@ -93,6 +94,9 @@ import { countryCodes, createLabIdentity, labCountry, labTimeZone, type LabIdent
 export { createValidationStrictness, VALIDATION_STRICTNESS_KEY, type ValidationStrictness } from './validation-settings';
 import { createUpdateCheck, type UpdateCheck } from './update-check';
 export * from './update-check';
+export * from './backups';
+export { isBackupDue, watchBackups, startBackupWatch } from './backup-schedule';
+export { createBackupIo, type ExecFileFn } from './backup-io';
 export { createMapToFhirApi, MAP_TEST_MAX_ITEMS, MapConfigError, type MapToFhirApi, type MapTestResult } from './map-to-fhir-api';
 import { createReportCategoriesService, type ReportCategoriesService } from './report-categories';
 import { captureObservedFacilityFromProjection, captureObservedFacilitiesFromProjection, publishFacilityMap, projectRegistryRows } from './facility-reconcile';
@@ -148,6 +152,8 @@ import { buildOntologyDistribution, canonicalSystemUrl, createOperations, import
 import { createTerminologyIngestWorkerIfEnabled } from './terminology-ingest-worker';
 import { createRunIngest } from './terminology-ingest-shared';
 import { recordAuditEvent, type AuditDetails } from './record-audit';
+import { createBackupService, unavailableBackups, backupsAvailable, BackupBusyError, BACKUP_LOCK, BACKUP_ROOT, type BackupService } from './backups';
+import { createBackupIo } from './backup-io';
 
 
 /** Params used ONLY to probe a report for its column list (see `reporting.columns` below).
@@ -647,6 +653,8 @@ export interface AppContext {
   pluginRemoval: PluginRemoval;
   connectors: ConnectorStore;
   appSettings: AppSettingStore;
+  /** `openldr backup` and Settings > Backups (design 2026-12-11-openldr-backup). */
+  backups: BackupService;
   featureFlags: FeatureFlags;
   numberSettings: NumberSettings;
   /** The issuing lab's letterhead identity (Settings ▸ Laboratory). Read per render. */
@@ -1540,6 +1548,30 @@ const reporting: ReportingApi = {
   // state — but NOTHING polls from here; the API server process arms the timer (see
   // apps/server/src/index.ts), the way every other background runner is armed.
   const updateCheck = createUpdateCheck(appSettings);
+  // Backups write into the api's own `backups` volume and read the mounted .env. A process without
+  // both (dev, tests, the CLI's local mode, an install on an older docker-compose.yml) gets a service
+  // that says backups need this release's compose file.
+  const backups: BackupService = backupsAvailable()
+    ? createBackupService({
+      root: BACKUP_ROOT,
+      io: createBackupIo(cfg),
+      settings: appSettings,
+      audit: (actor, details) => recordAuditEvent({ audit, logger }, actor, details),
+      lock: (fn) => internal.db.connection().execute(async (conn) => {
+        const got = await sql<{ ok: boolean }>`select pg_try_advisory_lock(${BACKUP_LOCK}) as ok`.execute(conn);
+        if (!got.rows[0]?.ok) throw new BackupBusyError();
+        try { return await fn(); } finally { await sql`select pg_advisory_unlock(${BACKUP_LOCK})`.execute(conn); }
+      }),
+      // A bigint advisory key is stored as classid (high 32 bits) and objid (low 32), objsubid 1.
+      lockHeld: async () => {
+        const r = await sql<{ held: boolean }>`select exists (select 1 from pg_locks where locktype = 'advisory' and granted and objsubid = 1 and (classid::bigint << 32) + objid::bigint = ${BACKUP_LOCK}) as held`.execute(internal.db);
+        return Boolean(r.rows[0]?.held);
+      },
+      runningKey: cfg.SECRETS_ENCRYPTION_KEY,
+      cfg,
+      logger,
+    })
+    : unavailableBackups();
   const facilityRegistry = createFacilityRegistryStore(internal.db, referenceCapture);
   const reportCategories = createReportCategoriesService(appSettings);
   const connectorSqlRunner = createConnectorSqlRunner({ connectors: connectorStore, secretsKey: cfg.SECRETS_ENCRYPTION_KEY });
@@ -2628,6 +2660,7 @@ const reporting: ReportingApi = {
     pluginRemoval,
     connectors: connectorStore,
     appSettings,
+    backups,
     labIdentity,
     updateCheck,
     facilityRegistry,
