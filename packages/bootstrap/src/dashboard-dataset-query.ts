@@ -18,6 +18,7 @@ export interface DatasetQueryDeps {
   run(sql: string): Promise<{ rows: Record<string, unknown>[] }>;
 }
 
+// The studio repeats this list in apps/studio/src/dashboard/editor/datasetForm.model.ts; change both.
 const NUMBER_TYPES = new Set(['smallint', 'integer', 'bigint', 'numeric', 'real', 'double precision']);
 
 export function isNumberType(type: string): boolean {

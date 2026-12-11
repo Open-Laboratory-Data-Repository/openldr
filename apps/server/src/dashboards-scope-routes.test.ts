@@ -76,7 +76,8 @@ describe('dashboard routes under a data limit', () => {
   });
 
   it('refuses a limited user\'s dataset widget with the no-facility-link error', async () => {
-    const { app } = setup(limit);
+    // With query.run, so the refusal shown is the data limit, not the missing capability.
+    const { app } = setup(limit, ['dashboards.view', 'dashboards.edit', 'query.run']);
     const res = await app.inject({ method: 'POST', url: '/api/dashboards/query', payload: { mode: 'dataset', dataset: 'q_by_priority', label: 'priority', values: ['count'] } });
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({ error: NO_SCOPE_LINK, code: 'data_limit' });

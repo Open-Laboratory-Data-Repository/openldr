@@ -5,7 +5,7 @@ import { DashboardSchema, WidgetQuerySchema, PII_COLUMNS, bindQuery, NO_SCOPE_LI
 import { EXTERNAL_TABLE_COLUMNS } from '@openldr/db/schema/external';
 import { EVERYTHING, type DataScope } from '@openldr/rbac';
 import { recordAudit } from './audit-helper';
-import { requireCapability } from './rbac';
+import { requireCapability, holdsCapability } from './rbac';
 
 // Reads and query execution require dashboards.view; authoring (create/update/delete of shared
 // operational dashboards) is split by verb into dashboards.create/edit/delete. Raw-SQL widget
@@ -67,6 +67,17 @@ function assertSqlAuthoringAllowed(sqlEnabled: boolean, d: Dashboard, prevTempla
   if (refusal) throw new DashboardQueryError(refusal);
 }
 
+// Y2 (2026-12-11): picking a dataset needs query.run, so an editor without it cannot read a dataset
+// by saving a new or changed dataset widget and running it. An unchanged one (same dataset and
+// columns as stored) passes, so such an editor can still move or restyle it.
+const DATASET_NEEDS_QUERY_RUN = 'charting a dataset needs the query.run capability';
+const datasetKey = (q: { dataset: string; label: string; values: string[] }) => JSON.stringify([q.dataset, q.label, q.values]);
+function datasetAuthoringRefused(d: Dashboard, before: Dashboard | null, mayRunQueries: boolean): boolean {
+  if (mayRunQueries) return false;
+  const kept = new Set((before?.widgets ?? []).flatMap((w) => (w.query.mode === 'dataset' ? [datasetKey(w.query)] : [])));
+  return d.widgets.some((w) => w.query.mode === 'dataset' && !kept.has(datasetKey(w.query)));
+}
+
 // A saved widget runs with only the dashboard's filter values from the caller (roles part 2).
 const FilterValuesSchema = z.object({
   filterValues: z.record(z.string(), z.union([z.string().max(1000), z.number(), z.null(), z.object({ from: z.string().max(100), to: z.string().max(100) })])).default({}),
@@ -102,6 +113,7 @@ export function registerDashboardRoutes(app: FastifyInstance<any, any, any, any>
   app.post('/api/dashboards/query', EDIT, async (req, reply) => {
     try {
       const q = WidgetQuerySchema.parse(req.body);
+      if (q.mode === 'dataset' && !holdsCapability(req.user ?? {}, 'query.run')) { reply.code(403); return { error: DATASET_NEEDS_QUERY_RUN }; }
       return await ctx.dashboards.query(q, scopeOf(req));
     } catch (err) { return mapError(err, reply); }
   });
@@ -190,6 +202,7 @@ export function registerDashboardRoutes(app: FastifyInstance<any, any, any, any>
     try {
       // The owner is the caller, whatever the body says (roles part 2).
       const parsed = { ...DashboardSchema.parse(req.body), ownerId: req.user?.id ?? null };
+      if (datasetAuthoringRefused(parsed, null, holdsCapability(req.user ?? {}, 'query.run'))) { reply.code(403); return { error: DATASET_NEEDS_QUERY_RUN }; }
       // The same create `openldr dashboards import` runs: the raw SQL gate, then the id clash check.
       const out = await createDashboard({ store: ctx.dashboards.store, rawSqlEnabled: () => ctx.featureFlags.get('dashboard.raw_sql') }, parsed);
       if (!out.ok) { reply.code(out.status); return { error: out.error }; }
@@ -206,6 +219,7 @@ export function registerDashboardRoutes(app: FastifyInstance<any, any, any, any>
       if (!before) { reply.code(404); return { error: `unknown dashboard: ${id}` }; }
       // The stored owner stays, whatever the body says (roles part 2).
       const parsed = { ...DashboardSchema.parse(req.body), ownerId: before.ownerId ?? null };
+      if (datasetAuthoringRefused(parsed, before, holdsCapability(req.user ?? {}, 'query.run'))) { reply.code(403); return { error: DATASET_NEEDS_QUERY_RUN }; }
       // UPDATE: unchanged SQL widgets (SQL text matches what's already persisted) are exempt, so
       // layout/chart/config edits save; only genuinely new/changed SQL is authoring and gated.
       const sqlEnabled = await ctx.featureFlags.get('dashboard.raw_sql');
