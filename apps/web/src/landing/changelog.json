@@ -6,6 +6,12 @@
       "version": "v0.1.23",
       "entries": [
         {
+          "hash": "03f3828ee",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Keep roles added with the CLI when saving a user"
+        },
+        {
           "hash": "0a8d087dc",
           "type": "fix",
           "scope": "dashboards",
