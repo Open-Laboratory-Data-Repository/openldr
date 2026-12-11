@@ -1146,6 +1146,8 @@ const reporting: ReportingApi = {
         rowCap: await numberSettings.get('dashboard.sql_row_cap'),
         withDeadline: selectedTarget.withQueryTimeout,
       }, cfg.TARGET_STORE_ADAPTER === 'mssql' ? 'mssql' : cfg.TARGET_STORE_ADAPTER === 'mysql' ? 'mysql' : 'postgres', limit);
+    } else if (q.mode === 'dataset') {
+      throw new DashboardQueryError('dataset widgets are not ready yet'); // Task 2 of the Y2 plan
     } else {
       // `q.sql` is the STORED template verbatim (the client sends resolved filter `values`
       // separately and the server applies the substitution). Vet the untouched template against

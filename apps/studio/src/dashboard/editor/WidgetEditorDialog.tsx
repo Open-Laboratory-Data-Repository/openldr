@@ -199,7 +199,7 @@ export function WidgetEditorDialog({
   const [title, setTitle] = useState(initial?.title ?? 'New widget');
   const [type, setType] = useState(initial?.type ?? 'kpi');
   const [sqlText, setSqlText] = useState(initialSql);
-  const [mode, setMode] = useState<'builder' | 'sql'>(initial?.query.mode ?? 'builder');
+  const [mode, setMode] = useState<'builder' | 'sql'>(initial?.query.mode === 'sql' ? 'sql' : 'builder');
   // On phones the four editor panes don't fit side-by-side, so they become tabs (Build / Preview /
   // Data / Style). Ignored at md+, where all four render in the 2×2 grid.
   const [mobileTab, setMobileTab] = useState<'build' | 'preview' | 'data' | 'style'>('build');

@@ -75,6 +75,8 @@ function bindWidgetQuery(q: WidgetQuery, filterValues: Record<string, unknown>):
     }
     return { ...q, filters };
   }
+  // A dataset widget takes no dashboard filters (Y2 design): it shows the dataset as it is.
+  if (q.mode === 'dataset') return q;
   // SQL mode: send the STORED template `sql` verbatim plus the resolved dashboard-filter values.
   // The run applies the {{var}} / [[ ... ]] substitution, so the `sql` stays byte-identical to the
   // persisted widget.

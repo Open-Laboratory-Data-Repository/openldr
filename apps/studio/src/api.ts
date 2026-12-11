@@ -379,7 +379,8 @@ export type WidgetQuery =
       userJoins?: UserJoin[];
       variableBindings?: Record<string, string> }
   | { mode: 'sql'; sql: string; variableBindings?: Record<string, string>; variables?: Record<string, WidgetVariableDef>;
-      values?: Record<string, string | number | null | { from: string; to: string }> };
+      values?: Record<string, string | number | null | { from: string; to: string }> }
+  | { mode: 'dataset'; dataset: string; label: string; values: string[] };
 
 export interface WidgetConfig {
   id: string; type: string; title: string; query: WidgetQuery; refreshIntervalSec: number; visual: Record<string, unknown>;

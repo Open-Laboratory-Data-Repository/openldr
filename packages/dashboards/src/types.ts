@@ -146,6 +146,14 @@ export const WidgetQuerySchema = z.discriminatedUnion('mode', [
       z.object({ from: z.string(), to: z.string() }),
     ])).optional(),
   }),
+  // Y2 (2026-12-11): chart a saved dataset as it is. The server writes the SELECT from these names,
+  // so no SQL comes from the browser and it works with raw SQL off.
+  z.object({
+    mode: z.literal('dataset'),
+    dataset: z.string().min(1),
+    label: z.string().min(1),
+    values: z.array(z.string().min(1)).min(1),
+  }),
 ]);
 export type WidgetQuery = z.infer<typeof WidgetQuerySchema>;
 
