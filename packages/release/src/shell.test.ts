@@ -576,6 +576,15 @@ describe('install.sh --restore', () => {
     }
   }, 60_000);
 
+  // Codex review 5: install.sh keeps 'local ' as written, so it starts Keycloak for it. The backup
+  // writer reads it the same way and writes the keycloak dump, and that backup restores.
+  it("a backup whose AUTH_ADAPTER is 'local ' with a trailing space restores when it holds the keycloak dump", () => {
+    const env = ['OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=local ', 'POSTGRES_PASSWORD=p', 'SECRETS_ENCRYPTION_KEY=k', ''].join('\n');
+    const r = installSh(['--restore', backupTar({ env, databases: 'keycloak\nopenldr\nopenldr_target\n', dumps: ['keycloak', 'openldr', 'openldr_target'] }), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    expect(r.out).toContain('Restoring backup');
+  }, 60_000);
+
   // Live proof 2026-12-11: an early refusal left <dir>/.restore, the unpacked backup with the
   // install's keys, and the folder it made, so a re-run said "not empty" and nobody was told.
   it('an early refusal removes the unpacked backup and the folder it made, so a re-run can go ahead', () => {

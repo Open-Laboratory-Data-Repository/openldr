@@ -104,7 +104,9 @@ describe('backup run', () => {
   // a missing line means keycloak. The backup needs the keycloak database in each of those cases.
   it('keycloak is required when AUTH_ADAPTER is missing or not local', async () => {
     const base = `POSTGRES_PASSWORD=p\nSECRETS_ENCRYPTION_KEY=${KEY}\n`;
-    for (const env of [base, `${base}AUTH_ADAPTER=keycloak\n`]) {
+    // Codex review 5: 'local ' with a trailing space is not local to install.sh (it keeps the value as
+    // written), so the backup must not call itself complete without the keycloak database.
+    for (const env of [base, `${base}AUTH_ADAPTER=keycloak\n`, `${base}AUTH_ADAPTER=local \n`, `${base}AUTH_ADAPTER=local \r\n`]) {
       const e = await service({ io: { readMountedEnv: async () => env } }).run(ACTOR);
       expect(e.error).toBe('the keycloak database is missing');
       clock = new Date(clock.getTime() + 2000);

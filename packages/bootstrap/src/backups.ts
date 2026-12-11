@@ -118,11 +118,13 @@ function nameTime(name: string): number {
 
 /**
  * Whether the installer starts Keycloak for this .env: its first AUTH_ADAPTER value, as written, is
- * not local. No line means keycloak, the server's default (install.sh env_auth, install.ps1 Get-EnvAuth).
+ * not local. No line means keycloak, the server's default. This reads it exactly as install.sh env_auth
+ * does (only the carriage return dropped, no trimming), so a backup this calls complete is one that
+ * install.sh will restore. install.ps1 trims, so it accepts at least as much.
  */
 export function startsKeycloak(text: string): boolean {
   const m = /^AUTH_ADAPTER=(.*)$/m.exec(text.replace(/\r/g, ''));
-  const auth = m ? m[1].trim() : '';
+  const auth = m ? m[1] : '';
   return (auth || 'keycloak') !== 'local';
 }
 
