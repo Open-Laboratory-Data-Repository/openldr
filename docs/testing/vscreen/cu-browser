@@ -16,6 +16,8 @@
 #   - It may upload any file this user can read (E9 and E10 upload the licensed LOINC and SNOMED CT
 #     zips from where they are, and they may not be copied). The operator chose this on 2026-12-04.
 #   - It runs headless (no window on the operator's screen) with a profile kept in memory only.
+#     CU_BROWSER_HEADED=1 shows the window instead, on the screen DISPLAY names: `ti run --watch`
+#     sets both, so the operator can watch a run. Clicks still go to the page, not to the mouse.
 #   - Its version is pinned, so Claude and Codex drive the same browser.
 #
 # Two are registered: cu-browser and cu-browser-2. Each keeps its own sign-in, so the second
@@ -38,8 +40,10 @@ for host in $(echo "$hosts" | tr ' ' '\n' | sort -u); do
 done
 
 out="${CU_BROWSER_OUT:-$HOME/cu-runs/$name}"
+headless=--headless
+[ "${CU_BROWSER_HEADED:-}" = 1 ] && headless=
 
 exec npx -y @playwright/mcp@0.0.80 \
-  --headless --isolated --ignore-https-errors --allow-unrestricted-file-access \
+  $headless --isolated --ignore-https-errors --allow-unrestricted-file-access \
   --allowed-origins "${origins#;}" \
   --output-dir "$out"
