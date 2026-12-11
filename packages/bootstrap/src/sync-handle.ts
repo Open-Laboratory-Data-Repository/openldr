@@ -5,6 +5,7 @@ import type {
 } from '@openldr/db';
 import type { SyncRuntime } from './sync-runtime';
 import type { DirectionLiveness, SyncActivityTracker } from './sync-activity-tracker';
+import type { TickResult } from './drain-worker';
 
 // Sync S4 (Task 5): a read/trigger handle over the two sync directions, always present on AppContext
 // (even when sync is disabled). status() reflects each worker's live isRunning() plus its cursor
@@ -46,9 +47,19 @@ export interface SyncStatus {
   pendingPush: number;
 }
 
+/** One awaited drain per direction. Null for a direction this node does not run. */
+export interface SyncRunResult {
+  push: TickResult | null;
+  pull: TickResult | null;
+}
+
 export interface SyncHandle {
   status(): Promise<SyncStatus>;
   triggerNow(): void;
+  /** Starts sync if needed, runs one drain of each direction and waits for them. `openldr sync now`
+   *  uses it: the command runs in its own process, which closes its database when the command ends,
+   *  so a cycle it only triggered failed after the command had already reported success. */
+  runNow(): Promise<SyncRunResult>;
   listQuarantine(): Promise<SyncQuarantineRow[]>;
   retryQuarantine(entityType: string, entityId: string): Promise<{ ok: boolean; error?: string }>;
   /** PHI-FREE summaries. The dropped body requires getDivergence(). */
@@ -61,6 +72,7 @@ export interface SyncHandle {
 interface WorkerRef {
   isRunning(): boolean;
   trigger(): void;
+  tickOnce?(): Promise<TickResult>;
 }
 
 /** A read-only live view over the sync runtime — SyncRuntime satisfies this structurally. Reading
@@ -148,6 +160,24 @@ export function createSyncHandle(opts: {
       // The start may still be running, so trigger once it has finished. A start that failed built
       // no worker to trigger; status() and retryQuarantine() are what report that failure.
       void opts.ensureStarted().then(fireWorkers, () => undefined);
+    },
+    async runNow(): Promise<SyncRunResult> {
+      await opts.ensureStarted?.();
+      const run = async (w: WorkerRef | undefined): Promise<TickResult | null> => {
+        if (!w) return null;
+        if (w.tickOnce) return w.tickOnce();
+        w.trigger();
+        return { outcome: 'busy', applied: 0 };
+      };
+      const plan = opts.runtime.planWorker?.();
+      const [push, pull] = await Promise.all([
+        run(opts.runtime.pushWorker()),
+        run(opts.runtime.pullWorker()),
+        // The plan worker fetches central's plans and user requests (as triggerNow does). Its result
+        // is not reported, but it is waited for, so the command's database is still open.
+        plan ? run(plan) : Promise.resolve(null),
+      ]);
+      return { push, pull };
     },
     async listQuarantine(): Promise<SyncQuarantineRow[]> {
       return opts.quarantine ? opts.quarantine.list() : [];

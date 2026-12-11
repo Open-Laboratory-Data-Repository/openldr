@@ -227,6 +227,35 @@ describe('createSyncHandle.status liveness (Track A)', () => {
   });
 });
 
+describe('createSyncHandle.runNow', () => {
+  it('starts sync, runs one drain of each direction and returns both results', async () => {
+    const db = await makeMigratedDb();
+    const order: string[] = [];
+    const push = { ...runningWorker(), tickOnce: vi.fn(async () => { order.push('push'); return { outcome: 'failed' as const, applied: 0, error: 'driver has already been destroyed' }; }) };
+    const pull = { ...runningWorker(), tickOnce: vi.fn(async () => { order.push('pull'); return { outcome: 'drained' as const, applied: 44 }; }) };
+    const handle = createSyncHandle({
+      db,
+      runtime: fakeRuntime({ mode: 'bidirectional', pushWorker: push, pullWorker: pull }),
+      ensureStarted: async () => { order.unshift('start'); },
+    });
+
+    await expect(handle.runNow()).resolves.toEqual({
+      push: { outcome: 'failed', applied: 0, error: 'driver has already been destroyed' },
+      pull: { outcome: 'drained', applied: 44 },
+    });
+    expect(order[0]).toBe('start');
+    expect(push.trigger).not.toHaveBeenCalled();
+  });
+
+  it('reports null for a direction this node does not run', async () => {
+    const db = await makeMigratedDb();
+    const push = { ...runningWorker(), tickOnce: vi.fn(async () => ({ outcome: 'drained' as const, applied: 0 })) };
+    const handle = createSyncHandle({ db, runtime: fakeRuntime({ mode: 'push', pushWorker: push }) });
+
+    await expect(handle.runNow()).resolves.toEqual({ push: { outcome: 'drained', applied: 0 }, pull: null });
+  });
+});
+
 describe('createSyncHandle.triggerNow', () => {
   it('triggers both workers when both are present', async () => {
     const db = await makeMigratedDb();

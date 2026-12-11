@@ -2761,7 +2761,8 @@ export {
   BundleGapError,
 } from './sync-bundle';
 export { createSyncHandle } from './sync-handle';
-export type { SyncHandle, SyncStatus, SyncDirectionStatus, SyncMode } from './sync-handle';
+export type { SyncHandle, SyncStatus, SyncDirectionStatus, SyncMode, SyncRunResult } from './sync-handle';
+export type { TickResult } from './drain-worker';
 export { sealDefinitionSecrets, sealForSave, secretRefsOf, type SealedSave } from './workflow-secret-seal';
 export { duplicateWorkflow, newWorkflowId } from './workflow-duplicate';
 export { setWorkflowEnabled } from './workflow-enabled';

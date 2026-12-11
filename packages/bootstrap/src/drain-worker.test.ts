@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createDrainWorker, type DrainListenClient } from './drain-worker';
+import { createDrainWorker, type DrainListenClient, type TickResult } from './drain-worker';
 import type { Logger } from '@openldr/core';
 import type { CycleResult } from '@openldr/sync';
 
@@ -59,7 +59,7 @@ describe('createDrainWorker', () => {
 
   it('observes stop() between cycles so shutdown is not blocked by a long drain', async () => {
     let n = 0;
-    const w: { tickOnce(): Promise<void>; stop(): void } = createDrainWorker({
+    const w: { tickOnce(): Promise<TickResult>; stop(): void } = createDrainWorker({
       runner: { runCycle: async (): Promise<CycleResult> => { n++; w.stop(); return res('progressed'); } },
       intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test', logger: silentLogger,
     });
@@ -90,8 +90,35 @@ describe('createDrainWorker', () => {
       intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test',
       logger: { info() {}, warn() {}, error, debug() {} } as unknown as Logger,
     });
-    await expect(w.tickOnce()).resolves.toBeUndefined();
+    // The loop goes on, and the caller that awaited the drain learns it failed and why (R2: `sync now`
+    // printed "sync triggered" and exited 0 while its cycle failed).
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'failed', applied: 0, error: 'boom' });
     expect(error).toHaveBeenCalled();
+    w.stop();
+  });
+
+  it('tickOnce reports the last outcome and the records applied over the drain', async () => {
+    const results: CycleResult[] = [{ outcome: 'progressed', applied: 3 }, { outcome: 'drained', applied: 2 }];
+    const w = createDrainWorker({
+      runner: { runCycle: async () => results.shift()! },
+      intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test',
+      logger: { info() {}, warn() {}, error() {}, debug() {} } as unknown as Logger,
+    });
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'drained', applied: 5 });
+    w.stop();
+  });
+
+  it('tickOnce during an in-flight drain reports busy, not success', async () => {
+    let release!: () => void;
+    const w = createDrainWorker({
+      runner: { runCycle: () => new Promise<CycleResult>((r) => { release = () => r({ outcome: 'drained', applied: 0 }); }) },
+      intervalMs: 60_000, drainBudgetMs: 60_000, label: 'test',
+      logger: { info() {}, warn() {}, error() {}, debug() {} } as unknown as Logger,
+    });
+    const first = w.tickOnce();
+    await expect(w.tickOnce()).resolves.toEqual({ outcome: 'busy', applied: 0 });
+    release();
+    await first;
     w.stop();
   });
 
