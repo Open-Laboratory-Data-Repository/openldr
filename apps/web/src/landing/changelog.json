@@ -6,6 +6,18 @@
       "version": "v0.1.23",
       "entries": [
         {
+          "hash": "21b9b7838",
+          "type": "fix",
+          "scope": "users",
+          "title": "Hide Full name and Email on phones so Status fits"
+        },
+        {
+          "hash": "ccba54800",
+          "type": "fix",
+          "scope": "query",
+          "title": "Show the Explorer's dots menus without a hover"
+        },
+        {
           "hash": "eeedbdf31",
           "type": "fix",
           "scope": "backup",
