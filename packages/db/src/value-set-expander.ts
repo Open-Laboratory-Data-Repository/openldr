@@ -55,7 +55,8 @@ async function collectClause(clause: VsInclude, deps: ExpandDeps, activeOnly: bo
     if (hasConcept) {
       sets.push(await Promise.all(clause.concept!.map(async (c) => ({
         system: clause.system!, code: c.code,
-        display: c.display ?? (await deps.resolveDisplay(clause.system!, c.code)),
+        // A blank display means none was given: Studio's value set builder saves '' for an empty field.
+        display: c.display?.trim() ? c.display : await deps.resolveDisplay(clause.system!, c.code),
       }))));
     }
     if (hasFilter) sets.push(await deps.filterConcepts(clause.system, clause.filter!, activeOnly));

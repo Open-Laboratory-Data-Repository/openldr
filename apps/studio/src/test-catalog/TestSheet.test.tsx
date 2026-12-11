@@ -81,6 +81,12 @@ beforeEach(() => {
 });
 
 describe('TestSheet', () => {
+  it('names a specimen type by its code when its display is blank', () => {
+    renderSheet({ options: { ...OPTIONS, specimenTypes: [{ ...BLD, display: '' }, { ...UR, display: 'Urine' }] } });
+    const row = screen.getByTestId('specimen-BLD').closest('label')!;
+    expect(row).toHaveTextContent('BLD');
+  });
+
   it('adds a test with its catalog fields, and leaves this lab settings alone when untouched', async () => {
     vi.mocked(api.createCatalogTest).mockResolvedValue({ ...HIVVL, shortName: 'VL', specimenTypes: [BLD] });
     const { onSaved, onClose } = renderSheet();
