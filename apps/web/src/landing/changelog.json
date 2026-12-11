@@ -6,6 +6,102 @@
       "version": "v0.1.23",
       "entries": [
         {
+          "hash": "eeedbdf31",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Codex review 5: the writer reads AUTH_ADAPTER as install.sh does, untrimmed"
+        },
+        {
+          "hash": "e5b310b75",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Codex review 4: one Keycloak rule for start, restore check and backup"
+        },
+        {
+          "hash": "4c57824e2",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Codex review 3: keycloak dump needed whenever Keycloak runs; PowerShell cleanup uses the saved project"
+        },
+        {
+          "hash": "2885893cf",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Codex review 2 fixes: warehouse name, Studio watch failures, restore database list, cleanup project"
+        },
+        {
+          "hash": "e07e06095",
+          "type": "fix",
+          "scope": "backup",
+          "title": "A restore refused before it starts removes the unpacked backup and the folder it made"
+        },
+        {
+          "hash": "5380f9e71",
+          "type": "fix",
+          "scope": "backup",
+          "title": "The api image's group is 10001, the group trust-init gives .env to"
+        },
+        {
+          "hash": "b6fb01d3b",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Codex review fixes: .env readable by the api, cleanup keeps a complete backup, running across processes, restore project and database checks, Studio watch stops"
+        },
+        {
+          "hash": "e68890dff",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Final review fixes: background start, running state, disk-full recovery, restore cleanup and release"
+        },
+        {
+          "hash": "86750613f",
+          "type": "fix",
+          "scope": "backup",
+          "title": "A restore drill takes the given ports and leaves the updater off"
+        },
+        {
+          "hash": "868236eb7",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Install.sh --restore and install.ps1 -Restore"
+        },
+        {
+          "hash": "fc04f857d",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Settings > Backups in Studio"
+        },
+        {
+          "hash": "8dea9420a",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Openldr backup commands"
+        },
+        {
+          "hash": "bce86ce26",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Nightly schedule in the api"
+        },
+        {
+          "hash": "0d6a8e911",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Backup routes"
+        },
+        {
+          "hash": "b9574d11b",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Backup service in bootstrap"
+        },
+        {
+          "hash": "e700a7023",
+          "type": "feat",
+          "scope": "backup",
+          "title": "Backups.manage, pg_dump 16 in the api image, backups volume and .env mount"
+        },
+        {
           "hash": "9a96640a2",
           "type": "fix",
           "scope": "terminology",
