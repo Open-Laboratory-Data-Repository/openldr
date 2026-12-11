@@ -119,7 +119,7 @@ import { createImportService, type ImportAuditEvent, type ImportRun, type Import
 import { createPluginConnectorAccess, type PluginConnectorAccess } from './plugin-connector-access';
 import { createWorkflowHosts, type WorkflowHosts } from './workflow-hosts';
 import { createTrustService, readLoadedTrust, readPeerCertificate, TrustRefused, type TrustService } from './network-trust';
-import { runExclusive, ExclusiveBusy, tryWithAdvisoryLock } from '@openldr/db';
+import { runExclusive, ExclusiveBusy, tryWithAdvisoryLock, DATASET_SCHEMA } from '@openldr/db';
 import { createResultsRead, type ResultsQuery } from './results-read';
 import { createPluginRemoval, type PluginRemoval } from './plugin-removal';
 import { createImportCopyService, type ImportCopyService } from './import-copy';
@@ -183,9 +183,9 @@ export class ReportNotFoundError extends Error {
   }
 }
 
-export class DashboardQueryError extends Error {
-  constructor(msg: string) { super(msg); this.name = 'DashboardQueryError'; }
-}
+import { DashboardQueryError } from './dashboard-query-error';
+import { runDatasetWidget, type DatasetColumn } from './dashboard-dataset-query';
+export { DashboardQueryError };
 
 export interface DashboardsApi {
   store: DashboardStore;
@@ -1132,6 +1132,11 @@ const reporting: ReportingApi = {
       .where('performer_system', '=', FACILITY_REGISTRY_SYSTEM).where('performer', 'is not', null).execute();
     return [...new Set([...requests, ...labs].map((r) => String(r.code)))];
   };
+  // A dataset's columns, read from the warehouse catalog. Null when there is no such dataset.
+  const readDatasetColumns = async (name: string): Promise<DatasetColumn[] | null> => {
+    const r = await sql<{ name: string; type: string }>`select column_name as name, data_type as type from information_schema.columns where table_schema = ${DATASET_SCHEMA} and table_name = ${name} order by ordinal_position`.execute(reportingDb);
+    return r.rows.length ? r.rows : null;
+  };
   const runDashboardQuery = async (q: WidgetQuery, scope?: DataScope): Promise<ReportResult> => {
     let data;
     // A limited user never runs SQL: a placeholder cannot guarantee the limit (roles part 3).
@@ -1147,7 +1152,14 @@ const reporting: ReportingApi = {
         withDeadline: selectedTarget.withQueryTimeout,
       }, cfg.TARGET_STORE_ADAPTER === 'mssql' ? 'mssql' : cfg.TARGET_STORE_ADAPTER === 'mysql' ? 'mysql' : 'postgres', limit);
     } else if (q.mode === 'dataset') {
-      throw new DashboardQueryError('dataset widgets are not ready yet'); // Task 2 of the Y2 plan
+      // A saved dataset charted as it is (Y2). Datasets are built on a PostgreSQL warehouse only.
+      if (cfg.TARGET_STORE_ADAPTER !== 'pg') throw new DashboardQueryError('datasets need a PostgreSQL warehouse');
+      const rowCap = await numberSettings.get('dashboard.sql_row_cap');
+      const timeoutMs = await numberSettings.get('dashboard.sql_timeout_ms');
+      data = await runDatasetWidget({
+        columns: readDatasetColumns,
+        run: (sql) => runSqlQuery(reportingDb, sql, { timeoutMs, rowCap, withDeadline: selectedTarget.withQueryTimeout }, 'postgres'),
+      }, q, rowCap);
     } else {
       // `q.sql` is the STORED template verbatim (the client sends resolved filter `values`
       // separately and the server applies the substitution). Vet the untouched template against
