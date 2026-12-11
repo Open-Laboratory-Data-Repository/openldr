@@ -6,6 +6,18 @@
       "version": "v0.1.23",
       "entries": [
         {
+          "hash": "7b49c7493",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Check the lock before the globals dump, and prune nothing after losing it"
+        },
+        {
+          "hash": "e48553af0",
+          "type": "fix",
+          "scope": "backup",
+          "title": "Take the backup lock on a connection of its own, and stop on loss"
+        },
+        {
           "hash": "c9ccec06a",
           "type": "fix",
           "scope": "sync",
