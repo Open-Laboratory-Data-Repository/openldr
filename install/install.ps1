@@ -238,10 +238,19 @@ if ($Restore) {
     if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc $f) -PathType Leaf)) { Write-Host "X The backup has no $f." -ForegroundColor Red; exit 1 }
   }
   $restoreEnv = [System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env'))
+  # The self-update helper runs on Linux hosts only, so it is left out here.
   if ($restoreEnv -match '(?m)^COMPOSE_FILE=.*docker-compose\.updater\.yml') {
-    Write-Host "X This backup is of an install with the self-update helper, which runs on Linux hosts only. Restore it there with install.sh --restore." -ForegroundColor Red
-    exit 2
+    $restoreEnv = [regex]::Replace($restoreEnv, '(?m)^COMPOSE_FILE=([^\r\n]*)', {
+      param($m)
+      $kept = @($m.Groups[1].Value -split ':' | Where-Object { $_ -and $_ -ne 'docker-compose.updater.yml' })
+      if ($kept.Count -gt 0) { "COMPOSE_FILE=$($kept -join ':')" } else { '' }
+    })
+    Write-Host "-> The backed-up install had the self-update helper. It runs on Linux hosts only, so it is off here."
   }
+  # -HttpPort and -HttpsPort, when given, replace the backup's ports, so a drill can run beside the
+  # live install.
+  if ($PSBoundParameters.ContainsKey('HttpPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTP_PORT=[^\r\n]*', "GATEWAY_HTTP_PORT=$HttpPort" }
+  if ($PSBoundParameters.ContainsKey('HttpsPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTPS_PORT=[^\r\n]*', "GATEWAY_HTTPS_PORT=$HttpsPort" }
   # This folder's own Compose project name: a restore drill on the same host must never share
   # database or storage volumes with the install the backup came from.
   $restoreProject = Get-ProjectName $Dir

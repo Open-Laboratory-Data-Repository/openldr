@@ -92,6 +92,9 @@ AUTH=""
 RESTORE=""
 # The first option --restore cannot be used with.
 RESTORE_REFUSED=""
+# Set when the flag was given, so a restore drill can replace the backup's gateway ports.
+HTTP_PORT_GIVEN=0
+HTTPS_PORT_GIVEN=0
 DIR_SET=0
 WRAPPER_ONLY=0
 # The first option other than --dir and --wrapper-only, which --wrapper-only refuses.
@@ -111,8 +114,8 @@ while [ $# -gt 0 ]; do
     --wrapper-only) WRAPPER_ONLY=1; shift ;;
     --version) VERSION="$2"; shift 2 ;;
     --server-name) HOST="$2"; HOST_EXPLICIT=1; shift 2 ;;
-    --http-port) HTTP_PORT="$2"; shift 2 ;;
-    --https-port) HTTPS_PORT="$2"; shift 2 ;;
+    --http-port) HTTP_PORT="$2"; HTTP_PORT_GIVEN=1; shift 2 ;;
+    --https-port) HTTPS_PORT="$2"; HTTPS_PORT_GIVEN=1; shift 2 ;;
     --letsencrypt) LE_EMAIL="$2"; shift 2 ;;
     --staging) LE_STAGING=1; shift ;;
     --no-start) NO_START=1; shift ;;
@@ -194,10 +197,25 @@ if [ -n "$RESTORE" ]; then
   done
   # The backup's .env, with this folder's own Compose project name: a restore drill on the same
   # host must never share database or storage volumes with the install the backup came from.
+  # --http-port and --https-port, when given, replace the backup's ports, so a drill can run beside
+  # the live install. The self-update helper stays off unless --self-update is given: a drill must
+  # never apply updates.
   RESTORE_PROJECT="$(project_name_for "$DIR")"
-  ( umask 077; awk -v p="$RESTORE_PROJECT" '
+  RESTORE_HTTP=""; [ "$HTTP_PORT_GIVEN" -eq 0 ] || RESTORE_HTTP="$HTTP_PORT"
+  RESTORE_HTTPS=""; [ "$HTTPS_PORT_GIVEN" -eq 0 ] || RESTORE_HTTPS="$HTTPS_PORT"
+  RESTORE_HAD_UPDATER=0
+  if tr -d '\r' < "$RESTORE_SRC/install/.env" | grep -qE '^COMPOSE_FILE=.*docker-compose\.updater\.yml'; then RESTORE_HAD_UPDATER=1; fi
+  ( umask 077; awk -v p="$RESTORE_PROJECT" -v h="$RESTORE_HTTP" -v hs="$RESTORE_HTTPS" -v keep="$SELF_UPDATE" '
       { cr = ""; line = $0; if (sub(/\r$/, "", line)) cr = "\r" }
       line ~ /^COMPOSE_PROJECT_NAME=/ { print "COMPOSE_PROJECT_NAME=" p cr; done = 1; next }
+      h != "" && line ~ /^GATEWAY_HTTP_PORT=/ { print "GATEWAY_HTTP_PORT=" h cr; next }
+      hs != "" && line ~ /^GATEWAY_HTTPS_PORT=/ { print "GATEWAY_HTTPS_PORT=" hs cr; next }
+      keep != 1 && line ~ /^COMPOSE_FILE=/ {
+        n = split(substr(line, 14), f, ":"); out = ""
+        for (i = 1; i <= n; i++) if (f[i] != "docker-compose.updater.yml" && f[i] != "") out = out (out == "" ? "" : ":") f[i]
+        if (out != "") print "COMPOSE_FILE=" out cr
+        next
+      }
       { print line cr }
       END { if (!done) print "COMPOSE_PROJECT_NAME=" p }
     ' "$RESTORE_SRC/install/.env" > "$DIR/.env" ) || { echo "✗ Could not write $DIR/.env." >&2; exit 1; }
@@ -207,8 +225,9 @@ if [ -n "$RESTORE" ]; then
     # The certificates are already in their new place, so the old central file is never copied.
     : > "$DIR/config/trust/.migrated"
   fi
-  # A backup of an install with the self-update helper names its compose file in COMPOSE_FILE.
-  if tr -d '\r' < "$DIR/.env" | grep -qE '^COMPOSE_FILE=.*docker-compose\.updater\.yml'; then SELF_UPDATE=1; fi
+  if [ "$RESTORE_HAD_UPDATER" -eq 1 ] && [ "$SELF_UPDATE" -eq 0 ]; then
+    echo "→ The backed-up install had the self-update helper. It is off here. For a real restore, not a drill, re-run with --self-update to add it."
+  fi
   echo "→ Restoring backup $RESTORE_TOP into $DIR"
 fi
 

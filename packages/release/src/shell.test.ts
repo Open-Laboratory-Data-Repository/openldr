@@ -421,7 +421,7 @@ function backupTar(o: { complete?: boolean; env?: string } = {}): string {
   mkdirSync(join(top, 'install', 'config', 'trust'), { recursive: true });
   mkdirSync(join(top, 'storage'), { recursive: true });
   writeFileSync(join(top, 'install', '.env'), o.env ?? [
-    'OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'GATEWAY_HTTP_PORT=18080', 'GATEWAY_HTTPS_PORT=18443',
+    'OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'GATEWAY_HTTP_PORT=80', 'GATEWAY_HTTPS_PORT=443',
     'SERVER_NAME=localhost', 'AUTH_ADAPTER=local', 'POSTGRES_PASSWORD=p', 'SECRETS_ENCRYPTION_KEY=k', 'TARGET_STORE_ADAPTER=pg', '',
   ].join('\n'));
   writeFileSync(join(top, 'install', 'config', 'trust', 'ca.pem'), 'PEM');
@@ -476,6 +476,25 @@ describe('install.sh --restore', () => {
     expect(existsSync(join(r.dir, '.restore'))).toBe(false);
   }, 60_000);
 
+  it('a drill: the ports given replace the backup\'s, so it can run beside the live install', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    const env = readFileSync(join(r.dir, '.env'), 'utf8');
+    expect(env).toContain('GATEWAY_HTTP_PORT=18080\n');
+    expect(env).toContain('GATEWAY_HTTPS_PORT=18443\n');
+    expect(env).not.toContain('GATEWAY_HTTP_PORT=80\n');
+  }, 60_000);
+
+  it('leaves the self-update helper off unless --self-update is given', () => {
+    const env = ['OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'AUTH_ADAPTER=local',
+      'COMPOSE_FILE=docker-compose.yml:docker-compose.updater.yml', 'OPENLDR_INSTALL_DIR=/srv/old', ''].join('\n');
+    const r = installSh(['--restore', backupTar({ env }), '--ready-timeout', '0'], undefined, { FAKE_UNAME: 'Linux' });
+    expect(r.code, r.out).toBe(0);
+    const out = readFileSync(join(r.dir, '.env'), 'utf8');
+    expect(out).not.toContain('docker-compose.updater.yml');
+    expect(r.out).toContain('re-run with --self-update');
+  }, 60_000);
+
   it('restores the databases, then the stored files, then starts the rest', () => {
     const log = join(tempDir('openldr-dockerlog-'), 'calls.txt');
     const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_LOG: log });
@@ -507,6 +526,9 @@ describe('install.sh --restore', () => {
     expect(at('"up", "-d", "storage"')).toBeGreaterThan(at('"pg_restore"'));
     expect(at('restore-objects.js')).toBeGreaterThan(at('"up", "-d", "storage"'));
     expect(ps1).toContain('if ($restoreSrc) { Restore-Data $ComposeFiles }');
+    // A drill: the ports given replace the backup's, and the self-update helper is left out.
+    expect(ps1).toContain("$PSBoundParameters.ContainsKey('HttpPort')) { $restoreEnv = $restoreEnv -creplace '(?m)^GATEWAY_HTTP_PORT=");
+    expect(ps1).toContain("$_ -ne 'docker-compose.updater.yml'");
   });
 });
 
