@@ -898,8 +898,12 @@ describe('install.sh trusted certificates', () => {
       expect(r.chowned).toBe('');
     });
 
-    it('names uid 10001, the user the api image runs as', () => {
-      expect(readFileSync(join(REPO, 'apps/server/Dockerfile'), 'utf8')).toMatch(/useradd --system --uid 10001 openldr/);
+    it('names uid 10001, the user the api image runs as, with group 10001, the group trust-init gives .env to', () => {
+      // useradd --system alone made a system group with the next free number (999 in the 0.1.25 build),
+      // so a .env given to group 10001 stayed unreadable to the api on native Linux Docker.
+      const df = readFileSync(join(REPO, 'apps/server/Dockerfile'), 'utf8');
+      expect(df).toMatch(/groupadd --system --gid 10001 openldr/);
+      expect(df).toMatch(/useradd --system --uid 10001 --gid 10001 openldr/);
     });
   });
 

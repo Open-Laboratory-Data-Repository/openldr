@@ -58,7 +58,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends postgresql-client-16 \
  && apt-get purge -y curl && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
-RUN useradd --system --uid 10001 openldr && chown -R openldr /app
+# Group 10001 by number: trust-init gives the install's .env to it so a backup can read it. A bare
+# `useradd --system` picks the next free system group (999 in one build), which nothing outside knows.
+RUN groupadd --system --gid 10001 openldr && useradd --system --uid 10001 --gid 10001 openldr && chown -R openldr /app
 # The backups volume's mount point. A new named volume takes the owner of the folder it is mounted
 # on, so the api's user can write its backups there (it cannot write the install's ./data on Linux).
 RUN mkdir -p /var/lib/openldr-backups && chown openldr:openldr /var/lib/openldr-backups && chmod 700 /var/lib/openldr-backups
