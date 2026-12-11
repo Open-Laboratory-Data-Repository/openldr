@@ -49,13 +49,13 @@ let audits: { actor: AuditActor; d: AuditDetails }[];
 let clock: Date;
 let settings: ReturnType<typeof memSettings>;
 
-function service(over: { io?: Partial<BackupIo>; lock?: <T>(fn: () => Promise<T>) => Promise<T>; lockHeld?: () => Promise<boolean>; cfg?: Record<string, unknown>; runningKey?: string } = {}) {
+function service(over: { io?: Partial<BackupIo>; lock?: <T>(fn: (stillHeld: () => boolean) => Promise<T>) => Promise<T>; lockHeld?: () => Promise<boolean>; cfg?: Record<string, unknown>; runningKey?: string } = {}) {
   return createBackupService({
     root,
     io: fakeIo(over.io),
     settings: settings as never,
     audit: async (actor, d) => { audits.push({ actor, d }); },
-    lock: over.lock ?? (async (fn) => fn()),
+    lock: over.lock ?? (async (fn) => fn(() => true)),
     lockHeld: over.lockHeld,
     runningKey: over.runningKey ?? KEY,
     cfg: { ...CFG, ...over.cfg } as never,
@@ -133,6 +133,21 @@ describe('backup run', () => {
     const s = service({ lock: async () => { throw new BackupBusyError(); } });
     await expect(s.run(ACTOR)).rejects.toThrow('a backup is already running');
     expect(readdirSync(root)).toEqual([]);
+  });
+
+  // As the sync drain (Codex review S2b): a dropped lock connection frees the lock, so another run
+  // could start. The run stops before its next dump and is recorded as failed.
+  it('a run stops before its next dump when the lock connection is lost', async () => {
+    let held = true;
+    const dumped: string[] = [];
+    const e = await service({
+      lock: async (fn) => fn(() => held),
+      io: { dumpDatabase: async (name, to) => { dumped.push(name); writeFileSync(to, 'x'); held = false; } },
+    }).run(ACTOR);
+    expect(dumped).toEqual(['openldr']);
+    expect(e.complete).toBe(false);
+    expect(e.error).toBe('lost the backup lock; another backup may have started');
+    expect(existsSync(join(root, e.name, 'COMPLETE'))).toBe(false);
   });
 
   it('a bucket read error mid-copy leaves no COMPLETE', async () => {

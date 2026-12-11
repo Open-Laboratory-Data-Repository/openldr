@@ -31,7 +31,7 @@ function setup(o: { capabilities?: string[]; busy?: boolean; cfg?: Record<string
       set: async (key: string, value: string) => void rows.set(key, value),
     } as never,
     audit: async (_a, d) => void audits.push(d.action),
-    lock: o.busy ? async () => { throw new BackupBusyError(); } : async (fn) => fn(),
+    lock: o.busy ? async () => { throw new BackupBusyError(); } : async (fn) => fn(() => true),
     runningKey: KEY,
     cfg: { TARGET_STORE_ADAPTER: 'pg', INTERNAL_DATABASE_URL: 'postgres://u:p@postgres:5432/openldr', TARGET_DATABASE_URL: 'postgres://u:p@postgres:5432/openldr_target', ...o.cfg } as never,
     now: () => new Date('2026-12-11T02:00:05Z'),

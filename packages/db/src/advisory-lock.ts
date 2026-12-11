@@ -49,7 +49,8 @@ export interface LockClient {
  */
 export async function tryWithAdvisoryLock<T>(
   connectionString: string,
-  key: string,
+  /** Text is hashed; a number is used as the bigint key itself (the backup lock, found in pg_locks). */
+  key: string | number,
   fn: (stillHeld: () => boolean) => Promise<T>,
   newClient: (connectionString: string) => LockClient = (cs) => new pg.Client({ connectionString: cs }),
 ): Promise<T | 'busy'> {
@@ -60,12 +61,13 @@ export async function tryWithAdvisoryLock<T>(
   client.on('end', () => { held = false; });
   try {
     await client.connect();
-    const got = await client.query('select pg_try_advisory_lock(hashtext($1)) as ok', [key]);
+    const k = typeof key === 'number' ? '$1::bigint' : 'hashtext($1)';
+    const got = await client.query(`select pg_try_advisory_lock(${k}) as ok`, [key]);
     if (got.rows[0]?.ok !== true) return 'busy';
     try {
       return await fn(() => held);
     } finally {
-      await client.query('select pg_advisory_unlock(hashtext($1))', [key]).catch(() => undefined);
+      await client.query(`select pg_advisory_unlock(${k})`, [key]).catch(() => undefined);
     }
   } finally {
     await client.end().catch(() => undefined);

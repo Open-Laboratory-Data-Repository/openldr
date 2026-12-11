@@ -94,8 +94,9 @@ export interface BackupServiceDeps {
   io: BackupIo;
   settings: AppSettingStore;
   audit: (actor: AuditActor, d: AuditDetails) => Promise<void>;
-  /** Runs fn holding the backup lock; throws BackupBusyError when another run holds it. */
-  lock: <T>(fn: () => Promise<T>) => Promise<T>;
+  /** Runs fn holding the backup lock; throws BackupBusyError when another run holds it. `stillHeld`
+   *  turns false when the lock's connection drops; Postgres has then freed the lock. */
+  lock: <T>(fn: (stillHeld: () => boolean) => Promise<T>) => Promise<T>;
   /** Whether any process holds the backup lock now. The CLI runs in its own process, so it cannot see
    *  this process's run in memory; without this its list would call a running backup stopped. */
   lockHeld?: () => Promise<boolean>;
@@ -250,7 +251,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
 
   async function run(actor: AuditActor, onStarted?: (name: string) => void): Promise<BackupEntry> {
     refuseOtherWarehouse();
-    return deps.lock(async () => {
+    return deps.lock(async (stillHeld) => {
       const started = now();
       const name = backupName(started);
       const dir = join(root, name);
@@ -261,14 +262,17 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       await mkdir(dir, { mode: 0o700 });
       current = name;
       try {
-        return await writeRun(actor, name, dir, started, onStarted);
+        return await writeRun(actor, name, dir, started, stillHeld, onStarted);
       } finally {
         current = null;
       }
     });
   }
 
-  async function writeRun(actor: AuditActor, name: string, dir: string, started: Date, onStarted?: (name: string) => void): Promise<BackupEntry> {
+  async function writeRun(actor: AuditActor, name: string, dir: string, started: Date, stillHeld: () => boolean, onStarted?: (name: string) => void): Promise<BackupEntry> {
+    // As the sync drain (Codex review S2b): once the lock is lost another run may start, so stop
+    // before the next long step. A step already running still finishes.
+    const checkLock = () => { if (!stillHeld()) throw new Error(LOST_LOCK); };
     {
       const rec = {
         startedAt: started.toISOString(), startedBy: actor.actorName ?? actor.actorId ?? '',
@@ -288,7 +292,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         const dbs = present.filter((d) => KNOWN_DATABASES.includes(d)).sort();
 
         await io.dumpGlobals(join(dir, 'globals.sql'));
-        for (const db of dbs) await io.dumpDatabase(db, join(dir, `${db}.dump`));
+        for (const db of dbs) { checkLock(); await io.dumpDatabase(db, join(dir, `${db}.dump`)); }
         await writeFile(join(dir, 'databases.txt'), dbs.map((d) => `${d}\n`).join(''));
         rec.databases = dbs;
 
@@ -296,6 +300,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         await writeFile(join(dir, 'install', '.env'), envText);
         await io.copyTrust(join(dir, 'install', 'config', 'trust'));
 
+        checkLock();
         const storage = join(dir, 'storage');
         await mkdir(storage, { recursive: true });
         const lines: string[] = [];
@@ -405,6 +410,8 @@ export function unavailableBackups(): BackupService {
   const no = async (): Promise<never> => { throw new BackupUnavailableError(); };
   return { run: no, start: no, list: no, lastStartedAt: no, getSchedule: no, setSchedule: no, open: no };
 }
+
+const LOST_LOCK = 'lost the backup lock; another backup may have started';
 
 /** Any fixed number: the Postgres advisory lock one backup run holds. */
 export const BACKUP_LOCK = 7_302_118_442;
