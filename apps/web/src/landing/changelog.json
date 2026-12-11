@@ -6,10 +6,40 @@
       "version": "v0.1.23",
       "entries": [
         {
+          "hash": "c9ccec06a",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Report a lock lost during the last cycle as failed"
+        },
+        {
+          "hash": "2ee155319",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Stop a drain before its next cycle when its lock connection drops"
+        },
+        {
+          "hash": "56d4c713e",
+          "type": "fix",
+          "scope": "sync",
+          "title": "Take the sync lock on a connection of its own, with an error listener"
+        },
+        {
+          "hash": "56c2487ee",
+          "type": "fix",
+          "scope": "sync",
+          "title": "One drain per direction across processes, and say when a drain stopped early"
+        },
+        {
           "hash": "21b9b7838",
           "type": "fix",
           "scope": "users",
           "title": "Hide Full name and Email on phones so Status fits"
+        },
+        {
+          "hash": "682b652d8",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Sync now waits for the sync and exits 1 when it fails"
         },
         {
           "hash": "ccba54800",
