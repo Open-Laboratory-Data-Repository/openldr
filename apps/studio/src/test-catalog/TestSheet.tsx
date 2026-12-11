@@ -487,7 +487,7 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
   // The lab chooses from the catalog list being edited here, or from central's list at a lab.
   const offered = ownedHere ? draft.specimens : saved?.specimenTypes ?? [];
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
-  const specimenName = (s: CatalogSpecimenCoding) => options.specimenTypes.find((o) => sameCoding(o, s))?.display ?? s.code;
+  const specimenName = (s: CatalogSpecimenCoding) => options.specimenTypes.find((o) => sameCoding(o, s))?.display?.trim() || s.code;
   const labTakes = (s: CatalogSpecimenCoding) => draft.labSpecimens === null || draft.labSpecimens.some((k) => sameCoding(k, s));
   /** The internal id under the Test code, shown only when the two differ. A new test has no id yet. */
   const idLine = (testCode: string) => (saved && saved.code !== testCode ? (
@@ -871,7 +871,7 @@ export function TestSheet({ target, options, ownedHere, onClose, onSaved, onOpti
                             checked={on}
                             onCheckedChange={(c) => set({ specimens: toggle(draft.specimens, s, !!c) })}
                           />
-                          <span className="min-w-0 break-words text-foreground">{s.display ?? s.code}</span>
+                          <span className="min-w-0 break-words text-foreground">{s.display?.trim() || s.code}</span>
                           {/* Spec call 5: a type LOINC matched but nobody ticked, marked as Corlix marks it. */}
                           {!on && suggestedSpecimens.some((m) => sameCoding(m, s)) ? (
                             <Badge variant="secondary" data-testid={`suggested-${s.code}`} className="shrink-0 px-1.5 py-0 text-[10px] font-normal">

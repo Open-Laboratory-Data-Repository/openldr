@@ -43,6 +43,15 @@ describe('expandCompose', () => {
     ]);
   });
 
+  it('resolves the display when a listed concept has a blank one', async () => {
+    // Studio's value set builder saves display '' when the field is left empty (F14).
+    const { codes } = await expandCompose({ include: [{ system: 's1', concept: [{ code: 'A', display: '' }, { code: 'B', display: '  ' }] }] }, makeDeps());
+    expect(codes).toEqual([
+      { system: 's1', code: 'A', display: 'Alpha' },
+      { system: 's1', code: 'B', display: 'Beta' },
+    ]);
+  });
+
   it('expands a whole system (activeOnly drops DRAFT)', async () => {
     const { codes } = await expandCompose({ include: [{ system: 's1' }] }, makeDeps());
     expect(codes.map((c) => c.code)).toEqual(['A', 'B']);
