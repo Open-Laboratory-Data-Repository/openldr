@@ -26,6 +26,9 @@
 #     A re-run keeps the mode the install was made with.)
 #   -WrapperOnly (with -Dir, required: rewrite openldr.ps1 in an existing install folder and
 #     nothing else. For an install upgraded by the documented steps. Unproven: never run.)
+#   -Restore <backup.tar> (make a new install from a backup that `openldr backup export` or
+#     Settings > Backups wrote. -Dir must be new or empty. The release, keys, sign-in and warehouse
+#     come from the backup, so -Version, -Auth and -TargetDb are refused. Unproven: never run.)
 param(
   [string]$Dir = "./openldr",
   # Default is the moving `latest` tag because no release has published latest.json yet - the
@@ -65,6 +68,8 @@ param(
   # not with ValidateSet: PowerShell applies ValidateSet to every later assignment too, and an
   # existing install's .env may say `oidc`.
   [string]$Auth = '',
+  # A backup .tar to make a new install from (design 2026-12-11-openldr-backup).
+  [string]$Restore = '',
   # With -Dir (required): rewrite openldr.ps1 in an existing install folder and change nothing else.
   [switch]$WrapperOnly
 )
@@ -183,6 +188,78 @@ if ($WrapperOnly) {
   Write-Wrapper
   Write-Host "OK Rewrote openldr.ps1 in $Dir. Nothing else was changed."
   exit 0
+}
+
+# The Compose project name for an install folder: its leaf name plus a short hash of its absolute
+# path. Compose's own default (the leaf name alone) collides whenever two installs share a leaf
+# name, such as two "./openldr" installs from different parent paths on one Docker host. The folder
+# must exist: Resolve-Path works whether $d is relative or absolute.
+function Get-ProjectName([string]$d) {
+  $resolvedDir = (Resolve-Path -LiteralPath $d).Path
+  $leaf = (Split-Path -Leaf $resolvedDir).ToLower() -replace '[^a-z0-9_-]', '-'
+  $leaf = $leaf.Trim('-')
+  if ([string]::IsNullOrWhiteSpace($leaf)) { $leaf = "openldr" }
+  $md5 = [System.Security.Cryptography.MD5]::Create()
+  try { $hashBytes = $md5.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($resolvedDir.ToLower())) } finally { $md5.Dispose() }
+  $hashHex = -join ($hashBytes[0..3] | ForEach-Object { $_.ToString("x2") })
+  return "$leaf-$hashHex"
+}
+
+# -Restore: a new install from a backup (design 2026-12-11-openldr-backup). The backup's .env and
+# trusted certificates go in first, so the rest of this script runs as a re-run of that install: its
+# release, ports, sign-in and keys all come from the backup. The databases and stored files go back
+# in step 4, before the api first starts. See the matching block in install/install.sh.
+$restoreSrc = $null
+$restoreTmp = $null
+$restoreTop = $null
+if ($Restore) {
+  $refused = @('Version', 'Auth', 'TargetDb', 'MssqlDemo', 'MysqlDemo', 'NoStart', 'Seedless') | Where-Object { $PSBoundParameters.ContainsKey($_) } | Select-Object -First 1
+  if ($refused) {
+    Write-Host "X -Restore takes the release, keys, sign-in and warehouse from the backup, so it cannot be used with -$refused." -ForegroundColor Red
+    exit 2
+  }
+  if (-not (Test-Path -LiteralPath $Restore -PathType Leaf)) { Write-Host "X There is no backup file at $Restore." -ForegroundColor Red; exit 2 }
+  if ((Test-Path -LiteralPath $Dir) -and (-not (Test-Path -LiteralPath $Dir -PathType Container) -or (Get-ChildItem -LiteralPath $Dir -Force | Select-Object -First 1))) {
+    Write-Host "X $Dir is not empty. A restore makes a new install, so give -Dir a new or empty folder." -ForegroundColor Red
+    exit 2
+  }
+  $restoreTop = & tar -tf $Restore 2>$null | ForEach-Object { if ($_ -match '^([^/]+)/COMPLETE$') { $Matches[1] } } | Select-Object -First 1
+  if (-not $restoreTop) {
+    Write-Host "X $Restore is not a complete OpenLDR backup: it has no COMPLETE file. Use one that Settings > Backups or 'openldr backup list' shows as complete." -ForegroundColor Red
+    exit 2
+  }
+  New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+  $restoreTmp = Join-Path (Resolve-Path -LiteralPath $Dir).Path '.restore'
+  New-Item -ItemType Directory -Path $restoreTmp | Out-Null
+  & tar -xf $Restore -C $restoreTmp $restoreTop
+  if ($LASTEXITCODE -ne 0) { Write-Host "X Could not unpack $Restore." -ForegroundColor Red; exit 1 }
+  $restoreSrc = Join-Path $restoreTmp $restoreTop
+  foreach ($f in @('COMPLETE', 'install/.env', 'globals.sql', 'databases.txt', 'storage.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $restoreSrc $f) -PathType Leaf)) { Write-Host "X The backup has no $f." -ForegroundColor Red; exit 1 }
+  }
+  $restoreEnv = [System.IO.File]::ReadAllText((Join-Path $restoreSrc 'install/.env'))
+  if ($restoreEnv -match '(?m)^COMPOSE_FILE=.*docker-compose\.updater\.yml') {
+    Write-Host "X This backup is of an install with the self-update helper, which runs on Linux hosts only. Restore it there with install.sh --restore." -ForegroundColor Red
+    exit 2
+  }
+  # This folder's own Compose project name: a restore drill on the same host must never share
+  # database or storage volumes with the install the backup came from.
+  $restoreProject = Get-ProjectName $Dir
+  if ($restoreEnv -cmatch '(?m)^COMPOSE_PROJECT_NAME=') {
+    $restoreEnv = $restoreEnv -creplace '(?m)^COMPOSE_PROJECT_NAME=[^\r\n]*', "COMPOSE_PROJECT_NAME=$restoreProject"
+  } else {
+    if ($restoreEnv -and -not $restoreEnv.EndsWith("`n")) { $restoreEnv += "`n" }
+    $restoreEnv += "COMPOSE_PROJECT_NAME=$restoreProject`n"
+  }
+  [System.IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $Dir).Path '.env'), $restoreEnv, (New-Object System.Text.UTF8Encoding $false))
+  $restoreTrust = Join-Path $restoreSrc 'install/config/trust'
+  if (Test-Path -LiteralPath $restoreTrust -PathType Container) {
+    New-Item -ItemType Directory -Force -Path "$Dir/config" | Out-Null
+    Copy-Item -LiteralPath $restoreTrust -Destination "$Dir/config/trust" -Recurse
+    # The certificates are already in their new place, so the old central file is never copied.
+    New-Item -ItemType File -Force -Path "$Dir/config/trust/.migrated" | Out-Null
+  }
+  Write-Host "-> Restoring backup $restoreTop into $Dir"
 }
 
 # Resolve `auto` to a concrete published version, so .env records exactly what this lab runs.
@@ -335,12 +412,15 @@ function Die($m) { Write-Error "X $m"; exit 1 }
 # record  -  so a successful install's console AND Start-Transcript output stay clean under
 # Windows PowerShell 5.1 (a bare `& docker ...`, even with 2>&1, still logs those records).
 # Success is decided strictly from the process exit code.
-function Invoke-NativeProcessChecked([string]$FilePath, [string[]]$ArgumentList, [string]$ErrorMessage, [string]$WorkingDirectory = (Get-Location).Path) {
+# -InputFile gives the child that file as its stdin, byte for byte (a restore's database dumps).
+function Invoke-NativeProcessChecked([string]$FilePath, [string[]]$ArgumentList, [string]$ErrorMessage, [string]$WorkingDirectory = (Get-Location).Path, [string]$InputFile = '') {
   $outFile = [System.IO.Path]::GetTempFileName()
   $errFile = [System.IO.Path]::GetTempFileName()
   try {
+    $io = @{ RedirectStandardOutput = $outFile; RedirectStandardError = $errFile }
+    if ($InputFile) { $io.RedirectStandardInput = $InputFile }
     $p = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $WorkingDirectory `
-      -NoNewWindow -Wait -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+      -NoNewWindow -Wait -PassThru @io
     Get-Content -LiteralPath $outFile -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
     Get-Content -LiteralPath $errFile -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
     if ($p.ExitCode -ne 0) { Die "$ErrorMessage (exit $($p.ExitCode))" }
@@ -553,14 +633,7 @@ if (-not $envExists) {
   # resolved absolute path.
   # Resolve-Path (not Join-Path+GetFullPath) so this works whether $Dir is relative
   # or already absolute  -  the dir exists on disk by now (created in step 2 above).
-  $resolvedDir = (Resolve-Path -LiteralPath $Dir).Path
-  $leaf = (Split-Path -Leaf $resolvedDir).ToLower() -replace '[^a-z0-9_-]', '-'
-  $leaf = $leaf.Trim('-')
-  if ([string]::IsNullOrWhiteSpace($leaf)) { $leaf = "openldr" }
-  $md5 = [System.Security.Cryptography.MD5]::Create()
-  try { $hashBytes = $md5.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($resolvedDir.ToLower())) } finally { $md5.Dispose() }
-  $hashHex = -join ($hashBytes[0..3] | ForEach-Object { $_.ToString("x2") })
-  $projectName = "$leaf-$hashHex"
+  $projectName = Get-ProjectName $Dir
   # Seed the sample dashboard + demo data on first boot unless -Seedless was passed.
   $seedOnStart = if ($Seedless) { 'false' } else { 'true' }
 
@@ -741,6 +814,59 @@ if (-not (Test-Path $cert)) {
   }
 }
 
+# -Restore: the databases and stored files go back before the api first starts, so it migrates and
+# runs on the restored data instead of seeding a new install. Runs in the install folder. Every
+# argument Start-Process gets is free of spaces, because Windows PowerShell 5.1 joins them unquoted;
+# SQL goes in through a file on stdin for that reason.
+function Restore-Data([string[]]$cf) {
+  $project = [regex]::Match([System.IO.File]::ReadAllText((Join-Path (Get-Location).Path '.env')), '(?m)^COMPOSE_PROJECT_NAME=([^\r\n]*)').Groups[1].Value
+  $vols = & docker volume ls -q --filter "name=^${project}_pgdata$" 2>$null
+  if ($vols) { Die "Docker already has a database volume ${project}_pgdata. Remove it, or restore into another folder." }
+  Write-Host "-> Restoring the databases"
+  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "postgres")) "could not start Postgres"
+  # Over TCP: while the image runs its first-start scripts its server listens on the socket only.
+  $ready = $false
+  for ($i = 0; $i -lt 90; $i++) {
+    & docker compose @cf exec -T postgres pg_isready -q -h 127.0.0.1 -U openldr *> $null
+    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    Start-Sleep -Seconds 2
+  }
+  if (-not $ready) { Die "Postgres did not start within 3 minutes" }
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  $psql = @("compose") + $cf + @("exec", "-T", "postgres", "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "openldr", "-d", "postgres")
+  # The openldr role is the server's own superuser and exists already; the ALTER ROLE after it gives
+  # it the backup's password, which is the one in the restored .env.
+  $globals = Join-Path $restoreTmp 'globals-restore.sql'
+  $lines = [System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'globals.sql')) | Where-Object { $_ -cne 'CREATE ROLE openldr;' }
+  [System.IO.File]::WriteAllLines($globals, [string[]]$lines, $utf8)
+  Invoke-NativeProcessChecked "docker" $psql "could not restore the database roles" -InputFile $globals
+  foreach ($db in [System.IO.File]::ReadAllLines((Join-Path $restoreSrc 'databases.txt'))) {
+    $db = $db.Trim()
+    if (-not $db) { continue }
+    if ($db -cnotmatch '^[a-z0-9_]+$') { Die "databases.txt names a database OpenLDR does not use: $db" }
+    $dump = Join-Path $restoreSrc "$db.dump"
+    if (-not (Test-Path -LiteralPath $dump -PathType Leaf)) { Die "the backup has no $db.dump" }
+    $drop = Join-Path $restoreTmp "drop-$db.sql"
+    [System.IO.File]::WriteAllText($drop, "DROP DATABASE IF EXISTS `"$db`";`n", $utf8)
+    Invoke-NativeProcessChecked "docker" $psql "could not clear the $db database" -InputFile $drop
+    Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("exec", "-T", "postgres", "pg_restore", "--exit-on-error", "--create", "-U", "openldr", "-d", "postgres")) "could not restore the $db database" -InputFile $dump
+    Write-Host "  OK $db"
+  }
+  Write-Host "-> Restoring the stored files"
+  Invoke-NativeProcessChecked "docker" (@("compose") + $cf + @("up", "-d", "storage")) "could not start storage"
+  # The call operator, not Start-Process: the backup's folder path may hold spaces. No -u: Windows
+  # does not enforce bind-mount ownership (see the wrapper's note).
+  $prevEAP = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  try {
+    & docker compose @cf run --rm --no-deps -T -v "${restoreSrc}:/restore:ro" api node /app/dist/restore-objects.js /restore
+    $runExit = $LASTEXITCODE
+  } finally { $ErrorActionPreference = $prevEAP }
+  if ($runExit -ne 0) { Die "could not restore the stored files (exit $runExit)" }
+  # The unpacked backup holds the install's keys. The .tar it came from stays where it was.
+  Remove-Item -LiteralPath $restoreTmp -Recurse -Force
+  Write-Host "OK Restored backup $restoreTop"
+}
+
 # 4. Start
 if ($NoStart) { Write-Host "OK Scaffolded $Dir (-NoStart). Run: cd $Dir; docker compose up -d"; exit 0 }
 Push-Location $Dir
@@ -758,6 +884,7 @@ try {
     Write-Host "-> Pulling images (first run can take a few minutes)..."
     Invoke-NativeProcessChecked "docker" (@("compose") + $ComposeFiles + @("pull")) "docker compose pull failed (are the images published + public? see RELEASE.md)"
   }
+  if ($restoreSrc) { Restore-Data $ComposeFiles }
   Write-Host "-> Starting the stack..."
   Invoke-NativeProcessChecked "docker" (@("compose") + $ComposeFiles + @("up", "-d")) "docker compose up failed"
 } finally { Pop-Location }

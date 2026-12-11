@@ -295,6 +295,10 @@ function installSh(
       '#!/usr/bin/env bash',
       // The preflight reads the Compose version. FAKE_COMPOSE_VERSION picks the answer.
       'if [ "$*" = "compose version --short" ]; then echo "${FAKE_COMPOSE_VERSION:-2.29.1}"; exit 0; fi',
+      // FAKE_DOCKER_LOG keeps every call, even one whose output the installer sends to /dev/null.
+      '[ -z "${FAKE_DOCKER_LOG:-}" ] || echo "$*" >> "$FAKE_DOCKER_LOG"',
+      // A restore asks which volumes exist. FAKE_VOLUMES is the answer; none by default.
+      'if [ "${1:-}" = "volume" ] && [ "${2:-}" = "ls" ]; then echo "FAKE-DOCKER: $*" >&2; [ -z "${FAKE_VOLUMES:-}" ] || echo "$FAKE_VOLUMES"; exit 0; fi',
       'echo "FAKE-DOCKER: $*"',
       // The local-install summary asks the api container for a setup code. FAKE_SETUP_CODE_ERROR
       // makes that call fail: a log line on stdout, then the given reason on stderr, exit 1.
@@ -410,6 +414,102 @@ describe('install.sh readiness gate', () => {
 
 // `depends_on` with `required: false` needs Compose 2.20 or later. An older Compose refuses the
 // file the installer writes, for Keycloak installs too.
+/** A backup tar as `openldr backup export` writes it: one top folder named for the backup. */
+function backupTar(o: { complete?: boolean; env?: string } = {}): string {
+  const root = tempDir('openldr-backup-');
+  const top = join(root, '2026-12-11-020005');
+  mkdirSync(join(top, 'install', 'config', 'trust'), { recursive: true });
+  mkdirSync(join(top, 'storage'), { recursive: true });
+  writeFileSync(join(top, 'install', '.env'), o.env ?? [
+    'OPENLDR_VERSION=0.1.25', 'COMPOSE_PROJECT_NAME=oldsite-abcdef12', 'GATEWAY_HTTP_PORT=18080', 'GATEWAY_HTTPS_PORT=18443',
+    'SERVER_NAME=localhost', 'AUTH_ADAPTER=local', 'POSTGRES_PASSWORD=p', 'SECRETS_ENCRYPTION_KEY=k', 'TARGET_STORE_ADAPTER=pg', '',
+  ].join('\n'));
+  writeFileSync(join(top, 'install', 'config', 'trust', 'ca.pem'), 'PEM');
+  writeFileSync(join(top, 'globals.sql'), 'CREATE ROLE openldr;\nALTER ROLE openldr WITH SUPERUSER;\n');
+  writeFileSync(join(top, 'databases.txt'), 'openldr\nopenldr_target\n');
+  writeFileSync(join(top, 'openldr.dump'), 'd1');
+  writeFileSync(join(top, 'openldr_target.dump'), 'd2');
+  writeFileSync(join(top, 'storage.txt'), '');
+  writeFileSync(join(top, 'version.txt'), '0.1.25\n');
+  if (o.complete !== false) writeFileSync(join(top, 'COMPLETE'), '');
+  const tar = join(root, 'backup.tar');
+  execFileSync('tar', ['-cf', tar, '-C', root, '2026-12-11-020005']);
+  return tar.replace(/\\/g, '/');
+}
+
+describe('install.sh --restore', () => {
+  it('refuses a backup with no COMPLETE file, before writing anything', () => {
+    const r = installSh(['--restore', backupTar({ complete: false }), '--ready-timeout', '0']);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('is not a complete OpenLDR backup');
+    expect(existsSync(r.dir)).toBe(false);
+  }, 60_000);
+
+  it('refuses a folder that is not empty', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], 'X=1\n');
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('is not empty');
+  }, 60_000);
+
+  it('refuses --version, because the backup names its release', () => {
+    const r = installSh(['--restore', backupTar(), '--version', '0.1.24', '--ready-timeout', '0']);
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('cannot be used with --version');
+  }, 60_000);
+
+  it('refuses when Docker already has a database volume for this folder', () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_VOLUMES: 'x_pgdata' });
+    expect(r.code).not.toBe(0);
+    expect(r.out).toContain('Docker already has a database volume');
+    expect(r.out).not.toContain('pg_restore');
+  }, 60_000);
+
+  it("writes the backup's .env with this folder's project name and puts the trust folder back", () => {
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0']);
+    expect(r.code, r.out).toBe(0);
+    const env = readFileSync(join(r.dir, '.env'), 'utf8');
+    expect(env).toContain('OPENLDR_VERSION=0.1.25\n');
+    expect(env).toContain('SECRETS_ENCRYPTION_KEY=k\n');
+    expect(env).not.toContain('COMPOSE_PROJECT_NAME=oldsite-abcdef12');
+    expect(env).toMatch(/^COMPOSE_PROJECT_NAME=openldr-[0-9a-f]{8}$/m);
+    expect(readFileSync(join(r.dir, 'config', 'trust', 'ca.pem'), 'utf8')).toBe('PEM');
+    expect(existsSync(join(r.dir, '.restore'))).toBe(false);
+  }, 60_000);
+
+  it('restores the databases, then the stored files, then starts the rest', () => {
+    const log = join(tempDir('openldr-dockerlog-'), 'calls.txt');
+    const r = installSh(['--restore', backupTar(), '--ready-timeout', '0'], undefined, { FAKE_DOCKER_LOG: log });
+    expect(r.code, r.out).toBe(0);
+    const calls = readFileSync(log, 'utf8').split('\n').filter((l) => l.startsWith('compose'));
+    const at = (needle: string) => calls.findIndex((l) => l.includes(needle));
+    expect(at('up -d postgres')).toBeGreaterThan(-1);
+    expect(at('psql')).toBeGreaterThan(at('up -d postgres'));
+    expect(calls.filter((l) => l.includes('pg_restore --exit-on-error --create -U openldr -d postgres'))).toHaveLength(2);
+    expect(at('DROP DATABASE IF EXISTS "openldr_target"')).toBeGreaterThan(-1);
+    expect(at('up -d storage')).toBeGreaterThan(at('pg_restore'));
+    expect(at('restore-objects.js')).toBeGreaterThan(at('up -d storage'));
+    const lastUp = calls.map((l, i) => (/ up -d$/.test(l) ? i : -1)).filter((i) => i >= 0).at(-1)!;
+    expect(lastUp).toBeGreaterThan(at('restore-objects.js'));
+  }, 60_000);
+
+  it('install.ps1 has -Restore with the same order (unproven: nothing here runs PowerShell)', () => {
+    const ps1 = readFileSync(join(REPO, 'install/install.ps1'), 'utf8');
+    expect(ps1).toContain("[string]$Restore = ''");
+    expect(ps1).toContain("'^([^/]+)/COMPLETE$'");
+    expect(ps1).toContain("Get-ProjectName $Dir");
+    // The .env goes in before the installer reads an existing one, so the rest runs as a re-run.
+    expect(ps1.indexOf("if ($Restore) {")).toBeLessThan(ps1.indexOf('$envExists = Test-Path $envPath'));
+    const body = ps1.slice(ps1.indexOf('function Restore-Data'));
+    const at = (needle: string) => body.indexOf(needle);
+    expect(at('"up", "-d", "postgres"')).toBeGreaterThan(-1);
+    expect(at("'CREATE ROLE openldr;'")).toBeGreaterThan(at('"up", "-d", "postgres"'));
+    expect(at('"pg_restore", "--exit-on-error", "--create"')).toBeGreaterThan(at("'CREATE ROLE openldr;'"));
+    expect(at('"up", "-d", "storage"')).toBeGreaterThan(at('"pg_restore"'));
+    expect(at('restore-objects.js')).toBeGreaterThan(at('"up", "-d", "storage"'));
+    expect(ps1).toContain('if ($restoreSrc) { Restore-Data $ComposeFiles }');
+  });
+});
+
 describe('install.sh Docker Compose version', () => {
   it('refuses 2.19.0 before writing anything', () => {
     const r = installSh(['--no-start'], undefined, { FAKE_COMPOSE_VERSION: '2.19.0' });

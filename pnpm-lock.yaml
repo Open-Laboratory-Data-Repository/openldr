@@ -75,6 +75,9 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@5.5.0)(zod@3.25.76)
+      '@openldr/adapter-s3-bucket':
+        specifier: workspace:*
+        version: link:../../packages/adapter-s3-bucket
       '@openldr/audit':
         specifier: workspace:*
         version: link:../../packages/audit
