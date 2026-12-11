@@ -42,7 +42,7 @@ import { filterTokens } from '../template';
 import { extractVariables, extractLogicalVariables, compatibleFilters, hasBareDateRangeToken, setVariableType } from './variables.model';
 import { BuilderForm } from './BuilderForm';
 import { DatasetForm } from './DatasetForm';
-import { pickDataset, type DatasetQuery } from './datasetForm.model';
+import { pickDataset, datasetAxes, type DatasetQuery } from './datasetForm.model';
 import { buildSaveQuery, shouldRestoreEjected, measuresOf, type BuilderQuery } from './builderForm.model';
 import { randomId } from '@/lib/random-id';
 
@@ -348,7 +348,8 @@ export function WidgetEditorDialog({
         setPreview(r);
         setError(undefined);
         const cols = r.columns.map((c) => c.key);
-        setVisual((v) => ({ ...v, xAxisKey: v.xAxisKey ?? cols[0], yAxisKey: v.yAxisKey ?? cols[1] ?? cols[0] }));
+        if (q.mode === 'dataset') setVisual((v) => datasetAxes(v));
+        else setVisual((v) => ({ ...v, xAxisKey: v.xAxisKey ?? cols[0], yAxisKey: v.yAxisKey ?? cols[1] ?? cols[0] }));
       })
       .catch((e) => setError(String(e.message ?? e)))
       .finally(() => setRunning(false));

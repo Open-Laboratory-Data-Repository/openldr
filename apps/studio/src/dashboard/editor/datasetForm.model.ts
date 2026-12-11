@@ -30,3 +30,9 @@ export function addNumber(ds: DashboardDataset, q: DatasetQuery): DatasetQuery {
 export function removeNumber(q: DatasetQuery, name: string): DatasetQuery {
   return q.values.length > 1 ? { ...q, values: q.values.filter((v) => v !== name) } : q;
 }
+
+/** The axes of a dataset widget. Its result always names the category `label` and the number `value`
+ *  (packages/bootstrap/src/dashboard-dataset-query.ts), so a preview sets both and keeps the rest. */
+export function datasetAxes<V extends Record<string, unknown>>(visual: V): V & { xAxisKey: string; yAxisKey: string } {
+  return { ...visual, xAxisKey: 'label', yAxisKey: 'value' };
+}

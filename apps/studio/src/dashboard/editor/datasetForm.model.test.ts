@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickDataset, numberColumns, addNumber, removeNumber } from './datasetForm.model';
+import { pickDataset, numberColumns, addNumber, removeNumber, datasetAxes } from './datasetForm.model';
 import type { DashboardDataset } from '../../api';
 
 const DS: DashboardDataset[] = [
@@ -28,5 +28,12 @@ describe('datasetForm.model', () => {
     expect(addNumber(DS[0]!, two).values).toEqual(['count', 'avg_days']);
     expect(removeNumber(two, 'count').values).toEqual(['avg_days']);
     expect(removeNumber(q, 'count').values).toEqual(['count']);
+  });
+
+  // Codex Y2-1: a dataset result is always label, (series,) value. Y left on series, or on a column
+  // from another source, would draw zeros, so a dataset preview sets both axes and keeps the rest.
+  it('points a dataset widget at label and value, whatever the axes held before', () => {
+    expect(datasetAxes({ xAxisKey: 'site', yAxisKey: 'series', color: 'red' })).toEqual({ xAxisKey: 'label', yAxisKey: 'value', color: 'red' });
+    expect(datasetAxes({})).toEqual({ xAxisKey: 'label', yAxisKey: 'value' });
   });
 });
