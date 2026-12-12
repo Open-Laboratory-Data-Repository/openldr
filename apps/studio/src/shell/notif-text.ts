@@ -25,6 +25,15 @@ export function notifBody(n: Notification, t: TFunction): string | null {
       if (resolved) return resolved;
     }
   }
+  // The server records the reason as a code ("locked") in entityId and metadata.reason. Name it in
+  // words; a code with no label shows as it came (B3, 2026-12-12).
+  if (n.type === 'auth_failed') {
+    const m = (n.metadata ?? {}) as { reason?: unknown; entityId?: unknown };
+    const code = String(m.reason ?? m.entityId ?? '');
+    const reason = t(`notifications.authReasons.${code}`, { defaultValue: code });
+    const resolved = t('notifications.body.auth_failed', { reason, defaultValue: '' });
+    if (resolved) return resolved;
+  }
   const key = `notifications.body.${n.type}`;
   const resolved = t(key, { ...(n.metadata ?? {}), defaultValue: '' });
   return resolved || n.body;

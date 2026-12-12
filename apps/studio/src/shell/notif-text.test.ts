@@ -47,3 +47,25 @@ describe('notif-text for central_changes_waiting', () => {
     expect(notifBody(n({ revision: 4, jobs: 2 }), t)).toBe("Revision 4 of central's changes and 2 user requests wait for your approval.");
   });
 });
+
+// B3, checklist run 2026-12-12: the server puts the reason code in entityId ("locked"), so the body
+// read "Authentication failed for locked". The body names the reason in words in every language.
+describe('notif-text for auth_failed', () => {
+  const n = (entityId: string) => make({ type: 'auth_failed' as never, metadata: { entityType: 'auth', entityId, reason: entityId } });
+  it('names the reason in words, in en, fr and pt', () => {
+    expect(notifBody(n('locked'), t)).toBe('Authentication failed: account locked');
+    expect(notifBody(n('locked'), i18n.getFixedT('fr'))).toBe('Échec d’authentification : compte verrouillé');
+    expect(notifBody(n('locked'), i18n.getFixedT('pt'))).toBe('Falha de autenticação: conta bloqueada');
+  });
+  it('has a label for every reason the server can record', () => {
+    const reasons = ['missing', 'expired', 'bad-signature', 'wrong-audience', 'wrong-issuer', 'no-matching-key',
+      'invalid', 'account-disabled', 'sync-failed', 'bad-credentials', 'locked'];
+    for (const lng of ['en', 'fr', 'pt']) {
+      for (const r of reasons) expect(i18n.exists(`notifications.authReasons.${r}`, { lng }), `${lng} ${r}`).toBe(true);
+    }
+  });
+  it('shows an unknown reason as it came, never a raw key', () => {
+    const body = notifBody(n('future-reason'), t)!;
+    expect(body).toBe('Authentication failed: future-reason');
+  });
+});
