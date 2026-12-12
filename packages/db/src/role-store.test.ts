@@ -32,6 +32,39 @@ describe('RoleStore', () => {
     await db.destroy();
   });
 
+  it('setUserRoles keeps the order it is given, and assignRole adds after it', async () => {
+    const db = await makeMigratedDb();
+    const store = createRoleStore(db);
+    await store.seedSystemRoles();
+    const admin = (await store.getBySlug('lab_admin'))!;
+    const manager = (await store.getBySlug('lab_manager'))!;
+    const analyst = (await store.getBySlug('data_analyst'))!;
+    await store.assignRole('sub-keep', admin.id);
+    await store.setUserRoles('sub-p', [manager.id, admin.id]);
+    await store.assignRole('sub-p', analyst.id);
+    await store.assignRole('sub-p', manager.id); // already held: keeps its place
+    const rows = await db.selectFrom('user_roles').select(['role_id', 'position'])
+      .where('user_id', '=', 'sub-p').orderBy('position').execute();
+    expect(rows).toEqual([
+      { role_id: manager.id, position: 0 },
+      { role_id: admin.id, position: 1 },
+      { role_id: analyst.id, position: 2 },
+    ]);
+    await db.destroy();
+  });
+
+  it('rolesForUser returns roles by place, not by the order the rows were written', async () => {
+    const db = await makeMigratedDb();
+    const store = createRoleStore(db);
+    await store.seedSystemRoles();
+    const manager = (await store.getBySlug('lab_manager'))!;
+    const analyst = (await store.getBySlug('data_analyst'))!;
+    await db.insertInto('user_roles').values({ user_id: 'sub-o', role_id: analyst.id, position: 1 }).execute();
+    await db.insertInto('user_roles').values({ user_id: 'sub-o', role_id: manager.id, position: 0 }).execute();
+    expect((await store.rolesForUser('sub-o')).map((r) => r.slug)).toEqual(['lab_manager', 'data_analyst']);
+    await db.destroy();
+  });
+
   it('create rejects unknown capability', async () => {
     const db = await makeMigratedDb();
     const store = createRoleStore(db);

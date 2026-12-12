@@ -348,6 +348,8 @@ export interface RoleCapabilitiesTable {
 export interface UserRolesTable {
   user_id: string; // Keycloak subject (directory id), NOT local users.id
   role_id: string;
+  /** The role's place in the person's list. Studio shows place 0; the CLI adds at the end (154). */
+  position: ColumnType<number, number | undefined, number>;
 }
 
 export interface DashboardsTable {

@@ -156,7 +156,7 @@ openldr user end-sessions <username>
 - `auth setup-code` mostra um código de configuração para o primeiro administrador, válido durante 30 minutos. Recusa assim que existe um administrador.
 - `user create` mostra o ID do novo utilizador e uma palavra-passe temporária, uma só vez. Copie a palavra-passe nesse momento, porque nada a volta a mostrar. O comando recusa uma função que não existe. Também recusa enquanto o primeiro administrador não existir.
 - `users list` mostra o ID de cada utilizador no início da linha.
-- `user assign-role` junta uma função. Recebe o ID do utilizador, não o nome de utilizador. Com um nome de utilizador, indica sucesso e não concede nada.
+- `user assign-role` junta uma função. Recebe o ID do utilizador, não o nome de utilizador. Com um nome que não corresponde a nenhuma conta, recusa e não concede nada.
 - `user reset-password` mostra uma só vez uma nova palavra-passe temporária e termina as sessões da pessoa. Sem `--force`, não altera nada.
 - `user end-sessions` termina a sessão da pessoa em todo o lado.
 

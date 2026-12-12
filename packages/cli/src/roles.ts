@@ -297,8 +297,17 @@ export async function runUserAssignRole(subject: string, slug: string, opts: Jso
       emit(opts.json, { error: 'role not found' }, `role ${slug} not found`);
       return 1;
     }
+    // A role is kept under the account's subject, or its ID when it has none, which is what sign-in
+    // reads. Anything that matches no account is refused: storing it would report success and grant
+    // nothing (checklist C4, 2026-12-12).
+    const user = (await ctx.users.get(subject)) ?? (await ctx.users.getBySubject(subject));
+    if (!user) {
+      emit(opts.json, { error: 'user not found' }, `no user ${subject}. Use the ID that openldr users list shows.`);
+      return 1;
+    }
+    const key = user.subject ?? user.id;
     try {
-      await ctx.roles.assignRole(subject, role.id);
+      await ctx.roles.assignRole(key, role.id);
     } catch (e) {
       process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
       return 1;
@@ -306,10 +315,10 @@ export async function runUserAssignRole(subject: string, slug: string, opts: Jso
     await recordAuditEvent(ctx, cliActor(), {
       action: 'user.role.assign',
       entityType: 'user',
-      entityId: subject,
+      entityId: key,
       metadata: { roleId: role.id, slug: role.slug },
     });
-    emit(opts.json, { ok: true, subject, slug }, `assigned ${slug} to ${subject}`);
+    emit(opts.json, { ok: true, subject: key, slug }, `assigned ${slug} to ${subject}`);
     return 0;
   } finally {
     await ctx.close();

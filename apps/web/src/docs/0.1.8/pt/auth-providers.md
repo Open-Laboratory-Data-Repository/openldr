@@ -172,6 +172,6 @@ Use --force apenas para o mesmo fornecedor e sujeitos inalterados. Não é um at
 - **`openldr auth setup-code` responde `local sign-in is not enabled`.** `AUTH_ADAPTER` não é `local` no ambiente do servidor.
 - **O servidor recusa arrancar depois de definir `AUTH_ADAPTER=local`, e indica dois emissores diferentes.** A base de dados arrancou primeiro com Keycloak ou OIDC. Passar uma instalação de um modo de início de sessão para outro não é suportado. Arranque o início de sessão local numa base nova. `openldr auth rebind-issuer` não ajuda aqui, porque serve apenas para um fornecedor que mudou de endereço.
 - **O servidor recusa arrancar e mostra `SECRETS_ENCRYPTION_KEY is required when AUTH_ADAPTER=local`.** Defina a chave e arranque de novo.
-- **Uma função dada com `openldr user assign-role` não tem efeito.** O comando recebe o ID do utilizador, não o nome de utilizador. Com um nome de utilizador, indica sucesso e não concede nada. `openldr user create` mostra o ID, e `openldr users list` mostra-o no início de cada linha.
+- **`openldr user assign-role` responde `no user`.** O comando recebe o ID do utilizador, não o nome de utilizador. Com um nome que não corresponde a nenhuma conta, recusa e não concede nada. `openldr user create` mostra o ID, e `openldr users list` mostra-o no início de cada linha.
 
 Veja [Variáveis de ambiente](/docs/environment) e [Interface de linha de comandos](/docs/cli).
