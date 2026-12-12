@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
       assignRole: vi.fn(),
       unassignRole: vi.fn(),
     },
+    users: { get: vi.fn(), getBySubject: vi.fn() },
     // CE's catalog plus one installed plugin key.
     capabilityCatalog: { keys: vi.fn(async () => [...CE_KEYS, 'lab.orders.receive']) },
     close: vi.fn(),
@@ -319,6 +320,7 @@ describe('roles CLI', () => {
     it('assign-role resolves the role by slug and writes an assignment', async () => {
       mocks.appCtx.roles.getBySlug.mockResolvedValue(seededRole);
       mocks.appCtx.roles.assignRole.mockResolvedValue(undefined);
+      mocks.appCtx.users.get.mockResolvedValue({ id: 'user-1', subject: null });
 
       const code = await runUserAssignRole('user-1', 'lab_manager', { json: false });
 
@@ -329,6 +331,29 @@ describe('roles CLI', () => {
         expect.objectContaining({ actorType: 'cli' }),
         expect.objectContaining({ entityType: 'user', entityId: 'user-1' }),
       );
+    });
+
+    it('assign-role refuses a subject that matches no user, and grants nothing', async () => {
+      mocks.appCtx.roles.getBySlug.mockResolvedValue(seededRole);
+      mocks.appCtx.users.get.mockResolvedValue(undefined);
+      mocks.appCtx.users.getBySubject.mockResolvedValue(undefined);
+
+      const code = await runUserAssignRole('tech1', 'lab_manager', { json: false });
+
+      expect(code).toBe(1);
+      expect(mocks.appCtx.roles.assignRole).not.toHaveBeenCalled();
+      expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+      expect(out).toContain('no user tech1');
+    });
+
+    it('assign-role given the account ID stores the role under the account subject', async () => {
+      mocks.appCtx.roles.getBySlug.mockResolvedValue(seededRole);
+      mocks.appCtx.users.get.mockResolvedValue({ id: 'user-1', subject: 'kc-sub-1' });
+
+      const code = await runUserAssignRole('user-1', 'lab_manager', { json: false });
+
+      expect(code).toBe(0);
+      expect(mocks.appCtx.roles.assignRole).toHaveBeenCalledWith('kc-sub-1', 'role-1');
     });
 
     it('assign-role on an unknown slug returns non-zero without hitting the store', async () => {

@@ -323,13 +323,22 @@ export function createRoleStore(db: Kysely<InternalSchema>, opts: RoleStoreOptio
         .innerJoin('roles', 'roles.id', 'user_roles.role_id')
         .select(['roles.id', 'roles.slug', 'roles.name', 'roles.description', 'roles.is_system'])
         .where('user_roles.user_id', '=', subject)
+        // By place (154); role ID breaks a tie, as for roles given before 154.
+        .orderBy('user_roles.position')
+        .orderBy('user_roles.role_id')
         .execute();
       return Promise.all(rows.map(toRecord));
     },
     async assignRole(subject, roleId) {
+      // A new role goes after the person's others, so it is never the one Studio shows (154).
+      const last = await db.selectFrom('user_roles')
+        .select((eb) => eb.fn.max('position').as('max'))
+        .where('user_id', '=', subject)
+        .executeTakeFirst();
+      const position = last?.max == null ? 0 : Number(last.max) + 1;
       await db
         .insertInto('user_roles')
-        .values({ user_id: subject, role_id: roleId })
+        .values({ user_id: subject, role_id: roleId, position })
         .onConflict((oc) => oc.columns(['user_id', 'role_id']).doNothing())
         .execute();
     },
@@ -370,7 +379,8 @@ export function createRoleStore(db: Kysely<InternalSchema>, opts: RoleStoreOptio
       await db.transaction().execute(async (trx) => {
         await trx.deleteFrom('user_roles').where('user_id', '=', subject).execute();
         if (roleIds.length) {
-          await trx.insertInto('user_roles').values(roleIds.map((r) => ({ user_id: subject, role_id: r }))).execute();
+          // The order given is kept: Studio sends the role it shows first (154).
+          await trx.insertInto('user_roles').values(roleIds.map((r, position) => ({ user_id: subject, role_id: r, position }))).execute();
         }
       });
     },

@@ -156,7 +156,7 @@ openldr user end-sessions <username>
 - `auth setup-code` prints a setup code for the first administrator, valid for 30 minutes. It refuses once an administrator exists.
 - `user create` prints the new user's ID and a temporary password, once. Copy the password then, because nothing shows it again. The command refuses a role that does not exist. It also refuses until the first administrator exists.
 - `users list` prints each user's ID at the start of the line.
-- `user assign-role` adds a role. It takes the user ID, not the username. Given a username, it reports success and grants nothing.
+- `user assign-role` adds a role. It takes the user ID, not the username. Given a name that matches no account, it refuses and grants nothing.
 - `user reset-password` prints a new temporary password once and ends the person's sessions. Without `--force` it changes nothing.
 - `user end-sessions` signs the person out everywhere.
 
