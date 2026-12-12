@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "26428861d",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Name the sign-in failure reason in words in the bell"
+        },
+        {
           "hash": "0b0cc57cc",
           "type": "fix",
           "scope": "roles",
