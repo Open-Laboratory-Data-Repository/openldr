@@ -42,6 +42,11 @@ describe('commandPath', () => {
 });
 
 describe('listCommands', () => {
+  it('gives every command a description of at least three words', () => {
+    const bare = listCommands(buildProgram()).filter((r) => r.description.trim().split(/\s+/).length < 3).map((r) => r.path);
+    expect(bare).toEqual([]);
+  });
+
   it('has one row per command, sorted by path', () => {
     const program = buildProgram();
     const rows = listCommands(program);
