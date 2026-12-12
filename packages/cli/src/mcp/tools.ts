@@ -52,6 +52,8 @@ const sameWord = (a: string, b: string): boolean => a === b || `${a}s` === b || 
  */
 export function searchCommands(list: CommandEntry[], query: string, mode: McpMode): Pick<CommandEntry, 'path' | 'description' | 'kind' | 'destructive'>[] {
   const typed = wordsOf(query);
+  // No words at all asks for the whole list, as before. It is the one answer that is not cut.
+  if (typed.length === 0) return list.filter((e) => offered(e, mode)).map(({ path, description, kind, destructive }) => ({ path, description, kind, destructive }));
   const words = [...new Set(typed.filter((w) => !STOP_WORDS.has(w)))];
   // "who am i" names the command `whoami`.
   const joined = typed.length > 1 ? typed.join('') : '';

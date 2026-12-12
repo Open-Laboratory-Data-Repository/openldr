@@ -56,9 +56,9 @@ describe('searchCommands', () => {
     const list = [entry('roles create extra', 'app', { description: 'roles create roles create' }), ...LIST];
     expect(searchCommands(list, 'create roles', 'server')[0]!.path).toBe('roles create');
   });
-  it('returns nothing for a query of only stop words, or an empty one', () => {
+  it('returns nothing for a query of only stop words, and every offered command for an empty one', () => {
     expect(searchCommands(LIST, 'the a of', 'server')).toEqual([]);
-    expect(searchCommands(LIST, '   ', 'server')).toEqual([]);
+    expect(searchCommands(LIST, '   ', 'server').map((r) => r.path)).toEqual(['roles create', 'roles delete', 'test-catalog export', 'trust add']);
   });
   it('does not match a one-letter word inside a longer word', () => {
     expect(searchCommands(LIST, 'r', 'server')).toEqual([]);
