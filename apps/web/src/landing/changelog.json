@@ -3,8 +3,14 @@
   "days": [
     {
       "date": "2026-12-12",
-      "version": null,
+      "version": "v0.1.29",
       "entries": [
+        {
+          "hash": "18cea65c6",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Open the saved start page after a sign-out and sign-in in the same tab"
+        },
         {
           "hash": "26428861d",
           "type": "fix",
