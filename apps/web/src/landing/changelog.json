@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-12-11",
+  "generatedAt": "2026-12-12",
   "days": [
+    {
+      "date": "2026-12-12",
+      "version": null,
+      "entries": [
+        {
+          "hash": "0b0cc57cc",
+          "type": "fix",
+          "scope": "roles",
+          "title": "Keep a role's place so Studio shows its own role and CLI roles survive"
+        }
+      ]
+    },
     {
       "date": "2026-12-11",
       "version": "v0.1.23",
