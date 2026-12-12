@@ -31,6 +31,10 @@ const QUERIES: [query: string, command: string][] = [
   ['list users', 'user list'],
   ['check for an update', 'update check'],
   ['audit log', 'audit list'],
+  ['register the source of a facility list', 'facilities register-source'],
+  ['facility source', 'facilities register-source'],
+  ['list the codes in a value set', 'terminology expand'],
+  ['value set codes', 'terminology expand'],
   ['list roles', 'roles list'],
   ['backup now', 'backup now'],
 ];

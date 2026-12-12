@@ -70,11 +70,15 @@ export function rankCommands(list: CommandEntry[], query: string, mode: McpMode)
       const inText = wordsOf(e.description);
       let score = 0;
       const used = new Set<string>();
+      let found = 0;
       for (const w of words) {
         // A start of a path word counts from four letters on: "term" finds "terminology", "i" finds nothing.
         const hit = inPath.find((p) => sameWord(w, p) || (w.length >= 4 && p.startsWith(w)));
-        if (hit) { score += 3; used.add(hit); } else if (inText.some((t) => sameWord(w, t))) score += 1;
+        if (hit) { score += 3; used.add(hit); found += 1; } else if (inText.some((t) => sameWord(w, t))) { score += 1; found += 1; }
       }
+      // Every word found somewhere: "value set codes" is what `terminology expand` says it does, though
+      // its name holds none of those words (row E7). One shared word in a name must not beat that.
+      if (words.length >= 2 && found === words.length) score += 4;
       const left = inPath.length - used.size;
       if (score > 0 && left === 0 && used.size === words.length) score += 1000;
       if (joined && inPath.includes(joined)) score += 1000;
