@@ -21,7 +21,7 @@ Use your own computer when you can. It works with any install your CLI can reach
 
 | Tool | What it does |
 | --- | --- |
-| `search_commands` | Finds commands by words in their name or description. |
+| `search_commands` | Finds commands by words in their name or description. The best matches come first, and a phrase such as "create a user" works. |
 | `describe_command` | Shows one command: its arguments, options, the permission it needs, and whether it is destructive. |
 | `run_command` | Runs one command and returns its exit code and output. |
 

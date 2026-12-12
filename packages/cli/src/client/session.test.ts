@@ -686,6 +686,8 @@ describe('the Docker wrapper: login --session-out and OPENLDR_SESSION', () => {
     const e = await findCredential(viaMcp, app.url, place()).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(CredentialError);
     expect((e as Error).message).toBe(MCP_SESSION_STALE);
+    // A model reads this text. It must learn that retrying or running another command will not help.
+    expect(MCP_SESSION_STALE).toMatch(/No command can fix this from inside the connection\. Ask the person to restart the AI app/);
     expect((e as Error).message).not.toContain(COOKIE_B);
     const w = makeIo({ env: viaMcp });
     expect(await runWhoami({ url: app.url, json: false }, w.io)).toBe(1);

@@ -21,7 +21,7 @@ Use o seu computador quando puder. Funciona com qualquer instalação que o seu 
 
 | Ferramenta | O que faz |
 | --- | --- |
-| `search_commands` | Encontra comandos por palavras no nome ou na descrição. |
+| `search_commands` | Encontra comandos por palavras no nome ou na descrição. As melhores correspondências vêm primeiro, e uma frase como "create a user" funciona. |
 | `describe_command` | Mostra um comando: os argumentos, as opções, a permissão de que precisa e se é destrutivo. |
 | `run_command` | Corre um comando e devolve o código de saída e a saída. |
 

@@ -21,7 +21,7 @@ Utilisez votre ordinateur quand vous le pouvez. Cela marche avec toute installat
 
 | Outil | Ce qu'il fait |
 | --- | --- |
-| `search_commands` | Trouve des commandes par des mots de leur nom ou de leur description. |
+| `search_commands` | Trouve des commandes par des mots de leur nom ou de leur description. Les meilleures correspondances viennent en premier, et une phrase comme « create a user » fonctionne. |
 | `describe_command` | Montre une commande : ses arguments, ses options, la permission qu'elle demande, et si elle est destructive. |
 | `run_command` | Lance une commande et rend son code de sortie et sa sortie. |
 
