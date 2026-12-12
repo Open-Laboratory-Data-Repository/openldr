@@ -8,9 +8,11 @@ A plugin is a WebAssembly file plus a signed `manifest.json`. The manifest says 
 
 ## What you need
 
-- The `openldr` command line. [Command-line interface](/docs/cli) shows how to run it.
 - Rust, with the WebAssembly target: `rustup target add wasm32-wasip1`.
+- The `openldr` command line on the same computer as Rust. In a source checkout of OpenLDR CE it is `pnpm openldr`. With a standalone install it is `openldr-standalone cli --`. The commands below start with `openldr`, so type the one you have in its place.
 - A CE you may install plugins on, for the last step. Use a test install while you learn.
+
+The `./openldr` launcher in a Docker install folder cannot build a plugin. It runs inside the `api` container, which has no Rust, and the build stops with `cargo: not found`. Use it only to install a bundle you built elsewhere, from the install's `data` folder (see [Command-line interface](/docs/cli)).
 
 ## 1. Make your publisher key
 
@@ -79,7 +81,7 @@ A registry is a folder of bundles that CE can install from. Publish your bundle 
 openldr artifact publish dist --to registry --install --approve
 ```
 
-The bundle is copied to `registry/lab-hello/0.1.0`. `--install` installs it on the CE you are signed in to, so sign in first with `openldr login`, as an account that may manage the marketplace. `--approve` grants the capabilities the manifest asks for, and `--install` needs it. To read and approve them in Studio instead, publish without `--install`, add the registry folder in **Settings**, and install the plugin from **Marketplace**.
+The bundle is copied to `registry/lab-hello/0.1.0`. `--install` installs it on the CE you are signed in to, so sign in first with `openldr login`, as an account that may manage the marketplace. If your CE runs on another computer, set `OPENLDR_URL` to its address first. [CLI sign-in and access keys](/docs/cli-access) shows how. `--approve` grants the capabilities the manifest asks for, and `--install` needs it. To read and approve them in Studio instead, publish without `--install`, add the registry folder in **Settings**, and install the plugin from **Marketplace**.
 
 Without `--install`, the command only copies the bundle into the registry folder.
 

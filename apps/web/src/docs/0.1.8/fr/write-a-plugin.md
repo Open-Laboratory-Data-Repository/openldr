@@ -8,9 +8,11 @@ Un plugin est un fichier WebAssembly accompagné d'un `manifest.json` signé. Le
 
 ## Ce qu'il vous faut
 
-- La ligne de commande `openldr`. [Interface en ligne de commande](/docs/cli) montre comment la lancer.
 - Rust, avec la cible WebAssembly : `rustup target add wasm32-wasip1`.
+- La ligne de commande `openldr` sur le même ordinateur que Rust. Dans une copie des sources d'OpenLDR CE, c'est `pnpm openldr`. Avec une installation autonome, c'est `openldr-standalone cli --`. Les commandes ci-dessous commencent par `openldr` : tapez à la place celle que vous avez.
 - Un CE sur lequel vous pouvez installer des plugins, pour la dernière étape. Utilisez une installation de test pour apprendre.
+
+Le lanceur `./openldr` d'un dossier d'installation Docker ne peut pas compiler un plugin. Il s'exécute dans le conteneur `api`, qui n'a pas Rust, et la compilation s'arrête avec `cargo: not found`. Utilisez-le seulement pour installer un paquet compilé ailleurs, depuis le dossier `data` de l'installation (voir [Interface en ligne de commande](/docs/cli)).
 
 ## 1. Créer votre clé d'éditeur
 
@@ -79,7 +81,7 @@ Un registre est un dossier de paquets que CE peut installer. Publiez votre paque
 openldr artifact publish dist --to registry --install --approve
 ```
 
-Le paquet est copié dans `registry/lab-hello/0.1.0`. `--install` l'installe sur le CE auquel vous êtes connecté. Connectez-vous donc d'abord avec `openldr login`, avec un compte qui peut gérer le marketplace. `--approve` accorde les capacités demandées par le manifeste, et `--install` en a besoin. Pour les lire et les approuver dans Studio à la place, publiez sans `--install`, ajoutez le dossier du registre dans **Paramètres**, et installez le plugin depuis **Marketplace**.
+Le paquet est copié dans `registry/lab-hello/0.1.0`. `--install` l'installe sur le CE auquel vous êtes connecté. Connectez-vous donc d'abord avec `openldr login`, avec un compte qui peut gérer le marketplace. Si votre CE tourne sur un autre ordinateur, définissez d'abord `OPENLDR_URL` à son adresse. [Connexion CLI et clés d'accès](/docs/cli-access) montre comment. `--approve` accorde les capacités demandées par le manifeste, et `--install` en a besoin. Pour les lire et les approuver dans Studio à la place, publiez sans `--install`, ajoutez le dossier du registre dans **Paramètres**, et installez le plugin depuis **Marketplace**.
 
 Sans `--install`, la commande copie seulement le paquet dans le dossier du registre.
 

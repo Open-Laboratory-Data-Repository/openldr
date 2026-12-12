@@ -8,9 +8,11 @@ Um plugin é um ficheiro WebAssembly com um `manifest.json` assinado. O manifest
 
 ## O que precisa
 
-- A linha de comandos `openldr`. [Interface de linha de comandos](/docs/cli) mostra como a executar.
 - Rust, com o alvo WebAssembly: `rustup target add wasm32-wasip1`.
+- A linha de comandos `openldr` no mesmo computador que o Rust. Numa cópia do código-fonte do OpenLDR CE é `pnpm openldr`. Com uma instalação autónoma é `openldr-standalone cli --`. Os comandos abaixo começam por `openldr`, por isso escreva em seu lugar o que tiver.
 - Um CE onde possa instalar plugins, para o último passo. Use uma instalação de teste enquanto aprende.
+
+O lançador `./openldr` de uma pasta de instalação Docker não consegue compilar um plugin. Corre dentro do contentor `api`, que não tem Rust, e a compilação para com `cargo: not found`. Use-o só para instalar um pacote compilado noutro sítio, a partir da pasta `data` da instalação (ver [Interface de linha de comandos](/docs/cli)).
 
 ## 1. Criar a sua chave de editor
 
@@ -79,7 +81,7 @@ Um registo é uma pasta de pacotes que o CE pode instalar. Publique o seu pacote
 openldr artifact publish dist --to registry --install --approve
 ```
 
-O pacote é copiado para `registry/lab-hello/0.1.0`. `--install` instala-o no CE onde tem sessão iniciada. Inicie sessão primeiro com `openldr login`, com uma conta que possa gerir o marketplace. `--approve` concede as capacidades que o manifesto pede, e `--install` precisa dela. Para as ler e aprovar no Studio, publique sem `--install`, acrescente a pasta do registo em **Definições** e instale o plugin a partir do **Marketplace**.
+O pacote é copiado para `registry/lab-hello/0.1.0`. `--install` instala-o no CE onde tem sessão iniciada. Inicie sessão primeiro com `openldr login`, com uma conta que possa gerir o marketplace. Se o seu CE corre noutro computador, defina primeiro `OPENLDR_URL` com o endereço dele. [Início de sessão na CLI e chaves de acesso](/docs/cli-access) mostra como. `--approve` concede as capacidades que o manifesto pede, e `--install` precisa dela. Para as ler e aprovar no Studio, publique sem `--install`, acrescente a pasta do registo em **Definições** e instale o plugin a partir do **Marketplace**.
 
 Sem `--install`, o comando só copia o pacote para a pasta do registo.
 
