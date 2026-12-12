@@ -28,6 +28,7 @@ import { getOidc } from './oidc';
 import { keepSessionFresh, localChangePassword, localLogin, localLogout, localRefresh, localSetup, type LocalSession } from './local';
 import { getAccessToken, notifyUnauthorized, setAccessToken } from './token';
 import { notifyPluginsChanged } from '@/plugins/pluginEvents';
+import { markStartPageUsed, startPageUsed } from '@/shell/userPreferences';
 
 function Probe() {
   const { user, loading, hasCapability } = useAuth();
@@ -447,6 +448,19 @@ describe('AuthProvider under local sign-in', () => {
     expect(getAccessToken()).toBeNull();
     expect(screen.queryByText('app')).toBeNull();
     expect(screen.queryByText(/Sign-out did not reach the server/)).toBeNull();
+  });
+
+  // B5, checklist run 2026-12-12: local sign-out shows the sign-in form in the same page, so the next
+  // person to sign in there must get their saved start page, as after a reload.
+  it('signing out lets the next sign-in in this tab open the saved start page', async () => {
+    mockConfig(localConfig);
+    mockLocalRefresh({ accessToken: 't', expiresIn: 600, mustChangePassword: false });
+    renderApp();
+    await screen.findByText('app');
+    markStartPageUsed();
+    fireEvent.click(screen.getByText('Leave'));
+    expect(await screen.findByLabelText('Username or email')).toBeInTheDocument();
+    expect(startPageUsed()).toBe(false);
   });
 
   it('warns and offers a retry when sign-out did not reach the server; a working retry removes the warning', async () => {

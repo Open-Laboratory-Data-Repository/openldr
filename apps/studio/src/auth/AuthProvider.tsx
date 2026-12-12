@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { authFetch, getMe, getMyCapabilities, type ClientConfig, type CurrentUser } from '@/api';
 import { resolveAuthCapabilities } from './capabilities';
 import { onPluginsChanged } from '@/plugins/pluginEvents';
+import { forgetStartPageUse } from '@/shell/userPreferences';
 import type { AuthCapabilities } from '@/api';
 import { getOidc, type OidcClient } from './oidc';
 // Aliased: `setAuthEnforced` is also this component's React state setter. The token-module copy is
@@ -254,6 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Whatever the server answers, this tab stops acting as the user. When the server did not
       // end the session, its cookie is still alive, so the sign-in page says so.
       stopLocalTimer();
+      forgetStartPageUse();
       void localLogout().then((ended) => {
         setSignOutFailed(!ended);
         showLocalSignIn();

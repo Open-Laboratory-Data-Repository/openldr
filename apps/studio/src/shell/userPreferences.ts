@@ -82,6 +82,12 @@ export function markStartPageUsed(): void {
   startUsed = true;
 }
 
+/** A local sign-out shows the sign-in form in this same page. The next sign-in here opens the saved
+ *  start page, as it would after a reload (B5, 2026-12-12). */
+export function forgetStartPageUse(): void {
+  startUsed = false;
+}
+
 export function resetUserPreferencesForTest(): void {
   synced = false;
   startUsed = false;
