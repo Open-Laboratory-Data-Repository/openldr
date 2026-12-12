@@ -42,6 +42,19 @@ describe('commandPath', () => {
 });
 
 describe('listCommands', () => {
+  it('describes these commands as what they really do', () => {
+    const d = (p: string) => listCommands(buildProgram()).find((r) => r.path === p)!.description;
+    // It lists stored records with no source, plugin or batch, not batches.
+    expect(d('provenance audit')).toMatch(/records/);
+    expect(d('provenance audit')).not.toMatch(/batches/);
+    // It prints one status line, not log lines.
+    expect(d('pipeline logs')).toMatch(/status, attempts and last error/);
+    // It signs a payload that artifact build made; it builds nothing.
+    expect(d('artifact pack')).not.toMatch(/^Build/);
+    expect(d('artifact pack')).toMatch(/artifact build first/);
+    // Roles are optional.
+    expect(d('user create')).toMatch(/optional roles/);
+  });
   it('gives every command a description of at least three words', () => {
     const bare = listCommands(buildProgram()).filter((r) => r.description.trim().split(/\s+/).length < 3).map((r) => r.path);
     expect(bare).toEqual([]);

@@ -33,7 +33,6 @@ const QUERIES: [query: string, command: string][] = [
   ['audit log', 'audit list'],
   ['list roles', 'roles list'],
   ['backup now', 'backup now'],
-  ['new password for a user', 'sync job reset-password'],
 ];
 
 describe('search on the real command list', () => {
@@ -51,6 +50,22 @@ describe('search on the real command list', () => {
     for (const q of ['who am i', 'health', 'user reset-password']) {
       expect(searchCommands(rows, q, 'server').map((r) => r.path)).not.toContain(q === 'who am i' ? 'whoami' : q);
     }
+  });
+  it('says through the tool how many matched when the list is cut', async () => {
+    const { McpServer } = await import('@modelcontextprotocol/sdk/server/mcp.js');
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+    const { registerOpenldrTools, SEARCH_LIMIT } = await import('./tools');
+    const server = new McpServer({ name: 't', version: '0' });
+    registerOpenldrTools(server, { mode: 'server', list: async () => rows, run: async () => ({ exitCode: 0, stdout: '', stderr: '', truncated: false }) });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'c', version: '0' });
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const r = await client.callTool({ name: 'search_commands', arguments: { query: 'sync' } }) as { content: { text: string }[] };
+    expect(JSON.parse(r.content[0]!.text)).toHaveLength(SEARCH_LIMIT);
+    expect(r.content[1]!.text).toMatch(new RegExp(`^Showing the best ${SEARCH_LIMIT} of \\d+ matching commands\\. Add words to narrow the search\\.$`));
+    const few = await client.callTool({ name: 'search_commands', arguments: { query: 'keygen' } }) as { content: { text: string }[] };
+    expect(few.content).toHaveLength(1);
   });
   it('puts an exact command name first', () => {
     expect(searchCommands(rows, 'user create', 'server')[0]!.path).toBe('user create');

@@ -51,6 +51,11 @@ const sameWord = (a: string, b: string): boolean => a === b || `${a}s` === b || 
  * comes first.
  */
 export function searchCommands(list: CommandEntry[], query: string, mode: McpMode): Pick<CommandEntry, 'path' | 'description' | 'kind' | 'destructive'>[] {
+  return rankCommands(list, query, mode).slice(0, query.trim() ? SEARCH_LIMIT : undefined);
+}
+
+/** Every command that fits the query, best first, not cut. The tool uses it to say when it cut. */
+export function rankCommands(list: CommandEntry[], query: string, mode: McpMode): Pick<CommandEntry, 'path' | 'description' | 'kind' | 'destructive'>[] {
   const typed = wordsOf(query);
   // No words at all asks for the whole list, as before. It is the one answer that is not cut.
   if (typed.length === 0) return list.filter((e) => offered(e, mode)).map(({ path, description, kind, destructive }) => ({ path, description, kind, destructive }));
@@ -77,7 +82,6 @@ export function searchCommands(list: CommandEntry[], query: string, mode: McpMod
     })
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.left - b.left || a.order - b.order)
-    .slice(0, SEARCH_LIMIT)
     .map(({ e: { path, description, kind, destructive } }) => ({ path, description, kind, destructive }));
 }
 
@@ -128,9 +132,16 @@ export function registerOpenldrTools(
   const where = deps.mode === 'server' ? 'on this OpenLDR server' : 'through your openldr sign-in';
 
   server.registerTool('search_commands', {
-    description: `Find OpenLDR CLI commands you can run ${where}. The best matches come first. Use plain words for what you want to do.`,
+    description: `Find OpenLDR CLI commands you can run ${where}. The best matches come first, at most ${SEARCH_LIMIT}. Use plain words for what you want to do.`,
     inputSchema: { query: z.string().describe('Words to look for, such as "role create" or "user key"') },
-  }, async ({ query }) => asText(searchCommands(await deps.list(), query, deps.mode)));
+  }, async ({ query }) => {
+    const all = rankCommands(await deps.list(), query, deps.mode);
+    const shown = searchCommands(await deps.list(), query, deps.mode);
+    const out = asText(shown);
+    // A small model takes a short list as the whole truth, so a cut list says it is cut.
+    if (shown.length < all.length) out.content.push({ type: 'text', text: `Showing the best ${shown.length} of ${all.length} matching commands. Add words to narrow the search.` });
+    return out;
+  });
 
   server.registerTool('describe_command', {
     description: 'Show one command in full: its arguments, options, the permission it needs and whether it is destructive (removes data, overwrites it with no way back, or cuts off access).',

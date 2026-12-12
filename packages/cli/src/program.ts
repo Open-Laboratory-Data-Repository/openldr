@@ -1980,7 +1980,7 @@ export function buildProgram(): Command {
   pipeline.command('retry <batchId>').description('Run a failed ingest batch again').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
     try { process.exitCode = await runPipelineRetry(batchId, opts); } catch (err) { process.stderr.write(`pipeline retry failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
-  pipeline.command('logs <batchId>').description('Show the log lines of one ingest batch').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
+  pipeline.command('logs <batchId>').description('Show the status, attempts and last error of one ingest batch').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
     try { process.exitCode = await runPipelineLogs(batchId, opts); } catch (err) { process.stderr.write(`pipeline logs failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
 
@@ -1990,7 +1990,7 @@ export function buildProgram(): Command {
   });
 
   const provenance = program.command('provenance').description('Provenance tooling');
-  provenance.command('audit').description('List ingest batches that have missing provenance records').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  provenance.command('audit').description('List stored records that have no source system, plugin or batch recorded').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runProvenanceAudit(opts); } catch (err) { process.stderr.write(`provenance audit failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
 
@@ -2158,7 +2158,7 @@ export function buildProgram(): Command {
     try { process.exitCode = await runUserShow(id, opts); } catch (err) { process.stderr.write(`user show failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   user
-    .command('create').description('Create a user account with a username and one or more roles, and print its temporary password once')
+    .command('create').description('Create a user account with a username and optional roles, and print its temporary password once')
     .requiredOption('--username <u>', 'username (unique)')
     .option('--name <n>', 'display name')
     .option('--email <e>', 'email')
@@ -2386,7 +2386,7 @@ export function buildProgram(): Command {
   artifact.command('new <type> <name>').description('Scaffold a new project folder for a plugin, form or report').option('--out <dir>', 'parent directory', '.').option('--publisher-id <id>').option('--sdk-path <p>').option('--sdk-git <url>').option('--json', 'emit JSON', false)
     .action(async (type: string, name: string, o: { out?: string; publisherId?: string; sdkPath?: string; sdkGit?: string; json: boolean }) => { process.exitCode = await runArtifactNew(type, name, o); });
   artifact.command('build <dir>').description('Build an artifact project folder').option('--json', 'emit JSON', false).action(async (dir: string, o: { json: boolean }) => { process.exitCode = await runArtifactBuild(dir, o); });
-  artifact.command('pack <dir>').description('Build and sign an artifact into a bundle folder').requiredOption('--key <priv>', 'publisher private key').option('--out <dir>', 'bundle output dir').option('--json', 'emit JSON', false)
+  artifact.command('pack <dir>').description('Sign a built artifact into a bundle folder; run artifact build first').requiredOption('--key <priv>', 'publisher private key').option('--out <dir>', 'bundle output dir').option('--json', 'emit JSON', false)
     .action(async (dir: string, o: { key: string; out?: string; json: boolean }) => { process.exitCode = await runArtifactPack(dir, o); });
   artifact.command('sign <dir>').description('Sign an artifact folder in place with a publisher key').requiredOption('--key <priv>').option('--json', 'emit JSON', false).action(async (dir: string, o: { key: string; json: boolean }) => { process.exitCode = await runArtifactSign(dir, o); });
   artifact.command('test <dir>').description('Run an artifact against a sample file and show the result').requiredOption('--sample <file>').option('--json', 'emit JSON', false).action(async (dir: string, o: { sample: string; json: boolean }) => { process.exitCode = await runArtifactTest(dir, o); });
