@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CommandEntry } from '../command-list';
-import { capOutput, cutText, describeCommand, offered, OUTPUT_LIMIT, refuseRun, registerOpenldrTools, searchCommands, type RunResult } from './tools';
+import { capOutput, cutText, describeCommand, offered, OUTPUT_LIMIT, refuseRun, registerOpenldrTools, SEARCH_LIMIT, searchCommands, type RunResult } from './tools';
 
 const entry = (path: string, kind: CommandEntry['kind'], extra: Partial<CommandEntry> = {}): CommandEntry => ({
   path, description: `${path} description`, arguments: [], options: [], kind,
@@ -41,12 +41,44 @@ describe('offered', () => {
 });
 
 describe('searchCommands', () => {
-  it('matches every query word in path or description, case-insensitive, offered only', () => {
+  it('finds a command by a word of its path or description, case-insensitive, offered only', () => {
     const found = searchCommands(LIST, 'ROLE', 'server').map((r) => r.path);
     expect(found).toContain('roles create');
     expect(found).not.toContain('commands');
     expect(found).not.toContain('db reset');
-    expect(searchCommands(LIST, 'create role', 'server').map((r) => r.path)).toEqual(['roles create']);
+  });
+  it('ranks a command with more query words above one with fewer', () => {
+    // An extra word no command has ("account") must not empty the result.
+    expect(searchCommands(LIST, 'create a role account', 'server').map((r) => r.path)[0]).toBe('roles create');
+    expect(searchCommands(LIST, 'delete role', 'server').map((r) => r.path)).toEqual(['roles delete', 'roles create']);
+  });
+  it('puts the exact command name first', () => {
+    const list = [entry('roles create extra', 'app', { description: 'roles create roles create' }), ...LIST];
+    expect(searchCommands(list, 'create roles', 'server')[0]!.path).toBe('roles create');
+  });
+  it('returns nothing for a query of only stop words, or an empty one', () => {
+    expect(searchCommands(LIST, 'the a of', 'server')).toEqual([]);
+    expect(searchCommands(LIST, '   ', 'server')).toEqual([]);
+  });
+  it('does not match a one-letter word inside a longer word', () => {
+    expect(searchCommands(LIST, 'r', 'server')).toEqual([]);
+    expect(searchCommands(LIST, 'x e', 'server')).toEqual([]);
+  });
+  it('matches a plural to its singular and back', () => {
+    expect(searchCommands(LIST, 'role', 'server').map((r) => r.path)).toContain('roles delete');
+    expect(searchCommands(LIST, 'exports', 'server').map((r) => r.path)).toEqual(['test-catalog export']);
+  });
+  it('finds a one-word command from its name typed as separate words', () => {
+    const list = [...LIST, entry('whoami', 'app', { description: 'Show the signed-in account' })];
+    expect(searchCommands(list, 'who am i', 'server').map((r) => r.path)).toEqual(['whoami']);
+  });
+  it('never returns a command that is not offered', () => {
+    expect(searchCommands(LIST, 'login logout mcp reset commands', 'server')).toEqual([]);
+    expect(searchCommands(LIST, 'commands', 'laptop').map((r) => r.path)).toEqual(['commands']);
+  });
+  it('cuts a long result at SEARCH_LIMIT', () => {
+    const many = Array.from({ length: 40 }, (_, n) => entry(`thing make${n}`, 'app'));
+    expect(searchCommands(many, 'thing', 'server')).toHaveLength(SEARCH_LIMIT);
   });
   it('returns path, description, kind and destructive only', () => {
     expect(searchCommands(LIST, 'roles delete', 'laptop')[0]).toEqual({

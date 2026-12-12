@@ -34,15 +34,49 @@ export function offered(entry: CommandEntry, mode: McpMode): boolean {
   return entry.kind === 'local' && mode === 'laptop';
 }
 
+/** The most rows one search returns, so one search cannot fill a small model's context. */
+export const SEARCH_LIMIT = 12;
+
+/** Words that say nothing about which command is meant. */
+const STOP_WORDS = new Set(['a', 'an', 'the', 'my', 'me', 'i', 'to', 'of', 'for', 'in', 'on', 'and', 'or', 'is', 'do', 'how']);
+const wordsOf = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** The same word, or one is the other's plural: "users" finds "user". */
+const sameWord = (a: string, b: string): boolean => a === b || `${a}s` === b || `${b}s` === a;
+
+/**
+ * Commands that fit a query, best first. A command is kept when at least one word of the query is
+ * a word of its path or description; it need not have them all, so an ordinary phrase with a word
+ * no command uses ("create a user account") still finds its command. A word in the path counts
+ * three times a word in the description. A query that names a path's words exactly, in any order,
+ * comes first.
+ */
 export function searchCommands(list: CommandEntry[], query: string, mode: McpMode): Pick<CommandEntry, 'path' | 'description' | 'kind' | 'destructive'>[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = wordsOf(query);
+  const words = [...new Set(typed.filter((w) => !STOP_WORDS.has(w)))];
+  // "who am i" names the command `whoami`.
+  const joined = typed.length > 1 ? typed.join('') : '';
+  if (words.length === 0 && !joined) return [];
   return list
     .filter((e) => offered(e, mode))
-    .filter((e) => {
-      const hay = `${e.path} ${e.description}`.toLowerCase();
-      return words.every((w) => hay.includes(w));
+    .map((e, order) => {
+      const inPath = wordsOf(e.path);
+      const inText = wordsOf(e.description);
+      let score = 0;
+      const used = new Set<string>();
+      for (const w of words) {
+        // A start of a path word counts from four letters on: "term" finds "terminology", "i" finds nothing.
+        const hit = inPath.find((p) => sameWord(w, p) || (w.length >= 4 && p.startsWith(w)));
+        if (hit) { score += 3; used.add(hit); } else if (inText.some((t) => sameWord(w, t))) score += 1;
+      }
+      const left = inPath.length - used.size;
+      if (score > 0 && left === 0 && used.size === words.length) score += 1000;
+      if (joined && inPath.includes(joined)) score += 1000;
+      return { e, order, score, left };
     })
-    .map(({ path, description, kind, destructive }) => ({ path, description, kind, destructive }));
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || a.left - b.left || a.order - b.order)
+    .slice(0, SEARCH_LIMIT)
+    .map(({ e: { path, description, kind, destructive } }) => ({ path, description, kind, destructive }));
 }
 
 export function describeCommand(list: CommandEntry[], path: string, mode: McpMode): CommandEntry | null {
@@ -92,7 +126,7 @@ export function registerOpenldrTools(
   const where = deps.mode === 'server' ? 'on this OpenLDR server' : 'through your openldr sign-in';
 
   server.registerTool('search_commands', {
-    description: `Find OpenLDR CLI commands you can run ${where}. Every word must appear in the command's path or description.`,
+    description: `Find OpenLDR CLI commands you can run ${where}. The best matches come first. Use plain words for what you want to do.`,
     inputSchema: { query: z.string().describe('Words to look for, such as "role create" or "user key"') },
   }, async ({ query }) => asText(searchCommands(await deps.list(), query, deps.mode)));
 
