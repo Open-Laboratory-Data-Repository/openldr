@@ -71,6 +71,25 @@ describe('search on the real command list', () => {
     const few = await client.callTool({ name: 'search_commands', arguments: { query: 'keygen' } }) as { content: { text: string }[] };
     expect(few.content).toHaveLength(1);
   });
+  it('says that signing in and out is done in a shell, when the search is about it', async () => {
+    // Row S4: Gemma searched "sign out" and "logout" and was offered only user end-sessions.
+    const { McpServer } = await import('@modelcontextprotocol/sdk/server/mcp.js');
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+    const { registerOpenldrTools } = await import('./tools');
+    const server = new McpServer({ name: 't', version: '0' });
+    registerOpenldrTools(server, { mode: 'laptop', list: async () => rows, run: async () => ({ exitCode: 0, stdout: '', stderr: '', truncated: false }) });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: 'c', version: '0' });
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const note = 'Signing in and out is not a command here. Run openldr login or openldr logout in a terminal; this connection keeps the sign-in it started with.';
+    for (const query of ['sign out', 'logout', 'sign in again', 'login']) {
+      const r = await client.callTool({ name: 'search_commands', arguments: { query } }) as { content: { text: string }[] };
+      expect(r.content.map((c) => c.text)).toContain(note);
+    }
+    const other = await client.callTool({ name: 'search_commands', arguments: { query: 'user create' } }) as { content: { text: string }[] };
+    expect(other.content.map((c) => c.text)).not.toContain(note);
+  });
   it('puts an exact command name first', () => {
     expect(searchCommands(rows, 'user create', 'server')[0]!.path).toBe('user create');
     expect(searchCommands(rows, 'roles list', 'server')[0]!.path).toBe('roles list');

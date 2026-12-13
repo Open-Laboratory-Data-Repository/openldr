@@ -151,6 +151,12 @@ export function registerOpenldrTools(
     const shown = searchCommands(await deps.list(), query, deps.mode);
     const out = asText(shown);
     // A small model takes a short list as the whole truth, so a cut list says it is cut.
+    // login and logout are kept from this connection on purpose, so a search for them finds nothing
+    // and a small model tries user end-sessions instead (row S4). Say where they are.
+    const words = wordsOf(query);
+    if (words.some((w) => w === 'login' || w === 'logout' || w === 'signin' || w === 'signout') || /\bsign\s*(in|out)\b|\blog\s*(in|out)\b/i.test(query)) {
+      out.content.push({ type: 'text', text: 'Signing in and out is not a command here. Run openldr login or openldr logout in a terminal; this connection keeps the sign-in it started with.' });
+    }
     if (shown.length < all.length) out.content.push({ type: 'text', text: `Showing the best ${shown.length} of ${all.length} matching commands. Add words to narrow the search.` });
     return out;
   });
