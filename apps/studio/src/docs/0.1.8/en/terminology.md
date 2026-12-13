@@ -150,9 +150,9 @@ Enter the identifier your organization uses in **Canonical URL**, or leave it bl
 
 ### 7. Create the code system
 
-Select **Create** at the bottom of this sheet.
+Select the dots beside **Details** at the top of this sheet, then select **Create**. Create stays greyed out until the system code and name are filled in.
 
-![Create is at the bottom of the coding-system sheet.](terminology-guide-create-system.png)
+![Create is in the dots menu beside Details, at the top of the coding-system sheet.](terminology-guide-create-system.png)
 
 **Expected result:** the new code system appears under the selected publisher. Open its row to add terms.
 
