@@ -150,7 +150,7 @@ Saisissez l'identifiant utilisé par votre organisation dans **URL canonique**. 
 
 ### 7. Créer le système de codes
 
-Sélectionnez **Créer** au bas de ce panneau.
+Sélectionnez les trois points à côté de **Détails**, en haut de ce panneau, puis **Créer**. Créer reste grisé tant que le code et le nom du système ne sont pas remplis.
 
 ![Capture de Studio : Créer le système de codes](terminology-guide-create-system.png)
 

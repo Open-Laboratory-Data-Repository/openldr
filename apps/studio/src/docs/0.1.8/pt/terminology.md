@@ -150,7 +150,7 @@ Introduza o identificador da sua organização em **URL canónico**. Numa lista 
 
 ### 7. Criar o sistema de códigos
 
-Selecione **Criar** na parte inferior deste painel.
+Selecione os três pontos junto de **Detalhes**, no topo deste painel, e depois **Criar**. Criar fica a cinzento enquanto o código e o nome do sistema não estiverem preenchidos.
 
 ![Captura do Studio: Criar o sistema de códigos](terminology-guide-create-system.png)
 
