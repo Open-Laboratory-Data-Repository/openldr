@@ -100,6 +100,18 @@ describe('describeCommand', () => {
 
 describe('refuseRun', () => {
   const call = (path: string, args: string[] = [], confirm = false) => ({ path, args, confirm });
+  it('refuses a whole command line in one item of args, and shows it split', () => {
+    // Row M4: Gemma sent ["r-monthly-tb --frequency monthly --format pdf"] three times.
+    expect(refuseRun(LIST, call('db reset', ['r1 --frequency monthly --format pdf'], true), 'laptop'))
+      .toBe('Each word of the command line goes in its own item of args. Send args as ["r1","--frequency","monthly","--format","pdf"].');
+    // A value with a space in it is fine on its own.
+    expect(refuseRun(LIST, call('db reset', ['--name', 'My lab'], true), 'laptop')).not.toMatch(/own item/);
+  });
+  it('says that path is a command name when it is given a program file', () => {
+    // Row G1: Gemma put the openldr program's own file in path, three times.
+    expect(refuseRun(LIST, call('~/cu-test/site/openldr', ['facilities', 'add']), 'laptop'))
+      .toBe('Unknown command: ~/cu-test/site/openldr. path takes a command name such as "facilities add", not a program file, and args holds only its options. Use search_commands to find it.');
+  });
   it('refuses an unknown command', () => {
     expect(refuseRun(LIST, call('nope'), 'laptop')).toBe('Unknown command: nope. Use search_commands to find it.');
   });

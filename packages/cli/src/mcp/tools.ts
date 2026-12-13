@@ -106,7 +106,15 @@ function namesFile(entry: CommandEntry, args: string[]): boolean {
 
 export function refuseRun(list: CommandEntry[], call: { path: string; args: string[]; confirm: boolean }, mode: McpMode): string | null {
   const entry = list.find((e) => e.path === call.path);
+  // A small model puts the program's own file in path (row G1). Say what path takes.
+  if (!entry && /[/\\]/.test(call.path)) return `Unknown command: ${call.path}. path takes a command name such as "facilities add", not a program file, and args holds only its options. Use search_commands to find it.`;
   if (!entry || HIDDEN.has(entry.path)) return `Unknown command: ${call.path}. Use search_commands to find it.`;
+  // It also sends a whole command line as one item of args (row M4). An option inside an item is never
+  // meant: show the call split into words.
+  if (call.args.some((a) => /\s--?[a-z]/i.test(a))) {
+    const split = call.args.flatMap((a) => (/\s--?[a-z]/i.test(a) ? a.trim().split(/\s+/) : [a]));
+    return `Each word of the command line goes in its own item of args. Send args as ${JSON.stringify(split)}.`;
+  }
   if (entry.kind === 'recovery') return `${call.path} works on the database itself. Run it by hand on the server.`;
   if (entry.kind === 'local' && mode === 'server') return `${call.path} runs on your own machine. Use openldr mcp on your laptop.`;
   if (entry.destructive && !call.confirm) return `${call.path} changes or removes data. Call again with confirm: true if the user asked for it.`;
