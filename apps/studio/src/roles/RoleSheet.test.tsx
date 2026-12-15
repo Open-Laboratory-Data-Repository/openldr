@@ -61,10 +61,19 @@ beforeEach(() => {
 });
 
 describe('RoleSheet', () => {
+  it.each([0, 3])('shows %i members beside permissions for an existing role', async (memberCount) => {
+    render(<RoleSheet open role={{ ...existingRole, memberCount }} onOpenChange={vi.fn()} onSaved={vi.fn()} />);
+
+    await screen.findByTestId('capability-group-users');
+    const permissions = screen.getByRole('heading', { name: 'Capabilities' });
+    expect(permissions.nextElementSibling).toHaveTextContent(`${memberCount} members`);
+  });
+
   it('there is no select-all control; toggling individual capabilities updates the counter', async () => {
     render(<RoleSheet open role={null} onOpenChange={vi.fn()} onSaved={vi.fn()} />);
 
     const usersGroup = await screen.findByTestId('capability-group-users');
+    expect(screen.queryByText(/^\d+ members$/)).toBeNull();
     expect(screen.getByTestId('capability-count').textContent).toMatch(/0 of 4 selected/);
     expect(screen.queryByTestId('capability-select-all')).toBeNull();
     expect(screen.queryByText(/select all/i)).toBeNull();

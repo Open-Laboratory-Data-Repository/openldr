@@ -124,6 +124,8 @@ Modifiez **Description** si l'objectif a changé. Vous pouvez aussi modifier Nom
 
 Activez ou désactivez les capacités. L'exemple ajoute **Voir les rapports**.
 
+Le nombre de membres à côté de **Capacités** indique combien d'utilisateurs ont ce rôle.
+
 ![Activez ou désactivez les capacités individuelles.](roles-guide-edit-capability.png)
 
 ### 6. Enregistrer le rôle

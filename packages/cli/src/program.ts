@@ -715,11 +715,11 @@ export function buildProgram(): Command {
     });
 
   const rolesCmd = program.command('roles').description('Capability roles — CRUD + grant/revoke');
-  rolesCmd.command('list').description('List all roles').option('--json', 'emit JSON', false)
+  rolesCmd.command('list').description('List all roles with their permissions and member counts').option('--json', 'emit JSON', false)
     .action(async (opts: { json: boolean }) => {
       try { process.exitCode = await runRolesList(opts); } catch (err) { process.stderr.write(`roles list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  rolesCmd.command('show <slug>').description('Show one role by slug').option('--json', 'emit JSON', false)
+  rolesCmd.command('show <slug>').description('Inspect one role by slug. Shows its permissions and member count.').option('--json', 'emit JSON', false)
     .action(async (slug: string, opts: { json: boolean }) => {
       try { process.exitCode = await runRolesShow(slug, opts); } catch (err) { process.stderr.write(`roles show failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
@@ -2206,7 +2206,7 @@ export function buildProgram(): Command {
     .action(async (id: string, roles: string[], opts: { json: boolean; force: boolean }) => {
     try { process.exitCode = await runUserSetRole(id, roles, opts); } catch (err) { process.stderr.write(`user set-role failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
-  user.command('activate <id>').description('Let a deactivated user account sign in again').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
+  user.command('activate <id>').description('Restore a disabled user account. To reactivate it and enable sign-in, use its local ID from user list.').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runUserSetStatus(id, 'active', opts); } catch (err) { process.stderr.write(`user activate failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   const userPrefs = user.command('preferences').description("A user's studio preferences: theme, sidebarCollapsed, startPage, language, layout (a layout id, or full)");
@@ -2217,7 +2217,7 @@ export function buildProgram(): Command {
     .action(async (id: string, key: string, value: string, opts: { json: boolean }) => {
       try { process.exitCode = await runUserPreferencesSet(id, key, value, opts); } catch (err) { process.stderr.write(`user preferences set failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  user.command('deactivate <id>').description('Stop a user account from signing in, without deleting it').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
+  user.command('deactivate <id>').description('Disable sign-in for a user account. Use its local ID from user list. The account stays in the list.').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runUserSetStatus(id, 'disabled', opts); } catch (err) { process.stderr.write(`user deactivate failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   user.command('assign-role <subject> <slug>').description('Assign a capability role to a user').option('--json', 'emit JSON', false)

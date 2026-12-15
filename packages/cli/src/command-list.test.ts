@@ -95,6 +95,12 @@ describe('listCommands', () => {
       expect(r.alsoRequires, r.path).toEqual(COMMAND_META[r.path]!.alsoRequires ?? []);
     }
   });
+
+  it('marks the flags a caller must supply', () => {
+    const createUser = listCommands(buildProgram()).find((row) => row.path === 'user create');
+    expect(createUser?.options.find((option) => option.flags === '--username <u>')).toMatchObject({ required: true });
+    expect(createUser?.options.find((option) => option.flags === '--email <e>')).not.toHaveProperty('required');
+  });
 });
 
 describe('openldr commands', () => {

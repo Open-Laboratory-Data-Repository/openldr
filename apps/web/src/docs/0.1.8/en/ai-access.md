@@ -21,11 +21,11 @@ Use your own computer when you can. It works with any install your CLI can reach
 
 | Tool | What it does |
 | --- | --- |
-| `search_commands` | Finds commands by words in their name or description. The best matches come first, and a phrase such as "create a user" works. |
-| `describe_command` | Shows one command: its arguments, options, the permission it needs, and whether it is destructive. |
+| `search_commands` | Finds commands by words in their name or description. Try "restore user" or "role permissions members". A ranked search includes the first match's arguments, options, and required permissions. |
+| `describe_command` | Shows the arguments, options, required permissions, and whether a given command is destructive. |
 | `run_command` | Runs one command and returns its exit code and output. |
 
-Output longer than 200,000 characters is cut, and the result says so.
+MCP marks refusals and nonzero exit codes as errors. A command that ran returns its exit code and output in text and structured data. Each output stream is capped at 200,000 characters, and the result says if it was cut.
 
 ## What the AI cannot do
 

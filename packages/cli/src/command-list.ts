@@ -27,7 +27,7 @@ export function leafCommands(program: Command): Command[] {
 export interface CommandEntry {
   path: string; description: string;
   arguments: { name: string; required: boolean; variadic: boolean }[];
-  options: { flags: string; description: string }[];
+  options: { flags: string; description: string; required?: true }[];
   kind: CommandKind; capability: string | null;
   /** Keys needed besides capability; empty for most rows. */
   alsoRequires: string[];
@@ -46,7 +46,11 @@ export function listCommands(program: Command): CommandEntry[] {
         description: cmd.description(),
         arguments: cmd.registeredArguments.map((a) => ({ name: a.name(), required: a.required, variadic: a.variadic })),
         // A hidden option is plumbing (login --session-out, for the Docker wrapper), not for callers.
-        options: cmd.options.filter((o) => !o.hidden).map((o) => ({ flags: o.flags, description: o.description })),
+        options: cmd.options.filter((o) => !o.hidden).map((o) => ({
+          flags: o.flags,
+          description: o.description,
+          ...(o.mandatory ? { required: true } : {}),
+        })),
         kind: meta.kind,
         capability: meta.capability ?? null,
         alsoRequires: [...(meta.alsoRequires ?? [])],

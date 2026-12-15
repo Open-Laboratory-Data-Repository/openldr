@@ -11,7 +11,12 @@ const entry = (path: string, kind: CommandEntry['kind'], extra: Partial<CommandE
 });
 
 const LIST: CommandEntry[] = [
-  entry('roles create', 'app', { description: 'Create a new role' }),
+  entry('roles create', 'app', {
+    description: 'Create a new role',
+    arguments: [{ name: 'name', required: true, variadic: false }],
+    options: [{ flags: '--caps <list>', description: 'comma-separated capability keys' }],
+    capability: 'roles.manage',
+  }),
   entry('roles delete', 'app', { destructive: true }),
   entry('test-catalog export', 'app', { description: 'Export the test catalog' }),
   entry('trust add', 'app', { arguments: [{ name: 'file', required: true, variadic: false }] }),
@@ -182,19 +187,43 @@ describe('registerOpenldrTools', () => {
     expect(names).toEqual(['describe_command', 'run_command', 'search_commands']);
   });
 
+  it('keeps the search text list and includes the same top entry as describe_command', async () => {
+    const client = await connect(async () => ({ exitCode: 0, stdout: '', stderr: '', truncated: false }));
+    const query = 'roles create';
+    const searched = await client.callTool({ name: 'search_commands', arguments: { query } });
+    const described = await client.callTool({ name: 'describe_command', arguments: { path: query } });
+    const matches = searchCommands(LIST, query, 'server');
+    const bestMatch = byPath(query);
+    expect(JSON.parse(text(searched))).toEqual(matches);
+    expect(searched.structuredContent).toEqual({ matches, bestMatch });
+    expect(searched.content).toEqual([
+      { type: 'text', text: JSON.stringify(matches) },
+      { type: 'text', text: text(described) },
+    ]);
+  });
+
+  it.each(['   ', 'zzz'])('keeps the compact search response for %j', async (query) => {
+    const client = await connect(async () => ({ exitCode: 0, stdout: '', stderr: '', truncated: false }));
+    const r = await client.callTool({ name: 'search_commands', arguments: { query } });
+    const matches = searchCommands(LIST, query, 'server');
+    expect(r.structuredContent).toEqual({ matches, bestMatch: null });
+    expect(r.content).toEqual([{ type: 'text', text: JSON.stringify(matches) }]);
+  });
+
   it('runs an allowed command and caps each stream', async () => {
     const calls: [string, string[]][] = [];
     const client = await connect(async (path, args) => {
       calls.push([path, args]);
-      return { exitCode: 0, stdout: 'x'.repeat(OUTPUT_LIMIT + 5), stderr: 'ok', truncated: false };
+      return { exitCode: 0, stdout: 'x'.repeat(OUTPUT_LIMIT + 5), stderr: 'y'.repeat(OUTPUT_LIMIT + 5), truncated: false };
     });
     const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: ['demo'] } });
     expect(r.isError).toBeFalsy();
     const body = JSON.parse(text(r)) as RunResult;
     expect(calls).toEqual([['roles create', ['demo']]]);
     expect(body.stdout.length).toBe(OUTPUT_LIMIT);
-    expect(body.stderr).toBe('ok');
+    expect(body.stderr.length).toBe(OUTPUT_LIMIT);
     expect(body.truncated).toBe(true);
+    expect(JSON.stringify(r.structuredContent) === text(r)).toBe(true);
   });
 
   it('refuses before running, and never calls run', async () => {
@@ -203,19 +232,24 @@ describe('registerOpenldrTools', () => {
     const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles delete', args: ['r1'] } });
     expect(r.isError).toBe(true);
     expect(text(r)).toContain('confirm: true');
+    expect(r.structuredContent).toEqual({ refused: text(r) });
     expect(ran).toBe(false);
   });
 
-  it('returns a server refusal as an error, not an exit code', async () => {
+  it('returns the original server refusal text and marks it as an error', async () => {
     const client = await connect(async () => ({ exitCode: 1, stdout: '', stderr: '', truncated: false, refused: 'This account lacks the capability users.manage.' }));
     const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: [] } });
     expect(r.isError).toBe(true);
     expect(text(r)).toBe('This account lacks the capability users.manage.');
+    expect(r.structuredContent).toEqual({ refused: text(r) });
   });
 
-  it('returns a non-zero exit as a result, not an error', async () => {
-    const client = await connect(async () => ({ exitCode: 1, stdout: '', stderr: 'insufficient capability: users.manage', truncated: false }));
+  it('marks a nonzero exit as an error and preserves the exit code and output', async () => {
+    const body = { exitCode: 1, stdout: '', stderr: 'insufficient capability: users.manage', truncated: true };
+    const client = await connect(async () => body);
     const r = await client.callTool({ name: 'run_command', arguments: { path: 'roles create', args: [] } });
-    expect(JSON.parse(text(r))).toMatchObject({ exitCode: 1, stderr: 'insufficient capability: users.manage' });
+    expect(r.isError).toBe(true);
+    expect(r.structuredContent).toEqual(body);
+    expect(JSON.parse(text(r))).toEqual(body);
   });
 });

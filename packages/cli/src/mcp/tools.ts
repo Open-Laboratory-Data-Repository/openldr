@@ -18,8 +18,7 @@ export type { CommandEntry };
 
 export type McpMode = 'laptop' | 'server';
 
-/** `refused` is set when the command never started: the server refused it, with the text the CLI
- *  would print. It is not a run that failed, so it reaches the AI as an error, not as an exit code. */
+/** `refused` holds the CLI message when the server rejects a command before it starts. */
 export interface RunResult { exitCode: number; stdout: string; stderr: string; truncated: boolean; refused?: string }
 
 /** The most characters of one stream a tool result carries. */
@@ -78,7 +77,12 @@ export function rankCommands(list: CommandEntry[], query: string, mode: McpMode)
       }
       // Every word found somewhere: "value set codes" is what `terminology expand` says it does, though
       // its name holds none of those words (row E7). One shared word in a name must not beat that.
-      if (words.length >= 2 && found === words.length) score += 4;
+      if (words.length >= 2 && found === words.length) {
+        score += 4;
+        // When the query names a group, prefer its command. "disable user" names the user group,
+        // while "disable user on site" needs the command under sync.
+        if (inPath[0] && used.has(inPath[0])) score += 3;
+      }
       const left = inPath.length - used.size;
       if (score > 0 && left === 0 && used.size === words.length) score += 1000;
       if (joined && inPath.includes(joined)) score += 1000;
@@ -134,8 +138,9 @@ export function capOutput(text: string): { text: string; cut: boolean } {
   return text.length > OUTPUT_LIMIT ? { text: cutText(text, OUTPUT_LIMIT), cut: true } : { text, cut: false };
 }
 
-const asText = (value: unknown) => ({ content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value) }] });
-const refused = (message: string) => ({ ...asText(message), isError: true });
+const textBlock = (value: unknown) => ({ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value) });
+const asText = (value: unknown) => ({ content: [textBlock(value)] });
+const refused = (message: string) => ({ ...asText(message), structuredContent: { refused: message }, isError: true });
 
 export function registerOpenldrTools(
   server: McpServer,
@@ -144,21 +149,32 @@ export function registerOpenldrTools(
   const where = deps.mode === 'server' ? 'on this OpenLDR server' : 'through your openldr sign-in';
 
   server.registerTool('search_commands', {
-    description: `Find OpenLDR CLI commands you can run ${where}. The best matches come first, at most ${SEARCH_LIMIT}. Use plain words for what you want to do.`,
+    description: `Find OpenLDR CLI commands you can run ${where}. A search with words ranks up to ${SEARCH_LIMIT} matches and gives the first match's arguments, options, and permissions. Use plain words for what you want to do.`,
     inputSchema: { query: z.string().describe('Words to look for, such as "role create" or "user key"') },
   }, async ({ query }) => {
-    const all = rankCommands(await deps.list(), query, deps.mode);
-    const shown = searchCommands(await deps.list(), query, deps.mode);
+    const list = await deps.list();
+    const all = rankCommands(list, query, deps.mode);
+    const shown = all.slice(0, query.trim() ? SEARCH_LIMIT : undefined);
     const out = asText(shown);
     // A small model takes a short list as the whole truth, so a cut list says it is cut.
     // login and logout are kept from this connection on purpose, so a search for them finds nothing
     // and a small model tries user end-sessions instead (row S4). Say where they are.
     const words = wordsOf(query);
-    if (words.some((w) => w === 'login' || w === 'logout' || w === 'signin' || w === 'signout') || /\bsign\s*(in|out)\b|\blog\s*(in|out)\b/i.test(query)) {
+    const authHelp = words.some((w) => w === 'login' || w === 'logout' || w === 'signin' || w === 'signout') || /\bsign\s*(in|out)\b|\blog\s*(in|out)\b/i.test(query);
+    if (authHelp) {
       out.content.push({ type: 'text', text: 'Signing in and out is not a command here. Run openldr login or openldr logout in a terminal; this connection keeps the sign-in it started with.' });
     }
+    const passwordResetHelp = words.includes('reset')
+      && words.some((w) => sameWord(w, 'password'))
+      && !words.some((w) => w === 'sync' || w === 'remote' || sameWord(w, 'site'));
+    if (passwordResetHelp) {
+      out.content.push(textBlock("In Studio, open Users and choose Reset password from the user's row menu. The sync job resets a password at a remote site."));
+    }
     if (shown.length < all.length) out.content.push({ type: 'text', text: `Showing the best ${shown.length} of ${all.length} matching commands. Add words to narrow the search.` });
-    return out;
+    const first = shown[0];
+    const bestMatch = first && words.length > 0 && !authHelp && !passwordResetHelp ? describeCommand(list, first.path, deps.mode) : null;
+    if (bestMatch) out.content.push(textBlock(bestMatch));
+    return { ...out, structuredContent: { matches: shown, bestMatch } };
   });
 
   server.registerTool('describe_command', {
@@ -183,6 +199,12 @@ export function registerOpenldrTools(
     if (result.refused !== undefined) return refused(result.refused);
     const out = capOutput(result.stdout);
     const err = capOutput(result.stderr);
-    return asText({ exitCode: result.exitCode, stdout: out.text, stderr: err.text, truncated: result.truncated || out.cut || err.cut });
+    const body = {
+      exitCode: result.exitCode,
+      stdout: out.text,
+      stderr: err.text,
+      truncated: result.truncated || out.cut || err.cut,
+    };
+    return { ...asText(body), structuredContent: body, isError: body.exitCode !== 0 };
   });
 }

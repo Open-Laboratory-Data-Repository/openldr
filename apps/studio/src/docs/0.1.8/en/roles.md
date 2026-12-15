@@ -124,6 +124,8 @@ Change **Description** if its purpose has changed. You may also change Name. Slu
 
 Turn capabilities on or off. The example adds **View reports**.
 
+The member count beside **Capabilities** shows how many users have the role.
+
 ![Enable or disable individual capabilities.](roles-guide-edit-capability.png)
 
 ### 6. Save the role
