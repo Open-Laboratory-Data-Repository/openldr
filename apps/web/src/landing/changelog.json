@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "bcb3571a4",
+          "type": "fix",
+          "scope": "terminology",
+          "title": "Refuse a facility register URL as a mapping target"
+        },
+        {
           "hash": "5439ae36e",
           "type": "fix",
           "scope": "forms",
