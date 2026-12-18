@@ -3292,6 +3292,7 @@ export const pt: EnShape = {
       breakdown: "Desagregação",
       addMeasure: "Adicionar medida",
       widgetMenu: "Menu do widget",
+      resizeWidget: 'Redimensionar {{title}} com as teclas de seta',
       widgetEditorSections: "Secções do editor de widget",
       widgetEditor: "Editor de widget",
       whereValue: "Valor da condição",

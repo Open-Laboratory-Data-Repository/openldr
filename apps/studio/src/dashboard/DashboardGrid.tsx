@@ -2,13 +2,19 @@ import { useTranslation } from 'react-i18next';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import './grid.css';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type MutableRefObject, type Ref, useEffect, useMemo, useRef, useState } from 'react';
 import GridLayout, { type Layout } from 'react-grid-layout';
 import { useDashboardStore } from './store';
 import { DashboardWidget } from './DashboardWidget';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, GripVertical, Pencil, Trash2 } from 'lucide-react';
+
+const GRID_COLUMNS = 12;
+
+function handleWidgetId(handle: HTMLElement) {
+  return handle.closest<HTMLElement>('[data-dashboard-widget]')?.dataset.dashboardWidget;
+}
 
 export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<string, unknown>; onEdit?: (id: string) => void }) {
   const { t } = useTranslation();
@@ -44,7 +50,7 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
       return [...base]
         .sort((a, b) => a.y - b.y || a.x - b.x)
         .map((l) => {
-          const item = { i: l.i, x: 0, y, w: 12, h: l.h, static: true } as Layout;
+          const item = { i: l.i, x: 0, y, w: GRID_COLUMNS, h: l.h, static: true } as Layout;
           y += l.h;
           return item;
         });
@@ -59,16 +65,47 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
     if (editing && !isMobile) setLayout(l.map((x) => ({ i: x.i, x: x.x, y: x.y, w: x.w, h: x.h })));
   };
 
+  const resizeFromKeyboard = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const widthChange = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+    const heightChange = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
+    if ((!widthChange && !heightChange) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const widgetId = handleWidgetId(event.currentTarget);
+    const item = current.layout.find((entry) => entry.i === widgetId);
+    if (!item || !editing || isMobile) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const w = Math.max(1, Math.min(GRID_COLUMNS - item.x, item.w + widthChange));
+    const h = Math.max(1, item.h + heightChange);
+    if (w === item.w && h === item.h) return;
+    setLayout(current.layout.map((entry) => entry.i === item.i ? { ...entry, w, h } : entry));
+  };
+
   return (
     <div ref={containerRef} className="dash-grid w-full">
       <GridLayout
         className="layout"
         layout={layout}
-        cols={12}
+        cols={GRID_COLUMNS}
         rowHeight={80}
         width={width || 1200}
         isDraggable={editing && !isMobile}
         isResizable={editing && !isMobile}
+        resizeHandle={(axis, ref) => (
+          <button
+            type="button"
+            ref={(handle) => {
+              const pointerRef = ref as Ref<HTMLElement>;
+              if (typeof pointerRef === 'function') pointerRef(handle);
+              else if (pointerRef) (pointerRef as MutableRefObject<HTMLElement | null>).current = handle;
+              if (!handle) return;
+              const widget = current.widgets.find((entry) => entry.id === handleWidgetId(handle));
+              if (widget) handle.setAttribute('aria-label', t('dashboard.ui.resizeWidget', { title: widget.title }));
+            }}
+            className={`react-resizable-handle react-resizable-handle-${axis} no-drag`}
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+            onKeyDown={resizeFromKeyboard}
+          />
+        )}
         draggableHandle=".drag-handle"
         draggableCancel=".no-drag"
         compactType="vertical"
@@ -80,6 +117,9 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
           {current.widgets.map((w) => (
             <div
               key={w.id}
+              data-dashboard-widget={w.id}
+              role={editing && !isMobile ? 'group' : undefined}
+              aria-label={editing && !isMobile ? w.title : undefined}
               className={`relative flex flex-col rounded-lg border border-border bg-card ${editing ? 'drag-handle cursor-move' : ''}`}
             >
               <div className="flex items-center justify-between px-2 py-1 text-sm">

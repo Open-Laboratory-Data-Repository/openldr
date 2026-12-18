@@ -29,6 +29,31 @@ function openDashboardMenu() {
 }
 
 describe('DashboardPage', () => {
+
+  it('saves a keyboard resize through the existing dashboard update', async () => {
+    const item = { i: 'w1', x: 0, y: 0, w: 3, h: 2 };
+    const widget = { id: 'w1', type: 'kpi', title: 'Order count', refreshIntervalSec: 0, visual: {},
+      query: { mode: 'builder', model: 'service_requests', metric: { key: 'count', agg: 'count' }, filters: [] } };
+    const board = { id: 'd1', ownerId: null, name: 'Overview', layout: [item], widgets: [widget], filters: [], refreshIntervalSec: 0, isDefault: true };
+    let saved: typeof board | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (String(url) === '/api/dashboards') return Response.json([board]);
+      if (String(url) === '/api/dashboards/d1' && init?.method === 'PUT') {
+        saved = JSON.parse(String(init.body));
+        return Response.json(saved);
+      }
+      if (String(url).endsWith('/models')) return Response.json([]);
+      return Response.json({});
+    });
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+    expect(await screen.findByText('Order count')).toBeInTheDocument();
+    act(() => useDashboardStore.setState({ editing: true }));
+    const handle = await screen.findByRole('button', { name: 'Resize Order count with arrow keys' });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    await waitFor(() => expect(saved?.layout).toEqual([{ ...item, w: 4, h: 3 }]), { timeout: 3000 });
+  });
+
   it('loads dashboards and renders the first one', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((url: any) => {
       if (String(url) === '/api/dashboards') return Promise.resolve(new Response(JSON.stringify([{ id: 'd1', ownerId: null, name: 'Overview', layout: [], widgets: [], filters: [], refreshIntervalSec: 0, isDefault: true }]), { status: 200 }));
