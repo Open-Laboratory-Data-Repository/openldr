@@ -1879,7 +1879,7 @@ export function buildProgram(): Command {
     });
   forms
     .command('export <id>')
-    .description('Write a form as a FHIR Questionnaire JSON file')
+    .description("Write a form as a FHIR Questionnaire JSON file, with each list field's allowed codes in a contained ValueSet")
     .requiredOption('--out <file>', 'the file to write')
     .option('--json', 'emit JSON', false)
     .action(async (id: string, opts: { json: boolean; out: string }) => {

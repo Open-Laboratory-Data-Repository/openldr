@@ -14,6 +14,10 @@ import type { AuditDetails } from './record-audit';
 // or command-meta.ts for a served command).
 
 type Ctx = Pick<AppContext, 'forms'>;
+// FHIR types as @openldr/forms writes them; this package has no @types/fhir of its own.
+type Questionnaire = ReturnType<typeof toQuestionnaire>;
+type QuestionnaireItem = NonNullable<Questionnaire['item']>[number];
+type Contained = NonNullable<Questionnaire['contained']>[number];
 
 export interface FormAdminResult {
   status: number;
@@ -82,14 +86,80 @@ export async function deleteFormDefinition(ctx: Ctx, id: string): Promise<FormAd
 }
 
 /** GET /api/forms/:id/questionnaire: the form as a FHIR Questionnaire, for someone who may open it. */
-export async function formQuestionnaire(ctx: Ctx, id: string, mayOpen: (formId: string) => Promise<boolean>): Promise<FormAdminResult> {
+export async function formQuestionnaire(
+  ctx: Ctx, id: string, mayOpen: (formId: string) => Promise<boolean>,
+  opts: { listCodes?: ListCodes } = {},
+): Promise<FormAdminResult> {
   const f = await ctx.forms.get(id);
   if (!f || !(await mayOpen(f.id))) return NOT_FOUND;
   try {
-    return { status: 200, body: toQuestionnaire(f.schema) };
+    const q = toQuestionnaire(f.schema);
+    return { status: 200, body: opts.listCodes ? await withListCodes(q, opts.listCodes) : q };
   } catch (e) {
     return { status: 500, body: { error: redact(e instanceof Error ? e.message : String(e)) } };
   }
+}
+
+/** The codes of one value set, by its url, or null when it is not on this install. */
+export type ListCodes = (url: string) => Promise<Array<{ system: string; code: string; display: string | null }> | null>;
+
+/** The codes a value set holds, expanded as `openldr facilities add` expands them to check a picked
+ *  code, so the export lists exactly what a write accepts. */
+export function valueSetListCodes(admin: AppContext['terminology']['admin']): ListCodes {
+  return async (url) => {
+    const vs = await admin.valueSets.getByUrl(url);
+    return vs ? (await admin.valueSets.expand(vs.id)).codes : null;
+  };
+}
+
+/**
+ * The Questionnaire with every list field's codes in it, so a caller can fill the form without
+ * looking up each list. Each value set on this install becomes a contained ValueSet with its
+ * expansion, and the items that use it point at it with "#id", as FHIR asks for a contained
+ * resource. answerOption is not used: FHIR forbids it beside answerValueSet (que-4), and on import
+ * it would turn the field into a fixed list. Import reads "#id" back as the list's url
+ * (fromQuestionnaire), so the form imports as it did before. A list not on this install keeps its
+ * plain url.
+ */
+export async function withListCodes(q: Questionnaire, listCodes: ListCodes): Promise<Questionnaire> {
+  const idByUrl = new Map<string, string | null>();
+  const contained: Contained[] = [];
+  const timestamp = new Date().toISOString();
+  const visit = async (items: QuestionnaireItem[] | undefined): Promise<QuestionnaireItem[] | undefined> => {
+    if (!items) return items;
+    const out: QuestionnaireItem[] = [];
+    for (const item of items) {
+      const next: QuestionnaireItem = { ...item };
+      const url = item.answerValueSet;
+      if (url && !url.startsWith('#')) {
+        if (!idByUrl.has(url)) {
+          const codes = await listCodes(url);
+          if (codes) {
+            const vsId = `vs-${contained.length + 1}`;
+            const valueSet = {
+              resourceType: 'ValueSet', id: vsId, url, status: 'active',
+              expansion: {
+                timestamp, total: codes.length,
+                contains: codes.map((c) => ({ system: c.system, code: c.code, ...(c.display ? { display: c.display } : {}) })),
+              },
+            };
+            contained.push(valueSet);
+            idByUrl.set(url, vsId);
+          } else {
+            idByUrl.set(url, null);
+          }
+        }
+        const vsId = idByUrl.get(url);
+        if (vsId) next.answerValueSet = `#${vsId}`;
+      }
+      if (item.item) next.item = await visit(item.item);
+      out.push(next);
+    }
+    return out;
+  };
+  const item = await visit(q.item);
+  if (!contained.length) return q;
+  return { ...q, contained: [...(q.contained ?? []), ...contained], ...(item ? { item } : {}) };
 }
 
 function slug(s: string): string {

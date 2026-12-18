@@ -138,7 +138,9 @@ export async function resolvePickedAnswers(
         const hits = bar > 0
           ? codes.filter((c) => c.system === v.slice(0, bar) && c.code === v.slice(bar + 1))
           : codes.filter((c) => c.code === v);
-        if (hits.length === 0) return { ok: false, error: `'${v}' is not in the ${field.displayLabel} list` };
+        if (hits.length === 0) {
+          return { ok: false, error: `'${v}' is not in the ${field.displayLabel} list. List its codes with: openldr terminology expand ${src.source.url}` };
+        }
         if (hits.length > 1) {
           return { ok: false, error: `'${v}' is in the ${field.displayLabel} list under more than one system (${hits.map((c) => c.system).join(', ')}); give <system>|<code>` };
         }

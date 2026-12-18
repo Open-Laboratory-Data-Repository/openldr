@@ -840,7 +840,7 @@ openldr forms export-bundle form-sample-order --out lab-order.zip
 - `forms set-status <id> <state>` sets a form back to `draft`, or `archived`. Archiving takes the form off every lab that syncs forms from this server, so it needs `--force`; without it nothing changes. Use `forms publish` to publish. Needs `forms.publish`.
 - `forms copy <id>` copies a form to a new draft. Needs `forms.edit`.
 - `forms delete <id>` deletes a form. Without `--force` it changes nothing. Needs `forms.edit`.
-- `forms export <id> --out <file>` writes the form as a FHIR Questionnaire. A form you may not open is refused as missing. Needs `forms.view`.
+- `forms export <id> --out <file>` writes the form as a FHIR Questionnaire. Each list field's allowed codes are in the file: the item's `answerValueSet` is `#vs-1` (for example), and the `contained` ValueSet with that id lists the codes under `expansion.contains`. Import reads the file back with the same lists. A form you may not open is refused as missing. Needs `forms.view`.
 - `forms export-bundle <id> --out <file>` writes the latest published version as a form-template zip, as **Export as marketplace bundle** does. A form never published is refused. Needs `forms.edit`.
 
 `--json` prints the form as JSON. For the two exports it prints where the file went.

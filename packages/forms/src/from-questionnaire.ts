@@ -60,6 +60,12 @@ export function fromQuestionnaire(questionnaire: Questionnaire): FormSchema {
   const fields: FormField[] = []
   const sections: FormSection[] = []
   let fallbackOrder = 0
+  // `openldr forms export` lists a field's codes in a contained ValueSet and points the item at it
+  // with "#id". The field keeps the list's own url; the codes are a copy for the reader.
+  const containedUrl = new Map<string, string>()
+  for (const r of (questionnaire.contained ?? []) as Array<{ resourceType: string; id?: string; url?: string }>) {
+    if (r.resourceType === 'ValueSet' && r.id && r.url) containedUrl.set(`#${r.id}`, r.url)
+  }
 
   const flattenField = (item: QuestionnaireItem, ctx: { section?: string; groupId?: string }): void => {
     const order = extInt(item.extension, EXT_CORLIX_ORDER) ?? fallbackOrder
@@ -128,7 +134,7 @@ export function fromQuestionnaire(questionnaire: Questionnaire): FormSchema {
         return opt
       })
     }
-    if (item.answerValueSet) base.valueSetUrl = item.answerValueSet
+    if (item.answerValueSet) base.valueSetUrl = containedUrl.get(item.answerValueSet) ?? item.answerValueSet
     const strength = extString(item.extension, EXT_CORLIX_BINDING_STRENGTH)
     if (strength && VALID_BINDING_STRENGTHS.has(strength as BindingStrength)) {
       base.bindingStrength = strength as BindingStrength
