@@ -1,7 +1,9 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // dist/index.js is the fixed path every install runs. It is the launcher, which hides the WASI
+  // notice and then loads the CLI from dist/main.js (src/launch.ts).
+  entry: { index: 'src/launch.ts', main: 'src/index.ts' },
   format: ['esm'],
   target: 'node20',
   clean: true,
