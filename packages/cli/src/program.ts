@@ -262,7 +262,7 @@ export function buildProgram(): Command {
       try { process.exitCode = await runConnectorInspect(id); }
       catch { process.stderr.write('Connector configuration unavailable.\n'); process.exitCode = 1; }
     });
-  connectors.command('update <id>').requiredOption('--file <path>', 'JSON patch; omitted or blank secrets remain stored')
+  connectors.command('update <id>').description('Change the settings of a connector from a JSON patch file').requiredOption('--file <path>', 'JSON patch; omitted or blank secrets remain stored')
     .action(async (id: string, opts: { file: string }) => {
       try { process.exitCode = await runConnectorUpdate(id, opts.file); }
       catch { process.stderr.write('Connector update failed. Check the connector ID and JSON patch.\n'); process.exitCode = 1; }
@@ -715,11 +715,11 @@ export function buildProgram(): Command {
     });
 
   const rolesCmd = program.command('roles').description('Capability roles — CRUD + grant/revoke');
-  rolesCmd.command('list').description('List all roles').option('--json', 'emit JSON', false)
+  rolesCmd.command('list').description('List all roles with their permissions and member counts').option('--json', 'emit JSON', false)
     .action(async (opts: { json: boolean }) => {
       try { process.exitCode = await runRolesList(opts); } catch (err) { process.stderr.write(`roles list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  rolesCmd.command('show <slug>').description('Show one role by slug').option('--json', 'emit JSON', false)
+  rolesCmd.command('show <slug>').description('Inspect one role by slug. Shows its permissions and member count.').option('--json', 'emit JSON', false)
     .action(async (slug: string, opts: { json: boolean }) => {
       try { process.exitCode = await runRolesShow(slug, opts); } catch (err) { process.stderr.write(`roles show failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
@@ -1524,15 +1524,15 @@ export function buildProgram(): Command {
     });
 
   const term = program.command('terminology').description('Terminology service (CodeSystem/ValueSet/ConceptMap)');
-  term.command('import <kind> <path>').description('import loinc|amr|resource').option('--accept-license', 'accept the LOINC license', false).option('--json', 'emit JSON', false)
+  term.command('import <kind> <path>').description('Import terminology from a file: loinc, amr or a FHIR resource').option('--accept-license', 'accept the LOINC license', false).option('--json', 'emit JSON', false)
     .action(async (kind: string, path: string, opts: { acceptLicense: boolean; json: boolean }) => { process.exitCode = await runTerminologyImport(kind, path, opts); });
-  term.command('lookup <system> <code>').option('--json', 'emit JSON', false)
+  term.command('lookup <system> <code>').description('Look up one code in a coding system and show its display text').option('--json', 'emit JSON', false)
     .action(async (system: string, code: string, opts: { json: boolean }) => { process.exitCode = await runTerminologyLookup(system, code, opts); });
-  term.command('validate-code').requiredOption('--code <code>').option('--system <system>').option('--valueset <url>').option('--json', 'emit JSON', false)
+  term.command('validate-code').description('Check that a code exists in a coding system or a value set').requiredOption('--code <code>').option('--system <system>').option('--valueset <url>').option('--json', 'emit JSON', false)
     .action(async (opts: { system?: string; code: string; valueset?: string; json: boolean }) => { process.exitCode = await runTerminologyValidate(opts); });
-  term.command('expand <valueSetUrl>').option('--count <n>').option('--offset <n>').option('--json', 'emit JSON', false)
+  term.command('expand <valueSetUrl>').description('List the codes in a value set').option('--count <n>').option('--offset <n>').option('--json', 'emit JSON', false)
     .action(async (url: string, opts: { count?: string; offset?: string; json: boolean }) => { process.exitCode = await runTerminologyExpand(url, opts); });
-  term.command('translate <conceptMapUrl>').requiredOption('--system <system>').requiredOption('--code <code>').option('--json', 'emit JSON', false)
+  term.command('translate <conceptMapUrl>').description('Translate a code through a concept map to its target code').requiredOption('--system <system>').requiredOption('--code <code>').option('--json', 'emit JSON', false)
     .action(async (url: string, opts: { system: string; code: string; json: boolean }) => { process.exitCode = await runTerminologyTranslate(url, opts); });
 
   const tpub = term.command('publisher').description('Manage terminology publishers');
@@ -1974,23 +1974,23 @@ export function buildProgram(): Command {
     });
 
   const pipeline = program.command('pipeline').description('Inspect the ingest pipeline');
-  pipeline.command('status').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  pipeline.command('status').description('Show ingest batches with their state and any interruption').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runPipelineStatus(opts); } catch (err) { process.stderr.write(`pipeline status failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
-  pipeline.command('retry <batchId>').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
+  pipeline.command('retry <batchId>').description('Run a failed ingest batch again').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
     try { process.exitCode = await runPipelineRetry(batchId, opts); } catch (err) { process.stderr.write(`pipeline retry failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
-  pipeline.command('logs <batchId>').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
+  pipeline.command('logs <batchId>').description('Show the status, attempts and last error of one ingest batch').option('--json', 'emit JSON', false).action(async (batchId: string, opts: { json: boolean }) => {
     try { process.exitCode = await runPipelineLogs(batchId, opts); } catch (err) { process.stderr.write(`pipeline logs failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
 
   const queue = program.command('queue').description('Inspect the event queue');
-  queue.command('status').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  queue.command('status').description('Show how many events wait, run or failed in the event queue').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runQueueStatus(opts); } catch (err) { process.stderr.write(`queue status failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
 
   const provenance = program.command('provenance').description('Provenance tooling');
-  provenance.command('audit').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  provenance.command('audit').description('List stored records that have no source system, plugin or batch recorded').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runProvenanceAudit(opts); } catch (err) { process.stderr.write(`provenance audit failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
 
@@ -2004,13 +2004,13 @@ export function buildProgram(): Command {
       try { process.exitCode = await runPluginInstall(wasm, opts); } catch (err) { process.stderr.write(`plugin install failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   plugin
-    .command('list')
+    .command('list').description('List the installed ingest plugins with their versions')
     .option('--json', 'emit JSON', false)
     .action(async (opts: { json: boolean }) => {
       try { process.exitCode = await runPluginList(opts); } catch (err) { process.stderr.write(`plugin list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
   plugin
-    .command('test <id>')
+    .command('test <id>').description('Test an installed ingest plugin and report whether it passes')
     .option('--version <v>', 'specific version')
     .option('--json', 'emit JSON', false)
     .action(async (id: string, opts: { version?: string; json: boolean }) => {
@@ -2047,11 +2047,11 @@ export function buildProgram(): Command {
     });
 
   const report = program.command('report').description('Domain reports over the analytics DB');
-  report.command('list').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  report.command('list').description('List the reports that can be run, with their ids').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runReportList(opts); } catch (err) { process.stderr.write(`report list failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   report
-    .command('run <id>')
+    .command('run <id>').description('Run one report and print or save its result as JSON, CSV or PDF')
     .option('--param <kv...>', 'parameter as key=value (repeatable)')
     .option('--json', 'emit JSON', false)
     .option('--csv', 'emit CSV', false)
@@ -2107,7 +2107,7 @@ export function buildProgram(): Command {
 
   const audit = program.command('audit').description('Append-only audit log');
   audit
-    .command('list')
+    .command('list').description('List audit log entries, filtered by actor or entity type')
     .option('--actor <id>', 'filter by actor id')
     .option('--entity <t>', 'filter by entity type')
     .option('--entity-type <t>', 'filter by entity type')
@@ -2123,7 +2123,7 @@ export function buildProgram(): Command {
     });
 
   const users = program.command('users').description('Local user management');
-  users.command('list').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  users.command('list').description('List the local user accounts with their roles').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runUsersList(opts); } catch (err) { process.stderr.write(`users list failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   users
@@ -2142,7 +2142,7 @@ export function buildProgram(): Command {
     });
 
   const user = program.command('user').description('Local user management (decoupled from the IdP)');
-  user.command('list').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
+  user.command('list').description('List all user accounts with their usernames and roles').option('--json', 'emit JSON', false).action(async (opts: { json: boolean }) => {
     try { process.exitCode = await runUserList(opts); } catch (err) { process.stderr.write(`user list failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   user.command('directory-list').description('List one identity directory page, with local fallback')
@@ -2154,11 +2154,11 @@ export function buildProgram(): Command {
     .action(async (opts: { offset: string; limit: string; search?: string; enabled?: string; json: boolean }) => {
       try { process.exitCode = await runUserDirectoryList(opts); } catch (err) { process.stderr.write(`user directory-list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  user.command('show <id>').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
+  user.command('show <id>').description('Show one user account, by its user ID or identity provider ID').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runUserShow(id, opts); } catch (err) { process.stderr.write(`user show failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   user
-    .command('create')
+    .command('create').description('Create a user account with a username and optional roles, and print its temporary password once')
     .requiredOption('--username <u>', 'username (unique)')
     .option('--name <n>', 'display name')
     .option('--email <e>', 'email')
@@ -2206,18 +2206,18 @@ export function buildProgram(): Command {
     .action(async (id: string, roles: string[], opts: { json: boolean; force: boolean }) => {
     try { process.exitCode = await runUserSetRole(id, roles, opts); } catch (err) { process.stderr.write(`user set-role failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
-  user.command('activate <id>').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
+  user.command('activate <id>').description('Restore a disabled user account. To reactivate it and enable sign-in, use its local ID from user list.').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runUserSetStatus(id, 'active', opts); } catch (err) { process.stderr.write(`user activate failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   const userPrefs = user.command('preferences').description("A user's studio preferences: theme, sidebarCollapsed, startPage, language, layout (a layout id, or full)");
-  userPrefs.command('show <id>').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
+  userPrefs.command('show <id>').description('Show the saved Studio preferences of one user').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runUserPreferencesShow(id, opts); } catch (err) { process.stderr.write(`user preferences show failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   userPrefs.command('set <id> <key> <value>').description('Set one preference; the value "none" clears it').option('--json', 'emit JSON', false)
     .action(async (id: string, key: string, value: string, opts: { json: boolean }) => {
       try { process.exitCode = await runUserPreferencesSet(id, key, value, opts); } catch (err) { process.stderr.write(`user preferences set failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
-  user.command('deactivate <id>').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
+  user.command('deactivate <id>').description('Disable sign-in for a user account. Use its local ID from user list. The account stays in the list.').option('--json', 'emit JSON', false).action(async (id: string, opts: { json: boolean }) => {
     try { process.exitCode = await runUserSetStatus(id, 'disabled', opts); } catch (err) { process.stderr.write(`user deactivate failed: ${redactError(err)}\n`); process.exitCode = 1; }
   });
   user.command('assign-role <subject> <slug>').description('Assign a capability role to a user').option('--json', 'emit JSON', false)
@@ -2381,16 +2381,16 @@ export function buildProgram(): Command {
     });
 
   const artifact = program.command('artifact').description('Author marketplace artifacts (scaffold/build/sign/publish)');
-  artifact.command('keygen').requiredOption('--out <dir>', 'output directory for the keypair').option('--force', 'overwrite an existing key', false).option('--json', 'emit JSON', false)
+  artifact.command('keygen').description('Make a publisher key pair for signing artifacts').requiredOption('--out <dir>', 'output directory for the keypair').option('--force', 'overwrite an existing key', false).option('--json', 'emit JSON', false)
     .action(async (o: { out: string; force: boolean; json: boolean }) => { process.exitCode = await runArtifactKeygen(o); });
-  artifact.command('new <type> <name>').description('scaffold plugin|form|report').option('--out <dir>', 'parent directory', '.').option('--publisher-id <id>').option('--sdk-path <p>').option('--sdk-git <url>').option('--json', 'emit JSON', false)
+  artifact.command('new <type> <name>').description('Scaffold a new project folder for a plugin, form or report').option('--out <dir>', 'parent directory', '.').option('--publisher-id <id>').option('--sdk-path <p>').option('--sdk-git <url>').option('--json', 'emit JSON', false)
     .action(async (type: string, name: string, o: { out?: string; publisherId?: string; sdkPath?: string; sdkGit?: string; json: boolean }) => { process.exitCode = await runArtifactNew(type, name, o); });
-  artifact.command('build <dir>').option('--json', 'emit JSON', false).action(async (dir: string, o: { json: boolean }) => { process.exitCode = await runArtifactBuild(dir, o); });
-  artifact.command('pack <dir>').requiredOption('--key <priv>', 'publisher private key').option('--out <dir>', 'bundle output dir').option('--json', 'emit JSON', false)
+  artifact.command('build <dir>').description('Build an artifact project folder').option('--json', 'emit JSON', false).action(async (dir: string, o: { json: boolean }) => { process.exitCode = await runArtifactBuild(dir, o); });
+  artifact.command('pack <dir>').description('Sign a built artifact into a bundle folder; run artifact build first').requiredOption('--key <priv>', 'publisher private key').option('--out <dir>', 'bundle output dir').option('--json', 'emit JSON', false)
     .action(async (dir: string, o: { key: string; out?: string; json: boolean }) => { process.exitCode = await runArtifactPack(dir, o); });
-  artifact.command('sign <dir>').requiredOption('--key <priv>').option('--json', 'emit JSON', false).action(async (dir: string, o: { key: string; json: boolean }) => { process.exitCode = await runArtifactSign(dir, o); });
-  artifact.command('test <dir>').requiredOption('--sample <file>').option('--json', 'emit JSON', false).action(async (dir: string, o: { sample: string; json: boolean }) => { process.exitCode = await runArtifactTest(dir, o); });
-  artifact.command('publish <bundleDir>').requiredOption('--to <registryDir>').option('--install', 'also install into the running CE', false).option('--approve', 'approve requested capabilities on install', false).option('--approved-by <actor>').option('--json', 'emit JSON', false)
+  artifact.command('sign <dir>').description('Sign an artifact folder in place with a publisher key').requiredOption('--key <priv>').option('--json', 'emit JSON', false).action(async (dir: string, o: { key: string; json: boolean }) => { process.exitCode = await runArtifactSign(dir, o); });
+  artifact.command('test <dir>').description('Run an artifact against a sample file and show the result').requiredOption('--sample <file>').option('--json', 'emit JSON', false).action(async (dir: string, o: { sample: string; json: boolean }) => { process.exitCode = await runArtifactTest(dir, o); });
+  artifact.command('publish <bundleDir>').description('Copy a signed bundle into a registry folder, and install it when asked').requiredOption('--to <registryDir>').option('--install', 'also install into the running CE', false).option('--approve', 'approve requested capabilities on install', false).option('--approved-by <actor>').option('--json', 'emit JSON', false)
     .action(async (bundleDir: string, o: { to: string; install: boolean; approve: boolean; approvedBy?: string; json: boolean }) => { process.exitCode = await runArtifactPublish(bundleDir, o); });
 
   // Reads only this tree and the command table. Needs no server and no database settings.

@@ -174,7 +174,10 @@ export function RoleSheet({ open, onOpenChange, role, onSaved }: RoleSheetProps)
           </div>
 
           <div className="mt-6">
-            <h3 className="mb-3 text-sm font-semibold">{t('roles.capabilitiesHeading')}</h3>
+            <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h3 className="text-sm font-semibold">{t('roles.capabilitiesHeading')}</h3>
+              {role && <p className="text-sm text-muted-foreground">{t('roles.memberCount', { count: role.memberCount })}</p>}
+            </div>
             {catalog === 'loading' ? (
               <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
             ) : catalog === 'failed' ? (

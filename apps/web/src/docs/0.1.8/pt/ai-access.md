@@ -21,11 +21,11 @@ Use o seu computador quando puder. Funciona com qualquer instalação que o seu 
 
 | Ferramenta | O que faz |
 | --- | --- |
-| `search_commands` | Encontra comandos por palavras no nome ou na descrição. |
-| `describe_command` | Mostra um comando: os argumentos, as opções, a permissão de que precisa e se é destrutivo. |
+| `search_commands` | Encontra comandos por palavras no nome ou na descrição. Experimente "restore user" ou "role permissions members". A pesquisa ordenada inclui os argumentos, as opções e as permissões necessárias do primeiro resultado. |
+| `describe_command` | Mostra os argumentos, as opções e as permissões necessárias de um comando e indica se é destrutivo. |
 | `run_command` | Corre um comando e devolve o código de saída e a saída. |
 
-Uma saída com mais de 200 000 caracteres é cortada, e o resultado diz isso.
+O MCP assinala recusas e códigos de saída diferentes de zero como erros. Um comando executado devolve o código de saída e a saída em texto e em dados estruturados. Cada fluxo de saída tem um limite de 200 000 caracteres. O resultado indica se houve um corte.
 
 ## O que a IA não pode fazer
 

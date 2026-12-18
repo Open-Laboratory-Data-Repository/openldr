@@ -124,6 +124,8 @@ Altere **Descrição** se o objetivo mudou. Também pode alterar Nome. Identific
 
 Ative ou desative capacidades. O exemplo acrescenta **Ver relatórios**.
 
+O número de membros junto de **Capacidades** indica quantos utilizadores têm esta função.
+
 ![Ative ou desative capacidades individuais.](roles-guide-edit-capability.png)
 
 ### 6. Guardar a função

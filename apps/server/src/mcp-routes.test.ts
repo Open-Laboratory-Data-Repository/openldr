@@ -114,17 +114,20 @@ describe('POST /api/mcp', () => {
     const c = await client(h, 'admin');
     const r = await run(c, 'audit list', ['--limit', '5']);
     expect(r.isError).toBeFalsy();
-    expect(JSON.parse(text(r))).toEqual({ exitCode: 0, stdout: '["list","--limit","5"]\n', stderr: 'admin\n', truncated: false });
+    const body = { exitCode: 0, stdout: '["list","--limit","5"]\n', stderr: 'admin\n', truncated: false };
+    expect(r.structuredContent).toEqual(body);
+    expect(JSON.parse(text(r))).toEqual(body);
     expect(h.started()).toBe(1);
     expect(h.audit).toHaveLength(1);
   });
 
-  it('returns a nonzero exit as a result, not an error', async () => {
+  it('marks a nonzero exit as an error and keeps the command output', async () => {
     const h = await harness();
     const c = await client(h, 'admin');
     const r = await run(c, 'audit list', ['--fail']);
-    expect(r.isError).toBeFalsy();
-    expect(JSON.parse(text(r))).toMatchObject({ exitCode: 4, stderr: 'admin\n' });
+    expect(r.isError).toBe(true);
+    expect(r.structuredContent).toMatchObject({ exitCode: 4, stderr: 'admin\n' });
+    expect(JSON.parse(text(r))).toEqual(r.structuredContent);
   });
 
   it('run_command passes a 403 refusal through, with the text the CLI prints', async () => {
@@ -133,6 +136,7 @@ describe('POST /api/mcp', () => {
     const r = await run(c, 'audit list');
     expect(r.isError).toBe(true);
     expect(text(r)).toBe('This account lacks the capability audit.view.');
+    expect(r.structuredContent).toEqual({ refused: text(r) });
     expect(h.started()).toBe(0);
   });
 
