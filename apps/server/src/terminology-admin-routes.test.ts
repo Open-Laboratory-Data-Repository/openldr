@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import Fastify from 'fastify';
 import type { AppContext } from '@openldr/bootstrap';
 import { makeMigratedDb } from '@openldr/db/testing';
-import { createTerminologyAdminStore, createFacilityJobStore, DEFAULT_OBSERVED_FACILITY_SYSTEM, FACILITY_REGISTRY_SYSTEM } from '@openldr/db';
+import { createTerminologyAdminStore, createFacilityJobStore, createFacilityRegisterSourceStore, DEFAULT_OBSERVED_FACILITY_SYSTEM, FACILITY_REGISTRY_SYSTEM } from '@openldr/db';
 import { registerTerminologyAdminRoutes } from './terminology-admin-routes';
 import { registerErrorHandler } from './error-handler';
 import './auth-plugin';
@@ -464,6 +464,24 @@ describe('facility mapping semantics (terminology mapping routes)', () => {
     expect(res.json().code).toBe('FAC0010');
     // …and nothing was written: the refusal is BEFORE the write, not a rollback after it.
     expect(await internalDb.selectFrom('term_mappings').selectAll().execute()).toEqual([]);
+  });
+
+  it('refuses a facility register URL as the target with the coded FAC0011, and writes nothing', async () => {
+    const { app, internalDb } = await realApp();
+    await createFacilityRegisterSourceStore(internalDb).create({ url: 'urn:example:facility-register', name: 'Example facility register', code: 'EXAMPLE-REG' });
+    const before = await internalDb.selectFrom('term_mappings').select('id').execute();
+    const res = await saveMapping(app, mappingBody({ toSystem: 'urn:example:facility-register', toCode: 'EXAMPLE-LAB' }));
+    expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe('FAC0011');
+    expect(res.json().error).toContain(FACILITY_REGISTRY_SYSTEM);
+    expect(await internalDb.selectFrom('term_mappings').select('id').execute()).toEqual(before);
+  });
+
+  it('still saves a mapping onto a system that is not a facility register, and onto the registry system', async () => {
+    const { app, internalDb } = await realApp();
+    await createFacilityRegisterSourceStore(internalDb).create({ url: 'urn:example:facility-register', name: 'Example facility register', code: 'EXAMPLE-REG' });
+    expect((await saveMapping(app, mappingBody({ toSystem: 'http://loinc.org', toCode: '101477-8' }))).statusCode).toBe(201);
+    expect((await saveMapping(app, mappingBody())).statusCode).toBe(201);
   });
 
   it('rejects a non-SAME-AS facility mapping on the update route too', async () => {

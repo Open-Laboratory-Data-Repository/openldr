@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ createAppContext: vi.fn(), recordAuditEvent: vi.fn() }));
+const mocks = vi.hoisted(() => ({ createAppContext: vi.fn(), recordAuditEvent: vi.fn(), getByUrl: vi.fn() }));
 
 vi.mock('@openldr/config', () => ({ loadConfig: vi.fn(() => ({ config: true })) }));
 vi.mock('../../bootstrap/src/record-audit', () => ({ recordAuditEvent: mocks.recordAuditEvent }));
@@ -10,7 +10,15 @@ vi.mock('@openldr/bootstrap', async () => ({
   createAppContext: mocks.createAppContext,
 }));
 
+// The facility register lookup reads coding_systems. Here it answers from `getByUrl`.
+vi.mock('@openldr/db', async (orig) => ({
+  ...await orig<typeof import('@openldr/db')>(),
+  createFacilityRegisterSourceStore: () => ({ getByUrl: mocks.getByUrl }),
+}));
+
 import { FACILITY_REGISTRY_SYSTEM } from '@openldr/db';
+
+const REGISTER = 'urn:example:facility-register';
 import { runTermMappingAdd } from './terminology-mapping';
 
 describe('openldr terminology mapping add', () => {
@@ -32,8 +40,10 @@ describe('openldr terminology mapping add', () => {
       testMapping: { requestRebuild: vi.fn() },
       audit: {},
       logger: { error: vi.fn() },
+      internalDb: {},
       close,
     });
+    mocks.getByUrl.mockImplementation(async (url: string) => (url === REGISTER ? { url: REGISTER, name: 'Example facility register', active: true } : null));
     vi.spyOn(process.stdout, 'write').mockImplementation((s) => { out += String(s); return true; });
     vi.spyOn(process.stderr, 'write').mockImplementation((s) => { err += String(s); return true; });
   });
@@ -76,6 +86,18 @@ describe('openldr terminology mapping add', () => {
     expect(err).toBe('terminology mapping add refused (FAC0010): facility resolution requires map_type SAME-AS, got RELATED-TO\n');
     expect(saveExclusive).not.toHaveBeenCalled();
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a facility register URL as --to-system with FAC0011, names the right flags, and writes nothing', async () => {
+    expect(await runTermMappingAdd('urn:openldr:sample:facility', 'SAMPLE-LAB', { toSystem: REGISTER, toCode: 'EXAMPLE-LAB', force: true, json: false })).toBe(1);
+    expect(err).toBe(
+      `terminology mapping add refused (FAC0011): ${REGISTER} is a facility register, not a mapping target. Map onto ${FACILITY_REGISTRY_SYSTEM} with the facility's code instead.\n`
+      + `To map onto one of its facilities use --to-system ${FACILITY_REGISTRY_SYSTEM} --to-code <its facility code> --force.\n`,
+    );
+    expect(create).not.toHaveBeenCalled();
+    expect(saveExclusive).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
   });
 
   it('refuses an unknown map type with the reason', async () => {

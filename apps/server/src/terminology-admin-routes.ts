@@ -5,7 +5,7 @@ import {
   termCreateAudit, termUpdateAudit, termImportAudit, importValueSetFile, valueSetImportAudit, continueTerminologyIngestJob, continueRefusal, createTermMapping,
   isFacilityTarget, assertFacilityMappingSemantic, termMappingInputSchema, type AppContext,
 } from '@openldr/bootstrap';
-import { redact } from '@openldr/core';
+import { AppError, redact } from '@openldr/core';
 import { z } from 'zod';
 import { actorFromRequest, recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
@@ -235,7 +235,12 @@ export function registerTerminologyAdminRoutes(app: FastifyInstance<any, any, an
       // `createTermMapping` reads) — `superseded` is an operator-accountability fact and belongs on
       // the audit entry above, not in a client payload nothing consumes.
       return { mapping: created.mapping, draftCreated: created.draftCreated };
-    } catch (e) { return mapErr(e, reply); }
+    } catch (e) {
+      // A coded refusal from createTermMapping (FAC0011, a facility register as the target) goes to
+      // the central error handler, as FAC0010 does above. `mapErr` would turn it into a 500.
+      if (e instanceof AppError) throw e;
+      return mapErr(e, reply);
+    }
   });
   app.put('/api/terminology/mappings/:id', MANAGE, async (req, reply) => {
     const parsed = mappingUpdateInput.safeParse(req.body);

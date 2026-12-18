@@ -3,6 +3,7 @@
 // the same way, and both record the same audit entry.
 import { AppError } from '@openldr/core';
 import { loadConfig } from '@openldr/config';
+import { FACILITY_REGISTRY_SYSTEM } from '@openldr/db';
 import { createAppContext, createTermMapping, isFacilityTarget, TermMappingInputError } from '@openldr/bootstrap';
 import { cliActor } from './cli-actor';
 import { redactError } from './redact-error';
@@ -58,6 +59,9 @@ export async function runTermMappingAdd(system: string, code: string, opts: Term
     }
     if (err instanceof AppError) {
       process.stderr.write(`terminology mapping add refused (${err.code}): ${err.message}\n`);
+      if (err.code === 'FAC0011') {
+        process.stderr.write(`To map onto one of its facilities use --to-system ${FACILITY_REGISTRY_SYSTEM} --to-code <its facility code> --force.\n`);
+      }
       return 1;
     }
     process.stderr.write(`terminology mapping add failed: ${redactError(err)}\n`);
