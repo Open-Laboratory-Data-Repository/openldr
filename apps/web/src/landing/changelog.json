@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "d57f08f7d",
+          "type": "feat",
+          "scope": "forms",
+          "title": "Forms export lists the allowed codes of each list field"
+        },
+        {
           "hash": "482b73bca",
           "type": "fix",
           "scope": "cli",
@@ -14,9 +20,75 @@
       ]
     },
     {
+      "date": "2026-12-15",
+      "version": null,
+      "entries": [
+        {
+          "hash": "09f30ab72",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Improve command discovery and return structured MCP results"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "version": null,
+      "entries": [
+        {
+          "hash": "d10d30625",
+          "type": "fix",
+          "scope": "cli",
+          "title": "A command search about signing in or out says to use openldr login or logout in a terminal"
+        },
+        {
+          "hash": "a12c58c86",
+          "type": "fix",
+          "scope": "cli",
+          "title": "The MCP run tool shows the right form for two calls a small model gets wrong"
+        },
+        {
+          "hash": "6a6b12dca",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Command search ranks a command whose description holds every query word"
+        },
+        {
+          "hash": "7c874f7d8",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Review fixes for command search and descriptions"
+        }
+      ]
+    },
+    {
       "date": "2026-12-12",
       "version": "v0.1.29",
       "entries": [
+        {
+          "hash": "9fcc7957f",
+          "type": "fix",
+          "scope": "cli",
+          "title": "An empty command search still lists every command"
+        },
+        {
+          "hash": "db1684c5c",
+          "type": "fix",
+          "scope": "cli",
+          "title": "The stale sign-in message tells a model to ask the person"
+        },
+        {
+          "hash": "e78053654",
+          "type": "feat",
+          "scope": "cli",
+          "title": "Command search ranks by the words it finds"
+        },
+        {
+          "hash": "b3bd366e4",
+          "type": "feat",
+          "scope": "cli",
+          "title": "A description for every command"
+        },
         {
           "hash": "18cea65c6",
           "type": "fix",
