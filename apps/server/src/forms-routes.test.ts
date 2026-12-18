@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import AdmZip from 'adm-zip';
 import type { AppContext } from '@openldr/bootstrap';
@@ -531,9 +531,15 @@ describe('forms routes', () => {
       [country]: Array.from({ length: 249 }, (_, i) => ({ system: 'urn:iso:std:iso:3166', code: `C${i}`, display: `Country ${i}` })),
     };
     const ctx = fakeCtx();
+    // Export reads: the stored codes when the list has them, else an in-memory expansion. It never
+    // calls `expand`, which rewrites the stored codes.
+    const noWrite = vi.fn(async () => { throw new Error('an export must not write stored codes'); });
+    const stored = vi.fn(async (id: string) => lists[id.slice(3)]!);
     (ctx as unknown as { terminology: Record<string, unknown> }).terminology.admin = { valueSets: {
-      async getByUrl(url: string) { return lists[url] ? { id: `id:${url}`, url } : null; },
-      async expand(id: string) { const codes = lists[id.slice(3)]!; return { codes, total: codes.length }; },
+      async getByUrl(url: string) { return lists[url] ? { id: `id:${url}`, url, codeCount: lists[url]!.length } : null; },
+      storedCodes: stored,
+      expandUnsaved: noWrite,
+      expand: noWrite,
     } };
     // A field bound to a whole code system: never expanded, but its system stays in the file.
     const withSystem = {
@@ -556,6 +562,8 @@ describe('forms routes', () => {
     walk(q.item);
     const item = (id: string) => items.find((it) => it.linkId === id)!;
 
+    expect(noWrite).not.toHaveBeenCalled();
+    expect(stored).toHaveBeenCalledWith(`id:${country}`);
     expect(q.contained).toHaveLength(1);
     expect(q.contained![0]).toMatchObject({ url: country, expansion: { total: 249 } });
     expect(q.contained![0]!.expansion.contains).toHaveLength(249);
@@ -575,12 +583,15 @@ describe('forms routes', () => {
   it('still exports a form when one list cannot be expanded, keeping that list\'s url', async () => {
     const facility = sampleForms.find((f) => f.name === 'Facility')!;
     const ctx = fakeCtx();
+    const expand = vi.fn();
     (ctx as unknown as { terminology: Record<string, unknown> }).terminology.admin = { valueSets: {
-      async getByUrl(url: string) { return { id: url, url }; },
-      async expand(id: string) {
+      // No stored codes yet: the export works them out in memory.
+      async getByUrl(url: string) { return { id: url, url, codeCount: 0 }; },
+      async expandUnsaved(id: string) {
         if (id === 'urn:openldr:valueset:location-status') throw new Error('broken compose');
         return { codes: [{ system: 'urn:x', code: 'a', display: 'A' }], total: 1 };
       },
+      expand,
     } };
     const app = authedApp(ctx);
     const created = await app.inject({ method: 'POST', url: '/api/forms', payload: { name: 'Facility', schema: facility, targetPages: ['facilities'] } });
@@ -588,6 +599,7 @@ describe('forms routes', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body).toContain('"answerValueSet": "urn:openldr:valueset:location-status"'.replace(': ', ':'));
     expect((res.json() as { contained: unknown[] }).contained).toHaveLength(2);
+    expect(expand).not.toHaveBeenCalled();
   });
 
   it('creates, lists, publishes, exports questionnaires, and validates responses', async () => {
