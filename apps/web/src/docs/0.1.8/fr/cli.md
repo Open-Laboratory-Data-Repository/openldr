@@ -699,8 +699,18 @@ Usage: openldr terminology mapping add [options] <system> <code>
 
 - `<system>` et `<code>` désignent le terme source. `--to-system` et `--to-code` désignent la cible. `--to-display`, `--relationship` et `--owner` sont facultatifs.
 - `--map-type` vaut `SAME-AS` par défaut. Il accepte aussi `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` et `UNMAPPED-FROM`. `--inactive` enregistre la correspondance désactivée.
-- Une correspondance vers le registre des établissements doit être `SAME-AS`, car la reconnaissance des établissements ne lit que `SAME-AS`. Tout autre type est refusé avec `FAC0010`. Une correspondance d'établissement remplace ou modifie celle qui est active pour ce code, s'il en a une : la commande refuse donc toute correspondance d'établissement sans `--force`. Elle nomme ensuite celle qu'elle a remplacée.
+- Une correspondance d'établissement relie un code d'établissement reçu dans les données de laboratoire à un établissement d'un registre. Son `--to-system` est toujours `urn:openldr:cs:facility-registry`, quel que soit le registre qui contient l'établissement. Utilisez-le plutôt que l'URL du registre.
+- `--to-code` est le code de l'établissement, tel que `facilities list` l'affiche. Si un autre établissement de l'installation a le même code, dans n'importe quel registre, utilisez plutôt l'`id` de l'établissement donné par `facilities list --json`. Le terme source est le code reçu et le système sous lequel il est arrivé, tels que l'onglet Observés de la page Établissements les liste.
+- Une correspondance d'établissement doit être `SAME-AS`, car la reconnaissance des établissements ne lit que `SAME-AS`. Tout autre type est refusé avec `FAC0010`. Une correspondance d'établissement remplace ou modifie celle qui est active pour ce code, s'il en a une : la commande refuse donc toute correspondance d'établissement sans `--force`. Elle nomme ensuite celle qu'elle a remplacée.
+- Une correspondance vers l'URL du registre avec le code de l'établissement est lue aussi, mais elle ne remplace pas les autres correspondances du code. Deux correspondances de ce genre qui désignent des établissements différents laissent le code sans établissement. Une correspondance vers `urn:openldr:cs:facility-registry` l'emporte sur une correspondance vers l'URL d'un registre.
+- Pour vérifier une correspondance d'établissement, ouvrez l'onglet Observés. La ligne du code nomme l'établissement qu'il désigne désormais. `facilities link-matching --register <url du registre> --json` liste le code comme `already-linked` quand il désigne l'établissement de même code dans ce registre. Il le liste comme `kept` quand il a une autre correspondance active, y compris une qui ne désigne aucun établissement : `kept` seul ne prouve donc pas que la correspondance fonctionne.
 - Elle enregistre la correspondance comme la page Terminologie, et inscrit la même entrée d'audit sous le compte connecté.
+
+Par exemple, les données de laboratoire d'exemple envoient le code `SAMPLE-LAB` sous `urn:openldr:sample:facility`. Pour le relier à `EXAMPLE-LAB` dans le registre Example facility register :
+
+```
+./openldr terminology mapping add urn:openldr:sample:facility SAMPLE-LAB --to-system urn:openldr:cs:facility-registry --to-code EXAMPLE-LAB --force
+```
 
 ## Registres de la marketplace
 

@@ -717,8 +717,18 @@ Usage: openldr terminology mapping add [options] <system> <code>
 
 - `<system>` and `<code>` name the source term. `--to-system` and `--to-code` name the target. `--to-display`, `--relationship` and `--owner` are optional.
 - `--map-type` is `SAME-AS` when left out. It also takes `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` and `UNMAPPED-FROM`. `--inactive` saves the mapping switched off.
-- A mapping onto the facility register must be `SAME-AS`, because facility matching reads only `SAME-AS`. Any other type is refused with `FAC0010`. A facility mapping replaces or changes the code's active facility mapping, if it has one, so the command refuses any facility mapping without `--force`. It then names the mapping it replaced.
+- A facility mapping links a facility code received in lab data to a facility in a register. Its `--to-system` is always `urn:openldr:cs:facility-registry`, whichever register holds the facility. Use it rather than the register's own URL.
+- `--to-code` is the facility's code, as `facilities list` shows it. If another facility on the install has the same code, in any register, use the facility's `id` from `facilities list --json` instead. The source term is the received code and the system it arrived under, as the Observed tab on the Facilities page lists them.
+- A facility mapping must be `SAME-AS`, because facility matching reads only `SAME-AS`. Any other type is refused with `FAC0010`. A facility mapping replaces or changes the code's active facility mapping, if it has one, so the command refuses any facility mapping without `--force`. It then names the mapping it replaced.
+- A mapping onto the register's own URL with the facility's code is read too, but it does not replace the code's other mappings. Two such mappings that name different facilities leave the code unmatched. A mapping onto `urn:openldr:cs:facility-registry` wins over one onto a register URL.
+- To check a facility mapping, open the Observed tab. The code's row names the facility it now matches. `facilities link-matching --register <register url> --json` lists the code as `already-linked` when it now matches the facility with the same code in that register. It lists it as `kept` when it has any other active mapping, including one that matches no facility, so `kept` alone does not prove the mapping works.
 - It saves the mapping the way the Terminology page does, and records the same audit entry as the signed-in account.
+
+For example, the sample lab data reports the code `SAMPLE-LAB` under `urn:openldr:sample:facility`. To match it to `EXAMPLE-LAB` in the Example facility register:
+
+```
+./openldr terminology mapping add urn:openldr:sample:facility SAMPLE-LAB --to-system urn:openldr:cs:facility-registry --to-code EXAMPLE-LAB --force
+```
 
 ## Marketplace registries
 
