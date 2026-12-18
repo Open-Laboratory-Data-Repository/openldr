@@ -354,6 +354,13 @@ function buildFakeAdmin(): FakeAdmin {
         const codes = (v.compose.include ?? []).flatMap((i) => (i.concept ?? []).map((c) => ({ system: i.system ?? 's1', code: c.code, display: c.display ?? null })));
         return { codes, total: codes.length };
       },
+      // This fake stores no codes, so the unsaved expansion is the same as `expand`.
+      async expandUnsaved(id) {
+        const v = valueSets.find((x) => x.id === id);
+        if (!v) throw adminErr(`value set not found: ${id}`, 'not-found');
+        const codes = (v.compose.include ?? []).flatMap((i) => (i.concept ?? []).map((c) => ({ system: i.system ?? 's1', code: c.code, display: c.display ?? null })));
+        return { codes, total: codes.length };
+      },
       async importFhir(resource) {
         const r = resource as { url?: string; title?: string; status?: string; compose?: ValueSetRow['compose'] };
         return this.save({ url: r.url ?? 'urn:test:imported', title: r.title ?? null, status: r.status ?? 'draft', compose: r.compose ?? { include: [] } }) as never;

@@ -71,8 +71,10 @@ vi.mock('@openldr/bootstrap', async () => {
         users: { async get() { return null; } },
         dataScopes: { async get() { return { limited: false }; } },
         terminology: { admin: { valueSets: {
-          async getByUrl(url: string) { return mocks.lists[url] ? { id: `id:${url}`, url } : null; },
-          async expand(id: string) { const codes = mocks.lists[id.slice(3)]!; return { codes, total: codes.length }; },
+          async getByUrl(url: string) { return mocks.lists[url] ? { id: `id:${url}`, url, codeCount: 0 } : null; },
+          // An export works the codes out in memory; `expand` would rewrite the stored codes.
+          async expandUnsaved(id: string) { const codes = mocks.lists[id.slice(3)]!; return { codes, total: codes.length }; },
+          async expand() { throw new Error('an export must not write stored codes'); },
         } } },
         close: async () => {},
       };

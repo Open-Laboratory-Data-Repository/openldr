@@ -281,6 +281,9 @@ export interface TerminologyAdminStore {
     duplicate(id: string): Promise<ValueSet>;
     delete(id: string): Promise<void>;
     expand(id: string, activeOnly?: boolean): Promise<{ codes: ExpandedConcept[]; total: number }>;
+    /** The same codes `expand` works out, computed in memory. Writes nothing: for readers such as
+     *  a form export, which must not change stored data. */
+    expandUnsaved(id: string, activeOnly?: boolean): Promise<{ codes: ExpandedConcept[]; total: number }>;
     /** Imports one FHIR ValueSet. `publisherId` places it under that publisher, so studio lists it
      *  there; without one it keeps the resource's own (usually none). */
     importFhir(resource: unknown, opts?: { publisherId?: string | null }): Promise<ValueSet>;
@@ -1257,6 +1260,10 @@ export function createTerminologyAdminStore(db: Kysely<InternalSchema>, projecti
         const result = await expandCompose(vs.compose, vsDeps, { activeOnly, seedUrls: [vs.url] });
         await writeExpansionCache(id, result.codes);
         return result;
+      },
+      async expandUnsaved(id, activeOnly = true) {
+        const vs = await getValueSet(id);
+        return expandCompose(vs.compose, vsDeps, { activeOnly, seedUrls: [vs.url] });
       },
       async importFhir(resource, opts) {
         const input = fhirValueSetToInput(resource);

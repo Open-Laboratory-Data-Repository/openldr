@@ -102,12 +102,15 @@ export async function formQuestionnaire(
 /** The codes of one value set, by its url, or null when it is not on this install. */
 export type ListCodes = (url: string) => Promise<Array<{ system: string; code: string; display: string | null }> | null>;
 
-/** The codes a value set holds, expanded as `openldr facilities add` expands them to check a picked
- *  code, so the export lists exactly what a write accepts. */
+/** The codes a value set holds, without writing anything: its stored codes when it has some, else
+ *  the codes worked out in memory. An export is a read, so it never calls `expand`, which rewrites
+ *  the stored codes. */
 export function valueSetListCodes(admin: AppContext['terminology']['admin']): ListCodes {
   return async (url) => {
     const vs = await admin.valueSets.getByUrl(url);
-    return vs ? (await admin.valueSets.expand(vs.id)).codes : null;
+    if (!vs) return null;
+    if (vs.codeCount > 0) return admin.valueSets.storedCodes(vs.id);
+    return (await admin.valueSets.expandUnsaved(vs.id)).codes;
   };
 }
 

@@ -825,6 +825,24 @@ describe('terminology admin store', () => {
       })).resolves.toMatchObject({ imported: 0, skipped: 1 });
     });
 
+    it('expandUnsaved works the codes out in memory and writes no stored codes', async () => {
+      const { s: admin, db } = await store();
+      await db.insertInto('terminology_concepts').values([
+        { system: 's1', code: 'A', display: 'Alpha', status: 'ACTIVE' },
+      ] as never).execute();
+      const vs = await admin.valueSets.save({
+        url: 'urn:test:vs-unsaved', version: null, name: null, title: 'unsaved', status: 'active',
+        experimental: false, description: null, compose: { include: [{ system: 's1' }] },
+      });
+      const before = await db.selectFrom('valueset_expansions').selectAll().where('value_set_id', '=', vs.id).execute();
+      // A term added after the save: the in-memory result has it, the stored codes do not.
+      await db.insertInto('terminology_concepts').values([{ system: 's1', code: 'B', display: 'Beta', status: 'ACTIVE' }] as never).execute();
+
+      const r = await admin.valueSets.expandUnsaved(vs.id);
+      expect(r.codes.map((c) => c.code)).toEqual(['A', 'B']);
+      expect(await db.selectFrom('valueset_expansions').selectAll().where('value_set_id', '=', vs.id).execute()).toEqual(before);
+    });
+
     it('storedCodes reads the stored active codes in order, and never recomputes', async () => {
       const { s: admin, db } = await store();
       await db.insertInto('terminology_concepts').values([
