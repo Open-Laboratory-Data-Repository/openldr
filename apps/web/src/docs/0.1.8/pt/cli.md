@@ -724,8 +724,18 @@ Usage: openldr terminology mapping add [options] <system> <code>
 
 - `<system>` e `<code>` indicam o termo de origem. `--to-system` e `--to-code` indicam o destino. `--to-display`, `--relationship` e `--owner` são opcionais.
 - `--map-type` é `SAME-AS` quando omitido. Também aceita `NARROWER-THAN`, `BROADER-THAN`, `RELATED-TO` e `UNMAPPED-FROM`. `--inactive` guarda o mapeamento desligado.
-- Um mapeamento para o registo de unidades tem de ser `SAME-AS`, porque o reconhecimento de unidades só lê `SAME-AS`. Qualquer outro tipo é recusado com `FAC0010`. Um mapeamento de unidade substitui ou altera o mapeamento de unidade ativo do código, se existir, por isso o comando recusa qualquer mapeamento de unidade sem `--force`. Depois indica qual substituiu.
+- Um mapeamento de unidade liga um código de unidade recebido nos dados de laboratório a uma unidade de um registo. O seu `--to-system` é sempre `urn:openldr:cs:facility-registry`, seja qual for o registo que contém a unidade. Use-o em vez do URL do registo.
+- `--to-code` é o código da unidade, tal como `facilities list` o mostra. Se outra unidade da instalação tiver o mesmo código, em qualquer registo, use antes o `id` da unidade indicado por `facilities list --json`. O termo de origem é o código recebido e o sistema com que chegou, tal como o separador Observadas da página Unidades os lista.
+- Um mapeamento de unidade tem de ser `SAME-AS`, porque o reconhecimento de unidades só lê `SAME-AS`. Qualquer outro tipo é recusado com `FAC0010`. Um mapeamento de unidade substitui ou altera o mapeamento de unidade ativo do código, se existir, por isso o comando recusa qualquer mapeamento de unidade sem `--force`. Depois indica qual substituiu.
+- Um mapeamento para o URL do registo com o código da unidade também é lido, mas não substitui os outros mapeamentos do código. Dois mapeamentos destes que indiquem unidades diferentes deixam o código sem unidade. Um mapeamento para `urn:openldr:cs:facility-registry` prevalece sobre um mapeamento para o URL de um registo.
+- Para verificar um mapeamento de unidade, abra o separador Observadas. A linha do código indica a unidade a que agora corresponde. `facilities link-matching --register <url do registo> --json` lista o código como `already-linked` quando corresponde à unidade com o mesmo código nesse registo. Lista-o como `kept` quando tem outro mapeamento ativo, incluindo um que não corresponde a nenhuma unidade, por isso `kept` sozinho não prova que o mapeamento funciona.
 - Guarda o mapeamento como a página Terminologia, e regista a mesma entrada de auditoria com a conta com sessão iniciada.
+
+Por exemplo, os dados de laboratório de exemplo enviam o código `SAMPLE-LAB` com `urn:openldr:sample:facility`. Para o ligar a `EXAMPLE-LAB` no registo Example facility register:
+
+```
+./openldr terminology mapping add urn:openldr:sample:facility SAMPLE-LAB --to-system urn:openldr:cs:facility-registry --to-code EXAMPLE-LAB --force
+```
 
 ## Registos do Marketplace
 
