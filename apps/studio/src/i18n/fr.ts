@@ -2660,7 +2660,7 @@ export const fr: EnShape = {
       name: 'Nom', sex: 'Sexe', birthDate: 'Date de naissance', birthYear: 'Année de naissance', age: 'Âge',
       facility: 'Établissement de rattachement', status: 'Statut', guid: 'Identifiant source', phone: 'Téléphone', email: 'E-mail',
       identifiers: 'Identifiants', noIdentifiers: 'Aucun identifiant.',
-      replacedBy: 'Remplacé par', openReplacement: 'Ouvrir le patient dans lequel ce dossier a été fusionné',
+      replacementNoName: 'Patient sans nom', replacedBy: 'Remplacé par', openReplacement: 'Ouvrir le patient dans lequel ce dossier a été fusionné',
       requests: 'Demandes', noRequests: 'Aucune demande pour ce patient.',
       reqCol: { date: 'Date', panel: 'Panel', requester: 'Établissement demandeur', status: 'Statut', results: 'Résultats' },
       gone: 'Cette liste n\'est plus à jour. Rechargez la page pour ouvrir le patient.',

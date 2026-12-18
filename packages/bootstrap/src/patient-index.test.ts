@@ -4,7 +4,7 @@ import {
   DummyDriver, Kysely, MssqlAdapter, MssqlIntrospector, MssqlQueryCompiler, MysqlAdapter, MysqlIntrospector,
   MysqlQueryCompiler,
 } from 'kysely';
-import { createPatientIndex, isFullBirthDate, neutralOrder, parsePageQuery, parsePatientFindQuery, parsePatientListQuery } from './patient-index';
+import { createPatientIndex, isFullBirthDate, replacementOf, neutralOrder, parsePageQuery, parsePatientFindQuery, parsePatientListQuery } from './patient-index';
 import { buildPatientIndexFixture, seedIdentifier, seedPatient, seedRequest, seedResult } from './test-support/patient-index-fixture';
 
 const MPI = 'urn:zm:mpi';
@@ -294,5 +294,26 @@ describe('patient index: strong-match find', () => {
     expect(parsePatientFindQuery({ given: 'A', family: 'B', birthDate: '1990' }).ok).toBe(false);
     expect(parsePatientFindQuery({ identifier: { value: 'X' }, given: 'A' }).ok).toBe(false);
     expect(parsePatientFindQuery({ identifier: { value: 'X' }, status: 'gone' }).ok).toBe(false);
+  });
+});
+
+describe('replacementOf', () => {
+  const survivor = { ref: 'r2', id: 'hl7-2', name: 'Jane Banda' };
+  const index = (rows: unknown[]) => ({
+    idForRef: (ref: string) => (ref === 'r2' ? 'hl7-2' : null),
+    rowsByIds: async (ids: string[], _opts: { unmask: boolean }) => (ids[0] === 'hl7-2' ? rows : []) as never,
+  });
+
+  it('names the patient that replaced a merged record, in the same masking', async () => {
+    const calls: unknown[] = [];
+    const idx = { ...index([survivor]), rowsByIds: async (ids: string[], opts: { unmask: boolean }) => { calls.push([ids, opts]); return [survivor] as never; } };
+    expect(await replacementOf(idx, { replacedByRef: 'r2' }, { unmask: false })).toEqual({ ref: 'r2', id: 'hl7-2', name: 'Jane Banda' });
+    expect(calls).toEqual([[['hl7-2'], { unmask: false }]]);
+  });
+
+  it('is null for a record that was not merged, and when the replacement cannot be found', async () => {
+    expect(await replacementOf(index([survivor]), { replacedByRef: null }, { unmask: true })).toBeNull();
+    expect(await replacementOf(index([]), { replacedByRef: 'r2' }, { unmask: true })).toBeNull();
+    expect(await replacementOf(index([survivor]), { replacedByRef: 'bad' }, { unmask: true })).toBeNull();
   });
 });

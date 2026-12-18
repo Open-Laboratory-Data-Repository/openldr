@@ -2671,7 +2671,7 @@ export const en = {
       name: 'Name', sex: 'Sex', birthDate: 'Date of birth', birthYear: 'Birth year', age: 'Age',
       facility: 'Managing facility', status: 'Status', guid: 'Source id', phone: 'Phone', email: 'Email',
       identifiers: 'Identifiers', noIdentifiers: 'No identifiers.',
-      replacedBy: 'Replaced by', openReplacement: 'Open the patient this record was merged into',
+      replacementNoName: 'Patient with no name', replacedBy: 'Replaced by', openReplacement: 'Open the patient this record was merged into',
       requests: 'Requests', noRequests: 'No requests for this patient.',
       reqCol: { date: 'Date', panel: 'Panel', requester: 'Requesting facility', status: 'Status', results: 'Results' },
       gone: 'This list is out of date. Reload the page to open the patient.',

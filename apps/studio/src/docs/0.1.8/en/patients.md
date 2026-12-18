@@ -180,7 +180,7 @@ A replaced record can point to the patient it was merged into upstream. OpenLDR 
 
 ### 1. Open the merged record
 
-Select the merged patient row. A reported replacement adds an actions menu in its Identity section.
+Select the merged patient row. A reported replacement adds an actions menu in its Identity section. The **Replaced by** row names the replacement patient. Its id follows the name when you may see identifiers. Select the name to open that patient.
 
 ![Merged records show a badge beside the patient name.](patients-guide-merged-row-step-1.png)
 

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
-  parsePageQuery, parseDuplicateListQuery, parsePairInput, parsePatientListQuery, parseSystemInput, parseSystemListQuery, PatientIndexError, type AppContext,
+  parsePageQuery, parseDuplicateListQuery, parsePairInput, parsePatientListQuery, parseSystemInput, parseSystemListQuery, PatientIndexError, replacementOf, type AppContext,
 } from '@openldr/bootstrap';
 import { recordAudit } from './audit-helper';
 import { requireCapability } from './rbac';
@@ -99,8 +99,10 @@ export function registerPatientRoutes(app: FastifyInstance<any, any, any, any>, 
     const unmask = canUnmask(req);
     try {
       const detail = await ctx.patientIndex.get(ref, { unmask });
+      // The studio route has no data limit, so the viewer may open the replacement anyway.
+      const replacedBy = await replacementOf(ctx.patientIndex, detail, { unmask });
       if (unmask) await recordAudit(ctx, req, { action: 'patients.view', entityType: 'patient', entityId: ctx.patientIndex.idForRef(ref) ?? 'unknown' });
-      return reply.send(detail);
+      return reply.send({ ...detail, replacedBy });
     } catch (err) {
       return replyPatientError(err, reply);
     }
