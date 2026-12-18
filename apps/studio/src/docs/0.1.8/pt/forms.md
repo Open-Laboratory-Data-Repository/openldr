@@ -538,7 +538,7 @@ Abra o menu de pontos da linha **Funções** e selecione **Guardar**.
 
 ## Exportar a definição do formulário
 
-Use esta tarefa para obter um ficheiro JSON FHIR Questionnaire. A exportação contém a definição, não as respostas enviadas.
+Use esta tarefa para obter um ficheiro JSON FHIR Questionnaire. A exportação contém a definição, não as respostas enviadas. Também lista os códigos permitidos de cada campo de lista, para preencher o formulário sem procurar cada lista. Importar o ficheiro devolve o mesmo formulário.
 
 ### 1. Abrir as ações da linha do formulário
 

@@ -538,7 +538,7 @@ Open the dots menu on the **Roles** row and select **Save**.
 
 ## Export the form definition
 
-Use this when you need the form as a FHIR Questionnaire JSON file. This export contains the definition, not submitted answers.
+Use this when you need the form as a FHIR Questionnaire JSON file. This export contains the definition, not submitted answers. It also lists the allowed codes of each list field, so you or another system can fill the form without looking up each list. Importing the file gives the same form back.
 
 ### 1. Open the form row actions
 

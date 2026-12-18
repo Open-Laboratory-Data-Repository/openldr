@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
   createAppContext, createFormDefinition, deleteFormDefinition, duplicateFormDefinition, formBundle, formQuestionnaire,
-  publishFormDefinition, recordAuditEvent, setFormDefinitionStatus, valueSetListCodes, type FormAdminResult,
+  publishFormDefinition, recordAuditEvent, setFormDefinitionStatus, type FormAdminResult,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { FormImportError, formCreateFromImport } from '@openldr/forms/pure';
@@ -123,10 +123,7 @@ export async function runFormsExport(id: string, opts: { json: boolean; out: str
     // The file is the export; --json prints only where it went.
     { json: false },
     async (ctx) => {
-      const r = await formQuestionnaire(
-        ctx, id, async (formId) => (await formsCallerMayOpen(ctx, [formId])).open.has(formId),
-        { listCodes: valueSetListCodes(ctx.terminology.admin) },
-      );
+      const r = await formQuestionnaire(ctx, id, async (formId) => (await formsCallerMayOpen(ctx, [formId])).open.has(formId));
       if (r.status === 200) writeFileSync(opts.out, JSON.stringify(r.body, null, 2) + '\n', 'utf8');
       return r;
     },

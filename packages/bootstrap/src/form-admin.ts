@@ -87,14 +87,13 @@ export async function deleteFormDefinition(ctx: Ctx, id: string): Promise<FormAd
 
 /** GET /api/forms/:id/questionnaire: the form as a FHIR Questionnaire, for someone who may open it. */
 export async function formQuestionnaire(
-  ctx: Ctx, id: string, mayOpen: (formId: string) => Promise<boolean>,
-  opts: { listCodes?: ListCodes } = {},
+  ctx: Pick<AppContext, 'forms' | 'terminology'>, id: string, mayOpen: (formId: string) => Promise<boolean>,
 ): Promise<FormAdminResult> {
   const f = await ctx.forms.get(id);
   if (!f || !(await mayOpen(f.id))) return NOT_FOUND;
   try {
-    const q = toQuestionnaire(f.schema);
-    return { status: 200, body: opts.listCodes ? await withListCodes(q, opts.listCodes) : q };
+    // Studio's Export and `openldr forms export` both write each list's codes into the file.
+    return { status: 200, body: await withListCodes(toQuestionnaire(f.schema), valueSetListCodes(ctx.terminology.admin)) };
   } catch (e) {
     return { status: 500, body: { error: redact(e instanceof Error ? e.message : String(e)) } };
   }
@@ -118,8 +117,9 @@ export function valueSetListCodes(admin: AppContext['terminology']['admin']): Li
  * expansion, and the items that use it point at it with "#id", as FHIR asks for a contained
  * resource. answerOption is not used: FHIR forbids it beside answerValueSet (que-4), and on import
  * it would turn the field into a fixed list. Import reads "#id" back as the list's url
- * (fromQuestionnaire), so the form imports as it did before. A list not on this install keeps its
- * plain url.
+ * (fromQuestionnaire), so the form imports as it did before. A list not on this install, or one
+ * that fails to expand, keeps its plain url. A field bound to a whole code system is not expanded
+ * (LOINC is far too big); its system stays in the field's extras extension.
  */
 export async function withListCodes(q: Questionnaire, listCodes: ListCodes): Promise<Questionnaire> {
   const idByUrl = new Map<string, string | null>();
@@ -133,7 +133,8 @@ export async function withListCodes(q: Questionnaire, listCodes: ListCodes): Pro
       const url = item.answerValueSet;
       if (url && !url.startsWith('#')) {
         if (!idByUrl.has(url)) {
-          const codes = await listCodes(url);
+          // A list that cannot be expanded keeps its plain url; it must not stop the download.
+          const codes = await listCodes(url).catch(() => null);
           if (codes) {
             const vsId = `vs-${contained.length + 1}`;
             const valueSet = {
