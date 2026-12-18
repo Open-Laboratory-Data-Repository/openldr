@@ -56,6 +56,7 @@ const ENTRIES: readonly CatalogEntry[] = [
   // 2–4 letters (see error-catalog.test.ts) and `catalogFor`/`domainForPrefix` derive the prefix by
   // stripping the trailing digits, so the length is not load-bearing anywhere.
   { code: 'FAC0010', domain: 'facilities', httpStatus: 400, message: 'unsupported facility mapping semantic' },
+  { code: 'FAC0011', domain: 'facilities', httpStatus: 400, message: 'a facility register is not a mapping target' },
   // Auth (AU)
   { code: 'AU0001', domain: 'auth', httpStatus: 401, message: 'your session has expired' },
   { code: 'AU0002', domain: 'auth', httpStatus: 401, message: 'authentication required' },

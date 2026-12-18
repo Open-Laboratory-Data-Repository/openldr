@@ -1,14 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FACILITY_REGISTRY_SYSTEM } from '@openldr/db';
 
-const mocks = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }));
+const mocks = vi.hoisted(() => ({ recordAuditEvent: vi.fn(), getByUrl: vi.fn() }));
 vi.mock('./record-audit', () => ({ recordAuditEvent: mocks.recordAuditEvent }));
+// The facility register lookup reads coding_systems. Here it answers from `getByUrl`.
+vi.mock('@openldr/db', async (orig) => ({
+  ...await orig<typeof import('@openldr/db')>(),
+  createFacilityRegisterSourceStore: () => ({ getByUrl: mocks.getByUrl }),
+}));
 
 import { createTermMapping, TermMappingInputError } from './term-mappings';
 import { TEST_CATALOG_SYSTEM } from './test-catalog';
 
 const ACTOR = { actorType: 'cli' as const, actorId: 'u-1', actorName: 'tester' };
 const MAPPING = { id: 'map-1' };
+const REGISTER = 'urn:example:facility-register';
 
 function fakeCtx() {
   const create = vi.fn(async () => ({ mapping: MAPPING, draftCreated: false }));
@@ -22,12 +28,37 @@ function fakeCtx() {
     testMapping: { requestRebuild },
     audit: {},
     logger: { error },
+    internalDb: {},
   };
   return { ctx: ctx as unknown as Parameters<typeof createTermMapping>[0], create, saveExclusive, enqueue, requestRebuild, error };
 }
 
 describe('createTermMapping', () => {
-  beforeEach(() => { mocks.recordAuditEvent.mockReset(); });
+  beforeEach(() => {
+    mocks.recordAuditEvent.mockReset();
+    mocks.getByUrl.mockReset();
+    mocks.getByUrl.mockImplementation(async (url: string) => (url === REGISTER ? { url: REGISTER, name: 'Example facility register', active: true } : null));
+  });
+
+  it('refuses a facility register URL as the target with the coded FAC0011, naming the registry system, before writing', async () => {
+    const f = fakeCtx();
+    const err = await createTermMapping(f.ctx, ACTOR, 'urn:observed', 'Clinic A', { toSystem: REGISTER, toCode: 'EXAMPLE-LAB', mapType: 'SAME-AS', isActive: true })
+      .catch((e: unknown) => e);
+    expect(err).toMatchObject({ code: 'FAC0011' });
+    expect((err as Error).message).toBe(`${REGISTER} is a facility register, not a mapping target. Map onto ${FACILITY_REGISTRY_SYSTEM} with the facility's code instead.`);
+    expect(mocks.getByUrl).toHaveBeenCalledWith(REGISTER);
+    expect(f.create).not.toHaveBeenCalled();
+    expect(f.saveExclusive).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a deactivated facility register URL too', async () => {
+    const f = fakeCtx();
+    mocks.getByUrl.mockResolvedValue({ url: REGISTER, name: 'Old register', active: false });
+    await expect(createTermMapping(f.ctx, ACTOR, 'urn:observed', 'Clinic A', { toSystem: REGISTER, toCode: 'X', mapType: 'SAME-AS', isActive: true }))
+      .rejects.toMatchObject({ code: 'FAC0011' });
+    expect(f.create).not.toHaveBeenCalled();
+  });
 
   it('creates a general mapping, audits it as the actor, and leaves the facility and test maps alone', async () => {
     const f = fakeCtx();

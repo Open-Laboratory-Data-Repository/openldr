@@ -3,7 +3,11 @@
 // the same way, and record the same audit entry.
 import { z } from 'zod';
 import { appError, type Logger } from '@openldr/core';
-import { FACILITY_REGISTRY_SYSTEM, type FacilityJobStore, type TermMapping, type TerminologyAdminStore } from '@openldr/db';
+import type { Kysely } from 'kysely';
+import {
+  createFacilityRegisterSourceStore, FACILITY_REGISTRY_SYSTEM,
+  type FacilityJobStore, type InternalSchema, type TermMapping, type TerminologyAdminStore,
+} from '@openldr/db';
 import type { AuditStore } from '@openldr/audit';
 import { recordAuditEvent, type AuditActor } from './record-audit';
 import { mappingTouchesTestMap, type TestMapping } from './test-mapping';
@@ -42,12 +46,29 @@ export function assertFacilityMappingSemantic(input: { toSystem: string; mapType
   }
 }
 
+/**
+ * Facility mappings target only FACILITY_REGISTRY_SYSTEM (decided 2026-08-06, commit 6cdb17451). A
+ * mapping onto a facility register's own URL still resolves through the national route, so mappings
+ * saved before that decision keep working, but a new one is refused with FAC0011. A deactivated
+ * register is refused too: its rows keep its URL, so a mapping onto it would resolve the same way.
+ */
+export async function assertNotFacilityRegisterTarget(internalDb: Kysely<InternalSchema>, input: { toSystem: string }): Promise<void> {
+  if (isFacilityTarget(input)) return;
+  const register = await createFacilityRegisterSourceStore(internalDb).getByUrl(input.toSystem);
+  if (!register) return;
+  throw appError('FAC0011', {
+    message: `${input.toSystem} is a facility register, not a mapping target. Map onto ${FACILITY_REGISTRY_SYSTEM} with the facility's code instead.`,
+    details: { toSystem: input.toSystem, registrySystem: FACILITY_REGISTRY_SYSTEM },
+  });
+}
+
 export interface TermMappingWriteContext {
   terminology: { admin: Pick<TerminologyAdminStore, 'termMappings'> };
   facilityJobs: Pick<FacilityJobStore, 'enqueue'>;
   testMapping: Pick<TestMapping, 'requestRebuild'>;
   audit: AuditStore;
   logger: Logger;
+  internalDb: Kysely<InternalSchema>;
 }
 
 /**
@@ -62,6 +83,7 @@ export async function createTermMapping(
   if (!parsed.success) throw new TermMappingInputError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
   const data = parsed.data;
   assertFacilityMappingSemantic(data);
+  await assertNotFacilityRegisterTarget(ctx.internalDb, data);
   const input = { fromSystem, fromCode, ...data, toDisplay: data.toDisplay ?? null };
   const admin = ctx.terminology.admin;
   const created = isFacilityTarget(data)
