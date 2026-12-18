@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "cc1f9d09c",
+          "type": "fix",
+          "scope": "patients",
+          "title": "The Replaced by row names the patient a record was merged into"
+        },
+        {
           "hash": "bcb3571a4",
           "type": "fix",
           "scope": "terminology",
