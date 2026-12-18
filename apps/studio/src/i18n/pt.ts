@@ -2660,7 +2660,7 @@ export const pt: EnShape = {
       name: 'Nome', sex: 'Sexo', birthDate: 'Data de nascimento', birthYear: 'Ano de nascimento', age: 'Idade',
       facility: 'Unidade de referência', status: 'Estado', guid: 'Identificador de origem', phone: 'Telefone', email: 'E-mail',
       identifiers: 'Identificadores', noIdentifiers: 'Sem identificadores.',
-      replacedBy: 'Substituído por', openReplacement: 'Abrir o paciente em que este registo foi fundido',
+      replacementNoName: 'Paciente sem nome', replacedBy: 'Substituído por', openReplacement: 'Abrir o paciente em que este registo foi fundido',
       requests: 'Pedidos', noRequests: 'Não há pedidos para este paciente.',
       reqCol: { date: 'Data', panel: 'Painel', requester: 'Unidade requisitante', status: 'Estado', results: 'Resultados' },
       gone: 'Esta lista está desatualizada. Recarregue a página para abrir o paciente.',

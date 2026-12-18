@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const patientIndex = { list: vi.fn(), getById: vi.fn(), requestsById: vi.fn() };
+const patientIndex = { list: vi.fn(), getById: vi.fn(), requestsById: vi.fn(), idForRef: vi.fn(), rowsByIds: vi.fn() };
 const patientIdentifierSystems = { list: vi.fn(), get: vi.fn(), set: vi.fn() };
 const patientDuplicates = { list: vi.fn(), dismiss: vi.fn(), restore: vi.fn(), exportCsv: vi.fn() };
 const audit: Array<Record<string, unknown>> = [];
@@ -68,6 +68,17 @@ describe('openldr patients', () => {
     expect(io.out()).toContain('John Mwanza');
     expect(io.out()).toContain('2026-03-04  VL  Chilenje  completed  2 result(s)');
     expect(audit).toEqual([{ action: 'patients.view', entityType: 'patient', entityId: 'hl7-1' }]);
+  });
+
+  it('show names the patient a merged record was replaced by', async () => {
+    patientIndex.getById.mockResolvedValue({ ...ROW, id: 'hl7-1', name: 'John Mwanza', active: false, replacedByRef: 'r2', patientGuid: null, phone: null, email: null, masked: false });
+    patientIndex.idForRef.mockReturnValue('hl7-2');
+    patientIndex.rowsByIds.mockResolvedValue([{ ...ROW, ref: 'r2', id: 'hl7-2', name: 'Jane Banda' }]);
+    patientIndex.requestsById.mockResolvedValue({ rows: [], total: 0 });
+    const io = capture();
+    expect(await runPatientsShow('hl7-1', { json: false, identifiers: true })).toBe(0);
+    expect(io.out()).toContain('Status: merged\nReplaced by: Jane Banda (hl7-2)\n');
+    expect(patientIndex.rowsByIds).toHaveBeenCalledWith(['hl7-2'], { unmask: true });
   });
 
   it('show reports a missing patient and exits 1', async () => {

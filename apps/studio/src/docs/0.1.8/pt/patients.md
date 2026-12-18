@@ -180,7 +180,7 @@ Uma ficha substituída pode apontar para o paciente com que foi junta na origem.
 
 ### 1. Abrir a ficha juntada
 
-Selecione a linha do paciente juntado. Uma substituição comunicada acrescenta um menu de ações em Identidade.
+Selecione a linha do paciente juntado. Uma substituição comunicada acrescenta um menu de ações em Identidade. A linha **Substituído por** indica o paciente de substituição. O seu identificador segue o nome se puder ver identificadores. Selecione o nome para abrir esse paciente.
 
 ![As fichas Fundido mostram uma indicação junto ao nome do paciente.](patients-guide-merged-row-step-1.png)
 

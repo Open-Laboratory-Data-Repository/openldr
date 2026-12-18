@@ -19,6 +19,7 @@ function fakeCtx(over: Record<string, Impl> = {}) {
       get: spy('get', over.get ?? (async () => DETAIL)),
       requests: spy('requests', over.requests ?? (async () => ({ rows: [], total: 0 }))),
       idForRef: spy('idForRef', over.idForRef ?? (() => 'hl7-1')),
+      rowsByIds: spy('rowsByIds', over.rowsByIds ?? (async () => [])),
     },
     patientIdentifierSystems: {
       list: spy('systems.list', over['systems.list'] ?? (async () => ({ rows: [SYSTEM], total: 1, ownedHere: true }))),
@@ -84,13 +85,24 @@ describe('patient routes', () => {
   it('shows a detail unmasked and audits the patient id; masked writes no audit', async () => {
     const a = fakeCtx();
     const res = await appWith(a.ctx, ALL).inject({ method: 'GET', url: '/api/patients/r1' });
-    expect([res.statusCode, res.json()]).toEqual([200, DETAIL]);
+    expect([res.statusCode, res.json()]).toEqual([200, { ...DETAIL, replacedBy: null }]);
     expect(a.calls[0]).toEqual({ method: 'get', args: ['r1', { unmask: true }] });
     expect(a.audit.map((e) => [e.action, e.entityId])).toEqual([['patients.view', 'hl7-1']]);
     const b = fakeCtx();
     await appWith(b.ctx, ['patients.view']).inject({ method: 'GET', url: '/api/patients/r1' });
     expect(b.calls[0].args[1]).toEqual({ unmask: false });
     expect(b.audit).toEqual([]);
+  });
+
+  it('names the patient a merged record was replaced by, masked as the record is', async () => {
+    const { ctx, calls } = fakeCtx({
+      get: async () => ({ ...DETAIL, replacedByRef: 'r2' }),
+      idForRef: (ref: string) => (ref === 'r2' ? 'hl7-2' : 'hl7-1'),
+      rowsByIds: async () => [{ ref: 'r2', id: null, name: 'J*** B***' }],
+    });
+    const res = await appWith(ctx, ['patients.view']).inject({ method: 'GET', url: '/api/patients/r1' });
+    expect(res.json().replacedBy).toEqual({ ref: 'r2', id: null, name: 'J*** B***' });
+    expect(calls.find((c) => c.method === 'rowsByIds')?.args).toEqual([['hl7-2'], { unmask: false }]);
   });
 
   it('answers a bad ref with 404, on the detail and on requests', async () => {

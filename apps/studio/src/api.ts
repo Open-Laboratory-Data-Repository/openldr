@@ -4309,7 +4309,13 @@ export interface PatientRow {
   active: boolean; replacedByRef: string | null; lastRequestAt: string | null; requestCount: number;
 }
 export interface PatientList { rows: PatientRow[]; total: number; masked: boolean }
-export interface PatientDetail extends PatientRow { patientGuid: string | null; phone: string | null; email: string | null; masked: boolean }
+/** The patient a merged record was merged into. `id` is null when masked. */
+export interface PatientReplacement { ref: string; id: string | null; name: string | null }
+export interface PatientDetail extends PatientRow {
+  patientGuid: string | null; phone: string | null; email: string | null; masked: boolean;
+  /** Null when the record was not merged or its replacement is gone. Absent from an older server. */
+  replacedBy?: PatientReplacement | null;
+}
 export interface PatientRequestRow { authoredAt: string | null; panel: string | null; requester: string | null; status: string | null; resultCount: number }
 export interface PatientRequestList { rows: PatientRequestRow[]; total: number }
 export interface IdentifierSystemRow {

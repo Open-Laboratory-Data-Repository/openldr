@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { loadConfig } from '@openldr/config';
 import {
-  createAppContext, parseDuplicateListQuery, parsePatientListQuery, parseSystemInput, recordAuditEvent,
+  createAppContext, parseDuplicateListQuery, parsePatientListQuery, parseSystemInput, recordAuditEvent, replacementOf,
   type DuplicateGroup, type PatientIdentifierView, type PatientRow,
 } from '@openldr/bootstrap';
 import { cliActor } from './cli-actor';
@@ -48,10 +48,12 @@ export async function runPatientsShow(id: string, opts: { identifiers: boolean; 
     const detail = await ctx.patientIndex.getById(id, { unmask: opts.identifiers });
     if (opts.identifiers) await recordAuditEvent(ctx, cliActor(), { action: 'patients.view', entityType: 'patient', entityId: id });
     const requests = await ctx.patientIndex.requestsById(id, { limit: 200, offset: 0 });
-    if (opts.json) { process.stdout.write(JSON.stringify({ ...detail, requests }, null, 2) + '\n'); return 0; }
+    const replacedBy = await replacementOf(ctx.patientIndex, detail, { unmask: opts.identifiers });
+    if (opts.json) { process.stdout.write(JSON.stringify({ ...detail, replacedBy, requests }, null, 2) + '\n'); return 0; }
     const lines = [
       `${detail.name ?? '(no name)'}  ${detail.sex ?? ''}  ${detail.birthDate ?? ''}${detail.ageYears === null ? '' : `  ${detail.ageYears}y`}`,
       `Status: ${detail.active && !detail.replacedByRef ? 'active' : 'merged'}`,
+      ...(replacedBy ? [`Replaced by: ${replacedBy.name ?? '(no name)'}${replacedBy.id ? ` (${replacedBy.id})` : ''}`] : []),
       ...detail.identifiers.map((i) => `${i.label ?? i.system ?? 'No system'}: ${i.value}`),
       ...(detail.phone ? [`Phone: ${detail.phone}`] : []),
       ...(detail.email ? [`Email: ${detail.email}`] : []),

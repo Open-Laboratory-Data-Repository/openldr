@@ -180,7 +180,7 @@ Une fiche remplacée peut pointer vers le patient destinataire de la fusion en a
 
 ### 1. Ouvrir la fiche fusionnée
 
-Sélectionnez la ligne du patient fusionné. Un remplacement signalé ajoute un menu d'actions dans Identité.
+Sélectionnez la ligne du patient fusionné. Un remplacement signalé ajoute un menu d'actions dans Identité. La ligne **Remplacé par** nomme le patient de remplacement. Son identifiant suit le nom si vous pouvez voir les identifiants. Sélectionnez le nom pour ouvrir ce patient.
 
 ![Les fiches Fusionné montrent un badge à côté du nom du patient.](patients-guide-merged-row-step-1.png)
 

@@ -59,6 +59,28 @@ export interface PatientIndex {
   rowsByIds(ids: string[], opts: { unmask: boolean }): Promise<PatientRow[]>;
 }
 
+/** The patient a merged record was merged into: its ref, its id (null when masked) and its name,
+ *  masked as the record itself is. */
+export interface PatientReplacement { ref: string; id: string | null; name: string | null }
+
+/**
+ * The patient that replaced a merged record, for the detail views (the studio route and the CLI).
+ * Null when the record was not merged, or the replacement is no longer there. Not part of
+ * `getById`: a plugin with a data limit reads `getById`, and must not learn the name of a patient
+ * outside its limit.
+ */
+export async function replacementOf(
+  index: Pick<PatientIndex, 'idForRef' | 'rowsByIds'>,
+  detail: { replacedByRef: string | null },
+  opts: { unmask: boolean },
+): Promise<PatientReplacement | null> {
+  if (!detail.replacedByRef) return null;
+  const id = index.idForRef(detail.replacedByRef);
+  if (id === null) return null;
+  const [row] = await index.rowsByIds([id], { unmask: opts.unmask });
+  return row ? { ref: row.ref, id: row.id, name: row.name } : null;
+}
+
 export function parsePageQuery(raw: Record<string, unknown>): { ok: true; query: { limit: number; offset: number } } | { ok: false; error: string } {
   const limitRaw = raw.limit === undefined || raw.limit === '' ? String(DEFAULT_LIMIT) : String(raw.limit);
   const limit = Number(limitRaw);

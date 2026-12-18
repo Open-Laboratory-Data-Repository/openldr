@@ -50,6 +50,30 @@ describe('PatientSheet', () => {
     expect(onOpen).toHaveBeenCalledWith('r2');
   });
 
+  it('names the replacement patient and opens it from the Replaced by row', async () => {
+    vi.mocked(api.getPatient).mockResolvedValue({ ...DETAIL, replacedBy: { ref: 'r2', id: 'hl7-2', name: 'Jane Banda' } });
+    vi.mocked(api.listPatientRequests).mockResolvedValue({ rows: [], total: 0 });
+    const onOpen = vi.fn();
+    render(<PatientSheet patientRef="r1" onClose={() => {}} onOpen={onOpen} />);
+    const link = await screen.findByTestId('patient-replaced-by');
+    expect(link.textContent).toBe('Jane Banda (hl7-2)');
+    fireEvent.click(link);
+    expect(onOpen).toHaveBeenCalledWith('r2');
+  });
+
+  it('shows a masked replacement without its id, and only Merged when it cannot be named', async () => {
+    vi.mocked(api.getPatient).mockResolvedValue({ ...DETAIL, masked: true, replacedBy: { ref: 'r2', id: null, name: 'J*** B***' } });
+    vi.mocked(api.listPatientRequests).mockResolvedValue({ rows: [], total: 0 });
+    const { unmount } = render(<PatientSheet patientRef="r1" onClose={() => {}} onOpen={() => {}} />);
+    expect((await screen.findByTestId('patient-replaced-by')).textContent).toBe('J*** B***');
+    unmount();
+    vi.mocked(api.getPatient).mockResolvedValue({ ...DETAIL, replacedBy: null });
+    render(<PatientSheet patientRef="r1" onClose={() => {}} onOpen={() => {}} />);
+    await screen.findByText('John Mwanza');
+    expect(screen.queryByTestId('patient-replaced-by')).toBeNull();
+    expect(screen.getAllByText('Merged').length).toBe(2);
+  });
+
   it('shows the birth year label and no phone row when masked', async () => {
     vi.mocked(api.getPatient).mockResolvedValue({ ...DETAIL, id: null, name: 'J*** M***', birthDate: '1990', phone: null, patientGuid: '•••-1', masked: true });
     vi.mocked(api.listPatientRequests).mockResolvedValue({ rows: [], total: 0 });

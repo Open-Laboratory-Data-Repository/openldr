@@ -92,7 +92,20 @@ export function PatientSheet({ patientRef, onClose, onOpen }: {
                 {row(t('patients.sheet.age'), detail.ageYears === null ? null : String(detail.ageYears))}
                 {row(t('patients.sheet.facility'), detail.managingFacility?.name ?? detail.managingFacility?.reference)}
                 {row(t('patients.sheet.status'), detail.active && !detail.replacedByRef ? t('patients.status.active') : t('patients.status.merged'))}
-                {detail.replacedByRef && row(t('patients.sheet.replacedBy'), t('patients.status.merged'))}
+                {detail.replacedByRef && detail.replacedBy && (
+                  <>
+                    <div className="text-muted-foreground">{t('patients.sheet.replacedBy')}</div>
+                    <div className="min-w-0">
+                      <Button
+                        type="button" variant="ghost" className="h-auto whitespace-normal break-words p-0 text-left font-normal underline underline-offset-2 hover:bg-transparent"
+                        data-testid="patient-replaced-by" onClick={() => onOpen(detail.replacedBy!.ref)}
+                      >
+                        {detail.replacedBy.name ?? t('patients.sheet.replacementNoName')}{detail.replacedBy.id ? ` (${detail.replacedBy.id})` : ''}
+                      </Button>
+                    </div>
+                  </>
+                )}
+                {detail.replacedByRef && !detail.replacedBy && row(t('patients.sheet.replacedBy'), t('patients.status.merged'))}
                 {row(t('patients.sheet.guid'), detail.patientGuid)}
                 {row(t('patients.sheet.phone'), detail.phone)}
                 {row(t('patients.sheet.email'), detail.email)}
