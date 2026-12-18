@@ -8,7 +8,8 @@
 // filter must run first, as a preload: `node --import <QUIET_IMPORT> <entry>`. It is a data: URL, so
 // it needs no file beside the entry, which differs per install (cli/dist/index.js, the standalone
 // bundle's dist/cli.js, or dev.mjs). dev.mjs cannot pass itself a flag, so it imports QUIET_IMPORT
-// before it imports src/index.ts.
+// before it imports src/index.ts. The built entry, dist/index.js, does the same (src/launch.ts), so
+// the site launcher's plain `node /app/cli/dist/index.js` is quiet too.
 
 import { QUIET_IMPORT } from '@openldr/plugins/quiet-wasi';
 
