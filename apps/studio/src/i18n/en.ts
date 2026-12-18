@@ -3403,6 +3403,7 @@ export const en = {
       breakdown: "Breakdown",
       addMeasure: "Add measure",
       widgetMenu: "Widget menu",
+      resizeWidget: 'Resize {{title}} with arrow keys',
       widgetEditorSections: "Widget editor sections",
       widgetEditor: "Widget editor",
       whereValue: "Where value",
