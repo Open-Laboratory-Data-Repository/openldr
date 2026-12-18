@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "5439ae36e",
+          "type": "fix",
+          "scope": "forms",
+          "title": "A form export never writes stored codes"
+        },
+        {
           "hash": "71e8978f6",
           "type": "feat",
           "scope": "forms",
