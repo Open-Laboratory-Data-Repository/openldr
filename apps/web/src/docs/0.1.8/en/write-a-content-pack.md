@@ -44,8 +44,13 @@ Each loads one FHIR resource into the terminology service. `resource` is the who
 { "kind": "value-set", "resource": {
   "resourceType": "ValueSet", "url": "urn:my-lab:vs:sample-quality", "name": "SampleQuality",
   "title": "Sample quality", "status": "active",
-  "compose": { "include": [ { "system": "urn:my-lab:cs:sample-quality" } ] } } }
+  "compose": { "include": [ { "system": "urn:my-lab:cs:sample-quality" } ] },
+  "expansion": { "timestamp": "2026-12-01T00:00:00Z", "contains": [
+    { "system": "urn:my-lab:cs:sample-quality", "code": "OK", "display": "Good" },
+    { "system": "urn:my-lab:cs:sample-quality", "code": "HEM", "display": "Haemolysed" } ] } } }
 ```
+
+List the codes in `expansion.contains` as well as `compose`. The warehouse table `terminology_codes` takes its rows only from `expansion.contains`. A ValueSet with only a `compose` adds no rows there, so a SQL query or dashboard on the warehouse finds none of its codes.
 
 ### facility-register
 

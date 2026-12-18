@@ -41,7 +41,7 @@ describe('DocsPage', () => {
       expect(within(groups[0]).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/docs/desktop-app', '/docs/lab-setups']);
       expect(within(groups[1]).getByRole('link')).toHaveAttribute('href', '/docs/using-studio');
       expect(within(groups[3]).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
-        '/docs/cli', '/docs/cli-access', '/docs/ai-access', '/docs/standalone', '/docs/development', '/docs/profile-packs', '/docs/write-a-plugin', '/docs/write-a-content-pack', '/docs/plugin-host-functions', '/docs/plugin-permissions',
+        '/docs/cli', '/docs/cli-access', '/docs/ai-access', '/docs/standalone', '/docs/development', '/docs/profile-packs', '/docs/write-a-plugin', '/docs/write-an-import-plugin', '/docs/write-a-content-pack', '/docs/plugin-host-functions', '/docs/plugin-permissions',
       ]);
       const article = document.querySelector('.doc-markdown') as HTMLElement;
       expect(within(article).getAllByRole('link')[0]).toHaveAttribute('href', '/docs/desktop-app');

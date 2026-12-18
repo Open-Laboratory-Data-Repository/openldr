@@ -6,7 +6,7 @@ Precisa de **Gerir conectores**. Use a sua base de dados ou conta de serviço. A
 
 Uma instalação nova cria um conector para o armazém de dados com o motor configurado. As capturas usam **Target Warehouse (Postgres)**. As consultas e relatórios integrados usam esse conector. Verifique as dependências antes de o alterar.
 
-O endereço e a porta têm de estar acessíveis a partir do servidor OpenLDR. No Docker, `localhost` designa esse contentor. Use o nome do serviço da base e a porta interna quando ambos partilham uma rede Docker.
+O endereço e a porta têm de estar acessíveis a partir do servidor OpenLDR. No Docker, `localhost` designa esse contentor. Use o nome do serviço da base e a porta interna quando ambos partilham uma rede Docker. Para uma base no computador que executa o Docker, use o nome de anfitrião `host.docker.internal`. No Linux, essa base também tem de aceitar ligações da rede do Docker, não só de `localhost`.
 
 Criar um conector não importa registos nem executa um workflow. A [prática opcional](#pratica-opcional) encontra-se no fim.
 
