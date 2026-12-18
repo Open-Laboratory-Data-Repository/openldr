@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-12-13",
+  "generatedAt": "2026-12-18",
   "days": [
+    {
+      "date": "2026-12-18",
+      "version": null,
+      "entries": [
+        {
+          "hash": "482b73bca",
+          "type": "fix",
+          "scope": "cli",
+          "title": "The site launcher no longer prints the WASI notice"
+        }
+      ]
+    },
     {
       "date": "2026-12-12",
       "version": "v0.1.29",
