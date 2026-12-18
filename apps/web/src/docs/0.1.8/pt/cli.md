@@ -847,7 +847,7 @@ openldr forms export-bundle form-sample-order --out lab-order.zip
 - `forms set-status <id> <state>` volta a pôr um formulário em `draft`, ou passa-o a `archived`. Arquivar retira o formulário de todos os laboratórios que sincronizam formulários deste servidor, por isso precisa de `--force`; sem ele, nada muda. Use `forms publish` para publicar. Precisa de `forms.publish`.
 - `forms copy <id>` copia um formulário para um novo rascunho. Precisa de `forms.edit`.
 - `forms delete <id>` apaga um formulário. Sem `--force`, nada muda. Precisa de `forms.edit`.
-- `forms export <id> --out <file>` escreve o formulário como Questionnaire FHIR. Um formulário que não pode abrir é recusado como inexistente. Precisa de `forms.view`.
+- `forms export <id> --out <file>` escreve o formulário como Questionnaire FHIR. Os códigos permitidos de cada campo de lista estão no ficheiro: o `answerValueSet` do item vale, por exemplo, `#vs-1`, e o ValueSet `contained` com esse id lista os códigos em `expansion.contains`. A importação lê o ficheiro com as mesmas listas. Um formulário que não pode abrir é recusado como inexistente. Precisa de `forms.view`.
 - `forms export-bundle <id> --out <file>` escreve a última versão publicada como zip de modelo de formulário, como **Exportar como pacote do marketplace**. Um formulário nunca publicado é recusado. Precisa de `forms.edit`.
 
 `--json` mostra o formulário em JSON. Nas duas exportações, mostra onde o ficheiro foi escrito.

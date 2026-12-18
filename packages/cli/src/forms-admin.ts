@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
   createAppContext, createFormDefinition, deleteFormDefinition, duplicateFormDefinition, formBundle, formQuestionnaire,
-  publishFormDefinition, recordAuditEvent, setFormDefinitionStatus, type FormAdminResult,
+  publishFormDefinition, recordAuditEvent, setFormDefinitionStatus, valueSetListCodes, type FormAdminResult,
 } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { FormImportError, formCreateFromImport } from '@openldr/forms/pure';
@@ -115,14 +115,18 @@ export async function runFormsDelete(id: string, opts: { json: boolean; force: b
   return runAdmin('delete', opts, (ctx) => deleteFormDefinition(ctx, id), () => `deleted ${id}`);
 }
 
-/** Write a form as a FHIR Questionnaire, for a caller who may open it. */
+/** Write a form as a FHIR Questionnaire, for a caller who may open it. Each list field's codes go
+ *  in with it (withListCodes), so a person or a model can fill the form from the file alone. */
 export async function runFormsExport(id: string, opts: { json: boolean; out: string }): Promise<number> {
   return runAdmin(
     'export',
     // The file is the export; --json prints only where it went.
     { json: false },
     async (ctx) => {
-      const r = await formQuestionnaire(ctx, id, async (formId) => (await formsCallerMayOpen(ctx, [formId])).open.has(formId));
+      const r = await formQuestionnaire(
+        ctx, id, async (formId) => (await formsCallerMayOpen(ctx, [formId])).open.has(formId),
+        { listCodes: valueSetListCodes(ctx.terminology.admin) },
+      );
       if (r.status === 200) writeFileSync(opts.out, JSON.stringify(r.body, null, 2) + '\n', 'utf8');
       return r;
     },

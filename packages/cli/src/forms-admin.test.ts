@@ -8,7 +8,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // is the real bootstrap one. These pin what each command reads, refuses, writes, audits and prints.
 const LAB_ORDER = JSON.parse(readFileSync(path.join(__dirname, '../../../examples/forms/lab-order.form.json'), 'utf8')) as Record<string, unknown>;
 
-const mocks = vi.hoisted(() => ({ audit: vi.fn(), opened: 0, store: null as unknown as ReturnType<typeof makeStore> }));
+const mocks = vi.hoisted(() => ({
+  audit: vi.fn(), opened: 0, store: null as unknown as ReturnType<typeof makeStore>,
+  // The value sets on the install, by url, as the terminology admin store expands them.
+  lists: {} as Record<string, Array<{ system: string; code: string; display: string | null }>>,
+}));
 
 function makeStore() {
   const forms = new Map<string, Record<string, unknown>>();
@@ -66,6 +70,10 @@ vi.mock('@openldr/bootstrap', async () => {
         formAccess: access.formAccess({ access: accessStore as never }),
         users: { async get() { return null; } },
         dataScopes: { async get() { return { limited: false }; } },
+        terminology: { admin: { valueSets: {
+          async getByUrl(url: string) { return mocks.lists[url] ? { id: `id:${url}`, url } : null; },
+          async expand(id: string) { const codes = mocks.lists[id.slice(3)]!; return { codes, total: codes.length }; },
+        } } },
         close: async () => {},
       };
     },
@@ -75,6 +83,10 @@ vi.mock('@openldr/config', () => ({ loadConfig: () => ({}) }));
 
 import { runFormsCopy, runFormsDelete, runFormsExport, runFormsExportBundle, runFormsImport, runFormsPublish, runFormsStatus } from './forms-admin';
 import { resetServedHandoffForTests, setServedHandoff } from './served';
+import { fromQuestionnaire, sampleForms, toQuestionnaire } from '@openldr/forms';
+type Questionnaire = ReturnType<typeof toQuestionnaire>;
+type QuestionnaireItem = NonNullable<Questionnaire['item']>[number];
+type ValueSet = { resourceType: string; id?: string; url?: string; status?: string; expansion?: { total?: number; contains?: unknown[] } };
 
 const out = () => vi.mocked(process.stdout.write).mock.calls.map((c) => String(c[0])).join('');
 const err = () => vi.mocked(process.stderr.write).mock.calls.map((c) => String(c[0])).join('');
@@ -97,6 +109,7 @@ describe('forms admin commands', () => {
     vi.resetAllMocks();
     mocks.store = makeStore();
     mocks.opened = 0;
+    mocks.lists = {};
     vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   });
@@ -201,6 +214,52 @@ describe('forms admin commands', () => {
     expect(await runFormsExport('f1', { json: false, out: file })).toBe(0);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ resourceType: 'Questionnaire' });
     expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it('export puts the codes of every list field in a contained ValueSet the item points at', async () => {
+    const facility = sampleForms.find((f) => f.name === 'Facility')!;
+    const country = facility.fields.find((f) => f.apiProperty === 'country')!.valueSetUrl!;
+    const status = facility.fields.find((f) => f.apiProperty === 'status')!.valueSetUrl!;
+    // A country list as long as the real one (249 entries) still exports whole.
+    mocks.lists[country] = Array.from({ length: 249 }, (_, i) => ({ system: 'urn:iso:std:iso:3166', code: `C${i}`, display: `Country ${i}` }));
+    mocks.lists[status] = [{ system: 'urn:openldr:cs:location-status', code: 'active', display: 'Active' }];
+    // The level list is not on this install: its item keeps the plain url, as before.
+    seed('form-sample-facility', { name: 'Facility', schema: facility });
+    const file = path.join(dir(), 'q.json');
+    expect(await runFormsExport('form-sample-facility', { json: false, out: file })).toBe(0);
+
+    const q = JSON.parse(readFileSync(file, 'utf8')) as Questionnaire;
+    const items: QuestionnaireItem[] = [];
+    const walk = (list: QuestionnaireItem[] = []) => { for (const it of list) { items.push(it); walk(it.item); } };
+    walk(q.item);
+    const byProp = (p: string) => items.find((it) => it.linkId === facility.fields.find((f) => f.apiProperty === p)!.id)!;
+    const contained = (q.contained ?? []) as unknown as ValueSet[];
+    const listOf = (it: QuestionnaireItem) => contained.find((r) => `#${r.id}` === it.answerValueSet);
+
+    expect(listOf(byProp('country'))).toMatchObject({ resourceType: 'ValueSet', url: country, status: 'active', expansion: { total: 249 } });
+    expect(listOf(byProp('country'))!.expansion!.contains).toHaveLength(249);
+    expect(listOf(byProp('country'))!.expansion!.contains![0]).toEqual({ system: 'urn:iso:std:iso:3166', code: 'C0', display: 'Country 0' });
+    expect(listOf(byProp('status'))!.expansion!.contains).toEqual([{ system: 'urn:openldr:cs:location-status', code: 'active', display: 'Active' }]);
+    expect(byProp('level').answerValueSet).toBe(facility.fields.find((f) => f.apiProperty === 'level')!.valueSetUrl);
+    expect(contained).toHaveLength(2);
+    // A FHIR item may not carry both answerValueSet and answerOption (que-4).
+    expect(items.every((it) => !(it.answerValueSet && it.answerOption))).toBe(true);
+  });
+
+  it('an exported form with its lists imports with the same fields as before', async () => {
+    const facility = sampleForms.find((f) => f.name === 'Facility')!;
+    for (const f of facility.fields) if (f.valueSetUrl) mocks.lists[f.valueSetUrl] = [{ system: 'urn:x', code: 'a', display: 'A' }];
+    seed('form-sample-facility', { name: 'Facility', schema: facility });
+    const file = path.join(dir(), 'q.json');
+    expect(await runFormsExport('form-sample-facility', { json: false, out: file })).toBe(0);
+    expect(((JSON.parse(readFileSync(file, 'utf8')) as Questionnaire).contained ?? []).length).toBeGreaterThan(0);
+
+    expect(await runFormsImport(file, OPTS)).toBe(0);
+    const created = [...mocks.store.forms.values()].find((f) => f.id !== 'form-sample-facility')!;
+    // What the plain Questionnaire (no codes) imports as: the meaning the lists must not change.
+    const plain = fromQuestionnaire(toQuestionnaire(facility));
+    expect((created.schema as { fields: unknown }).fields).toEqual(plain.fields);
+    expect((created.schema as { sections: unknown }).sections).toEqual(plain.sections);
   });
 
   it('export refuses a form the signed-in caller may not open, and writes nothing', async () => {

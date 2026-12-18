@@ -131,7 +131,7 @@ describe('facilities add and set', () => {
 
   it('refuses a picked code that is not in the field\'s list', async () => {
     expect(await runFacilityAdd({ set: ADD.map((a) => (a === 'country=TZ' ? 'country=XX' : a)), json: false })).toBe(1);
-    expect(err).toBe("facilities add refused: 'XX' is not in the Country list\n");
+    expect(err).toBe("facilities add refused: 'XX' is not in the Country list. List its codes with: openldr terminology expand urn:openldr:valueset:country\n");
     expect(registry.insert).not.toHaveBeenCalled();
   });
 
