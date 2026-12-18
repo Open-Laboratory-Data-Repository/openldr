@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "71e8978f6",
+          "type": "feat",
+          "scope": "forms",
+          "title": "Studio's Export lists the allowed codes of each list field"
+        },
+        {
           "hash": "d57f08f7d",
           "type": "feat",
           "scope": "forms",
