@@ -538,7 +538,7 @@ Ouvrez le menu à points de la ligne **Rôles** et sélectionnez **Enregistrer**
 
 ## Exporter la définition du formulaire
 
-Utilisez cette tâche pour obtenir un fichier JSON FHIR Questionnaire. Cet export contient la définition, pas les réponses envoyées.
+Utilisez cette tâche pour obtenir un fichier JSON FHIR Questionnaire. Cet export contient la définition, pas les réponses envoyées. Il liste aussi les codes permis de chaque champ à liste, pour remplir le formulaire sans chercher chaque liste. Importer le fichier redonne le même formulaire.
 
 ### 1. Ouvrir les actions de la ligne du formulaire
 
