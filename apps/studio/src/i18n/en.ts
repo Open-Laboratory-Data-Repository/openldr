@@ -3406,6 +3406,7 @@ export const en = {
       addMeasure: "Add measure",
       widgetMenu: "Widget menu",
       resizeWidget: 'Resize {{title}} with arrow keys',
+      moveWidget: 'Move {{title}} with arrow keys',
       widgetEditorSections: "Widget editor sections",
       widgetEditor: "Widget editor",
       whereValue: "Where value",

@@ -30,7 +30,10 @@ function openDashboardMenu() {
 
 describe('DashboardPage', () => {
 
-  it('saves a keyboard resize through the existing dashboard update', async () => {
+  it.each([
+    { action: 'Resize', keys: ['ArrowRight', 'ArrowDown'], changes: { w: 4, h: 3 } },
+    { action: 'Move', keys: ['ArrowRight'], changes: { x: 1 } },
+  ])('saves the $action keyboard action through the existing dashboard update', async ({ action, keys, changes }) => {
     const item = { i: 'w1', x: 0, y: 0, w: 3, h: 2 };
     const widget = { id: 'w1', type: 'kpi', title: 'Order count', refreshIntervalSec: 0, visual: {},
       query: { mode: 'builder', model: 'service_requests', metric: { key: 'count', agg: 'count' }, filters: [] } };
@@ -48,10 +51,9 @@ describe('DashboardPage', () => {
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
     expect(await screen.findByText('Order count')).toBeInTheDocument();
     act(() => useDashboardStore.setState({ editing: true }));
-    const handle = await screen.findByRole('button', { name: 'Resize Order count with arrow keys' });
-    fireEvent.keyDown(handle, { key: 'ArrowRight' });
-    fireEvent.keyDown(handle, { key: 'ArrowDown' });
-    await waitFor(() => expect(saved?.layout).toEqual([{ ...item, w: 4, h: 3 }]), { timeout: 3000 });
+    const handle = await screen.findByRole('button', { name: `${action} Order count with arrow keys` });
+    for (const key of keys) fireEvent.keyDown(handle, { key });
+    await waitFor(() => expect(saved?.layout).toEqual([{ ...item, ...changes }]), { timeout: 3000 });
   });
 
   it('loads dashboards and renders the first one', async () => {

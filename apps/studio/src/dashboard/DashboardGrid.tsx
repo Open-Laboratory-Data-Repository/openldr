@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { MoreHorizontal, GripVertical, Pencil, Trash2 } from 'lucide-react';
 
 const GRID_COLUMNS = 12;
+const GRID_ARROW_KEYS = 'ArrowUp ArrowDown ArrowLeft ArrowRight';
 
 function handleWidgetId(handle: HTMLElement) {
   return handle.closest<HTMLElement>('[data-dashboard-widget]')?.dataset.dashboardWidget;
@@ -65,6 +66,20 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
     if (editing && !isMobile) setLayout(l.map((x) => ({ i: x.i, x: x.x, y: x.y, w: x.w, h: x.h })));
   };
 
+  const moveFromKeyboard = (event: KeyboardEvent<HTMLButtonElement>, widgetId: string) => {
+    const columnChange = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+    const rowChange = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
+    if ((!columnChange && !rowChange) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const item = current.layout.find((entry) => entry.i === widgetId);
+    if (!item || !editing || isMobile) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const x = Math.max(0, Math.min(GRID_COLUMNS - item.w, item.x + columnChange));
+    const y = Math.max(0, item.y + rowChange);
+    if (x === item.x && y === item.y) return;
+    setLayout(current.layout.map((entry) => entry.i === item.i ? { ...entry, x, y } : entry));
+  };
+
   const resizeFromKeyboard = (event: KeyboardEvent<HTMLButtonElement>) => {
     const widthChange = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
     const heightChange = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
@@ -102,7 +117,7 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
               if (widget) handle.setAttribute('aria-label', t('dashboard.ui.resizeWidget', { title: widget.title }));
             }}
             className={`react-resizable-handle react-resizable-handle-${axis} no-drag`}
-            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+            aria-keyshortcuts={GRID_ARROW_KEYS}
             onKeyDown={resizeFromKeyboard}
           />
         )}
@@ -124,7 +139,19 @@ export function DashboardGrid({ filterValues, onEdit }: { filterValues: Record<s
             >
               <div className="flex items-center justify-between px-2 py-1 text-sm">
                 <span className="flex items-center gap-1 font-medium">
-                  {editing && <GripVertical className="h-4 w-4 text-muted-foreground" />}
+                  {editing && !isMobile && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7 cursor-move"
+                      aria-label={t('dashboard.ui.moveWidget', { title: w.title })}
+                      aria-keyshortcuts={GRID_ARROW_KEYS}
+                      onKeyDown={(event) => moveFromKeyboard(event, w.id)}
+                    >
+                      <GripVertical className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  )}
                   {w.title}
                 </span>
                 {editing && (
