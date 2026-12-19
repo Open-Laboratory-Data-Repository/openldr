@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { TableTab } from './TableTab';
 import { queryApi } from '../api';
-import type { TableTab as TableTabModel } from '../store';
+import type { DatasetTab, TableTab as TableTabModel } from '../store';
 
 vi.mock('../api', () => ({ queryApi: {
   run: vi.fn(),
@@ -26,6 +26,24 @@ describe('TableTab', () => {
       expect(svg?.getAttribute('class') ?? '').toContain('text-destructive');
     });
   });
+});
+
+const dataset: DatasetTab = { id: 'd1', kind: 'dataset', name: 'request_count', title: 'request_count' };
+
+it('announces the number of rows loaded automatically for a dataset', async () => {
+  vi.mocked(queryApi.datasetRows).mockResolvedValueOnce({
+    columns: [{ key: 'count', label: 'Count' }], rows: [{ count: 7 }], rowCount: 1,
+  });
+  render(<TableTab tab={dataset} />);
+  expect(screen.getByRole('status')).toHaveTextContent(/Loading/);
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Loaded 1 row.'));
+  expect(queryApi.datasetRows).toHaveBeenCalledWith('request_count');
+});
+
+it('shows a dataset load failure instead of leaving the result blank', async () => {
+  vi.mocked(queryApi.datasetRows).mockRejectedValueOnce(new Error('Dataset unavailable'));
+  render(<TableTab tab={dataset} />);
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Dataset unavailable'));
 });
 
 it('pages SQL Server results without inventing a total', async () => {

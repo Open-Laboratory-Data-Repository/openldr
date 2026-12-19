@@ -3294,6 +3294,8 @@ export const en = {
     selectConnector: "Select a connector…",
     ranRows_one: "Ran successfully. 1 row.",
     ranRows_other: "Ran successfully. {{count}} rows.",
+    loadedRows_one: "Loaded {{count}} row.",
+    loadedRows_other: "Loaded {{count}} rows.",
     resultSummary_one: "{{count}} row · {{ms}} ms",
     resultSummary_other: "{{count}} rows · {{ms}} ms",
     noRows: "No rows",

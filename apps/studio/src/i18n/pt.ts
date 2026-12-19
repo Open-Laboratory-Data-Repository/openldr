@@ -3185,6 +3185,8 @@ export const pt: EnShape = {
     selectConnector: "Escolha um conector…",
     ranRows_one: "Executado com êxito. 1 linha.",
     ranRows_other: "Executado com êxito. {{count}} linhas.",
+    loadedRows_one: "{{count}} linha carregada.",
+    loadedRows_other: "{{count}} linhas carregadas.",
     resultSummary_one: "{{count}} linha · {{ms}} ms",
     resultSummary_other: "{{count}} linhas · {{ms}} ms",
     noRows: "Sem linhas",

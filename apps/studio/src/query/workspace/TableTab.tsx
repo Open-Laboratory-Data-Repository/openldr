@@ -50,10 +50,10 @@ export function TableTab({ tab }: { tab: TableTabModel | DatasetTab }): JSX.Elem
   const run = () => { setPage(0); setRunToken((x) => x + 1); };
 
   const statusMessage = status === 'ok'
-    ? t('query.ranRows', { count: result?.rowCount ?? 0 })
+    ? t(isTable ? 'query.ranRows' : 'query.loadedRows', { count: result?.rowCount ?? 0 })
     : status === 'error'
       ? (error ?? 'Query failed.')
-      : 'Browsing the table. Toggle SQL to edit the query, then Run.';
+      : isTable ? 'Browsing the table. Toggle SQL to edit the query, then Run.' : t('common.loading');
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -91,6 +91,11 @@ export function TableTab({ tab }: { tab: TableTabModel | DatasetTab }): JSX.Elem
         </>
       )}
 
+      {!isTable && (
+        <p role="status" className={`border-b border-border px-3 py-2 text-xs ${status === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>
+          {statusMessage}
+        </p>
+      )}
       <div className="min-h-0 min-w-0 flex-1"><ResultsGrid result={result} /></div>
 
       {isTable && (
