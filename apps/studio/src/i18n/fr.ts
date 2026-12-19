@@ -3295,6 +3295,7 @@ export const fr: EnShape = {
       addMeasure: "Ajouter une mesure",
       widgetMenu: "Menu du widget",
       resizeWidget: 'Redimensionner {{title}} avec les touches fléchées',
+      moveWidget: 'Déplacer {{title}} avec les touches fléchées',
       widgetEditorSections: "Sections de l'éditeur de widget",
       widgetEditor: "Éditeur de widget",
       whereValue: "Valeur de la condition",

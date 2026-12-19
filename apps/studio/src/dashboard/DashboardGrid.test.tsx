@@ -34,3 +34,60 @@ describe('DashboardGrid keyboard resizing', () => {
       .toMatchObject({ w: second.w, h: second.h });
   });
 });
+
+describe('DashboardGrid keyboard movement', () => {
+  it('moves the focused widget horizontally and stops at the grid edge', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ columns: [], rows: [], chart: { type: 'stat', value: '1', label: 'x' } })));
+    const board = useDashboardStore.getState().current!;
+    const first = { ...board.layout[0]!, x: 8 };
+    const second = { ...first, i: 'w2', x: 0 };
+    useDashboardStore.setState({ editing: true, current: {
+      ...board, widgets: [...board.widgets, { ...board.widgets[0]!, id: 'w2', title: 'Y' }], layout: [first, second],
+    } });
+    const { getByRole } = render(<DashboardGrid filterValues={{}} />);
+    const handle = within(getByRole('group', { name: 'X' })).getByRole('button', { name: 'Move X with arrow keys' });
+    handle.focus();
+    fireEvent.keyDown(handle, { key: 'ArrowRight', ctrlKey: true });
+    expect(useDashboardStore.getState().current?.layout[0]).toEqual(first);
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(useDashboardStore.getState().current?.layout).toEqual([{ ...first, x: 9 }, second]);
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(useDashboardStore.getState().current?.layout).toEqual([first, second]);
+  });
+
+  it('compacts two widgets without leaving overlapping cells after a keyboard move', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ columns: [], rows: [], chart: { type: 'stat', value: '1', label: 'x' } })));
+    const board = useDashboardStore.getState().current!;
+    const first = board.layout[0]!;
+    const second = { ...first, i: 'w2', x: first.w };
+    useDashboardStore.setState({ editing: true, current: {
+      ...board, widgets: [...board.widgets, { ...board.widgets[0]!, id: 'w2', title: 'Y' }], layout: [first, second],
+    } });
+    const { getByRole } = render(<DashboardGrid filterValues={{}} />);
+    fireEvent.keyDown(getByRole('button', { name: 'Move X with arrow keys' }), { key: 'ArrowRight' });
+    expect(useDashboardStore.getState().current?.layout).toEqual([
+      { ...first, x: 1 }, { ...second, y: first.h },
+    ]);
+  });
+
+  it('still accepts a pointer drag starting from the move grip', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ columns: [], rows: [], chart: { type: 'stat', value: '1', label: 'x' } })));
+    useDashboardStore.setState({ editing: true });
+    const { getByRole } = render(<DashboardGrid filterValues={{}} />);
+    const card = getByRole('group', { name: 'X' });
+    // jsdom doesn't compute an offset parent, which GridLayout uses when a drag starts.
+    Object.defineProperty(card, 'offsetParent', { get: () => card.parentElement });
+    const handle = within(card).getByRole('button', { name: 'Move X with arrow keys' });
+    fireEvent.mouseDown(handle, { button: 0, clientX: 30, clientY: 40 });
+    fireEvent.mouseMove(document, { buttons: 1, clientX: 130, clientY: 40 });
+    fireEvent.mouseUp(document, { button: 0, clientX: 130, clientY: 40 });
+    expect(useDashboardStore.getState().current?.layout[0]).toMatchObject({ x: 1, y: 0, w: 3, h: 2 });
+  });
+
+  it('keeps the move control out of view mode', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ columns: [], rows: [], chart: { type: 'stat', value: '1', label: 'x' } })));
+    const { queryByRole } = render(<DashboardGrid filterValues={{}} />);
+    expect(queryByRole('button', { name: 'Move X with arrow keys' })).toBeNull();
+  });
+});
