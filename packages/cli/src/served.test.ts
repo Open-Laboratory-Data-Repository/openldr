@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   runQueryExport: vi.fn().mockResolvedValue(0),
   runReportRun: vi.fn().mockResolvedValue(0),
   runTerminologyImport: vi.fn().mockResolvedValue(0),
+  runDistributionImport: vi.fn().mockResolvedValue(0),
   runOntologyBuild: vi.fn().mockResolvedValue(0),
 }));
 
@@ -42,7 +43,10 @@ vi.mock('./settings', async (orig) => ({ ...(await orig<typeof import('./setting
 vi.mock('./query', async (orig) => ({ ...(await orig<typeof import('./query')>()), runQueryExport: mocks.runQueryExport }));
 vi.mock('./report', async (orig) => ({ ...(await orig<typeof import('./report')>()), runReportRun: mocks.runReportRun }));
 vi.mock('./terminology', async (orig) => ({
-  ...(await orig<typeof import('./terminology')>()), runTerminologyImport: mocks.runTerminologyImport, runOntologyBuild: mocks.runOntologyBuild,
+  ...(await orig<typeof import('./terminology')>()),
+  runTerminologyImport: mocks.runTerminologyImport,
+  runDistributionImport: mocks.runDistributionImport,
+  runOntologyBuild: mocks.runOntologyBuild,
 }));
 
 import { buildProgram } from './program';
@@ -454,9 +458,35 @@ describe('the served guard', () => {
     expect(mocks.runSettingsLabSet).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['terminology', 'distribution', 'import', 'loinc', '--file', 'loinc.zip', '--version', '2.82', '--json'],
+    ['terminology', 'system', 'create', 'demo', 'Demo', '--version', '1'],
+  ])('allows a declared version option on a served subcommand (%s %s %s)', (...argv) => {
+    expect(() => refuseHelp(buildProgram(), argv)).not.toThrow();
+  });
+
+  it('passes the distribution version through the served command guard to the import', async () => {
+    const path = 'terminology distribution import';
+    const file = join(runDir, 'loinc.zip');
+    writeFileSync(file, '');
+    const argv = [...path.split(' '), 'loinc', '--file', file, '--accept-license', '--version', '2.82', '--json'];
+    setServedHandoff({ path, argv, caller: CALLER, runDir, keptDirs: [] });
+    const program = buildProgram().exitOverride();
+    refuseHelp(program, argv);
+    await program.parseAsync(['node', 'openldr', ...argv]);
+    expect(mocks.runDistributionImport).toHaveBeenCalledWith('loinc', {
+      file, acceptLicense: true, version: '2.82', json: true,
+    });
+  });
+
   it('refuses help before parsing, and turns help off on every command', async () => {
     const msg = 'Help is not run through the app. Run the command on its own for help.';
-    for (const argv of [['roles', 'list', '--help'], ['roles', 'list', '-h'], ['help', 'roles'], ['--version'], ['-V']]) {
+    for (const argv of [
+      ['roles', 'list', '--help'], ['roles', 'list', '-h'], ['help', 'roles'],
+      ['--version'], ['-V'], ['terminology', '--version'], ['roles', 'list', '--version'],
+      ['terminology', 'distribution', 'import', 'loinc', '-V'],
+      ['terminology', 'distribution', 'import', 'loinc', '--file', 'x', '--version', '2.82', '--help'],
+    ]) {
       expect(() => refuseHelp(buildProgram(), argv), argv.join(' ')).toThrow(msg);
     }
     // Spellings the token check does not see reach no help either.

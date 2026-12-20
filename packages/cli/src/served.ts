@@ -191,15 +191,27 @@ export function enterRunDir(handoff: ServedHandoff): void {
   }
 }
 
-const HELP_TOKENS = new Set(['--help', '-h', '--version', '-V']);
+const HELP_TOKENS = new Set(['--help', '-h']);
+const VERSION_TOKENS = new Set(['--version', '-V']);
 
-/**
- * Refuses an argv that asks for help or a version instead of a command, before it is parsed: help
- * runs no preAction hook, so the guard would never see it. Then turns help off on every command of
- * the program, so no other spelling (`user help key`, `-hx`) reaches it either.
+function declaresVersionOption(program: Command, argv: readonly string[], token: string): boolean {
+  let command = program;
+  for (const word of argv) {
+    const child = command.commands.find((sub) => sub.name() === word || sub.aliases().includes(word));
+    if (!child) break;
+    command = child;
+  }
+  return command !== program && command.commands.length === 0
+    && command.options.some((option) => option.required && (option.long === token || option.short === token));
+}
+
+/** Refuse bare help and version requests before parsing, since help runs no preAction hook.
+ * Subcommands may declare a value-taking version option for their own action. Commander
+ * still parses the option's value and the served preAction guard still checks the command.
  */
 export function refuseHelp(program: Command, argv: readonly string[]): void {
-  if (argv[0] === 'help' || argv.some((t) => HELP_TOKENS.has(t))) {
+  if (argv[0] === 'help' || argv.some((token) => HELP_TOKENS.has(token)
+    || (VERSION_TOKENS.has(token) && !declaresVersionOption(program, argv, token)))) {
     throw new ServedRefusal('Help is not run through the app. Run the command on its own for help.');
   }
   const walk = (c: Command): void => {
