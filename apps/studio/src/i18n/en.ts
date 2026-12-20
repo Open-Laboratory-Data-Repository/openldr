@@ -4400,6 +4400,7 @@ export const en = {
       noMatch: "No nodes match “{{search}}”.",
     },
     canvas: {
+      label: "Workflow canvas",
       deleteEdge: "Delete edge",
       pan: "Pan (drag to move canvas)",
       select: "Select (drag to box-select nodes)",

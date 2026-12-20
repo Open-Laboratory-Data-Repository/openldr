@@ -4283,6 +4283,7 @@ export const fr: EnShape = {
       noMatch: "Aucun nœud ne correspond à « {{search}} ».",
     },
     canvas: {
+      label: "Canevas du flux de travail",
       deleteEdge: "Supprimer la liaison",
       pan: "Déplacer (glisser pour bouger le canevas)",
       select: "Sélectionner (glisser pour encadrer des nœuds)",

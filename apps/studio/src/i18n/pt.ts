@@ -4283,6 +4283,7 @@ export const pt: EnShape = {
       noMatch: "Nenhum nó corresponde a “{{search}}”.",
     },
     canvas: {
+      label: "Tela do fluxo de trabalho",
       deleteEdge: "Eliminar ligação",
       pan: "Mover (arraste para mover a tela)",
       select: "Selecionar (arraste para selecionar nós numa caixa)",

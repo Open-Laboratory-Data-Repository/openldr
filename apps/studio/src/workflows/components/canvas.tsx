@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type DragEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ReactFlow,
   MiniMap,
@@ -28,6 +29,7 @@ interface CanvasProps {
 }
 
 export function Canvas({ onFireTrigger }: CanvasProps) {
+  const { t } = useTranslation();
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, fitView, getInternalNode } = useReactFlow();
   const nodes = useWorkflowStore((s) => s.nodes);
@@ -165,6 +167,7 @@ export function Canvas({ onFireTrigger }: CanvasProps) {
       className="canvas-dark relative h-full w-full bg-background"
     >
       <ReactFlow
+        aria-label={t('workflows.canvas.label')}
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}
