@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { fetchClientConfig } from '@/api';
 import { getOidc } from './oidc';
+import { returnPathFromState } from './returnTo';
 import { Button } from '@/components/ui/button';
 import { StripedEmpty } from '@/components/ui/striped-empty';
 
@@ -16,8 +17,10 @@ export function CallbackPage() {
       try {
         const cfg = await fetchClientConfig();
         if (!cfg.oidc) { navigate('/', { replace: true }); return; }
-        await getOidc(cfg.oidc).handleCallback();
-        if (active) navigate('/', { replace: true });
+        const user = await getOidc(cfg.oidc).handleCallback();
+        // Back to the page this sign-in request was started from (its own state, an internal
+        // path only), else the start page.
+        if (active) navigate(returnPathFromState(user?.state), { replace: true });
       } catch { if (active) setError(true); }
     })();
     return () => { active = false; };

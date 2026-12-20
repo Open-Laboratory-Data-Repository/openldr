@@ -7,6 +7,7 @@ import { onPluginsChanged } from '@/plugins/pluginEvents';
 import { forgetStartPageUse } from '@/shell/userPreferences';
 import type { AuthCapabilities } from '@/api';
 import { getOidc, type OidcClient } from './oidc';
+import { signinState } from './returnTo';
 // Aliased: `setAuthEnforced` is also this component's React state setter. The token-module copy is
 // what api.ts's authFetch reads, so both have to be kept in sync from the one /api/config response.
 import { setAccessToken, setAuthEnforced as setAuthEnforcedForFetch, setUnauthorizedHandler } from './token';
@@ -221,7 +222,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             if (redirecting) return;
             redirecting = true;
-            await oidc.signinRedirect();
+            // Come back to this page, not the start page, once the identity provider is done.
+            await oidc.signinRedirect(signinState(location.pathname + location.search + location.hash));
           } catch {
             redirecting = false;
             if (active) { setConfigError(true); setLoading(false); }

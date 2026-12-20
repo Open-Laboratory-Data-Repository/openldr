@@ -104,6 +104,37 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(signinRedirect).toHaveBeenCalled());
   });
 
+  it('enforced + no stored session on a direct link: the sign-in request carries the path, query and hash', async () => {
+    // V80 benchmark, 2026-12-21: opening Central at /studio/settings/sites signed in and then landed
+    // on the start page, because the callback always went to '/'.
+    okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
+    const signinRedirect = vi.fn();
+    (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({
+      getStoredUser: vi.fn().mockResolvedValue(null),
+      signinRedirect,
+      handleCallback: vi.fn(),
+      signoutRedirect: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={['/settings/sites?tab=users#site-a']}>
+        <AuthProvider><Probe /></AuthProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(signinRedirect).toHaveBeenCalledWith({ returnTo: '/settings/sites?tab=users#site-a' }));
+    // Nothing tab-wide is written: only that one request knows where to come back to.
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('enforced + no stored session on the start page: the sign-in request carries no state', async () => {
+    okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
+    const signinRedirect = vi.fn();
+    (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({
+      getStoredUser: vi.fn().mockResolvedValue(null), signinRedirect, handleCallback: vi.fn(), signoutRedirect: vi.fn(),
+    });
+    render(<MemoryRouter><AuthProvider><Probe /></AuthProvider></MemoryRouter>);
+    await waitFor(() => expect(signinRedirect).toHaveBeenCalledWith(undefined));
+  });
+
   it('enforced + stored session: loads /api/me', async () => {
     okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
     (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({

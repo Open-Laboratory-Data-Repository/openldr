@@ -1,6 +1,7 @@
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 import type { OidcConfig } from '@/api';
 import { setAccessToken, setUnauthorizedHandler } from './token';
+import { browserSigninState, type SigninState } from './returnTo';
 
 let singleton: OidcClient | null = null;
 let singletonKey = '';
@@ -16,7 +17,8 @@ export function getOidc(cfg: OidcConfig): OidcClient {
 export function __resetOidc(): void { singleton = null; singletonKey = ''; }
 
 export interface OidcClient {
-  signinRedirect(): Promise<void>;
+  /** `state` rides on this one request and comes back only on the user its callback completes. */
+  signinRedirect(state?: SigninState): Promise<void>;
   handleCallback(): Promise<User | null>;
   signoutRedirect(): Promise<'local' | 'provider'>;
   getStoredUser(): Promise<User | null>;
@@ -92,7 +94,9 @@ export function createOidc(cfg: OidcConfig): OidcClient {
     reauthing = true;
     setTimeout(endReauth, REAUTH_STUCK_TIMEOUT_MS);
     setAccessToken(null);
-    void mgr.signinRedirect().finally(endReauth);
+    // A session that ended mid-page comes back to the same page after signing in again.
+    const state = browserSigninState(window.location);
+    void mgr.signinRedirect(state ? { state } : undefined).finally(endReauth);
   });
 
   // The authorization code + PKCE state are single-use. React StrictMode invokes the
@@ -101,7 +105,7 @@ export function createOidc(cfg: OidcConfig): OidcClient {
   let callbackPromise: Promise<User | null> | null = null;
 
   return {
-    async signinRedirect() { await mgr.signinRedirect(); },
+    async signinRedirect(state) { await mgr.signinRedirect(state ? { state } : undefined); },
     async handleCallback() {
       if (!callbackPromise) {
         callbackPromise = (async () => {
