@@ -104,6 +104,28 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(signinRedirect).toHaveBeenCalled());
   });
 
+  it('enforced + no stored session on a direct link: remembers the path, query and hash before signinRedirect', async () => {
+    // V80 benchmark, 2026-12-21: opening Central at /studio/settings/sites signed in and then landed
+    // on the start page, because the callback always went to '/'.
+    okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
+    const signinRedirect = vi.fn(() => {
+      expect(sessionStorage.getItem('openldr.signinReturn')).toBe('/settings/sites?tab=users#site-a');
+    });
+    (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({
+      getStoredUser: vi.fn().mockResolvedValue(null),
+      signinRedirect,
+      handleCallback: vi.fn(),
+      signoutRedirect: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={['/settings/sites?tab=users#site-a']}>
+        <AuthProvider><Probe /></AuthProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(signinRedirect).toHaveBeenCalled());
+    expect(sessionStorage.getItem('openldr.signinReturn')).toBe('/settings/sites?tab=users#site-a');
+  });
+
   it('enforced + stored session: loads /api/me', async () => {
     okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
     (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({

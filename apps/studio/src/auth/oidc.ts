@@ -1,6 +1,7 @@
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts';
 import type { OidcConfig } from '@/api';
 import { setAccessToken, setUnauthorizedHandler } from './token';
+import { saveBrowserLocation } from './returnTo';
 
 let singleton: OidcClient | null = null;
 let singletonKey = '';
@@ -92,6 +93,8 @@ export function createOidc(cfg: OidcConfig): OidcClient {
     reauthing = true;
     setTimeout(endReauth, REAUTH_STUCK_TIMEOUT_MS);
     setAccessToken(null);
+    // A session that ended mid-page comes back to the same page after signing in again.
+    saveBrowserLocation(window.location);
     void mgr.signinRedirect().finally(endReauth);
   });
 
