@@ -41,6 +41,33 @@ describe('createOidc 401 handler', () => {
     expect(signinRedirect).toHaveBeenCalledTimes(1);
   });
 
+  it('a 401 mid-page puts that page on the new sign-in request, so the callback returns there', () => {
+    signinRedirect.mockResolvedValue(undefined);
+    window.history.pushState({}, '', '/studio/settings/sites?tab=users#site-a');
+    createOidc(oidcCfg);
+    vi.mocked(setUnauthorizedHandler).mock.calls[0]?.[0]!();
+    expect(signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/settings/sites?tab=users#site-a' } });
+    window.history.pushState({}, '', '/');
+  });
+
+  it('signinRedirect passes its state to the manager, and none when there is none', async () => {
+    signinRedirect.mockResolvedValue(undefined);
+    const client = createOidc(oidcCfg);
+    await client.signinRedirect({ returnTo: '/settings/sites' });
+    expect(signinRedirect).toHaveBeenLastCalledWith({ state: { returnTo: '/settings/sites' } });
+    await client.signinRedirect();
+    expect(signinRedirect).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('two overlapping callbacks share one exchange (deduplication kept)', async () => {
+    signinCallback.mockResolvedValue({ access_token: 't', state: { returnTo: '/settings/sites' } });
+    const client = createOidc(oidcCfg);
+    const [a, b] = await Promise.all([client.handleCallback(), client.handleCallback()]);
+    expect(signinCallback).toHaveBeenCalledTimes(1);
+    expect(a).toBe(b);
+    expect(a?.state).toEqual({ returnTo: '/settings/sites' });
+  });
+
   // Regression: the guard used to be cleared only in .catch, so a signinRedirect that RESOLVED
   // without navigating away (backgrounded tab, blocked navigation, unreachable issuer) latched it
   // true for the life of the tab. Every later 401 returned early, no redirect was ever retried,

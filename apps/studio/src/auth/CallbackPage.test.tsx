@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import '@/i18n';
@@ -26,35 +26,49 @@ function renderCallback() {
   );
 }
 
+/** The callback completes one request; its user carries that request's own state. */
+function completes(state: unknown) {
+  (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({
+    handleCallback: vi.fn().mockResolvedValue({ access_token: 't', state }),
+    signinRedirect: vi.fn(),
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   (fetchClientConfig as ReturnType<typeof vi.fn>).mockResolvedValue({ oidc: { issuerUrl: 'i', clientId: 'c', audience: null } });
-  (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({ handleCallback: vi.fn().mockResolvedValue({}), signinRedirect: vi.fn() });
 });
-afterEach(() => { sessionStorage.clear(); });
 
 describe('CallbackPage', () => {
-  it('returns to the direct link that started the sign-in, with its query and hash', async () => {
-    sessionStorage.setItem('openldr.signinReturn', '/settings/sites?tab=users#site-a');
+  it('returns to the direct link its own sign-in request carried, with query and hash', async () => {
+    completes({ returnTo: '/settings/sites?tab=users#site-a' });
     renderCallback();
     await waitFor(() => expect(screen.getByText('at /settings/sites?tab=users#site-a')).toBeTruthy());
-    expect(sessionStorage.getItem('openldr.signinReturn')).toBeNull();
   });
 
-  it('a normal sign-in with nothing saved goes to the start page', async () => {
+  it('a normal sign-in with no state goes to the start page', async () => {
+    completes(undefined);
     renderCallback();
     await waitFor(() => expect(screen.getByText('at /')).toBeTruthy());
   });
 
-  it.each([['https://evil.example/x'], ['//evil.example'], ['/\\evil.example'], ['/auth/callback']])(
-    'ignores a saved unsafe target %s and goes to the start page', async (target) => {
-      sessionStorage.setItem('openldr.signinReturn', target);
+  it('a stale path from another tab-wide store is never followed: only the request state counts', async () => {
+    // An abandoned attempt that wrote anywhere else must not steer this callback.
+    sessionStorage.setItem('openldr.signinReturn', '/settings/sites');
+    completes(undefined);
+    renderCallback();
+    await waitFor(() => expect(screen.getByText('at /')).toBeTruthy());
+    sessionStorage.clear();
+  });
+
+  it.each([['https://evil.example/x'], ['//evil.example'], ['/\\evil.example'], ['/auth/callback/'], ['/a/../auth/callback']])(
+    'ignores an unsafe returnTo %s and goes to the start page', async (target) => {
+      completes({ returnTo: target });
       renderCallback();
       await waitFor(() => expect(screen.getByText('at /')).toBeTruthy());
     });
 
-  it('a failed exchange shows the error and keeps nothing for later', async () => {
-    sessionStorage.setItem('openldr.signinReturn', '/settings/sites');
+  it('a failed exchange shows the error and navigates nowhere', async () => {
     (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({ handleCallback: vi.fn().mockRejectedValue(new Error('x')), signinRedirect: vi.fn() });
     renderCallback();
     await waitFor(() => expect(screen.getByRole('button')).toBeTruthy());
