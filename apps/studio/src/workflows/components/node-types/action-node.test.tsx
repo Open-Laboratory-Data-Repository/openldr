@@ -23,8 +23,8 @@ describe('ActionNode', () => {
 
   it('names its input and output handles so a screen reader or text snapshot can connect them', () => {
     const { getByRole } = renderNode('log');
-    const input = getByRole('button', { name: 'Input of A' });
-    const output = getByRole('button', { name: 'Output of A' });
+    const input = getByRole('button', { name: 'Connection point: input of A' });
+    const output = getByRole('button', { name: 'Connection point: output of A' });
     expect(input).toHaveClass('react-flow__handle-left');
     expect(output).toHaveClass('react-flow__handle-right');
   });

@@ -4294,8 +4294,8 @@ export const fr: EnShape = {
       false: "Faux",
       loopBody: "Boucle (corps)",
       done: "Terminé",
-      inputOf: "Entrée de {{name}}",
-      outputOf: "Sortie de {{name}}",
+      inputOf: "Point de connexion : entrée de {{name}}",
+      outputOf: "Point de connexion : sortie de {{name}}",
       noCondition: "Aucune condition définie",
     },
     datasets: {
