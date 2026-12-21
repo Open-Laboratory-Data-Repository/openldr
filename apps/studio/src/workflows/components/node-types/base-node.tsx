@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-﻿import { type ReactNode } from 'react';
+﻿import { type KeyboardEvent, type ReactNode } from 'react';
 import { Handle, Position, NodeToolbar } from '@xyflow/react';
 import { Loader2, Play, Settings, Trash2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -97,6 +97,17 @@ const RUN_STATE_BORDER: Record<NodeRunStatus, string> = {
   skipped: 'border-dashed border-muted-foreground/50',
 };
 
+// A handle is a named button, so a keyboard must work it too: Enter or Space runs its click,
+// which is React Flow's own click-to-connect (first click picks the start, second the end).
+// Pointer clicks and drags are untouched.
+function clickOnEnterOrSpace(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  event.stopPropagation();
+  // A held key repeats: a second click would end (and so cancel) the connection just started.
+  if (!event.repeat) event.currentTarget.click();
+}
+
 export function NodeShell({
   id,
   variant,
@@ -177,6 +188,13 @@ export function NodeShell({
             <Handle
               type="target"
               position={Position.Left}
+              // A named button, so a screen reader or a text snapshot can find it: React Flow
+              // connects a click on an output and then a click on an input (connectOnClick).
+              role="button"
+              tabIndex={0}
+              onKeyDown={clickOnEnterOrSpace}
+              aria-label={t('workflows.canvas.inputOf', { name: label })}
+              title={t('workflows.canvas.inputOf', { name: label })}
               className={cn(
                 '!h-3 !w-3 !rounded-full !border-2 !border-background transition-all hover:!h-4 hover:!w-4',
                 tokens.handleBg,
@@ -194,6 +212,11 @@ export function NodeShell({
             <Handle
               type="source"
               position={Position.Right}
+              role="button"
+              tabIndex={0}
+              onKeyDown={clickOnEnterOrSpace}
+              aria-label={t('workflows.canvas.outputOf', { name: label })}
+              title={t('workflows.canvas.outputOf', { name: label })}
               className={cn(
                 '!h-3 !w-3 !rounded-full !border-2 !border-background transition-all hover:!h-4 hover:!w-4',
                 tokens.handleBg,

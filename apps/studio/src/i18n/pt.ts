@@ -4294,6 +4294,8 @@ export const pt: EnShape = {
       false: "Falso",
       loopBody: "Ciclo (corpo)",
       done: "Concluído",
+      inputOf: "Ponto de ligação: entrada de {{name}}",
+      outputOf: "Ponto de ligação: saída de {{name}}",
       noCondition: "Nenhuma condição definida",
     },
     datasets: {
