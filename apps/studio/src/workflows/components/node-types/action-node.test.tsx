@@ -21,6 +21,14 @@ describe('ActionNode', () => {
     expect(getByText('held')).toBeInTheDocument();
   });
 
+  it('names its input and output handles so a screen reader or text snapshot can connect them', () => {
+    const { getByRole } = renderNode('log');
+    const input = getByRole('button', { name: 'Input of A' });
+    const output = getByRole('button', { name: 'Output of A' });
+    expect(input).toHaveClass('react-flow__handle-left');
+    expect(output).toHaveClass('react-flow__handle-right');
+  });
+
   it('keeps one plain output on any other action', () => {
     const { container } = renderNode('log');
     expect(container.querySelector('[data-handleid="held"]')).toBeNull();

@@ -4411,6 +4411,8 @@ export const en = {
       false: "False",
       loopBody: "Loop (body)",
       done: "Done",
+      inputOf: "Input of {{name}}",
+      outputOf: "Output of {{name}}",
       noCondition: "No condition set",
     },
     datasets: {

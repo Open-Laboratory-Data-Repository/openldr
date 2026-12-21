@@ -177,6 +177,11 @@ export function NodeShell({
             <Handle
               type="target"
               position={Position.Left}
+              // A named button, so a screen reader or a text snapshot can find it: React Flow
+              // connects a click on an output and then a click on an input (connectOnClick).
+              role="button"
+              aria-label={t('workflows.canvas.inputOf', { name: label })}
+              title={t('workflows.canvas.inputOf', { name: label })}
               className={cn(
                 '!h-3 !w-3 !rounded-full !border-2 !border-background transition-all hover:!h-4 hover:!w-4',
                 tokens.handleBg,
@@ -194,6 +199,9 @@ export function NodeShell({
             <Handle
               type="source"
               position={Position.Right}
+              role="button"
+              aria-label={t('workflows.canvas.outputOf', { name: label })}
+              title={t('workflows.canvas.outputOf', { name: label })}
               className={cn(
                 '!h-3 !w-3 !rounded-full !border-2 !border-background transition-all hover:!h-4 hover:!w-4',
                 tokens.handleBg,
