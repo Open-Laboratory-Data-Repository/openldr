@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { getAvailableArtifact, getInstalledArtifact, type AvailableArtifactDetail, type InstalledArtifactDetail } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -105,19 +105,26 @@ export function PackageDetail({ entry, onBack, onInstall, onToggleEnabled, onRol
           plus the h1's UA margin opened this view with a 45px dead band above the title on a phone.
           One source of top spacing, not three. */}
       <div className="flex items-start justify-between gap-4 pb-4 pt-0">
-          <div>
-            {/* ⛔ `m-0`. This app ships Tailwind WITHOUT global preflight (tokens.css), so a bare
-                <h1> keeps the user-agent `margin: 0.67em 0` — 13.4px at `text-xl`. Nothing else is
-                going to strip it. */}
-            <h1 className="m-0 text-xl font-medium text-foreground">{entry.id}</h1>
-            {/* `flex-wrap`: on a phone the publisher name already takes two lines, and without this
-                the badges squeeze it further instead of dropping below. */}
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>{(publisher?.name || '—')} · v{entry.version}</span>
-              <Badge variant="outline" className="text-[10px] uppercase">{entry.type}</Badge>
-              {entry.ref ? <SignatureBadge valid={detail ? detail.valid : entry.valid} invalidReason={detail ? detail.invalidReason : entry.invalidReason} publisher={publisher} /> : null}
-              {entry.drifted ? <Badge variant="outline" className="border-amber-500 text-amber-700">{t('settings.marketplace.modifiedLocally')}</Badge> : null}
-            </p>
+          {/* The detail replaces the whole view, tabs included, so Back is also an icon here, in
+              the title row: no extra row (why it left its own row). The ⋯ item stays. */}
+          <div className="flex min-w-0 items-start gap-2">
+            <Button variant="ghost" size="icon" className="-ml-2 h-8 w-8 shrink-0" data-testid="detail-back-arrow" aria-label={t('settings.marketplace.back')} onClick={onBack}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0">
+              {/* ⛔ `m-0`. This app ships Tailwind WITHOUT global preflight (tokens.css), so a bare
+                  <h1> keeps the user-agent `margin: 0.67em 0` — 13.4px at `text-xl`. Nothing else is
+                  going to strip it. */}
+              <h1 className="m-0 text-xl font-medium text-foreground">{entry.id}</h1>
+              {/* `flex-wrap`: on a phone the publisher name already takes two lines, and without this
+                  the badges squeeze it further instead of dropping below. */}
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span>{(publisher?.name || '—')} · v{entry.version}</span>
+                <Badge variant="outline" className="text-[10px] uppercase">{entry.type}</Badge>
+                {entry.ref ? <SignatureBadge valid={detail ? detail.valid : entry.valid} invalidReason={detail ? detail.invalidReason : entry.invalidReason} publisher={publisher} /> : null}
+                {entry.drifted ? <Badge variant="outline" className="border-amber-500 text-amber-700">{t('settings.marketplace.modifiedLocally')}</Badge> : null}
+              </p>
+            </div>
           </div>
           {/* ⛔ ONE ⋯ menu, carrying every action. AGENTS.md section 5: page-header actions go in a
               MoreHorizontal DropdownMenu, never a standalone button, and "never a standalone
