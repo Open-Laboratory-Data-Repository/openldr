@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { useEffect } from 'react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import '@/i18n';
 import { AuthProvider, useAuth, __resetAuthProviderState, FIRST_RUN_KEY } from './AuthProvider';
+import { RequireCapability } from './RequireCapability';
 
 vi.mock('@/api', () => ({ authFetch: vi.fn(), getMe: vi.fn(), getMyCapabilities: vi.fn() }));
 // The real flow calls API functions this file does not mock. A marker stands in for it. It reads
@@ -37,6 +39,29 @@ function Probe() {
     <div>
       {user ? `${user.username}:${hasCapability('roles:manage')}:${hasCapability('roles:missing')}` : 'anon'}
     </div>
+  );
+}
+
+// Stands in for CallbackPage: once the code exchange is done it goes to the request's page.
+function FinishSignIn({ to }: { to: string }) {
+  const navigate = useNavigate();
+  useEffect(() => { navigate(to, { replace: true }); }, [navigate, to]);
+  return <p>finishing sign-in</p>;
+}
+
+/** Starts at the sign-in callback, which goes on to `to`: a page that needs sync.manage. */
+function renderCallbackTo(to: string) {
+  return render(
+    <MemoryRouter initialEntries={['/auth/callback']}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/auth/callback" element={<FinishSignIn to={to} />} />
+          <Route path="/settings/sites" element={<RequireCapability caps={['sync.manage']}><p>sites page</p></RequireCapability>} />
+          <Route path="/access-denied" element={<p>access denied page</p>} />
+          <Route path="/" element={<p>start page</p>} />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -174,9 +199,45 @@ describe('AuthProvider', () => {
         <AuthProvider><Probe /></AuthProvider>
       </MemoryRouter>,
     );
-    // loading becomes false (callback early-return), signinRedirect must NOT be called
-    await waitFor(() => expect(screen.queryByText('loading')).toBeNull());
+    // The callback page renders while the user is still unread (auth stays loading), and the
+    // provider does not start a second sign-in.
+    await waitFor(() => expect(screen.getByText('loading')).toBeTruthy());
     expect(signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it('enforced: after the callback, a guarded page waits for the user instead of going to the start page', async () => {
+    // V82 benchmark, 2026-12-21: Central signed in through Keycloak and the callback went to
+    // /settings/sites, but the route guard saw loading off and no user yet and sent the page to '/'.
+    okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
+    (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({
+      getStoredUser: vi.fn().mockResolvedValue({ access_token: 't', expired: false }),
+      signinRedirect: vi.fn(), handleCallback: vi.fn(), signoutRedirect: vi.fn(),
+    });
+    // The identity answer comes late, as over a real network.
+    let answerMe: (u: unknown) => void = () => {};
+    (getMe as ReturnType<typeof vi.fn>).mockReturnValue(new Promise((r) => { answerMe = r; }));
+    (getMyCapabilities as ReturnType<typeof vi.fn>).mockResolvedValue(['sync.manage']);
+    renderCallbackTo('/settings/sites');
+    await waitFor(() => expect(screen.queryByText('finishing sign-in')).toBeNull());
+    expect(screen.queryByText('start page')).toBeNull();
+    expect(screen.queryByText('sites page')).toBeNull();
+    await act(async () => { answerMe({ id: 'u', username: 'ada', displayName: null, roles: [] }); });
+    await waitFor(() => expect(screen.getByText('sites page')).toBeTruthy());
+    expect(screen.queryByText('start page')).toBeNull();
+  });
+
+  it('enforced: after the callback, a user without the capability still reaches access denied', async () => {
+    okConfig({ authEnforced: true, oidc: { issuerUrl: 'i', clientId: 'c', audience: null }, dashboardSqlEnabled: false });
+    (getOidc as ReturnType<typeof vi.fn>).mockReturnValue({
+      getStoredUser: vi.fn().mockResolvedValue({ access_token: 't', expired: false }),
+      signinRedirect: vi.fn(), handleCallback: vi.fn(), signoutRedirect: vi.fn(),
+    });
+    (getMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'u', username: 'ada', displayName: null, roles: [] });
+    (getMyCapabilities as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    renderCallbackTo('/settings/sites');
+    await waitFor(() => expect(screen.getByText('access denied page')).toBeTruthy());
+    expect(screen.queryByText('sites page')).toBeNull();
+    expect(screen.queryByText('start page')).toBeNull();
   });
 
   it('config unreachable (ok:false): renders error card, does not call getMe', async () => {

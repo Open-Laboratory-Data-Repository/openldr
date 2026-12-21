@@ -213,8 +213,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (active) { setUser(u); setCapabilities(caps); setLoading(false); }
           return;
         }
-        // Enforced. The callback route handles its own exchange — don't double-redirect.
-        if (location.pathname === '/auth/callback') { if (active) setLoading(false); return; }
+        // Enforced. The callback route handles its own exchange — don't double-redirect. Loading
+        // stays on: the user is not read yet, and the page the callback goes to must wait for it
+        // (the render gate below lets only the callback page through). A guarded page that saw
+        // loading off and no user sent everyone to the start page (Central, benchmark V82).
+        if (location.pathname === '/auth/callback') return;
         const oidc = getOidc(cfg.oidc);
         oidcRef.current = oidc;
         const stored = await oidc.getStoredUser();
@@ -325,8 +328,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Hold children until auth resolves so no API call fires before the access token is
   // restored into the in-memory holder (otherwise the first requests race to a 401).
-  // The /auth/callback effect sets loading=false itself, so CallbackPage still renders.
-  if (loading) {
+  // The callback page is the one exception: it finishes the sign-in that ends loading.
+  if (loading && location.pathname !== '/auth/callback') {
     return (
       <StripedEmpty className="h-screen">
         <div className="flex flex-col items-center gap-4 rounded-lg border border-border bg-card p-8 text-center shadow-sm">
