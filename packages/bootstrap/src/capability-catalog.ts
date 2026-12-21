@@ -1,5 +1,6 @@
 import type { Kysely } from 'kysely';
-import type { InternalSchema } from '@openldr/db';
+import type { CapabilityReconciliation, InternalSchema } from '@openldr/db';
+import type { AuditDetails } from './record-audit';
 import { CAPABILITY_GROUPS, CAPABILITY_KEYS, permissionGroup, reservedPermissionGroups, type CapabilityGroup, type CapabilityMeta } from '@openldr/rbac';
 import { storedNavLabel, storedPermissions, type PluginRow, type StoredPermission } from '@openldr/plugins';
 
@@ -131,6 +132,27 @@ export function createCapabilityCatalog(deps: CapabilityCatalogDeps): Capability
       loading = null;
     },
   };
+}
+
+/** Group a reconciliation's grants into one audit event per role. Pure, so the grouping is
+ *  testable without a live context. Empty in → empty out: a boot that changed nothing writes
+ *  no events, which is what keeps the signal meaningful across ordinary restarts. Here, not in
+ *  index.ts, so the ingest context can record its grants without importing index.ts. */
+export function capabilityBackfillEvents(
+  granted: CapabilityReconciliation['granted'],
+): AuditDetails[] {
+  const byRole = new Map<string, { slug: string; capabilities: string[] }>();
+  for (const g of granted) {
+    const entry = byRole.get(g.roleId) ?? { slug: g.slug, capabilities: [] };
+    entry.capabilities.push(g.capability);
+    byRole.set(g.roleId, entry);
+  }
+  return [...byRole].map(([roleId, { slug, capabilities }]) => ({
+    action: 'role.capability.backfill',
+    entityType: 'role',
+    entityId: roleId,
+    metadata: { slug, capabilities },
+  }));
 }
 
 export interface PluginPermissionSyncDeps {

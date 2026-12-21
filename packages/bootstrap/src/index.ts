@@ -146,7 +146,7 @@ import { createEmailListenerDriver } from './listener-email';
 import { createDhis2Orchestration } from './dhis2-orchestration';
 import { selectTargetStore } from './target-store';
 import { createPluginRegistry, CE_VERSION } from './plugin-registry';
-import { createCapabilityCatalog, createPluginPermissionSync, warnPluginOwnedCeGroups, type CapabilityCatalog } from './capability-catalog';
+import { capabilityBackfillEvents, createCapabilityCatalog, createPluginPermissionSync, warnPluginOwnedCeGroups, type CapabilityCatalog } from './capability-catalog';
 import { createProjectionWorker } from './projection-worker';
 import { buildOntologyDistribution, canonicalSystemUrl, createOperations, importTerminologyResource, checkTerminologyResource, loadLoinc, loadWhonetAmr, stalenessReason, type LoaderStore, type ImportOrigin, type LoadResult, type OntologyBuildProgress, type OntologyManifest, type OntologyType, type Operations } from '@openldr/terminology';
 import { createTerminologyIngestWorkerIfEnabled } from './terminology-ingest-worker';
@@ -743,25 +743,6 @@ export function checkedWidgetSqlToRun(q: { sql: string; values?: Record<string, 
   }
 }
 
-/** Group a reconciliation's grants into one audit event per role. Pure, so the grouping is
- *  testable without a live context. Empty in → empty out: a boot that changed nothing writes
- *  no events, which is what keeps the signal meaningful across ordinary restarts. */
-export function capabilityBackfillEvents(
-  granted: CapabilityReconciliation['granted'],
-): AuditDetails[] {
-  const byRole = new Map<string, { slug: string; capabilities: string[] }>();
-  for (const g of granted) {
-    const entry = byRole.get(g.roleId) ?? { slug: g.slug, capabilities: [] };
-    entry.capabilities.push(g.capability);
-    byRole.set(g.roleId, entry);
-  }
-  return [...byRole].map(([roleId, { slug, capabilities }]) => ({
-    action: 'role.capability.backfill',
-    entityType: 'role',
-    entityId: roleId,
-    metadata: { slug, capabilities },
-  }));
-}
 
 /** Log a warning for each system slug that a lab's own custom role holds. The seed left that role
  *  alone and did not create the system role, so an operator needs to know why it is missing. */
@@ -2759,7 +2740,7 @@ export { createFeatureFlags } from './feature-flags';
 export { createPluginConnectorAccess, declaresConnectors, type PluginConnectorAccess, type ConnectorPluginCandidate } from './plugin-connector-access';
 export * from './network-trust';
 export * from './workflow-hosts';
-export { createCapabilityCatalog, createPluginPermissionSync, warnPluginOwnedCeGroups, type CapabilityCatalog, type CatalogGroup, type PluginCapabilityMeta } from './capability-catalog';
+export { capabilityBackfillEvents, createCapabilityCatalog, createPluginPermissionSync, warnPluginOwnedCeGroups, type CapabilityCatalog, type CatalogGroup, type PluginCapabilityMeta } from './capability-catalog';
 export { createConnectorDialectLookup, dialectFor } from './connector-sql-service';
 export type { FeatureFlags, ResolvedFlag } from './feature-flags';
 export { countryCodes, createLabIdentity, labCountry, labTimeZone, type LabIdentityOptions, type LabIdentityService } from './lab-identity';

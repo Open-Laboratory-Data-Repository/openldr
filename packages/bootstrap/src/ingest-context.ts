@@ -14,7 +14,10 @@ import {
   type ExternalSchema,
   type Provenance,
   createJobInterruptionStore, type JobInterruptionStore,
+  createRoleStore,
 } from '@openldr/db';
+import { capabilityBackfillEvents, createCapabilityCatalog, createPluginPermissionSync } from './capability-catalog';
+import { recordAuditEvent } from './record-audit';
 import { createValidationStrictness } from './validation-settings';
 import {
   acceptPayload,
@@ -28,7 +31,7 @@ import {
   type BatchStore,
   type Converter,
 } from '@openldr/ingest';
-import { type PluginRuntime } from '@openldr/plugins';
+import { createPluginStore, type PluginRuntime } from '@openldr/plugins';
 
 /** Three event leases: a batch this quiet with no live event has no delivery left to carry it on. */
 const STUCK_BATCH_MS = 15 * 60_000;
@@ -75,7 +78,25 @@ export async function createIngestContext(cfg: Config): Promise<IngestContext> {
   const jobInterruptions = createJobInterruptionStore(internal.db);
   const audit = createAuditStore(internal.db);
 
-  const plugins = createPluginRegistry({ blob, internalDb: internal.db, logger, audit, devAllowUnsigned: cfg.MARKETPLACE_DEV_ALLOW_UNSIGNED });
+  // The CLI installs, updates, enables and rolls back plugins through this context, so the
+  // Administrator gets an installed plugin's permissions here too, as in the app context (ruling
+  // 4). Without it a CLI install left lab_admin without them, and the plugin's page hidden from
+  // the admin, until the server next booted.
+  const capabilityCatalog = createCapabilityCatalog({ plugins: createPluginStore(internal.db), logger });
+  const roles = createRoleStore(internal.db, { catalogKeys: () => capabilityCatalog.keys() });
+  const permissionSync = createPluginPermissionSync({
+    catalog: capabilityCatalog,
+    roles,
+    record: async (actorName, granted) => {
+      for (const details of capabilityBackfillEvents(granted)) {
+        await recordAuditEvent({ audit, logger }, { actorType: 'system', actorId: null, actorName }, details);
+      }
+    },
+  });
+  const plugins = createPluginRegistry({
+    blob, internalDb: internal.db, logger, audit, devAllowUnsigned: cfg.MARKETPLACE_DEV_ALLOW_UNSIGNED,
+    onChange: permissionSync.onChange,
+  });
 
   const pluginResolver = { resolve: (id: string): Promise<Converter | undefined> => plugins.load(id) };
   const resolver = chainResolvers(registryResolver(converters), pluginResolver);
