@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal } from 'lucide-react';
 import { getAvailableArtifact, getInstalledArtifact, type AvailableArtifactDetail, type InstalledArtifactDetail } from '@/api';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -105,7 +105,15 @@ export function PackageDetail({ entry, onBack, onInstall, onToggleEnabled, onRol
           plus the h1's UA margin opened this view with a 45px dead band above the title on a phone.
           One source of top spacing, not three. */}
       <div className="flex items-start justify-between gap-4 pb-4 pt-0">
-          <div>
+          {/* Back is also a small icon in this same row (2026-12-21). The detail replaces the whole
+              Marketplace view, tabs included, so a reader who never opens ⋯ had no way out: a
+              benchmark tester spent its whole row here. It adds no row and no height on a phone,
+              which is why Back left its own row; the ⋯ item stays for those who look there. */}
+          <div className="flex min-w-0 items-start gap-2">
+          <Button variant="ghost" size="icon" className="-ml-2 h-8 w-8 shrink-0" data-testid="detail-back-arrow" aria-label={t('settings.marketplace.back')} onClick={onBack}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="min-w-0">
             {/* ⛔ `m-0`. This app ships Tailwind WITHOUT global preflight (tokens.css), so a bare
                 <h1> keeps the user-agent `margin: 0.67em 0` — 13.4px at `text-xl`. Nothing else is
                 going to strip it. */}
@@ -118,6 +126,7 @@ export function PackageDetail({ entry, onBack, onInstall, onToggleEnabled, onRol
               {entry.ref ? <SignatureBadge valid={detail ? detail.valid : entry.valid} invalidReason={detail ? detail.invalidReason : entry.invalidReason} publisher={publisher} /> : null}
               {entry.drifted ? <Badge variant="outline" className="border-amber-500 text-amber-700">{t('settings.marketplace.modifiedLocally')}</Badge> : null}
             </p>
+          </div>
           </div>
           {/* ⛔ ONE ⋯ menu, carrying every action. AGENTS.md section 5: page-header actions go in a
               MoreHorizontal DropdownMenu, never a standalone button, and "never a standalone

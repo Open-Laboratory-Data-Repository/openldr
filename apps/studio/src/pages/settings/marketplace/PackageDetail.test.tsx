@@ -217,6 +217,21 @@ describe('PackageDetail', () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
+  // V81 benchmark, 2026-12-21: with Back only inside ⋯, a tester left on a package detail could
+  // not find a way back to the tabs (the detail replaces the whole Marketplace view) and spent
+  // its row on that page. An icon Back sits in the title row itself, so it costs no extra row.
+  it('a visible Back beside the title returns to the tabs without opening the menu', async () => {
+    mockDetail();
+    const onBack = vi.fn();
+    render(<PackageDetail entry={entry} onBack={onBack} onInstall={() => {}} onToggleEnabled={() => {}} onRollback={() => {}} onRemove={() => {}} />);
+    const back = await screen.findByRole('button', { name: 'Back' });
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
+    fireEvent.click(back);
+    expect(onBack).toHaveBeenCalledOnce();
+    // It shares the title row: the h1 and the button have the same parent row.
+    expect(back.closest('div.flex')?.contains(screen.getByRole('heading', { level: 1 }))).toBe(true);
+  });
+
   it('renders the readme docs section when present', async () => {
     mockDetail({ readme: '# Setup\n\nstep one' });
     render(<PackageDetail entry={entry} onBack={() => {}} onInstall={() => {}} onToggleEnabled={() => {}} onRollback={() => {}} onRemove={() => {}} />);
