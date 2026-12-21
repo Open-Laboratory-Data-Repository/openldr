@@ -217,9 +217,7 @@ describe('PackageDetail', () => {
     expect(onBack).toHaveBeenCalledOnce();
   });
 
-  // V81 benchmark, 2026-12-21: with Back only inside ⋯, a tester left on a package detail could
-  // not find a way back to the tabs (the detail replaces the whole Marketplace view) and spent
-  // its row on that page. An icon Back sits in the title row itself, so it costs no extra row.
+  // The detail replaces the whole view, tabs included, so Back must be visible without ⋯.
   it('a visible Back beside the title returns to the tabs without opening the menu', async () => {
     mockDetail();
     const onBack = vi.fn();
