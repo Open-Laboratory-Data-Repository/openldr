@@ -104,7 +104,8 @@ function clickOnEnterOrSpace(event: KeyboardEvent<HTMLDivElement>) {
   if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
   event.stopPropagation();
-  event.currentTarget.click();
+  // A held key repeats: a second click would end (and so cancel) the connection just started.
+  if (!event.repeat) event.currentTarget.click();
 }
 
 export function NodeShell({

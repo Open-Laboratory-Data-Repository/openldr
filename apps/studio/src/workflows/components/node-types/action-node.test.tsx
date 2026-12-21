@@ -41,6 +41,9 @@ describe('ActionNode', () => {
     fireEvent.keyDown(output, { key: ' ' });
     fireEvent.keyDown(output, { key: 'a' });
     fireEvent.keyDown(output, { key: 'Tab' });
+    // Holding the key down repeats it; only the first press may click.
+    fireEvent.keyDown(output, { key: 'Enter', repeat: true });
+    fireEvent.keyDown(output, { key: ' ', repeat: true });
     expect(clicks).toEqual(['click', 'click']);
   });
 
