@@ -57,12 +57,13 @@ export function CanvasHeader(props: Props): JSX.Element {
   const { t } = useTranslation();
   const status = props.saveStatus;
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-3">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 overflow-x-auto border-b border-border px-3 py-1 sm:h-10 sm:flex-nowrap sm:py-0">
       {/* Left group grows/shrinks; right group is pinned and shrink-0. Not `justify-between`, which
-          lets the two groups overlap in the middle once the canvas column gets narrow. */}
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+          lets the two groups overlap in the middle once the canvas column gets narrow. On a phone the
+          two do not fit side by side, so the left group takes a row of its own. */}
+      <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0">
         <Input value={props.name} onChange={(e) => props.onNameChange(e.target.value)}
-          aria-label={t('reportDesigner.reportName')} className="h-8 w-32 min-w-0 max-w-[40vw] text-sm font-medium sm:w-auto sm:max-w-xs" />
+          aria-label={t('reportDesigner.reportName')} className="h-8 min-w-0 flex-1 text-sm font-medium sm:w-auto sm:max-w-xs sm:flex-initial" />
         <span data-testid="save-status"
           className={`flex shrink-0 items-center gap-1 text-[11px] ${status === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>
           {status === 'saved' && <Check className="h-3 w-3" />}
