@@ -5,9 +5,11 @@ export function TableWidget({ result }: { result: ReportResult }) {
   const { t } = useTranslation();
   const { columns, rows } = result;
   return (
-    <div className="h-full overflow-auto">
-      <Table>
-        <TableHeader><TableRow>{columns.map((c) => <TableHead key={c.key}>{c.label}</TableHead>)}</TableRow></TableHeader>
+    // One scroll area, as high as the card: with a second one around it, the sideways scroll bar sat
+    // below the last row, out of sight, and a wide table looked cut off.
+    <div className="flex h-full flex-col">
+      <Table wrapperClassName="min-h-0 flex-1">
+        <TableHeader><TableRow>{columns.map((c) => <TableHead key={c.key} className="px-2 sm:px-4">{c.label}</TableHead>)}</TableRow></TableHeader>
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
@@ -16,7 +18,7 @@ export function TableWidget({ result }: { result: ReportResult }) {
               </TableCell>
             </TableRow>
           ) : (
-            rows.map((r, i) => <TableRow key={i}>{columns.map((c) => <TableCell key={c.key}>{String(r[c.key] ?? '')}</TableCell>)}</TableRow>)
+            rows.map((r, i) => <TableRow key={i}>{columns.map((c) => <TableCell key={c.key} className="px-2 text-xs sm:px-4 sm:text-sm">{String(r[c.key] ?? '')}</TableCell>)}</TableRow>)
           )}
         </TableBody>
       </Table>
