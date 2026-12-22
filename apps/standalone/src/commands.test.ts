@@ -2,7 +2,7 @@ import { randomBytes, X509Certificate } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { freeLowPort } from './test-support/free-port';
@@ -23,6 +23,7 @@ import {
   parseCommandLine,
   runCli,
   runStart,
+  setupCodeCommand,
   runStatus,
   runStop,
   servedAddress,
@@ -34,7 +35,7 @@ import { newControlToken, requestStop, startControl, type ControlServer } from '
 import { newerDataMessage } from './data-version.js';
 import type { LauncherEvent } from './events.js';
 import { postgresUrls, type PostgresSettings } from './postgres.js';
-import { acquireLock, isLockLive, pathsFor, readLock, readShareStatus, writeShareStatus, type StandalonePaths } from './state.js';
+import { acquireLock, isLockLive, pathsFor, readLock, readShareStatus, resolveDataDir, writeShareStatus, type StandalonePaths } from './state.js';
 import { makeCert, type MakeCert } from './share-cert.js';
 import type { ShareProxy } from './share-proxy.js';
 
@@ -343,12 +344,31 @@ describe('runStart', () => {
     expect(l.address).toBe(ADDRESS);
   });
 
+  it('names the data folder in the setup-code command unless it is the default one', () => {
+    const env = { ...process.env, OPENLDR_HOME: undefined };
+    const standard = resolveDataDir({ env, platform: process.platform, homedir: homedir() });
+    expect(setupCodeCommand(standard)).toBe('openldr-standalone cli -- auth setup-code');
+    const shown = (folder: string, platform?: NodeJS.Platform) =>
+      /^openldr-standalone cli --data-dir (.+) -- auth setup-code$/.exec(setupCodeCommand(folder, platform))?.[1];
+    expect(shown('/srv/openldr', 'linux')).toBe('/srv/openldr');
+    expect(shown('/srv/my lab', 'linux')).toBe("'/srv/my lab'");
+    expect(shown("/srv/lab's $HOME", 'linux')).toBe("'/srv/lab'\\''s $HOME'");
+    expect(shown('/srv/a\\b', 'linux')).toBe("'/srv/a\\b'");
+    expect(shown('D:\\OpenLDR', 'win32')).toBe('D:\\OpenLDR');
+    expect(shown("D:\\lab's $data", 'win32')).toBe("'D:\\lab''s $data'");
+    // The printed form is one the launcher itself accepts.
+    expect(parseCommandLine(['cli', '--data-dir', '/srv/openldr', '--', 'auth', 'setup-code'])).toMatchObject({
+      dataDir: '/srv/openldr',
+      args: ['auth', 'setup-code'],
+    });
+  });
+
   it('prints a setup code when the install needs its first administrator, and none when it does not', async () => {
     const first = fakes({ setupRequired: true });
     await stopped(await start(first.deps));
     expect(first.printed).toEqual([
       `No administrator exists yet. Open the address and enter this setup code: ${SETUP_CODE}`,
-      'The setup code is valid for 30 minutes. For a new one run: openldr-standalone cli -- auth setup-code',
+      `The setup code is valid for 30 minutes. For a new one run: openldr-standalone cli --data-dir ${root} -- auth setup-code`,
       `OpenLDR is running at ${ADDRESS}`,
       `Server log: ${paths.serverLog}`,
     ]);

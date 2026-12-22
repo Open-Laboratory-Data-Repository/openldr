@@ -146,6 +146,21 @@ export const FORCED_STOP_ERROR =
 export const STOPPED = 'Stopped.';
 export const STOPPED_FORCED = 'Stopped, but the server did not finish in 60 seconds. Work in flight will be retried.';
 const NOT_RUNNING = 'OpenLDR is not running.';
+/** One argument, written so the shell passes it on unchanged: a POSIX shell, or PowerShell on Windows. */
+function shellArg(value: string, platform: NodeJS.Platform): string {
+  if (platform === 'win32') return /^[\w:.\\/-]+$/.test(value) ? value : `'${value.replaceAll("'", "''")}'`;
+  return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+/** The command that makes a new setup code for the install in `root`. It names the data folder unless
+ *  it is the default one: without it the command would look in the default folder and find no install. */
+export function setupCodeCommand(root: string, platform: NodeJS.Platform = process.platform): string {
+  // OPENLDR_HOME is left out: the terminal that runs the printed command may not have it set.
+  const env = { ...process.env, OPENLDR_HOME: undefined };
+  if (root === resolveDataDir({ env, platform, homedir: homedir() })) return 'openldr-standalone cli -- auth setup-code';
+  return `openldr-standalone cli --data-dir ${shellArg(root, platform)} -- auth setup-code`;
+}
+
 const START_FIRST = 'Start OpenLDR first: openldr-standalone start';
 /** Said on standard error when `cli` starts Postgres for a recovery command, and when it has stopped it. */
 export const RECOVERY_NOTICE = 'OpenLDR is not running. Starting its database for this command.';
@@ -788,7 +803,7 @@ export async function runStart(
       const { createSetupCode } = await import('@openldr/bootstrap');
       const code = await createSetupCode(context);
       deps.print(`No administrator exists yet. Open the address and enter this setup code: ${code}`);
-      deps.print('The setup code is valid for 30 minutes. For a new one run: openldr-standalone cli -- auth setup-code');
+      deps.print(`The setup code is valid for 30 minutes. For a new one run: ${setupCodeCommand(paths.root)}`);
     }
     // 12. The HTTPS front, once the server answers behind it. Then the lock says where it is.
     if (opts.share && shareCert && shareInfo) {
