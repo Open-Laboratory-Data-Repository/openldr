@@ -6,7 +6,7 @@ Vous avez besoin de **Gérer les connecteurs**. Utilisez votre base ou votre com
 
 Une nouvelle installation crée un connecteur d'entrepôt pour le moteur configuré. Les captures utilisent **Target Warehouse (Postgres)**. Les requêtes et rapports intégrés utilisent ce connecteur. Vérifiez leurs dépendances avant de le modifier.
 
-L'hôte et le port doivent être accessibles depuis le serveur OpenLDR. Dans Docker, `localhost` désigne le conteneur lui-même. Utilisez le nom du service de base et son port interne si les deux services partagent un réseau Docker.
+L'hôte et le port doivent être accessibles depuis le serveur OpenLDR. Dans Docker, `localhost` désigne le conteneur lui-même. Utilisez le nom du service de base et son port interne si les deux services partagent un réseau Docker. Pour une base sur l'ordinateur qui exécute Docker, utilisez le nom d'hôte `host.docker.internal`. Sous Linux, cette base doit aussi accepter les connexions du réseau Docker, pas seulement de `localhost`.
 
 Créer un connecteur n'importe aucune fiche et n'exécute aucun workflow. La [pratique facultative](#pratique-facultative) se trouve à la fin.
 

@@ -176,7 +176,7 @@ Abra os pontos da folha e selecione **Remover**.
 
 ## Adicionar um registo
 
-Use o URL do registo ou a pasta do servidor fornecidos pela organização. Uma pasta de registo local contém diretórios de pacotes. Tem de estar acessível ao servidor OpenLDR.
+Use o URL do registo ou a pasta do servidor fornecidos pela organização. Uma pasta de registo local contém diretórios de pacotes. Tem de estar acessível ao servidor OpenLDR. Um registo remoto é lido sem início de sessão nem token, por isso o URL tem de estar aberto a todos. Um repositório GitHub privado não pode ser um registo.
 
 ### 1. Abrir Registos
 
@@ -204,7 +204,7 @@ Escolha **Diretório local** para uma pasta no servidor da API ou **Remoto (HTTP
 
 ### 5. Introduzir a localização
 
-Preencha **Location** com a pasta do servidor ou o URL base do registo. A imagem usa uma pasta de prática isolada.
+Preencha **Location** com a pasta do servidor ou o URL base do registo. A imagem usa uma pasta de prática isolada. Numa instalação Docker, o servidor da API é um contentor. Coloque a pasta do registo dentro da pasta `data` da pasta de instalação (a que tem `docker-compose.yml`). O contentor vê essa pasta como `/data`, por isso `data/registry` no computador é `/data/registry` em **Location**.
 
 ![Introduza a pasta visível para o servidor da API, não a do portátil.](marketplace-guide-registry-location.png)
 

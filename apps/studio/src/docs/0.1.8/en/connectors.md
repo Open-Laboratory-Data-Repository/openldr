@@ -6,7 +6,7 @@ You need **Manage connectors**. Use your own database or service account. The pi
 
 A fresh installation creates a target-warehouse connector for its configured database engine. These pictures use **Target Warehouse (Postgres)**. Built-in queries and reports use the warehouse connector. Check their dependencies before changing it.
 
-The host and port must be reachable from the OpenLDR server. In Docker, `localhost` means that container. Use your database service name and internal port when both services share a Docker network.
+The host and port must be reachable from the OpenLDR server. In Docker, `localhost` means that container. Use your database service name and internal port when both services share a Docker network. For a database on the computer that runs Docker, use the host name `host.docker.internal`. On Linux, that database must also accept connections from Docker's network, not only from `localhost`.
 
 Creating a connector does not import records or run a workflow. [Optional practice setup](#optional-practice-setup) is at the end.
 

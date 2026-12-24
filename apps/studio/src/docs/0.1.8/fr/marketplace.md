@@ -176,7 +176,7 @@ Ouvrez les points de la fiche et sélectionnez **Supprimer**.
 
 ## Ajouter un registre
 
-Utilisez l'URL de registre ou le dossier serveur fourni par votre organisation. Un dossier de registre local contient des répertoires de paquets. Le serveur OpenLDR doit pouvoir y accéder.
+Utilisez l'URL de registre ou le dossier serveur fourni par votre organisation. Un dossier de registre local contient des répertoires de paquets. Le serveur OpenLDR doit pouvoir y accéder. Un registre distant est lu sans connexion ni jeton, donc son URL doit être ouverte à tous. Un dépôt GitHub privé ne peut pas servir de registre.
 
 ### 1. Ouvrir Registres
 
@@ -204,7 +204,7 @@ Choisissez **Répertoire local** pour un dossier du serveur API ou **Distant (HT
 
 ### 5. Saisir son emplacement
 
-Remplissez **Location** avec le dossier serveur ou l'URL de base du registre. L'image utilise un dossier d'exercice isolé.
+Remplissez **Location** avec le dossier serveur ou l'URL de base du registre. L'image utilise un dossier d'exercice isolé. Sur une installation Docker, le serveur API est un conteneur. Placez le dossier du registre dans le dossier `data` du dossier d'installation (celui qui contient `docker-compose.yml`). Le conteneur voit ce dossier comme `/data` : `data/registry` sur l'ordinateur devient `/data/registry` dans **Location**.
 
 ![Saisissez le dossier visible par le serveur API, pas celui de votre ordinateur.](marketplace-guide-registry-location.png)
 
