@@ -477,6 +477,7 @@ function fakeInternalDb() {
   // These stores are never exercised in app.test.ts — their tables don't exist here.
   const stub = {
     selectFrom: () => stub,
+    selectAll: () => stub,
     insertInto: () => stub,
     deleteFrom: () => stub,
     select: () => stub,
