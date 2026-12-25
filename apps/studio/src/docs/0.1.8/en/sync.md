@@ -8,9 +8,9 @@ For a live link, obtain the site id, central URL, OIDC issuer, client id and one
 
 The pictures show the real settings and a deliberately unavailable local central. The examples verify configuration and failure inspection. They do not show a successful lab-to-central transfer or invent enrollment credentials. No documentation sample data is required.
 
-## Check central enrollment is available
+## Enroll the lab on central
 
-The central administrator must enroll the lab before its operator can configure a real link.
+The central administrator enrolls the lab first. The lab's operator then enters the values central shows.
 
 ### 1. Open Sites on central
 
@@ -18,13 +18,27 @@ Open **Settings**, then **Sites**.
 
 ![Central manages enrolled labs under Settings, Sites.](sync-guide-sites.png)
 
-### 2. Check provider administration
+### 2. Open Enroll site
 
-Enrollment requires Keycloak client administration. This isolated installation reports that it is unavailable, so it cannot issue a real client secret. Configure the central identity service before proceeding with a live setup.
+Open the dots menu at the top right of the list and select **Enroll site**. While the list is empty, the page also shows an **Enroll site** button.
 
-![This isolated installation has no provider client administration, so enrollment is unavailable.](sync-guide-admin-unavailable.png)
+If the menu has no **Enroll site**, the page says that site enrollment is not available with this server's sign-in setup. Central then needs Keycloak client administration first. See [Troubleshooting](#troubleshooting).
 
-**Expected result:** A configured central offers Enroll site. The example stops before enrollment because provider client administration is unavailable.
+![A central without Keycloak client administration says that site enrollment is not available.](sync-guide-admin-unavailable.png)
+
+### 3. Fill in the site
+
+Type a stable lowercase **Site ID** and the public **Central URL**. **Name (optional)** helps you find the site in the list. For two installs on one computer, see [Central on the same computer](#central-on-the-same-computer).
+
+### 4. Enroll and copy the values
+
+Select **Enroll**. Copy the client id, client secret, OIDC issuer and central URL to a private place. The secret appears only once.
+
+### 5. Close the credentials
+
+Select **Done**.
+
+**Expected result:** the lab is in the Sites list, and you have the five values its operator needs: site id, central URL, OIDC issuer, client id and client secret.
 
 ## Enter the enrollment values on the lab
 
@@ -182,7 +196,7 @@ On a central with Keycloak client administration configured, open Sites, then it
 
 The enrollment result shows client id, client secret, OIDC issuer and central URL. Copy the secret privately before closing. It appears only once. A lost secret requires Rotate secret on that site row and an update on the lab. Revoke deletes the client and marks the site revoked.
 
-The central service account needs manage-clients and view-clients in the Keycloak realm. These operations were not exercised in the isolated test installation. Its identity administration is intentionally disabled.
+The central service account needs manage-clients and view-clients in the Keycloak realm.
 
 ## See each site's health
 
