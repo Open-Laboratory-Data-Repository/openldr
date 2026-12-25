@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-12-18",
+  "generatedAt": "2026-12-25",
   "days": [
+    {
+      "date": "2026-12-25",
+      "version": null,
+      "entries": [
+        {
+          "hash": "f1e90307f",
+          "type": "perf",
+          "scope": "studio",
+          "title": "Ship guide screenshots as lossless WebP, so downloads are smaller"
+        }
+      ]
+    },
     {
       "date": "2026-12-18",
       "version": null,
