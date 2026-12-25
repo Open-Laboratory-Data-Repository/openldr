@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { redirectStudioBase } from './redirect-studio-base';
+import { docsWebp } from './docs-webp';
 
 // Single source of truth for the docs version: the app's package version. Injected at
 // build/test time so DOCS_VERSION tracks releases (see src/docs/version.ts).
@@ -68,7 +69,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: '/studio/',
-    plugins: [react(), tailwindcss(), redirectStudioBase(), pdfjsStandardFonts()],
+    plugins: [react(), tailwindcss(), redirectStudioBase(), pdfjsStandardFonts(), docsWebp()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // react-grid-layout / react-draggable / react-resizable reference `process.env.NODE_ENV`
     // at runtime; without this define, `process` is undefined in the dev browser and the

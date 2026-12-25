@@ -5,6 +5,9 @@
 // A clip is a short MP4 with a PNG poster of the same name beside it (`x.mp4` and `x.png`).
 // The viewer plays the MP4. PDF and Word export cannot hold video, so they print the poster.
 // e2e/capture-guides writes both files.
+//
+// The build ships each PNG as lossless WebP (docs-webp.ts), so a `.png` name here can map to a
+// `.webp` URL. Names stay `.png` everywhere. Export turns the image back into PNG.
 const urls = import.meta.glob('./0.1.0/screenshots/*.{png,mp4}', {
   eager: true, query: '?url', import: 'default',
 }) as Record<string, string>;
