@@ -6,6 +6,12 @@
       "version": null,
       "entries": [
         {
+          "hash": "0b7f38b0e",
+          "type": "fix",
+          "scope": "cli",
+          "title": "Name only the access key when the install signs in through another service"
+        },
+        {
           "hash": "f1e90307f",
           "type": "perf",
           "scope": "studio",
