@@ -41,3 +41,5 @@ allowBuilds:
   '@embedded-postgres/linux-ppc64': true
   '@embedded-postgres/linux-x64': true
   '@embedded-postgres/windows-x64': true
+  # sharp (Studio build only) ships its binary in @img packages; its install script is not needed.
+  sharp: false

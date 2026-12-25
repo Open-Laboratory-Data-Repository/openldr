@@ -52,7 +52,7 @@ if (typeof Element !== 'undefined') {
 // jsdom has no PointerEvent constructor; @testing-library/dom's fireEvent.pointer*
 // falls back to a bare Event (dropping clientX/clientY/button) without this, which
 // silently breaks the report-designer canvas's pointer-based interaction tests.
-if (typeof globalThis.PointerEvent === 'undefined') {
+if (typeof globalThis.PointerEvent === 'undefined' && typeof MouseEvent !== 'undefined') {
   class PointerEventPolyfill extends MouseEvent {
     public pointerId: number;
     public pointerType: string;

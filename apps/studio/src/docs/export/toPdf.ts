@@ -1,21 +1,13 @@
 import { parseBlocks } from './docModel';
-import { resolveImg } from '../screenshots';
+import { screenshotPng } from './screenshotPng';
 
 /** Fetch a resolved screenshot URL to a PNG data URL; null if unavailable. */
 async function imageDataUrl(src: string): Promise<string | null> {
-  const url = resolveImg(src);
-  if (!url) return null;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const buf = await res.arrayBuffer();
-    let binary = '';
-    const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return `data:image/png;base64,${btoa(binary)}`;
-  } catch {
-    return null;
-  }
+  const bytes = await screenshotPng(src);
+  if (!bytes) return null;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return `data:image/png;base64,${btoa(binary)}`;
 }
 
 /** Render a markdown document to a PDF Blob. `jspdf` is imported on demand. */

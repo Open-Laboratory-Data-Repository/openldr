@@ -1,17 +1,5 @@
 import { parseBlocks } from './docModel';
-import { resolveImg } from '../screenshots';
-
-async function imageBytes(src: string): Promise<Uint8Array | null> {
-  const url = resolveImg(src);
-  if (!url) return null;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    return new Uint8Array(await res.arrayBuffer());
-  } catch {
-    return null;
-  }
-}
+import { screenshotPng } from './screenshotPng';
 
 /** Read intrinsic pixel dimensions from a PNG's IHDR header; null if not a PNG. */
 export function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
@@ -48,7 +36,7 @@ export async function renderDocx(title: string, markdown: string): Promise<Blob>
     } else if (b.type === 'blockquote') {
       children.push(new Paragraph({ children: [new TextRun({ text: b.text, italics: true })] }));
     } else if (b.type === 'image') {
-      const bytes = await imageBytes(b.src);
+      const bytes = await screenshotPng(b.src);
       if (bytes) {
         const size = pngSize(bytes);
         const maxW = 480;
