@@ -23,7 +23,7 @@ import { outputTargetRefusal } from '../output-target';
 import { runningVersion } from '../update';
 import { decodeFrames, encodeFrame, MAX_DATA_BYTES, PATH_PLACEHOLDER, serverRefusalText, type ClientFrame, type ServerFrame } from '../wire';
 import type { Credential } from './credentials';
-import { clean, connectionMessage, endpoint, REDIRECT_MESSAGE, sendRequest, signInRefused } from './request';
+import { clean, connectionMessage, endpoint, REDIRECT_MESSAGE, sendRequest, signInMessage } from './request';
 
 /** Printed when the line cannot be rewritten safely. Nothing has been sent. */
 export const NOT_PREPARED = 'This command line could not be prepared for the app. Nothing was sent.';
@@ -674,9 +674,11 @@ async function readRefusal(res: IncomingMessage): Promise<Record<string, unknown
   }
 }
 
-function refusalMessage(status: number, body: Record<string, unknown> | null, sent: Credential['kind'], env: NodeJS.ProcessEnv): string {
+async function refusalMessage(
+  url: string, status: number, body: Record<string, unknown> | null, sent: Credential['kind'], env: NodeJS.ProcessEnv,
+): Promise<string> {
   if (status >= 300 && status < 400) return REDIRECT_MESSAGE;
-  if (status === 401) return signInRefused(sent, env);
+  if (status === 401) return await signInMessage(url, sent, env);
   return serverRefusalText(status, body);
 }
 
@@ -939,7 +941,7 @@ async function exchange(
       const status = res.statusCode ?? 0;
       const body = status >= 300 && status < 400 ? null : await readRefusal(res);
       if (forced !== null) return await stopped();
-      return await fail(refusalMessage(status, body, credential.kind, input.env ?? process.env));
+      return await fail(await refusalMessage(url, status, body, credential.kind, input.env ?? process.env));
     }
     return await readAnswer(res);
   } finally {

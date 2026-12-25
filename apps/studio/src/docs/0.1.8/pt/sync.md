@@ -8,9 +8,9 @@ Para uma ligação real, obtenha o identificador do site, URL central, emissor O
 
 As imagens mostram as definições reais e um central local deliberadamente indisponível. Os exemplos verificam a configuração e a consulta de falhas. Não mostram uma transferência bem-sucedida nem inventam credenciais de inscrição. Não precisa de ficheiros de exemplo.
 
-## Verificar se a inscrição central está disponível
+## Inscrever o laboratório no central
 
-O administrador central tem de inscrever o laboratório antes de o operador configurar uma ligação real.
+O administrador central inscreve primeiro o laboratório. O operador do laboratório introduz depois os valores mostrados pelo central.
 
 ### 1. Abrir Sites no central
 
@@ -18,13 +18,27 @@ Abra **Definições** e depois **Sites**.
 
 ![O central gere os laboratórios inscritos em Definições, Sites.](sync-guide-sites.png)
 
-### 2. Verificar a administração do fornecedor
+### 2. Abrir Inscrever site
 
-A inscrição exige administração de clientes Keycloak. Esta instalação isolada indica que está indisponível e não pode emitir um segredo real. Configure o serviço de identidade central antes de uma ligação real.
+Abra o menu de pontos no canto superior direito da lista e selecione **Inscrever site**. Enquanto a lista estiver vazia, a página mostra também um botão **Inscrever site**.
 
-![Esta instalação isolada não tem administração de clientes do fornecedor. A inscrição está indisponível.](sync-guide-admin-unavailable.png)
+Se o menu não tiver **Inscrever site**, a página indica que o registo de sites não está disponível com a configuração de início de sessão deste servidor. O central precisa então primeiro da administração de clientes Keycloak. Consulte [Resolução de problemas](#resolucao-de-problemas).
 
-**Resultado esperado:** um central configurado oferece Inscrever site. O exemplo para antes da inscrição porque a administração de clientes está indisponível.
+![Um central sem administração de clientes Keycloak indica que o registo de sites não está disponível.](sync-guide-admin-unavailable.png)
+
+### 3. Preencher o site
+
+Introduza um **ID do site** estável em minúsculas e o **URL central** público. **Nome (opcional)** ajuda a encontrar o site na lista. Para duas instalações no mesmo computador, consulte [Central no mesmo computador](#central-no-mesmo-computador).
+
+### 4. Inscrever e copiar os valores
+
+Selecione **Inscrever**. Copie o identificador do cliente, o segredo do cliente, o emissor OIDC e o URL central para um local privado. O segredo aparece apenas uma vez.
+
+### 5. Fechar as credenciais
+
+Selecione **Concluído**.
+
+**Resultado esperado:** o laboratório aparece na lista Sites e tem os cinco valores de que o operador precisa: identificador do site, URL central, emissor OIDC, identificador do cliente e segredo do cliente.
 
 ## Introduzir os valores de inscrição no laboratório
 
@@ -182,7 +196,7 @@ Num central com administração de clientes Keycloak configurada, abra Sites, os
 
 O resultado mostra o identificador e segredo do cliente, o emissor OIDC e a URL central. Copie o segredo em privado antes de fechar. Aparece apenas uma vez. Um segredo perdido exige Rodar segredo na linha do site e atualização no laboratório. Revogar elimina o cliente e marca o site como revogado.
 
-A conta de serviço central precisa de manage-clients e view-clients no realm Keycloak. Estas operações não foram testadas na instalação isolada. A administração de identidades está desativada de propósito.
+A conta de serviço central precisa de manage-clients e view-clients no realm Keycloak.
 
 ## Ver o estado de cada site
 

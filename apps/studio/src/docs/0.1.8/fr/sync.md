@@ -8,9 +8,9 @@ Pour une liaison réelle, obtenez l'identifiant du site, l'URL centrale, l'émet
 
 Les images montrent les véritables paramètres et un central local délibérément indisponible. Les exemples vérifient la configuration et l'inspection des échecs. Ils ne montrent pas de transfert réussi et n'inventent pas d'identifiants d'inscription. Aucun fichier d'exemple n'est requis.
 
-## Vérifier la disponibilité de l'inscription centrale
+## Inscrire le laboratoire sur le central
 
-L'administrateur central doit inscrire le laboratoire avant que son opérateur configure une liaison réelle.
+L'administrateur central inscrit d'abord le laboratoire. L'opérateur du laboratoire saisit ensuite les valeurs affichées par le central.
 
 ### 1. Ouvrir Sites sur le central
 
@@ -18,13 +18,27 @@ Ouvrez **Paramètres**, puis **Sites**.
 
 ![Le central gère les laboratoires inscrits dans Paramètres, Sites.](sync-guide-sites.png)
 
-### 2. Vérifier l'administration du fournisseur
+### 2. Ouvrir Inscrire un site
 
-L'inscription exige l'administration des clients Keycloak. Cette installation isolée indique qu'elle est indisponible et ne peut donc pas émettre de véritable secret client. Configurez le service d'identité central avant une mise en service réelle.
+Ouvrez le menu à points en haut à droite de la liste et sélectionnez **Inscrire un site**. Tant que la liste est vide, la page affiche aussi un bouton **Inscrire un site**.
 
-![Cette installation isolée ne dispose pas de l'administration des clients du fournisseur. L'inscription est indisponible.](sync-guide-admin-unavailable.png)
+Si le menu ne contient pas **Inscrire un site**, la page indique que l'inscription des sites n'est pas disponible avec la configuration de connexion de ce serveur. Le central a alors d'abord besoin de l'administration des clients Keycloak. Consultez [Dépannage](#depannage).
 
-**Résultat attendu :** un central configuré propose Inscrire un site. L'exemple s'arrête avant l'inscription car l'administration des clients est indisponible.
+![Un central sans administration des clients Keycloak indique que l'inscription des sites n'est pas disponible.](sync-guide-admin-unavailable.png)
+
+### 3. Renseigner le site
+
+Saisissez un **ID du site** stable en minuscules et l'**URL centrale** publique. **Nom (facultatif)** aide à retrouver le site dans la liste. Pour deux installations sur un même ordinateur, consultez [Central sur le même ordinateur](#central-sur-le-meme-ordinateur).
+
+### 4. Inscrire et copier les valeurs
+
+Sélectionnez **Inscrire**. Copiez l'identifiant client, le secret client, l'émetteur OIDC et l'URL centrale dans un endroit privé. Le secret n'apparaît qu'une seule fois.
+
+### 5. Fermer les identifiants
+
+Sélectionnez **Terminé**.
+
+**Résultat attendu :** le laboratoire figure dans la liste Sites et vous avez les cinq valeurs dont son opérateur a besoin : identifiant du site, URL centrale, émetteur OIDC, identifiant client et secret client.
 
 ## Saisir les valeurs d'inscription au laboratoire
 
@@ -182,7 +196,7 @@ Sur un central disposant de l'administration des clients Keycloak, ouvrez Sites,
 
 Le résultat affiche l'identifiant client, le secret client, l'émetteur OIDC et l'URL centrale. Copiez le secret en privé avant de fermer. Il n'apparaît qu'une fois. Un secret perdu exige Renouveler le secret sur la ligne du site et une mise à jour au laboratoire. Révoquer supprime le client et marque le site révoqué.
 
-Le compte de service central doit avoir manage-clients et view-clients dans le realm Keycloak. Ces opérations n'ont pas été testées dans l'installation isolée. Son administration des identités est volontairement désactivée.
+Le compte de service central doit avoir manage-clients et view-clients dans le realm Keycloak.
 
 ## Voir l'état de chaque site
 

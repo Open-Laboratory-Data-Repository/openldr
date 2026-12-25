@@ -9,15 +9,15 @@
 // field, so the name shown and kept is the account's own, from GET /api/me.
 
 import { assertSafeUrl, CredentialError, findCredential, PlainHttpError } from './credentials';
-import { clean, connectionMessage, errorCode, jsonOf, REDIRECT_MESSAGE, requestOnce, shown, signInRefused, type Answer } from './request';
+import { clean, connectionMessage, errorCode, jsonOf, NOT_LOCAL_SIGN_IN, REDIRECT_MESSAGE, requestOnce, shown, signInMessage, type Answer } from './request';
 import {
   cookieHeader, handedEntry, isHeaderSafe, MUST_CHANGE_PASSWORD, readEntry, removeEntry, saveEntry, sessionCookieFrom, SessionError,
   sessionFileFor, sessionLine, UNREADABLE_ANSWER, type SessionCookie, type SessionPlace,
 } from './session-file';
 
 export { sessionFilePath } from './session-file';
+export { NOT_LOCAL_SIGN_IN } from './request';
 
-export const NOT_LOCAL_SIGN_IN = 'This install signs in through another service. Use an access key: set OPENLDR_KEY.';
 export const WRONG_SIGN_IN = 'The username or password is wrong, or the account is locked or disabled.';
 export const TOO_MANY_ATTEMPTS = 'Too many attempts. Wait a while and try again.';
 const CANCELLED = 'Sign-in cancelled.';
@@ -369,7 +369,7 @@ export async function runWhoami(opts: { url: string; json: boolean }, io: LoginI
   } catch (e) {
     return fail(connectionMessage(url, errorCode(e)));
   }
-  if (answer.status === 401) return fail(signInRefused(credential.kind, io.env));
+  if (answer.status === 401) return fail(await signInMessage(url, credential.kind, io.env));
   // A 403 says why, such as "account disabled": the same text the other commands print for it.
   const refusal = answer.status === 403 ? jsonOf(answer)?.error : undefined;
   if (typeof refusal === 'string' && refusal.trim() !== '') return fail(clean(refusal));

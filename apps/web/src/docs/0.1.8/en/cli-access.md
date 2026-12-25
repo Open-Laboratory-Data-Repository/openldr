@@ -257,7 +257,7 @@ It signs in with the first of these that is set:
 1. `OPENLDR_KEY`, the key itself.
 2. `OPENLDR_KEY_FILE`, a file that holds the key.
 3. The session from `openldr login`.
-4. Nothing. An `app` command then answers `Sign in first: openldr login, or set OPENLDR_KEY.`
+4. Nothing. An `app` command then answers `Sign in first: openldr login, or set OPENLDR_KEY.` On a Keycloak or OIDC install it answers `This install signs in through another service. Use an access key: set OPENLDR_KEY.`
 
 There is no `--key` option, because other users can read command lines. A key variable that is set but empty stops the command. It does not fall back to your session:
 
