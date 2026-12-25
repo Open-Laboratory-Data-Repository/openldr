@@ -14,6 +14,9 @@ export const SIGN_IN_FIRST = 'Sign in first: openldr login, or set OPENLDR_KEY.'
  *  refused, most often because the person signed in again on the host. The server cannot read the
  *  host's session file, so only a restart of the AI app picks up the new sign-in. */
 export const MCP_SESSION_STALE = 'This AI connection still holds the sign-in from when it started, and OpenLDR no longer takes it. No command can fix this from inside the connection. Ask the person to sign in on the host with openldr login if needed, then restart the AI app.';
+/** Printed when the server signs people in through another service, such as Keycloak. `openldr login`
+ *  cannot work there, so the message names the access key only. */
+export const NOT_LOCAL_SIGN_IN = 'This install signs in through another service. Use an access key: set OPENLDR_KEY.';
 /** Printed for a 401 when a session was sent: the server no longer takes it. */
 export const SESSION_ENDED = 'Your session has ended. Sign in again: openldr login.';
 
@@ -21,7 +24,7 @@ export const SESSION_ENDED = 'Your session has ended. Sign in again: openldr log
  * The message for a 401, from what was sent. A key that was sent was refused: say so, and name the
  * variable it came from, never the key. findCredential reads OPENLDR_KEY first, then OPENLDR_KEY_FILE.
  */
-export function signInRefused(sent: 'key' | 'session' | 'none', env: NodeJS.ProcessEnv): string {
+function signInRefused(sent: 'key' | 'session' | 'none', env: NodeJS.ProcessEnv): string {
   if (sent === 'key') {
     const from = env.OPENLDR_KEY !== undefined ? 'OPENLDR_KEY' : 'OPENLDR_KEY_FILE';
     return `OpenLDR refused the access key from ${from}. It is revoked, expired or wrong.`;
@@ -143,4 +146,21 @@ export function jsonOf(answer: Answer): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+/** True when the server's public settings name a sign-in other than its own. False when they cannot be read. */
+async function signsInElsewhere(url: string): Promise<boolean> {
+  try {
+    const answer = await requestOnce(url, 'api/config', { method: 'GET' });
+    const auth = answer.status === 200 ? (jsonOf(answer)?.auth as { mode?: unknown } | null | undefined) : undefined;
+    return typeof auth?.mode === 'string' && auth.mode !== 'local';
+  } catch {
+    return false;
+  }
+}
+
+/** The message for a 401. When nothing was sent, the server is asked whether `openldr login` works there. */
+export async function signInMessage(url: string, sent: 'key' | 'session' | 'none', env: NodeJS.ProcessEnv): Promise<string> {
+  if (sent === 'none' && await signsInElsewhere(url)) return NOT_LOCAL_SIGN_IN;
+  return signInRefused(sent, env);
 }

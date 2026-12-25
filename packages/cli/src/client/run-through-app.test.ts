@@ -496,6 +496,21 @@ describe('refusals', () => {
     }
   });
 
+  it('names only the access key when the server signs people in through another service', async () => {
+    const answers = (mode: string): Handler => (call, req, res) => {
+      const settings = req.method === 'GET' && (req.url ?? '').endsWith('/api/config');
+      res.writeHead(settings ? 200 : 401, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(settings ? { auth: { mode } } : { error: 'authentication required' }));
+    };
+    // `openldr login` always refuses on such a server, so the message must not send anyone there.
+    const central = await startServer(answers('oidc'));
+    const r = await cli(['layouts', 'list'], { OPENLDR_URL: central.url });
+    expect(r.err).toBe('This install signs in through another service. Use an access key: set OPENLDR_KEY.\n');
+    expect(r.code).toBe(1);
+    const lab = await startServer(answers('local'));
+    expect((await cli(['layouts', 'list'], { OPENLDR_URL: lab.url })).err).toBe('Sign in first: openldr login, or set OPENLDR_KEY.\n');
+  });
+
   it('prints the right message for 401, 403, busy and a refused connection', async () => {
     const cases: [Handler, string][] = [
       [refuse(401, { error: 'authentication required' }), 'Sign in first: openldr login, or set OPENLDR_KEY.\n'],

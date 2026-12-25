@@ -257,7 +257,7 @@ Inicia sessão com o primeiro destes que estiver definido:
 1. `OPENLDR_KEY`, a própria chave.
 2. `OPENLDR_KEY_FILE`, um ficheiro que guarda a chave.
 3. A sessão de `openldr login`.
-4. Nada. Um comando `app` responde então `Sign in first: openldr login, or set OPENLDR_KEY.`
+4. Nada. Um comando `app` responde então `Sign in first: openldr login, or set OPENLDR_KEY.` Numa instalação Keycloak ou OIDC, responde `This install signs in through another service. Use an access key: set OPENLDR_KEY.`
 
 Não existe a opção `--key`, porque os outros utilizadores conseguem ler as linhas de comando. Uma variável de chave definida mas vazia interrompe o comando. O CLI não recorre à sua sessão:
 
