@@ -1,6 +1,18 @@
 {
-  "generatedAt": "2026-12-25",
+  "generatedAt": "2026-12-26",
   "days": [
+    {
+      "date": "2026-12-26",
+      "version": null,
+      "entries": [
+        {
+          "hash": "5c5e4f80d",
+          "type": "fix",
+          "scope": "studio",
+          "title": "Show Save on the Distributed sync page while entries are unsaved"
+        }
+      ]
+    },
     {
       "date": "2026-12-25",
       "version": null,
