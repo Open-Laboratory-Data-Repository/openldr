@@ -106,13 +106,13 @@ En dessous, activez **Garder un lien direct avec le central** si ce site a une c
 
 ### 4. Ouvrir les actions de l'onglet
 
-Activez Activer la synchronisation quand tout est prêt, puis ouvrez les points de la barre d'onglets.
+Activez Activer la synchronisation quand tout est prêt. **Enregistrer** se trouve dans le menu à points, à droite de la barre d'onglets. Tant que des modifications ne sont pas enregistrées, une barre sous les onglets affiche aussi un bouton **Enregistrer**.
 
 ![Les points de la barre d'onglets contiennent Enregistrer.](sync-guide-actions.png)
 
 ### 5. Enregistrer la configuration
 
-Sélectionnez **Enregistrer**. Les modifications démarrent, arrêtent ou reconfigurent immédiatement les traitements, sans redémarrer l'API.
+Sélectionnez **Enregistrer** dans la barre ou dans le menu à points. Avant l'enregistrement, rien ne s'applique sur cette page, et Studio demande confirmation avant de la quitter. Les modifications démarrent, arrêtent ou reconfigurent immédiatement les traitements, sans redémarrer l'API.
 
 ![Enregistrer applique la configuration sans redémarrer l'API.](sync-guide-save.png)
 

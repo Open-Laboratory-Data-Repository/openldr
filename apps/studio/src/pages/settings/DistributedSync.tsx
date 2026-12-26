@@ -17,8 +17,10 @@ import {
 import { StripedEmpty } from '@/components/ui/striped-empty';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingState } from '@/components/ui/spinner';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
+import { useUnsavedChangesGuard } from '@/lib/useUnsavedChangesGuard';
 import {
   fetchSyncConfig, saveSyncConfig, fetchSyncStatus, triggerSyncNow, fetchSyncActivity,
   type SyncConfigView, type SyncConfigInput, type SyncMode, type SyncStatus, type SyncDirectionStatus, type SyncActivityRow,
@@ -106,6 +108,8 @@ export function DistributedSync() {
   // Controlled so the ⋯ menu on the tab row can scope its items to the active tab.
   const [tab, setTab] = useState<SyncTab>('settings');
   const [sync, setSync] = useState<SyncConfigView | null>(null);
+  // The configuration as the server holds it. The form differs from it until Save.
+  const [stored, setStored] = useState<SyncConfigView | null>(null);
   // Write-only secret field: blank ⇒ leave the stored secret unchanged (omit from the PUT payload).
   const [secretInput, setSecretInput] = useState('');
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
@@ -131,7 +135,10 @@ export function DistributedSync() {
     setLoading(true);
     setError(null);
     try {
-      setSync(await fetchSyncConfig());
+      const config = await fetchSyncConfig();
+      setSync(config);
+      setStored(config);
+      setSecretInput('');
       await refreshStatus();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -169,6 +176,7 @@ export function DistributedSync() {
       };
       const saved = await saveSyncConfig(input);
       setSync(saved);
+      setStored(saved);
       setSecretInput('');
       // A lab's records from before it was linked get its site id on save, so they are sent.
       if (saved.stampFailed) toast.warning(t('settings.general.sync.stampFailed'));
@@ -181,6 +189,9 @@ export function DistributedSync() {
       setSyncSaving(false);
     }
   }, [sync, secretInput, t, refreshStatus]);
+
+  const dirty = secretInput !== '' || (sync !== null && JSON.stringify(sync) !== JSON.stringify(stored));
+  const leaveGuard = useUnsavedChangesGuard(dirty);
 
   const doSyncNow = useCallback(async () => {
     setSyncNowBusy(true);
@@ -273,6 +284,16 @@ export function DistributedSync() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden" data-testid="distributed-sync-page">
+      <ConfirmDialog
+        open={leaveGuard.blocked}
+        onOpenChange={(open) => { if (!open) leaveGuard.stay(); }}
+        title={t('settings.general.sync.leaveTitle')}
+        description={t('settings.general.sync.leaveDescription')}
+        confirmLabel={t('settings.general.sync.leaveConfirm')}
+        cancelLabel={t('settings.general.sync.leaveStay')}
+        destructive
+        onConfirm={leaveGuard.leave}
+      />
       {loading ? (
         <LoadingState className="flex-1" label={t('common.loading')} />
       ) : error ? (
@@ -311,6 +332,20 @@ export function DistributedSync() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+
+          {/* Nothing on this form applies until Save, and Save sits in the ⋯ menu. While entries are
+              unsaved this row says so on both tabs and offers the same Save in plain sight. */}
+          {dirty && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2"
+              data-testid="sync-unsaved"
+            >
+              <span role="status" className="text-xs font-medium text-amber-600">{t('settings.general.sync.unsaved')}</span>
+              <Button size="sm" disabled={syncSaving} onClick={() => void saveSync()}>
+                {t('settings.general.sync.save')}
+              </Button>
+            </div>
+          )}
 
           {/* ── Settings tab: the sync config form ───────────────────────────── */}
           <TabsContent value="settings" className="min-h-0 overflow-y-auto p-4">
