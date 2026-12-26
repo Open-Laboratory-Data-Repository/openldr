@@ -106,13 +106,13 @@ Por baixo, ative **Manter uma ligação direta ao central** se este site tiver u
 
 ### 4. Abrir as ações do separador
 
-Ative Ativar sincronização quando estiver pronto e abra os pontos da barra de separadores.
+Ative Ativar sincronização quando estiver pronto. **Guardar** está no menu de pontos, à direita da barra de separadores. Enquanto houver alterações não guardadas, uma barra sob os separadores mostra também um botão **Guardar**.
 
 ![Os pontos da barra de separadores contêm Guardar.](sync-guide-actions.png)
 
 ### 5. Guardar a configuração
 
-Selecione **Guardar**. As alterações iniciam, param ou reconfiguram os processos de imediato, sem reiniciar a API.
+Selecione **Guardar** na barra ou no menu de pontos. Até guardar, nada nesta página se aplica, e o Studio pergunta antes de sair da página. As alterações iniciam, param ou reconfiguram os processos de imediato, sem reiniciar a API.
 
 ![Guardar aplica a configuração sem reiniciar a API.](sync-guide-save.png)
 

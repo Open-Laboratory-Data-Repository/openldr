@@ -1477,6 +1477,11 @@ export const pt: EnShape = {
         stampFailed: "Definições guardadas, mas os registos anteriores não puderam ser marcados para envio. Guarde de novo para tentar outra vez.",
         saveFailed: 'Não foi possível guardar: {{error}}',
         save: 'Guardar',
+        unsaved: "Alterações não guardadas. Só se aplicam depois de guardar.",
+        leaveTitle: "Sair sem guardar?",
+        leaveDescription: "As suas alterações nesta página não estão guardadas. Se sair agora, perdem-se.",
+        leaveConfirm: "Sair sem guardar",
+        leaveStay: "Ficar nesta página",
         enabled: {
           label: 'Ativar sincronização',
           description: 'Interruptor principal. Quando desligado, ambos os processos de sincronização ficam inativos.',

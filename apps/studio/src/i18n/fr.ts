@@ -1477,6 +1477,11 @@ export const fr: EnShape = {
         stampFailed: "Paramètres enregistrés, mais les enregistrements antérieurs n'ont pas pu être marqués pour l'envoi. Enregistrez à nouveau pour réessayer.",
         saveFailed: "Impossible d'enregistrer : {{error}}",
         save: 'Enregistrer',
+        unsaved: "Modifications non enregistrées. Elles s'appliquent seulement après l'enregistrement.",
+        leaveTitle: "Quitter sans enregistrer ?",
+        leaveDescription: "Vos modifications sur cette page ne sont pas enregistrées. Si vous quittez maintenant, elles sont perdues.",
+        leaveConfirm: "Quitter sans enregistrer",
+        leaveStay: "Rester sur cette page",
         enabled: {
           label: 'Activer la synchronisation',
           description: 'Interrupteur principal. Désactivé, les deux processus de synchronisation restent en veille.',

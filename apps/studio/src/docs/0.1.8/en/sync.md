@@ -106,13 +106,13 @@ Below it, turn on **Keep a live link to central** if this site has a steady conn
 
 ### 4. Open the tab actions
 
-Turn Enable sync on when ready, then open the tab-strip dots.
+Turn Enable sync on when ready. **Save** is in the dots menu at the right end of the tab strip. While you have unsaved changes, a bar under the tabs shows a **Save** button too.
 
 ![The tab-strip dots contain Save.](sync-guide-actions.png)
 
 ### 5. Save the configuration
 
-Select **Save**. Changes start, stop or reconfigure workers immediately, without an API restart.
+Select **Save** in the bar or in the dots menu. Until you save, nothing on this page applies, and Studio asks before you leave the page. Changes start, stop or reconfigure workers immediately, without an API restart.
 
 ![Save applies the configuration without restarting the API.](sync-guide-save.png)
 

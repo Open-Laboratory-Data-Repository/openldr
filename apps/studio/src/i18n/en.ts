@@ -1481,6 +1481,11 @@ export const en = {
         stampFailed: "Sync settings saved, but earlier records could not be marked for sending. Save again to retry.",
         saveFailed: 'Could not save: {{error}}',
         save: 'Save',
+        unsaved: "Unsaved changes. They apply only after you save.",
+        leaveTitle: "Leave without saving?",
+        leaveDescription: "Your changes on this page are not saved. If you leave now, they are lost.",
+        leaveConfirm: "Leave without saving",
+        leaveStay: "Stay on this page",
         enabled: {
           label: 'Enable sync',
           description: 'Master switch. When off, both sync workers stay dormant.',
