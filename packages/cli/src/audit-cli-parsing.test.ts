@@ -53,6 +53,13 @@ describe('audit list — commander parsing path (program.ts, not the function di
     expect(opts.where).toEqual(['action:eq:form.create']);
   });
 
+  it('hands --limit and --offset over as given', async () => {
+    const program = buildProgram().exitOverride();
+    await program.parseAsync(['node', 'openldr', 'audit', 'list', '--limit', '500', '--offset', '100']);
+    const [opts] = mocks.runAuditList.mock.calls[0] as [{ limit?: string; offset?: string }];
+    expect(opts).toMatchObject({ limit: '500', offset: '100' });
+  });
+
   it('parses a plain (ascending) --sort column the same way, for contrast', async () => {
     const program = buildProgram().exitOverride();
 
