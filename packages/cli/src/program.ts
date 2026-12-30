@@ -2117,8 +2117,10 @@ export function buildProgram(): Command {
     .option('--to <iso>', 'occurred at or before (ISO)')
     .option('--where <rule...>', 'filter as column:operator:value (repeatable)')
     .option('--sort <column...>', 'sort by column; prefix with - for descending (repeatable)')
+    .option('--limit <n>', 'entries to list, 1 to 1000 (default: 100)')
+    .option('--offset <n>', 'entries to skip (default: 0)')
     .option('--json', 'emit JSON', false)
-    .action(async (opts: { actor?: string; entity?: string; entityType?: string; entityId?: string; action?: string; from?: string; to?: string; where?: string[]; sort?: string[]; json: boolean }) => {
+    .action(async (opts: { actor?: string; entity?: string; entityType?: string; entityId?: string; action?: string; from?: string; to?: string; where?: string[]; sort?: string[]; limit?: string; offset?: string; json: boolean }) => {
       try { process.exitCode = await runAuditList(opts); } catch (err) { process.stderr.write(`audit list failed: ${redactError(err)}\n`); process.exitCode = 1; }
     });
 

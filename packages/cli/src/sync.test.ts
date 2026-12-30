@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockCtx = vi.hoisted(() => ({
   close: vi.fn(),
   sync: { status: vi.fn(), triggerNow: vi.fn(), runNow: vi.fn() },
+  syncActivity: { list: vi.fn() },
   fhirStore: { amend: vi.fn() },
 }));
 const enrollSite = vi.hoisted(() => vi.fn());
@@ -56,6 +57,7 @@ import {
   runSyncAmend,
   runSyncMergePatient,
   runSyncNow,
+  runSyncStatus,
   runSyncHealth,
   runSyncSite,
   runSyncPlanShow,
@@ -785,5 +787,56 @@ describe('sync plan show|set|copy commands', () => {
     planFns.copySitePlan.mockRejectedValueOnce(Object.assign(new Error('site not found: a\u001b[2Jb'), { name: 'SiteNotFoundError' }));
     await expect(runSyncPlanCopy('a\u001b[2Jb', 'lab-b', { json: true })).resolves.toBe(1);
     expect(JSON.parse(stdout().trim().split('\n').slice(-3).join('\n'))).toEqual({ error: 'site not found: a\u001b[2Jb' });
+  });
+});
+
+describe('sync status', () => {
+  let out: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true) as unknown as ReturnType<typeof vi.fn>;
+  });
+  afterEach(() => { out.mockRestore(); });
+  const stdout = (): string => out.mock.calls.map((c) => c[0]).join('');
+
+  // As this command's own process sees it: the times and errors of the server's memory are empty.
+  const dir = (over = {}) => ({ running: true, lastSeq: 5, lastSyncedAt: null, lastAttemptAt: null, lastOkAt: null, lastSuccessAt: null, lastErrorAt: null, lastError: null, ...over });
+  const status = (over = {}) => ({ enabled: true, mode: 'bidirectional', centralUrl: 'https://central.example', siteId: 'lab-a', push: dir(), pull: dir(), pendingPush: 0, ...over });
+  const row = (event: string, occurredAt: string, error: string | null = null) => ({ id: occurredAt, direction: 'pull', event, occurredAt, records: 1, error, metadata: null });
+  const stored = (pull: unknown[]) => mockCtx.syncActivity.list.mockImplementation(async (o: { direction: string }) => (o.direction === 'pull' ? pull : []));
+
+  it('shows the last failure the server stored', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce(status());
+    stored([row('failed', '2026-12-30T10:00:00.000Z', 'central answered 401'), row('synced', '2026-12-30T09:00:00.000Z')]);
+    await expect(runSyncStatus({ json: false })).resolves.toBe(0);
+    expect(stdout()).toContain('pull last error = 2026-12-30T10:00:00.000Z · central answered 401');
+    expect(stdout()).not.toContain('push last error');
+    expect(mockCtx.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a failure out of the text once records moved after it, and keeps both times in JSON', async () => {
+    const rows = [row('synced', '2026-12-30T11:00:00.000Z'), row('failed', '2026-12-30T10:00:00.000Z', 'central answered 401')];
+    mockCtx.sync.status.mockResolvedValue(status());
+    stored(rows);
+    await runSyncStatus({ json: false });
+    expect(stdout()).not.toContain('last error');
+    out.mockClear();
+    await runSyncStatus({ json: true });
+    expect(JSON.parse(stdout()).pull).toMatchObject({ lastSuccessAt: '2026-12-30T11:00:00.000Z', lastErrorAt: '2026-12-30T10:00:00.000Z', lastError: 'central answered 401' });
+  });
+
+  it('keeps an error of its own process, and reads nothing for a direction that is off', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce(status({ push: null, pull: dir({ lastErrorAt: '2026-12-30T12:00:00.000Z', lastError: 'fresh' }) }));
+    stored([row('failed', '2026-12-30T10:00:00.000Z', 'older')]);
+    await runSyncStatus({ json: true });
+    expect(JSON.parse(stdout())).toMatchObject({ push: null, pull: { lastError: 'fresh' } });
+    expect(mockCtx.syncActivity.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('prints control characters of an error as text', async () => {
+    mockCtx.sync.status.mockResolvedValueOnce(status());
+    stored([row('failed', '2026-12-30T10:00:00.000Z', 'bad\u001b[2Jline')]);
+    await runSyncStatus({ json: false });
+    expect(stdout()).not.toContain('\u001b');
   });
 });

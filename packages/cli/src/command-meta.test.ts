@@ -479,7 +479,7 @@ const NOT_A_PATH: Record<string, string[]> = {
   'report schedules remove': ['schedule-id'],
   'report schedules run': ['schedule-id'],
   'report glass-export': ['--country', '--year', '--from', '--to'],
-  'audit list': ['--actor', '--entity', '--entity-type', '--entity-id', '--action', '--from', '--to', '--where', '--sort'],
+  'audit list': ['--actor', '--entity', '--entity-type', '--entity-id', '--action', '--from', '--to', '--where', '--sort', '--limit', '--offset'],
   'user directory-list': ['--offset', '--limit', '--search', '--enabled'],
   'user show': ['id'],
   'user create': ['--username', '--name', '--email', '--role'],

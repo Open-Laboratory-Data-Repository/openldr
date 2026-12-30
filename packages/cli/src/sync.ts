@@ -18,7 +18,7 @@ import {
   recordAuditEvent,
 } from '@openldr/bootstrap';
 import { unpackBundle } from '@openldr/sync';
-import type { TickResult } from '@openldr/bootstrap';
+import type { AppContext, SyncDirectionStatus, TickResult } from '@openldr/bootstrap';
 import { loadConfig } from '@openldr/config';
 import { redactError } from './redact-error';
 import { cliActor, servedCaller } from './cli-actor';
@@ -45,10 +45,34 @@ function fail(json: boolean, message: string): number {
   return 1;
 }
 
+/** Fills in what the server last recorded for a direction. This command runs in its own process, so
+ *  the times and errors that the server keeps in memory are empty here. The server also stores each
+ *  sync that moved records and each failure, and those rows are read instead. */
+async function withStored(ctx: AppContext, name: 'push' | 'pull', d: SyncDirectionStatus | null): Promise<SyncDirectionStatus | null> {
+  if (!d) return d;
+  const rows = await ctx.syncActivity.list({ direction: name, limit: 200 }); // newest first
+  const failed = rows.find((r) => r.event === 'failed');
+  const synced = rows.find((r) => r.event === 'synced');
+  return {
+    ...d,
+    lastSuccessAt: d.lastSuccessAt ?? synced?.occurredAt ?? null,
+    ...(d.lastErrorAt === null && failed ? { lastErrorAt: failed.occurredAt, lastError: failed.error ?? 'sync failed' } : {}),
+  };
+}
+
+/** The last failure, unless records moved after it. A check that found nothing to move is not
+ *  stored, so the line says when it failed and not that it still fails. */
+function errorLines(name: string, d: SyncDirectionStatus | null): string[] {
+  if (!d?.lastErrorAt || (d.lastSuccessAt && d.lastSuccessAt > d.lastErrorAt)) return [];
+  return [`${name} last error = ${d.lastErrorAt} · ${safe(d.lastError ?? '')}`];
+}
+
 export async function runSyncStatus(opts: JsonOpt): Promise<number> {
   const ctx = await createAppContext(loadConfig());
   try {
-    const s = await ctx.sync.status();
+    const live = await ctx.sync.status();
+    const [push, pull] = await Promise.all([withStored(ctx, 'push', live.push), withStored(ctx, 'pull', live.pull)]);
+    const s = { ...live, push, pull };
     emit(opts.json, s, [
       `enabled = ${s.enabled}`,
       `mode = ${s.mode}`,
@@ -57,6 +81,8 @@ export async function runSyncStatus(opts: JsonOpt): Promise<number> {
       `push = ${s.push ? `${s.push.running ? 'running' : 'idle'} · seq ${s.push.lastSeq}${s.push.lastSyncedAt ? ` · ${s.push.lastSyncedAt}` : ''}` : 'not started'}`,
       `pull = ${s.pull ? `${s.pull.running ? 'running' : 'idle'} · seq ${s.pull.lastSeq}${s.pull.lastSyncedAt ? ` · ${s.pull.lastSyncedAt}` : ''}` : 'not started'}`,
       `pendingPush = ${s.pendingPush}`,
+      ...errorLines('push', push),
+      ...errorLines('pull', pull),
     ].join('\n'));
     return 0;
   } finally {
