@@ -285,7 +285,7 @@ Uma instalação feita antes de este nome existir pode não o conhecer no Linux,
 
 Siga [Começar aqui](/docs/start-here) para configurar a CLI. Em `openldr_ce`, o central usa sync enroll, list, rotate e revoke. Estas credenciais são segredos reais. Não coloque os resultados em registos partilhados ou capturas.
 
-No laboratório, settings sync show oculta o segredo guardado. Defina um campo de cada vez com settings sync set. Sincronização status e sync now consultam ou pedem processamento real.
+No laboratório, settings sync show oculta o segredo guardado. Defina um campo de cada vez com settings sync set. Sincronização status e sync now consultam ou pedem processamento real. Se a última sincronização falhou, sync status mostra também quando falhou e o erro.
 
 ```shell
 pnpm openldr settings sync show

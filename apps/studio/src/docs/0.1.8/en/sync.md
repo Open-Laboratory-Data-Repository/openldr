@@ -285,7 +285,7 @@ An install made before this name was set up may not know it on Linux, and sync t
 
 Follow [Start here](/docs/start-here) for CLI setup. From `openldr_ce`, central uses sync enroll, list, rotate and revoke. These credentials are real secrets. Do not put their output in shared logs or screenshots.
 
-On the lab, settings sync show masks the stored secret. Set one field at a time with settings sync set. Sync status and sync now inspect or request live work.
+On the lab, settings sync show masks the stored secret. Set one field at a time with settings sync set. Sync status and sync now inspect or request live work. When the last sync failed, sync status also prints when it failed and the error.
 
 ```shell
 pnpm openldr settings sync show
